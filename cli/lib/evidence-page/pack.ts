@@ -17,8 +17,8 @@ import type { BugStatus, CaseStatus, Verdict } from './statuses.ts';
 
 export const PACK_SCHEMA = 'evidence-pack/2.0';
 
-/** Used when the project has no `board:` block: Xray Test keys share the project key, so one shape holds. */
-export const GENERIC_TICKET_KEY = /^[A-Z][A-Z0-9]+-\d+$/;
+/** Used when the project has no `board:` block: an Azure DevOps work item id, digits only (the Python twin is `GENERIC_KEY` in the evidence-artifact skill's `build.py`). */
+export const GENERIC_TICKET_KEY = /^\d+$/;
 
 export type PackKind = 'story' | 'bug';
 export type CaseKind = 'tc' | 'repro' | 'retest';

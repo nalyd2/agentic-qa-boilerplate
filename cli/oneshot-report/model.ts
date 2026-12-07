@@ -136,8 +136,8 @@ const TEXT_LIMIT_BYTES = 64 * 1024;
 
 const ATC_PATTERN = /\bATC\s*\[([^\]\n]{1,200})\]:/i;
 const DECORATED_TITLE = /^((?:[\s\S]*?\bATC\s*\[[^\]\n]{1,200}\]:\s*)?[\w$]+(?:\.[\w$]+)*)\([\s\S]*/;
-const DEFECT_KEY = /^[A-Z][A-Z0-9]+-\d+$/;
-const BLOCKED_BY = /^Blocked by ([A-Z][A-Z0-9]+-\d+)(?![\w-])/;
+const DEFECT_KEY = /^\d+$/;
+const BLOCKED_BY = /^Blocked by (\d+)(?![\w-])/;
 const MARKER_STEP = /^(known-defect|fail): ([\s\S]*)$/;
 
 export const NO_ERROR = 'No error recorded';

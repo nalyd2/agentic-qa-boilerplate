@@ -1,5 +1,5 @@
 {
-  "ticket": "DEMO-7001",
+  "ticket": "7001",
   "session": {
     "accepted": [
       "owner OK given in session, 2026-10-02 10:00",
@@ -37,32 +37,32 @@
   },
   "url": {
     "accepted": [
-      "https://tracker.example.test/browse/DEMO-7001",
-      "https://tracker.example.test/browse/DEMO-7001?focusedCommentId=10001#comment-10001",
-      "http://tracker.example.test/browse/demo-7001/",
-      "https://tracker.example.test/projects/p/issues/DEMO-7001/comments/3",
-      "https://tracker.example.test/browse/DEMO-7001-checkout?focusedCommentId=5",
-      "https://tracker.example.test/x/../browse/DEMO-7001"
+      "https://tracker.example.test/_workitems/edit/7001",
+      "https://tracker.example.test/_workitems/edit/7001?focusedCommentId=10001#comment-10001",
+      "http://tracker.example.test/_workitems/edit/7001/",
+      "https://tracker.example.test/projects/p/issues/7001/comments/3",
+      "https://tracker.example.test/_workitems/edit/7001-checkout?focusedCommentId=5",
+      "https://tracker.example.test/x/../_workitems/edit/7001"
     ],
     "refused": [
       "https://tracker.example.test",
       "https://tracker.example.test/c?focusedCommentId=5",
-      "https://tracker.example.test/browse/OTHER-5?x=DEMO-7001",
-      "https://tracker.example.test/jira/board?selectedIssue=DEMO-7001",
-      "https://tracker.example.test/c#DEMO-7001",
-      "https://tracker.example.test/c?focusedCommentId=5&issue=DEMO-7001",
-      "https://tracker.example.test/browse/DEMO-70010",
-      "https://tracker.example.test/browse/DEMO-7001-2",
-      "https://tracker.example.test/browse/XDEMO-7001",
-      "https://tracker.example.test/browse/DEMO-70010?focusedCommentId=5",
-      "https://tracker.example.test/browse/XDEMO-7001?focusedCommentId=5",
-      "https://tracker.example.test/browse/DEMO-7001-checkout",
-      "https://tracker.example.test/browse/DEMO-7001-checkout?focusedCommentId=",
-      "https://tracker.example.test/browse/DEMO-7001/..",
-      "https://tracker.example.test/browse/DEMO-7001/%2e%2e/c",
-      "https://DEMO-7001.example.test/c/2",
-      "https://tracker.example.test:abc/browse/DEMO-7001",
-      "https://[bad/browse/DEMO-7001"
+      "https://tracker.example.test/_workitems/edit/OTHER-5?x=7001",
+      "https://tracker.example.test/boards/board?selectedIssue=7001",
+      "https://tracker.example.test/c#7001",
+      "https://tracker.example.test/c?focusedCommentId=5&issue=7001",
+      "https://tracker.example.test/_workitems/edit/70010",
+      "https://tracker.example.test/_workitems/edit/7001-2",
+      "https://tracker.example.test/_workitems/edit/X7001",
+      "https://tracker.example.test/_workitems/edit/70010?focusedCommentId=5",
+      "https://tracker.example.test/_workitems/edit/X7001?focusedCommentId=5",
+      "https://tracker.example.test/_workitems/edit/7001-checkout",
+      "https://tracker.example.test/_workitems/edit/7001-checkout?focusedCommentId=",
+      "https://tracker.example.test/_workitems/edit/7001/..",
+      "https://tracker.example.test/_workitems/edit/7001/%2e%2e/c",
+      "https://7001.example.test/c/2",
+      "https://tracker.example.test:abc/_workitems/edit/7001",
+      "https://[bad/_workitems/edit/7001"
     ]
   }
 }

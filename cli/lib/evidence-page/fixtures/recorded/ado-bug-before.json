@@ -1,0 +1,20 @@
+{
+  "_synthetic": "Hand-written, no live call produced it: the shape of the Azure DevOps MCP `wit_work_item` action get with expand relations, trimmed to the fields tracker.ts reads. Ids and URLs are invented.",
+  "id": 7101,
+  "fields": {
+    "System.WorkItemType": "Bug",
+    "System.Title": "Declined payment empties the cart"
+  },
+  "relations": [
+    {
+      "rel": "AttachedFile",
+      "url": "https://dev.azure.com/example-org/_apis/wit/attachments/00000000-0000-4000-8000-00000000a001",
+      "attributes": { "name": "unrelated-screenshot.png", "resourceSize": 2048 }
+    },
+    { "rel": "Hyperlink", "url": "https://example.test/unrelated-link" },
+    {
+      "rel": "System.LinkTypes.Hierarchy-Reverse",
+      "url": "https://dev.azure.com/example-org/_apis/wit/workItems/7001"
+    }
+  ]
+}

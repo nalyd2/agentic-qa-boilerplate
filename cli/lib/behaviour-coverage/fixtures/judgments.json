@@ -12,7 +12,7 @@
       },
       "covered_by": [
         {
-          "test": "DEMO-11",
+          "test": "11",
           "verdict": "exercises",
           "evidence": "OrdersApi.totalSubtractsDiscount asserts total == sum(lines) - discount",
           "test_fingerprint": "e2981d0317a4c45d"
@@ -30,7 +30,7 @@
       },
       "covered_by": [
         {
-          "test": "DEMO-13",
+          "test": "13",
           "verdict": "weak",
           "evidence": "Step 3 applies a valid coupon only; no step uses an expired one",
           "test_fingerprint": "085134cfca7fe147"
@@ -48,7 +48,7 @@
       },
       "covered_by": [
         {
-          "test": "DEMO-12",
+          "test": "12",
           "verdict": "exercises",
           "evidence": "Expected result of step 5: the order confirmation shows the paid total",
           "test_fingerprint": "d5e1f8507b6f2fb0"
@@ -66,7 +66,7 @@
       },
       "covered_by": [
         {
-          "test": "DEMO-14",
+          "test": "14",
           "verdict": "exercises",
           "evidence": "Step 2 searches for a product with stock 0 and expects no result",
           "test_fingerprint": "60ea4ee2523ebbd0"
@@ -84,7 +84,7 @@
       },
       "covered_by": [
         {
-          "test": "DEMO-17",
+          "test": "17",
           "verdict": "exercises",
           "evidence": "Step 1 saves a search while signed out and expects the sign-in prompt",
           "test_fingerprint": "fd820c963a8facd3"

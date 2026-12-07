@@ -36,7 +36,7 @@ function collectResult(over: Partial<CollectResult> = {}): CollectResult {
         { map: 'api', skill: 'business-api-context', state: 'no-skill', sections: [] },
         { map: 'data', skill: 'business-data-context', state: 'placeholder', sections: [] },
       ],
-      tms: { modality: 'jira-xray', state: 'read', reason: null },
+      tms: { modality: 'azure-devops', state: 'read', reason: null },
       manifest: { state: 'read', ref: 'main@abc', production: 'main', warning: null },
       mtp: { state: 'present', path: '.context/PBI/qa-artifacts/master-test-plan.md' },
     },

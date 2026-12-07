@@ -5,8 +5,8 @@
         "name": "OrdersApi",
         "relativePath": "tests/components/api/OrdersApi.ts",
         "atcs": [
-          { "id": "DEMO-11", "method": "totalSubtractsDiscount", "line": 20 },
-          { "id": "DEMO-15", "method": "refundRestoresStock", "line": 48 }
+          { "id": "11", "method": "totalSubtractsDiscount", "line": 20 },
+          { "id": "15", "method": "refundRestoresStock", "line": 48 }
         ]
       }
     ]

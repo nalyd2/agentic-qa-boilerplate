@@ -24,9 +24,8 @@
  *   2  no behaviour source: every business map is a placeholder (a stated note, never an empty list)
  */
 
+import type { AdoToolCaller } from '../cli/lib/ado-mcp-client.ts';
 import type { CollectResult, GapList, InventoryTest, Judgments, ManifestSource, MapKey, MapSource, SeedBehaviour, TmsSource } from '../cli/lib/behaviour-coverage/types.ts';
-import type { WorkflowCatalog } from '../cli/lib/sprint-source/config.ts';
-import type { Transport } from '../cli/lib/sprint-source/transport.ts';
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -34,14 +33,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync,
 import { join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
+import { connectAdoMcp } from '../cli/lib/ado-mcp-client.ts';
 import { classify, JudgmentError } from '../cli/lib/behaviour-coverage/classify.ts';
 import { proposeTechStories } from '../cli/lib/behaviour-coverage/propose.ts';
 import { gapsCell, pendingNote, renderGapList } from '../cli/lib/behaviour-coverage/render.ts';
 import { DEPRECATED_SLUG, designStatusSlugs, readTmsInventory } from '../cli/lib/behaviour-coverage/tms.ts';
 import { BEHAVIOUR_MAPS, compareIds, SCHEMA_VERSION } from '../cli/lib/behaviour-coverage/types.ts';
 import { contextMapStatuses } from '../cli/lib/context-maps.ts';
-import { LINK_TYPES_CATALOG, modalityFromTmsCli, WORKFLOWS_CATALOG } from '../cli/lib/sprint-source/config.ts';
-import { liveTransport } from '../cli/lib/sprint-source/transport.ts';
 import { checkoutRoots } from '../cli/lib/worktree.ts';
 import { parseMap } from './context-map.ts';
 
@@ -56,8 +54,8 @@ const STDIO: Io = { out: (s) => { process.stdout.write(s); }, err: (s) => { proc
 
 export interface Deps {
   now?: () => Date
-  /** Jira sources only; defaults to the live transport. */
-  transport?: Transport
+  /** Azure DevOps only; defaults to a live MCP session. */
+  call?: AdoToolCaller
   /** `git` in the repo root; tests replace it. Returns null when the command fails. */
   git?: (root: string, args: string[]) => string | null
 }
@@ -229,23 +227,26 @@ export async function collect(root: string, opts: { tms: string | null }, deps: 
 
   // --- tests: the manifest at production, then the TMS (skipped when there is nothing to cross it with)
   const manifest = readManifest(root, project.git_strategy?.branches?.production ?? null, git);
-  const projectKey = project.project?.project_key ?? null;
-  const modality = opts.tms === 'none' ? 'none' : modalityFromTmsCli(project.testing?.tms_cli);
-  const workflows = readJson<WorkflowCatalog>(join(root, WORKFLOWS_CATALOG));
-  const design = designStatusSlugs(workflows);
+  // Azure DevOps names the project in the environment (AZURE_DEVOPS_PROJECT); project_key stays the
+  // fallback for a copy that reuses it as the project name.
+  const projectName = process.env.AZURE_DEVOPS_PROJECT?.trim() || project.project?.project_key || null;
+  const modality = opts.tms === 'none' ? 'none' : 'azure-devops' ;
+  const design = designStatusSlugs();
   let tms: TmsSource = { modality, state: 'unavailable', reason: null };
   let tmsTests: Awaited<ReturnType<typeof readTmsInventory>> | null = null;
   if (modality === 'none') { tms.reason = '--tms none: manifest only'; }
   else if (!maps.some(m => m.state === 'generated')) { tms.reason = 'not read: no business map is generated, so there is nothing to cross the tests with'; }
-  else if (!projectKey) { tms.reason = 'project.project_key is not set in .agents/project.yaml'; }
+  else if (!projectName) { tms.reason = 'AZURE_DEVOPS_PROJECT is not set (for https://dev.azure.com/<org>/<project> it is <project>)'; }
   else {
+    let session: Awaited<ReturnType<typeof connectAdoMcp>> | null = null;
     try {
-      const linkTypes = readJson<Record<string, { name?: string }>>(join(root, LINK_TYPES_CATALOG));
-      tmsTests = await readTmsInventory({ transport: deps.transport ?? liveTransport(), projectKey, modality, workflows, testLink: linkTypes?.test?.name ?? null });
+      const call = deps.call ?? (session = await connectAdoMcp()).call;
+      tmsTests = await readTmsInventory({ call, project: projectName, designStates: design });
       tms = { modality, state: 'read', reason: null };
       warnings.push(...tmsTests.warnings);
     }
     catch (err) { tms.reason = (err as Error).message; }
+    finally { await session?.close(); }
   }
 
   const byKey = new Map<string, InventoryTest>();
@@ -318,8 +319,9 @@ function previousRun(outDir: string): GapList | null {
   return last ? readJson<GapList>(join(dir, last)) : null;
 }
 
-function techStoryTypeName(root: string): string {
-  return readJson<WorkflowCatalog>(join(root, WORKFLOWS_CATALOG))?.tech_story?.jira_issue_type?.name ?? 'Tech Story';
+function techStoryTypeName(_root: string): string {
+  // Azure DevOps names the work item type in the process template, not in a synced catalog.
+  return process.env.AZURE_DEVOPS_TECH_STORY_TYPE?.trim() || 'Tech Story';
 }
 
 // ============================================================================

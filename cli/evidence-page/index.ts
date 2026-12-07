@@ -6,10 +6,10 @@
  *                            [--repo <root>] [--bug-pack <BUG>=<pack.json>] [--max-mb N] [--host claude-artifact|local] [--json]
  *   bun run evidence extract --page <page.html> --out <pack.json>
  *   bun run evidence record  --pack <pack.json> --url <url>
- *   bun run evidence attach  --pack <bug pack.json> | --key <BUG> --png <png>  [--run <id> | --test <TC> --exec <EXEC>]
- *                            [--replace] [--source jira-xray|jira-native|none] [--dry-run] [--json]
- *   bun run evidence link    --pack <pack.json> | --key <KEY> --url <url>  [--run <id> [--case <id>] | --test <TC> --exec <EXEC>]
- *                            [--source ...] [--dry-run] [--json]
+ *   bun run evidence attach  --pack <bug pack.json> | --key <BUG> --png <png>  [--replace]
+ *                            [--source azure-devops|none] [--dry-run] [--json]
+ *   bun run evidence link    --pack <pack.json> | --key <ID> --url <url>  [--case <id>]
+ *                            [--source azure-devops|none] [--dry-run] [--json]
  *   bun run evidence demo    [--out <dir>]
  *
  * CONTRACT
@@ -25,41 +25,42 @@
  *   - `record` stores the URL the Artifact tool returned on the pack; only a host in
  *     `board.evidence.allowed_hosts` is accepted, and a second URL for an already
  *     published pack is refused.
- *   - `attach` embeds a bug's ONE thumbnail at the end of its tracker Description
- *     (a comment when the Description cannot be edited) and `link` adds the page as
- *     a remote link (`cli/lib/evidence-page/tracker.ts`); on jira-xray a named Test
- *     Run also gets the PNG as evidence / the TC deep link in its comment; `none`
- *     writes nothing. Every write is read back before the command says done.
+ *   - `attach` puts a bug's ONE thumbnail on its Azure DevOps work item and shows
+ *     it in an `Evidence` comment, and `link` adds the page as a hyperlink
+ *     relation on the work item (`cli/lib/evidence-page/tracker.ts`); an optional
+ *     `--case` also comments the TC deep link. `none` writes nothing. Every write
+ *     is read back before the command says done. Both go through the Azure DevOps
+ *     MCP server only: no REST call, no token, no sign-in here.
  *     An earlier thumbnail of the bug (same name, other bytes, so possibly
- *     unredacted) is never appended beside the new one: `attach` refuses, and
- *     `--replace` (after a person confirms) removes its image and attachment first.
+ *     unredacted) is refused rather than appended beside the new one: the MCP has
+ *     no tool that deletes an attachment, so `--replace` is accepted but removes
+ *     nothing and a person removes it from the work item.
  *     `--dry-run` prints every call of a first run, sends nothing and never prints a
  *     read-back as done (`--json`: `dryRun: true, sent: false`).
- *   - The ticket key pattern and the allowed hosts come from the `board:` block when
- *     it is configured, else the generic key shape and the shipped hosts. The tracker
- *     modality is `--source`, else `board.source`, else `testing.tms_cli`.
+ *   - The ticket id pattern and the allowed hosts come from the `board:` block when
+ *     it is configured, else the generic work item id shape and the shipped hosts.
+ *     The tracker is `--source`, else `board.source`; a project with no configured
+ *     board writes nothing and says so.
  *   - Exit codes: 0 done, 1 invalid pack / refused secret / size / URL / missing Python /
  *     tracker error or read-back mismatch, 2 usage.
  */
 
 import type { EvidenceHost } from '../lib/evidence-page/hosts.ts';
 import type { Pack } from '../lib/evidence-page/pack.ts';
-import type { DryRunSeed, EvidenceTracker, RunRef, TrackerResult } from '../lib/evidence-page/tracker.ts';
+import type { EvidenceTracker, TrackerResult } from '../lib/evidence-page/tracker.ts';
 import type { SourceKind } from '../lib/sprint-source/index.ts';
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { parse as parseYaml } from 'yaml';
 
 import { DEMO_OUT, writeDemo } from '../lib/evidence-page/demo.ts';
 import { describePage, EVIDENCE_HOSTS, evidenceUrlError, publishEvidence, recordPublication } from '../lib/evidence-page/hosts.ts';
 import { GENERIC_TICKET_KEY } from '../lib/evidence-page/pack.ts';
 import { buildError, buildWarnings, pythonPreflight, runBuildPy } from '../lib/evidence-page/python.ts';
-import { createEvidenceTracker, dryRunIO, liveTrackerIO, loadMediaHelpers, xrayDocs } from '../lib/evidence-page/tracker.ts';
-import { DEFAULT_EVIDENCE_HOSTS, loadBoardConfig, modalityFromTmsCli, SOURCE_KINDS } from '../lib/sprint-source/index.ts';
+import { createEvidenceTracker, dryRunIO, liveTrackerIO } from '../lib/evidence-page/tracker.ts';
+import { DEFAULT_EVIDENCE_HOSTS, loadBoardConfig, SOURCE_KINDS } from '../lib/sprint-source/index.ts';
 import { checkoutRoots } from '../lib/worktree.ts';
-import { MUTATIONS, QUERIES } from '../xray/lib/graphql.ts';
 
 const USAGE = `Usage: bun run evidence <command> [options]
 
@@ -77,14 +78,16 @@ const USAGE = `Usage: bun run evidence <command> [options]
   record   --pack <pack.json> --url <url>
                                 store the URL the Artifact tool returned
   attach   --pack <bug pack.json> | --key <BUG> --png <png>
-                                embed the bug's thumbnail in its tracker Description, read back
-           [--run <id> | --test <TC> --exec <EXEC>]  jira-xray: also the Test Run's evidence
-           [--replace]          an earlier thumbnail of this bug (same name, other bytes) is removed first;
-                                a person confirms before: deleting a tracker attachment cannot be undone
-  link     --pack <pack.json> | --key <KEY> --url <url>
-                                link the published page from the issue (remote link), read back
-           [--run <id> [--case <id>] | --test <TC> --exec <EXEC>]  jira-xray: the TC deep link in the run comment
-           (attach, link) [--source jira-xray|jira-native|none] [--dry-run] print the calls, send nothing
+                                attach the bug's thumbnail to its work item and show it in an
+                                Evidence comment, read back
+           [--replace]          accepted, and removes nothing: the Azure DevOps MCP has no tool that
+                                deletes an attachment, so an earlier thumbnail of this bug is refused
+                                either way and a person removes it from the work item
+  link     --pack <pack.json> | --key <ID> --url <url>
+                                link the published page from the work item (hyperlink relation), read back
+           [--case <id>]        with a pack: also comment the deep link <page>#<ID>.<case>
+                                (the case must be one of the pack's)
+           (attach, link) [--source azure-devops|none] [--dry-run] print the calls, send nothing
   demo     [--out <dir>]        build synthetic story, bug and review pages (default ${DEMO_OUT})
 
 build, extract, record and demo need Python 3.9+ and Pillow (python3 -m pip install pillow).`;
@@ -92,20 +95,9 @@ build, extract, record and demo need Python 3.9+ and Pillow (python3 -m pip inst
 interface ProjectEvidenceConfig {
   ticketKeyPattern: RegExp
   allowedHosts: readonly string[]
-  /** The tracker `attach` / `link` write to: `board.source`, else `testing.tms_cli`. */
+  /** The tracker `attach` / `link` write to: `board.source`, else nothing (`none`). */
   source: SourceKind
   note: string | null
-}
-
-/** `testing.tms_cli` read straight from the yaml: the board block may be unconfigured. */
-function tmsModality(): SourceKind {
-  try {
-    const root = parseYaml(readFileSync(join(process.cwd(), '.agents', 'project.yaml'), 'utf8')) as { testing?: { tms_cli?: unknown } } | null;
-    return modalityFromTmsCli(root?.testing?.tms_cli);
-  }
-  catch {
-    return modalityFromTmsCli(undefined);
-  }
 }
 
 function projectConfig(): ProjectEvidenceConfig {
@@ -113,10 +105,11 @@ function projectConfig(): ProjectEvidenceConfig {
   if (result.state === 'ok') {
     return { ticketKeyPattern: result.config.ticketKeyPattern, allowedHosts: result.config.evidenceHosts, source: result.config.source, note: null };
   }
+  // No configured board is no tracker: `attach`/`link` write nothing and say so, unless --source names one.
   const note = result.state === 'invalid'
-    ? `the board: block is invalid (run bun run board:check); using the generic key shape and ${DEFAULT_EVIDENCE_HOSTS.join(', ')}`
+    ? `the board: block is invalid (run bun run board:check); using the generic work item id shape and ${DEFAULT_EVIDENCE_HOSTS.join(', ')}`
     : null;
-  return { ticketKeyPattern: GENERIC_TICKET_KEY, allowedHosts: DEFAULT_EVIDENCE_HOSTS, source: tmsModality(), note };
+  return { ticketKeyPattern: GENERIC_TICKET_KEY, allowedHosts: DEFAULT_EVIDENCE_HOSTS, source: 'none', note };
 }
 
 function usage(message: string): never {
@@ -348,28 +341,6 @@ function trackerTarget(values: Record<string, string | string[] | boolean | unde
   return { key, pack: null };
 }
 
-function runRef(values: Record<string, string | string[] | boolean | undefined>, source: SourceKind): RunRef | undefined {
-  const run = values.run as string | undefined;
-  const test = values.test as string | undefined;
-  const exec = values.exec as string | undefined;
-  if (run === undefined && test === undefined && exec === undefined) {
-    return undefined;
-  }
-  if (source !== 'jira-xray') {
-    usage(`--run / --test / --exec name an Xray Test Run; the ${source} source has none`);
-  }
-  if (run !== undefined) {
-    if (test !== undefined || exec !== undefined) {
-      usage('give --run <id> OR --test <TC> --exec <EXEC>, not both');
-    }
-    return { runId: run };
-  }
-  if (test === undefined || exec === undefined) {
-    usage('--test and --exec go together');
-  }
-  return { test, execution: exec };
-}
-
 function trackerSource(values: Record<string, string | string[] | boolean | undefined>, config: ProjectEvidenceConfig): SourceKind {
   const flag = values.source as string | undefined;
   if (flag === undefined) {
@@ -381,17 +352,38 @@ function trackerSource(values: Record<string, string | string[] | boolean | unde
   return flag as SourceKind;
 }
 
-interface TrackerRun { operation: 'attach' | 'link', source: SourceKind, dryRun: boolean, run: RunRef | undefined, seed?: DryRunSeed }
+interface TrackerRun { operation: 'attach' | 'link', source: SourceKind, dryRun: boolean }
 
-/** The tracker for one command; a missing credential is a result (exit 1, one line or one JSON line), never an unhandled throw. */
-async function tracker(spec: TrackerRun): Promise<{ tracker: EvidenceTracker, calls: string[] | null } | { error: string }> {
-  if (spec.dryRun || spec.source === 'none') {
-    const io = dryRunIO(spec.run, spec.seed);
-    return { tracker: createEvidenceTracker(spec.source, io, xrayDocs(QUERIES, MUTATIONS), loadMediaHelpers, { dryRun: spec.dryRun }), calls: io.calls };
+/**
+ * The project a dry run prints: whatever `.env` holds, so the call lines read like a live
+ * run's. An unset one stays a placeholder and is never an error, so a dry run needs no
+ * Azure DevOps connection at all.
+ */
+function dryRunProject(): string {
+  return (process.env.AZURE_DEVOPS_PROJECT ?? '').trim() || '<AZURE_DEVOPS_PROJECT>';
+}
+
+interface MadeTracker {
+  tracker: EvidenceTracker
+  calls: string[] | null
+  /** Releases the MCP session a live run opened; a dry run and `none` have nothing to close. */
+  close: () => Promise<void>
+}
+
+/** The tracker for one command; a missing project is a result (exit 1, one line or one JSON line), never an unhandled throw. */
+async function tracker(spec: TrackerRun): Promise<MadeTracker | { error: string }> {
+  const nothingToClose = async (): Promise<void> => {};
+  if (spec.source === 'none') {
+    const io = dryRunIO();
+    return { tracker: createEvidenceTracker('none', io.call, { project: '' }), calls: null, close: nothingToClose };
+  }
+  if (spec.dryRun) {
+    const io = dryRunIO();
+    return { tracker: createEvidenceTracker('azure-devops', io.call, { project: dryRunProject(), dryRun: true }), calls: io.calls, close: nothingToClose };
   }
   try {
-    const live = await liveTrackerIO(spec.operation);
-    return { tracker: createEvidenceTracker(spec.source, live.io, live.docs, loadMediaHelpers), calls: null };
+    const live = await liveTrackerIO();
+    return { tracker: createEvidenceTracker('azure-devops', live.call, { project: live.project }), calls: null, close: live.close };
   }
   catch (err) {
     return { error: (err as Error).message };
@@ -436,22 +428,27 @@ async function runAttach(values: Record<string, string | string[] | boolean | un
     return 1;
   }
   const source = trackerSource(values, config);
-  const run = runRef(values, source);
   const dryRun = values['dry-run'] === true;
+  // `--replace` removes nothing: the Azure DevOps MCP has no tool that deletes an attachment, so an
+  // earlier thumbnail of this bug is refused either way and a person removes it from the work item.
   const replace = values.replace === true;
-  const made = await tracker({ operation: 'attach', source, dryRun, run, seed: replace ? { earlier: { bugKey: target.key, filename: basename(png) } } : undefined });
+  const made = await tracker({ operation: 'attach', source, dryRun });
   if ('error' in made) {
     return report({ ok: false, lines: [], error: made.error }, json, dryRun, null, []);
   }
-  const { tracker: t, calls } = made;
-  const result = await t.attachThumbnail(target.key, resolve(png), run, { replace });
+  const { tracker: t, calls, close } = made;
+  let result: TrackerResult;
+  try {
+    result = await t.attachThumbnail(target.key, resolve(png), { replace });
+  }
+  finally {
+    await close();
+  }
   const ticket = target.pack?.ticket;
   const board = `bun run board bug ${ticket?.parent ?? '<ticket>'} ${target.key} --title ${JSON.stringify(ticket?.title ?? '<title>')} --severity ${ticket?.severity ?? '<Critical|High|Medium|Low>'} --evidence-embedded --by worker`;
   const next = source === 'none' || !result.embedded
     ? []
-    : result.fellBack
-      ? [`the image is in ${target.key}'s "Evidence" comment, not its Description (the edit screen does not expose it): say so in the report, then: ${board}`]
-      : [`write "(image embedded below)" in ${target.key}'s report only now, then: ${board}`];
+    : [`the image is attached to ${target.key} and shown in its "Evidence" comment (its Description is never edited): say so in the report, then: ${board}`];
   return report(result, json, dryRun, calls, next);
 }
 
@@ -470,30 +467,27 @@ async function runLink(values: Record<string, string | string[] | boolean | unde
     return 1;
   }
   const source = trackerSource(values, config);
-  const run = runRef(values, source);
-  // The deep link names the case by the run's test key unless --case gives the pack's case id;
-  // with a pack, the id must be one of its cases, or the link would open nothing
+  // The TC deep link comment names a case of this pack, or the link would open nothing.
   const caseId = values.case as string | undefined;
-  if (run !== undefined && target.pack === null && caseId === undefined) {
-    usage('a run deep link needs the case id the page uses: pass --pack <pack.json> or --case <id>');
-  }
-  if (run !== undefined && target.pack !== null) {
-    const wanted = caseId ?? ('test' in run ? run.test : undefined);
-    if (wanted === undefined) {
-      usage('with --pack and --run, name the case with --case <id> (one of the pack\'s tcs ids)');
-    }
+  if (caseId !== undefined && target.pack !== null) {
     const ids = [...(target.pack.tcs ?? []), ...(target.pack.bugs ?? [])].map(c => c.id);
-    if (!ids.includes(wanted)) {
-      usage(`case ${wanted} is not in ${target.key}'s pack (${ids.join(', ') || 'no cases'}); pass --case <id>`);
+    if (!ids.includes(caseId)) {
+      usage(`case ${caseId} is not in ${target.key}'s pack (${ids.join(', ') || 'no cases'}); pass --case <id>`);
     }
   }
   const dryRun = values['dry-run'] === true;
-  const made = await tracker({ operation: 'link', source, dryRun, run });
+  const made = await tracker({ operation: 'link', source, dryRun });
   if ('error' in made) {
     return report({ ok: false, lines: [], error: made.error }, json, dryRun, null, []);
   }
-  const { tracker: t, calls } = made;
-  const result = await t.linkEvidence(target.key, { url }, run === undefined ? undefined : { ...run, caseId });
+  const { tracker: t, calls, close } = made;
+  let result: TrackerResult;
+  try {
+    result = await t.linkEvidence(target.key, { url }, caseId === undefined ? undefined : { caseId });
+  }
+  finally {
+    await close();
+  }
   return report(result, json, dryRun, calls, []);
 }
 
@@ -551,9 +545,6 @@ async function main(argv: string[]): Promise<number> {
         'url': { type: 'string' },
         'key': { type: 'string' },
         'png': { type: 'string' },
-        'run': { type: 'string' },
-        'test': { type: 'string' },
-        'exec': { type: 'string' },
         'source': { type: 'string' },
         'dry-run': { type: 'boolean' },
         'replace': { type: 'boolean' },

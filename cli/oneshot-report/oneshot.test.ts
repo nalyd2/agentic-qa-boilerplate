@@ -73,7 +73,7 @@ function writeResult(dir: string, index: number, raw: RawResult): void {
     uuid: `uuid-${index}`,
     name: raw.name,
     historyId: `case-${index}:params`,
-    fullName: `${file} › PROJ-1: login › ${raw.name}`,
+    fullName: `${file} › 10001: login › ${raw.name}`,
     status: raw.status,
     stage: 'finished',
     statusDetails: raw.message ? { message: raw.message, trace: `${raw.message}\n    at somewhere` } : {},
@@ -81,7 +81,7 @@ function writeResult(dir: string, index: number, raw: RawResult): void {
       ...(raw.tags ?? []).map(value => ({ name: 'tag', value })),
       { name: 'parentSuite', value: project },
       { name: 'suite', value: file },
-      { name: 'subSuite', value: 'PROJ-1: login' },
+      { name: 'subSuite', value: '10001: login' },
     ],
     parameters: [{ name: 'Project', value: project }],
     links: [],
@@ -100,18 +100,18 @@ const ASSERTION = 'Error: expect(received).toBe(expected) // Object.is equality\
 function defectFixture(): string {
   const dir = tempDir();
   const cases: RawResult[] = [
-    { name: 'a genuine pass', status: 'passed', steps: [clocked('ATC [PROJ-100]: loginSuccessfully()')] },
+    { name: 'a genuine pass', status: 'passed', steps: [clocked('ATC [10100]: loginSuccessfully()')] },
     { name: 'runtime knownDefect leaves no marker', status: 'passed', message: ASSERTION, steps: [clocked('Expect "toBe"', 'failed')] },
-    { name: 'declared annotation', status: 'passed', message: ASSERTION, steps: [clocked('Before Hooks'), declared('known-defect: BUG-6')] },
-    { name: 'declared with a tag', status: 'passed', message: ASSERTION, tags: ['blocked:BUG-4'], steps: [declared('fail: undefined')] },
-    { name: 'declared blocked-by', status: 'passed', message: ASSERTION, steps: [declared('fail: Blocked by BUG-11: totals')] },
+    { name: 'declared annotation', status: 'passed', message: ASSERTION, steps: [clocked('Before Hooks'), declared('known-defect: 9006')] },
+    { name: 'declared with a tag', status: 'passed', message: ASSERTION, tags: ['blocked:9004'], steps: [declared('fail: undefined')] },
+    { name: 'declared blocked-by', status: 'passed', message: ASSERTION, steps: [declared('fail: Blocked by 9011: totals')] },
     { name: 'free text mints no key', status: 'passed', message: ASSERTION, steps: [declared('fail: Broken UTF-8 handling')] },
-    { name: 'declared unexpected pass', status: 'failed', tags: ['blocked:BUG-5'], steps: [declared('fail: undefined')] },
+    { name: 'declared unexpected pass', status: 'failed', tags: ['blocked:9005'], steps: [declared('fail: undefined')] },
     { name: 'unmarked unexpected pass', status: 'failed' },
-    { name: 'expected failure that timed out', status: 'broken', message: 'Test timeout of 60000ms exceeded.', tags: ['blocked:BUG-7'] },
-    { name: 'blocked tag, plain failure', status: 'failed', tags: ['blocked:BUG-10'], message: ASSERTION },
-    { name: 'blocked tag, genuine pass', status: 'passed', tags: ['blocked:BUG-9'] },
-    { name: 'a clocked step is not a marker', status: 'failed', steps: [clocked('fail: Blocked by BUG-99')] },
+    { name: 'expected failure that timed out', status: 'broken', message: 'Test timeout of 60000ms exceeded.', tags: ['blocked:9007'] },
+    { name: 'blocked tag, plain failure', status: 'failed', tags: ['blocked:9010'], message: ASSERTION },
+    { name: 'blocked tag, genuine pass', status: 'passed', tags: ['blocked:9009'] },
+    { name: 'a clocked step is not a marker', status: 'failed', steps: [clocked('fail: Blocked by 9099')] },
     { name: 'a skip', status: 'skipped', message: 'No seed record available' },
   ];
   cases.forEach((c, i) => writeResult(dir, i, c));
@@ -143,21 +143,23 @@ describe('known defects', () => {
   });
 
   test('the key comes from the annotation, the tag or Blocked by, never from free text', () => {
-    expect(of('declared annotation')[1]).toEqual({ ticket: 'BUG-6', outcome: 'expected', inferred: false });
-    expect(of('declared with a tag')[1]).toEqual({ ticket: 'BUG-4', outcome: 'expected', inferred: false });
-    expect(of('declared blocked-by')[1]).toEqual({ ticket: 'BUG-11', outcome: 'expected', inferred: false });
+    expect(of('declared annotation')[1]).toEqual({ ticket: '9006', outcome: 'expected', inferred: false });
+    expect(of('declared with a tag')[1]).toEqual({ ticket: '9004', outcome: 'expected', inferred: false });
+    expect(of('declared blocked-by')[1]).toEqual({ ticket: '9011', outcome: 'expected', inferred: false });
     expect(of('free text mints no key')[1]).toEqual({ ticket: '', outcome: 'expected', inferred: false });
   });
 
   test('knownDefectKey orders annotation and tag before Blocked by', () => {
-    expect(knownDefectKey([{ type: 'fail', description: 'Blocked by BUG-2' }], ['@blocked:BUG-3'])).toBe('BUG-3');
-    expect(knownDefectKey([{ type: 'known-defect', description: ' BUG-1 ' }], ['blocked:BUG-3'])).toBe('BUG-1');
-    expect(knownDefectKey([{ type: 'known-defect', description: 'see BUG-1' }], [])).toBeNull();
-    expect(knownDefectKey([{ type: 'fail', description: 'Blocked by BUG-2x' }], [])).toBeNull();
+    expect(knownDefectKey([{ type: 'fail', description: 'Blocked by 9002' }], ['@blocked:9003'])).toBe('9003');
+    expect(knownDefectKey([{ type: 'known-defect', description: ' 9001 ' }], ['blocked:9003'])).toBe('9001');
+    expect(knownDefectKey([{ type: 'known-defect', description: 'see 9001' }], [])).toBeNull();
+    expect(knownDefectKey([{ type: 'fail', description: 'Blocked by 9002x' }], [])).toBeNull();
+    expect(knownDefectKey([{ type: 'known-defect', description: 'BUG-1' }], ['blocked:BUG-3'])).toBeNull();
+    expect(knownDefectKey([{ type: 'fail', description: 'Blocked by BUG-2' }], [])).toBeNull();
   });
 
   test('a marked expected failure that passed is an unexpected pass', () => {
-    expect(of('declared unexpected pass')).toEqual(['failed', { ticket: 'BUG-5', outcome: 'unexpected-pass', inferred: false }]);
+    expect(of('declared unexpected pass')).toEqual(['failed', { ticket: '9005', outcome: 'unexpected-pass', inferred: false }]);
   });
 
   test('timeouts, plain failures, unmarked silent failures and clocked steps stay ordinary', () => {
@@ -174,7 +176,7 @@ describe('known defects', () => {
   });
 
   test('ATC ids of any shape are read from step titles', () => {
-    expect(byName.get('a genuine pass')?.atcIds).toEqual(['PROJ-100']);
+    expect(byName.get('a genuine pass')?.atcIds).toEqual(['10100']);
   });
 
   test('ATC arguments never reach the page', () => {
@@ -184,7 +186,7 @@ describe('known defects', () => {
       name: 'positional credentials',
       status: 'passed',
       steps: [
-        clocked(`ATC [PROJ-132]: submitForm("a@b.test", "${plain}")`, 'passed', { steps: [clocked('ATC [PROJ-100]: loginSuccessfully()')] }),
+        clocked(`ATC [10132]: submitForm("a@b.test", "${plain}")`, 'passed', { steps: [clocked('ATC [10100]: loginSuccessfully()')] }),
       ],
     });
     const steps = buildModel({
@@ -198,14 +200,14 @@ describe('known defects', () => {
       historyPath: '',
       redactor: createRedactor([]),
     }).tests[0].steps;
-    expect(steps[0].name).toBe('ATC [PROJ-132]: submitForm(…)');
-    expect(steps[0].steps[0].name).toBe('ATC [PROJ-100]: loginSuccessfully()');
+    expect(steps[0].name).toBe('ATC [10132]: submitForm(…)');
+    expect(steps[0].steps[0].name).toBe('ATC [10100]: loginSuccessfully()');
     expect(JSON.stringify(steps)).not.toContain(plain);
   });
 
   test('the page shows the keys and keeps the renderer walls', () => {
     const html = renderHtml(model);
-    for (const text of ['BUG-6', 'Known defects', 'Action needed: unexpected pass', 'no defect key recorded', 'data-status="known-defect"', 'data-filter="known-defect"', 'Missing precondition']) {
+    for (const text of ['9006', 'Known defects', 'Action needed: unexpected pass', 'no defect key recorded', 'data-status="known-defect"', 'data-filter="known-defect"', 'Missing precondition']) {
       expect(html).toContain(text);
     }
     expect(html).toContain('<script>');
@@ -253,7 +255,7 @@ function leakyFixture(): string {
     tags: [`t-${dotenv}`],
     steps: [clocked('Fill "typed-secret-1" getByLabel(\'Password\')', 'failed', {
       parameters: [{ name: 'password', value: 'plain-looking' }, { name: 'q', value: token }],
-      steps: [clocked(`ATC [PROJ-9]: call("${jwt}")`, 'failed')],
+      steps: [clocked(`ATC [10009]: call("${jwt}")`, 'failed')],
     })],
     attachments: ['body-attachment.json', 'log-attachment.txt', 'late-attachment.txt', 'fake-attachment.png', 'real-attachment.png', 'clean-attachment.png', 'draw-attachment.svg', 'trace-attachment.zip', 'net-attachment.har'].map(s => attachment(s)),
     extra: {
@@ -267,8 +269,8 @@ function leakyFixture(): string {
         { name: 'free', value: all },
       ],
       links: [
-        { name: all, url: `https://jira.example.test/browse/PROJ-9?token=${header}`, type: 'tms' },
-        { name: 'PROJ-9', url: 'https://jira.example.test/browse/PROJ-9', type: 'tms' },
+        { name: all, url: `https://ado.example.test/org/project/_workitems/edit/10009?token=${header}`, type: 'tms' },
+        { name: '10009', url: 'https://ado.example.test/org/project/_workitems/edit/10009', type: 'tms' },
       ],
       labels: [{ name: 'suite', value: all }, { name: 'subSuite', value: all }, { name: 'parentSuite', value: all }],
     },
@@ -316,14 +318,14 @@ describe('leak gate', () => {
     expect(leaksIn(ctx.lines.join('\n'))).toEqual([]);
     expect(ctx.lines.at(-1)).toContain(out);
     expect(html).toContain(MARKER);
-    expect(html).toContain('PROJ-9');
-    expect(html).toContain('href="https://jira.example.test/browse/PROJ-9"');
+    expect(html).toContain('10009');
+    expect(html).toContain('href="https://ado.example.test/org/project/_workitems/edit/10009"');
     expect(html).toContain('data:image/png;base64,');
     expect(html).toContain('data:image/svg+xml;base64,');
     expect(html).toContain('never embedded');
     expect(html).toContain('the file holds a secret value');
     expect(Buffer.byteLength(html)).toBeLessThan(1024 * 1024);
-    expect(html.match(/https?:\/\/(?!ci\.example\.test|jira\.example\.test)[^\s"'<&]+/g)?.filter(url => !url.includes('host.example.test') && !url.includes(MARKER)) ?? []).toEqual([]);
+    expect(html.match(/https?:\/\/(?!ci\.example\.test|ado\.example\.test)[^\s"'<&]+/g)?.filter(url => !url.includes('host.example.test') && !url.includes(MARKER)) ?? []).toEqual([]);
   });
 
   const header = FAKE.header;
@@ -508,10 +510,10 @@ describe('review regressions', () => {
     const titles: [string, string][] = [
       [`login("a@b.test", "${RAW}")`, 'login(…)'],
       [`LoginPage.submit("${RAW}")`, 'LoginPage.submit(…)'],
-      [`ATC [PROJ-1]: AuthApi.authenticate({ pin: "${RAW}" })`, 'ATC [PROJ-1]: AuthApi.authenticate(…)'],
+      [`ATC [10001]: AuthApi.authenticate({ pin: "${RAW}" })`, 'ATC [10001]: AuthApi.authenticate(…)'],
       [`fillForm("a\n${RAW}")`, 'fillForm(…)'],
       ['logout()', 'logout()'],
-      ['ATC [PROJ-2]: Page.logout()', 'ATC [PROJ-2]: Page.logout()'],
+      ['ATC [10002]: Page.logout()', 'ATC [10002]: Page.logout()'],
       ['Click getByRole(\'button\', { name: \'Go\' })', 'Click getByRole(\'button\', { name: \'Go\' })'],
       ['Expect "toBe"', 'Expect "toBe"'],
     ];

@@ -17,9 +17,9 @@ describe('publishEvidence', () => {
 
   it('claude-artifact, first publish: the reference icon per kind and a description, then record the URL', () => {
     const page = join('/tmp', 'evidence-artifact', 'index.html');
-    const { ref, agentStep } = publishEvidence(page, undefined, 'claude-artifact', { packPath: 'pack.json', kind: 'bug', description: 'DEMO-7120 staging evidence' });
+    const { ref, agentStep } = publishEvidence(page, undefined, 'claude-artifact', { packPath: 'pack.json', kind: 'bug', description: '7120 staging evidence' });
     expect(ref).toEqual({ host: 'claude-artifact', location: page, state: 'agent-action' });
-    expect(agentStep?.publish).toEqual({ file_path: page, icon: 'bug', description: 'DEMO-7120 staging evidence' });
+    expect(agentStep?.publish).toEqual({ file_path: page, icon: 'bug', description: '7120 staging evidence' });
     expect(agentStep?.readFirst).toBeNull();
     expect(agentStep?.record).toContain('bun run evidence record --pack pack.json --url');
     expect(iconOf('story')).toBe('checklist');
@@ -36,9 +36,9 @@ describe('publishEvidence', () => {
 
 describe('describePage', () => {
   it('counts the current round only', () => {
-    expect(describePage(story())).toBe('DEMO-7101 staging evidence: 1 of 4 TCs passed, 1 bug filed');
+    expect(describePage(story())).toBe('7101 staging evidence: 1 of 4 TCs passed, 1 bug filed');
     // The bug pack: the round-0 reproduction is history, the retest is current
-    expect(describePage(demoBugPack({ error: 'b.png', fixed: 'c.png' }))).toBe('DEMO-7120 staging evidence: 1 of 1 cases passed');
+    expect(describePage(demoBugPack({ error: 'b.png', fixed: 'c.png' }))).toBe('7120 staging evidence: 1 of 1 cases passed');
   });
 
   it('says whether a story\'s deferrals have the owner OK', () => {
@@ -46,9 +46,9 @@ describe('describePage', () => {
     pack.ticket.verdict = 'PENDING';
     pack.tcs = pack.tcs.filter(c => c.status === 'PASSED' || c.status === 'DEFERRED');
     pack.bugs = [];
-    expect(describePage(pack)).toBe('DEMO-7101 staging evidence: 1 of 2 TCs passed, 1 deferred, waiting for owner OK');
-    pack.ticket.deferral = { label: 'not-fully-tested', ok: { by: 'Owner (demo)', at: '2026-10-24T15:00:00Z', record: 'owner OK given in session, 2026-10-24 15:00Z', cases: ['DEMO-7101-TC3'] } };
-    expect(describePage(pack)).toBe('DEMO-7101 staging evidence: 1 of 2 TCs passed, 1 deferred (not-fully-tested), owner OK cited');
+    expect(describePage(pack)).toBe('7101 staging evidence: 1 of 2 TCs passed, 1 deferred, waiting for owner OK');
+    pack.ticket.deferral = { label: 'not-fully-tested', ok: { by: 'Owner (demo)', at: '2026-10-24T15:00:00Z', record: 'owner OK given in session, 2026-10-24 15:00Z', cases: ['7101-TC3'] } };
+    expect(describePage(pack)).toBe('7101 staging evidence: 1 of 2 TCs passed, 1 deferred (not-fully-tested), owner OK cited');
   });
 });
 
@@ -58,7 +58,7 @@ describe('describePage on a bug pack', () => {
     const retest = pack.tcs.find(c => c.status === 'PASSED');
     if (!retest) { throw new Error('the demo bug pack has no passed retest case'); }
     retest.status = 'DEFERRED';
-    expect(describePage(pack)).toBe('DEMO-7120 staging evidence: 0 of 1 cases passed, 1 deferred, waiting for owner OK');
+    expect(describePage(pack)).toBe('7120 staging evidence: 0 of 1 cases passed, 1 deferred, waiting for owner OK');
   });
 });
 
