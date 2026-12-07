@@ -34,8 +34,11 @@ name: GitHub Pages — Docs Hub
 # context maps that `bun run docs` serves from .agents/skills/*-context/ hold
 # this repository's own project content and are NEVER published: the static
 # manifest does not list them, so the portal shows no maps folder. The identity
-# guard below fails the run if _site/docs carries the project's Atlassian host,
-# project key or environment hosts from .agents/project.yaml.
+# guard below fails the run if _site/docs carries the project's Azure DevOps
+# organization host (dev.azure.com/<org>, <org>.visualstudio.com), project key
+# or environment hosts from .agents/project.yaml. It never skips the check: with
+# no organization configured (a fork, or a copy before setup) it scans for any
+# organization host instead.
 
 on:
   push:
@@ -125,6 +128,8 @@ jobs:
           find _site -maxdepth 2 -type d | sort
 
       - name: Guard Docs Against Project Identity
+        env:
+          AZURE_DEVOPS_ORG: ${{ vars.AZURE_DEVOPS_ORG }}
         run: |
           # Values that identify THIS repository's own project (.agents/project.yaml).
           # Null / placeholder values are skipped.
@@ -133,8 +138,24 @@ jobs:
               | sed -E "s/^[^:]*:[[:space:]]*//; s/[[:space:]]+#.*$//; s/^['\"]//; s/['\"]$//"
           }
           patterns=()
-          host=$(yaml_value atlassian_url | sed -E 's#^https?://##; s#/.*$##')
-          [ -n "$host" ] && [ "$host" != "null" ] && patterns+=("$host")
+          # Retargeted from the old Atlassian host: the tracker identity is now the
+          # Azure DevOps organization (a non-secret repo variable, same as the
+          # test workflows), which names the org in every dev.azure.com URL.
+          # Read it from the repo variable first, then from the project's own config.
+          # When NEITHER is available (a fork, or a copy before configuration) the
+          # guard must still run: it falls back to the organization host patterns
+          # generically, so an unpublished name can never pass the check.
+          org="${AZURE_DEVOPS_ORG:-}"
+          if [ -z "$org" ]; then
+            org=$(yaml_value azure_devops_org)
+          fi
+          case "$org" in null|Null|NULL|~) org='' ;; esac
+          if [ -n "$org" ]; then
+            patterns+=("dev\\.azure\\.com/${org}" "${org}\\.visualstudio\\.com")
+          else
+            echo "No Azure DevOps organization configured: scanning for any organization host."
+            patterns+=("dev\\.azure\\.com/" "[A-Za-z0-9-]+\\.visualstudio\\.com")
+          fi
           key=$(yaml_value project_key)
           [ -n "$key" ] && [ "$key" != "null" ] && patterns+=("\\b${key}-[0-9]+")
           while IFS= read -r url; do

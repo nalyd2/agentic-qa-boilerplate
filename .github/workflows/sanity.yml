@@ -47,11 +47,6 @@ on:
         required: false
         default: 'sanity'
         type: string
-      execution_key:
-        description: 'Key of the Test Execution this run imports into (an RTR created by /regression-testing, or the sprint-close STR). Empty = the Xray import is skipped; sanity never writes into a regression execution on its own.'
-        required: false
-        default: ''
-        type: string
 
 concurrency:
   # Same gh-pages publish race as regression.yml — queue, never cancel.
@@ -66,36 +61,28 @@ env:
   LOCAL_USER_PASSWORD: ${{ secrets.LOCAL_USER_PASSWORD }}
   STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
   STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
-  # TMS write-back (optional, opt-in). Mirrors regression.yml so a project that
-  # turns AUTO_SYNC on gets the same behaviour from every suite. This workflow
-  # has no separate Xray JUnit-import job, so the sync step below covers both
-  # modalities: 'xray' imports the ATC runs into the execution_key passed at
-  # dispatch (and skips without one), 'jira' writes a status field and a
-  # comment on each Test issue.
-  TMS_PROVIDER: ${{ vars.TMS_PROVIDER || 'xray' }}
+  # TMS write-back (optional, opt-in) to Azure DevOps through its MCP server.
+  # Mirrors regression.yml so a project that turns AUTO_SYNC on gets the same
+  # behaviour from every suite. The AdoSync job below owns the sign-in and the
+  # write, so the test job never holds an OIDC token.
+  # The write is a structured comment on each Test Case (the MCP server has no
+  # tool to create Test Runs); `none` = no write-back.
+  TMS_PROVIDER: ${{ vars.TMS_PROVIDER || 'none' }}
   AUTO_SYNC: ${{ secrets.AUTO_SYNC || 'false' }}
-  XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
-  XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
-  # Smoke and sanity never write into a regression execution. The
-  # STP_EXECUTION_KEY secret is NOT read here on purpose: it names the RTR (or
-  # the sprint-close STR) of the regression suite, and a sanity run of one file
-  # importing into it would flip Test Runs that belong to a full regression
-  # verdict. Pass an execution key explicitly at dispatch to import; otherwise
-  # the Xray leg is skipped.
-  STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}
-  # Atlassian credentials — uncomment when AUTO_SYNC=true on a jira-native
-  # project. There is NO ATLASSIAN_URL secret: the host is read from the
-  # checked-out .agents/project.yaml (issue_tracker.atlassian_url).
-  # ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
-  # ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+  # Non-secret Azure DevOps coordinates (repo VARIABLES). No PAT or token exists
+  # anywhere in this workflow: the MCP server signs in with the azcli method,
+  # reusing the OIDC session that azure/login opens inside the AdoSync job.
+  AZURE_DEVOPS_ORG: ${{ vars.AZURE_DEVOPS_ORG }}
+  AZURE_DEVOPS_PROJECT: ${{ vars.AZURE_DEVOPS_PROJECT }}
+  AZURE_DEVOPS_AUTH: azcli
   # Secret manager (ADVANCED, optional; ADR-0010). Only for a project that
   # committed .env.provider.schema: the service account reads the team vault
   # inside every step that runs through the launcher (`bun run test*`,
   # `test:env:check`, `test:sync`). It sits BESIDE the per-variable secrets
   # above, never instead: a per-variable secret that is set still wins, and one
   # left unset (an empty string here) is dropped by the launcher so it cannot
-  # blank the vault value. Steps that call a tool directly (`bun xray`, the
-  # portal publisher) still read the per-variable secrets only.
+  # blank the vault value. Steps that call a tool directly (the portal
+  # publisher) still read the per-variable secrets only.
   OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
 jobs:
@@ -103,6 +90,10 @@ jobs:
     name: Sanity Test Suite
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # No id-token here: this job runs the suite, so no code inside it may mint an
+    # OIDC token. The Azure DevOps sign-in lives in the AdoSync job (below).
+    permissions:
+      contents: read
     environment:
       name: ${{ github.event.inputs.environment || 'staging' }}
 
@@ -159,16 +150,10 @@ jobs:
             bun run test "${grep_args[@]}"
           fi
 
-      # The TMS write-back runs HERE, after the Playwright process has exited:
-      # reports/atc_results.json is written by KataReporter.onEnd(), which fires
-      # after the global-teardown project, so nothing inside the run can read it
-      # (issue #27). `always()` so a failing suite still reports its results.
-      # jira-native writes a per-Test status and needs no execution key. Xray
-      # imports ONLY into an explicit key, so a sanity run of one file never
-      # flips Test Runs inside the regression execution or mints an orphan.
-      - name: Sync Results to TMS
-        if: always() && env.AUTO_SYNC == 'true' && (env.TMS_PROVIDER != 'xray' || env.STP_EXECUTION_KEY != '')
-        run: bun run test:sync
+      # The TMS write-back happens in the AdoSync job, NOT here: it needs an OIDC
+      # token, and the job that runs the suite must never be able to mint one.
+      # reports/atc_results.json is written by KataReporter.onEnd() when the
+      # Playwright process exits (issue #27), so it exists only after the run.
 
       # Nothing is uploaded unless this passed: the artifact is what the published report is
       # built from. It knows only the secrets this job holds.
@@ -201,6 +186,21 @@ jobs:
           path: playwright-report/
           retention-days: 10
 
+      # What the AdoSync job writes back: one verdict per ATC plus the outcome
+      # records that name an ATC whose test failed before recording a result.
+      # A separate artifact (regression.yml does the same): adding these files to
+      # the test-results upload would move its contents one level down.
+      - name: Upload ATC Results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sanity-atc-results
+          path: |
+            reports/atc_results.json
+            reports/test-outcomes.json
+          if-no-files-found: ignore
+          retention-days: 10
+
       - name: Upload Failure Evidence
         if: failure()
         uses: actions/upload-artifact@v7
@@ -218,6 +218,81 @@ jobs:
           rm -rf allure-results
           rm -rf test-results
           rm -rf playwright-report
+
+  # ============================================
+  # Write Results to Azure DevOps (MCP)
+  # ============================================
+  # Mirrors the AdoSync job of regression.yml, so the job that runs the suite
+  # never holds an OIDC token: any code executing there could mint one.
+  # The verdicts arrive as an artifact instead, exactly as in regression.yml.
+  # LIMITATION (verified): the MCP server has no tool to create Test Runs or to
+  # record Test Results, so this is a comment on each Test Case.
+  # OPT-IN AND NON-BLOCKING: the job exists only for TMS_PROVIDER=azure-devops
+  # (a repo variable: a job-level `if:` cannot read the `env` context), and
+  # AUTO_SYNC must also be 'true' or `test:sync` logs a SKIP and exits 0.
+  # ============================================
+  AdoSync:
+    name: Write Results to Azure DevOps
+    needs: SanityTest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: always() && vars.TMS_PROVIDER == 'azure-devops'
+    # id-token: write is what azure/login needs for the OIDC exchange.
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install
+
+      - name: Download ATC Results
+        id: download_atc
+        uses: actions/download-artifact@v8
+        with:
+          name: sanity-atc-results
+          path: ado-artifacts
+        continue-on-error: true
+
+      # OIDC federated login: no client secret, PAT or token is stored. The
+      # service principal must be added to the Azure DevOps organization and
+      # have access to the project's work items. `azcli` (AZURE_DEVOPS_AUTH)
+      # then reuses this session. The ids are identifiers, not credentials.
+      - name: Azure Login (OIDC)
+        if: env.AUTO_SYNC == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Write Results to Azure DevOps
+        if: env.AUTO_SYNC == 'true' && hashFiles('ado-artifacts/atc_results.json', 'ado-artifacts/test-outcomes.json') != ''
+        continue-on-error: true
+        run: bun run test:sync ado-artifacts/atc_results.json
+
+      - name: Summary
+        if: always()
+        env:
+          ATC_OUTCOME: ${{ steps.download_atc.outcome }}
+        run: |
+          {
+            echo "## Azure DevOps write-back"
+            echo "AUTO_SYNC=${AUTO_SYNC}. Results are a comment on each Test Case (the MCP server cannot create Test Runs); native runs come from the JUnit publish step of the pipeline."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ATC_OUTCOME" = "failure" ]; then
+            echo "::warning title=Artifact not downloaded::sanity-atc-results was not downloaded, so its verdicts were not written back. See the Download step log."
+          fi
 
   # ============================================
   # Build & Deploy Allure Report
