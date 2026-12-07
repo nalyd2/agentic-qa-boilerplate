@@ -13,7 +13,7 @@
 
 - Facts about the product under test: they go in `.context/` maps and the project's `<aspect>-context` skills.
 - A lesson about the method itself: send a refinement proposal upstream (`agentic-qa-core/references/upstream-feedback.md`) so every project gets it.
-- Status or transition names: they live in `.agents/jira-workflows.json`.
+- State names: they live in the work item type (`wit_work_item` action `get_type`).
 
 ## Overrides
 

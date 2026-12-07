@@ -31,10 +31,10 @@ def shot(path, size=(400, 300), fmt="PNG"):
 def base_pack(**over):
     p = {
         "schema": "evidence-pack/2.0", "kind": "story",
-        "ticket": {"id": "DEMO-7001", "title": "Checkout keeps the cart", "verdict": "PASSED"},
+        "ticket": {"id": "7001", "title": "Checkout keeps the cart", "verdict": "PASSED"},
         "env": {"Environment": "staging"}, "summary": "One case passed.",
         "images": {"a": {"file": "a.png"}},
-        "tcs": [{"id": "DEMO-7001-TC1", "title": "Pay with a valid card", "status": "PASSED",
+        "tcs": [{"id": "7001-TC1", "title": "Pay with a valid card", "status": "PASSED",
                  "evidence": [{"type": "image", "ref": "a", "label": "Form", "coords": "px",
                                "annotations": [{"n": 1, "shape": "rect", "x": 40, "y": 100, "w": 220, "h": 20, "tone": "ok", "title": "Field", "explain": "x"}]}]}],
     }
@@ -168,7 +168,7 @@ class TestValidation(BuildCase):
     def test_statuses_per_field(self):
         p = base_pack(); p["tcs"][0]["status"] = "RETEST PASSED"
         self.refused(p, "(tcs[] statuses)")
-        p = base_pack(bugs=[{"id": "DEMO-7009", "title": "bug", "status": "PASSED"}])
+        p = base_pack(bugs=[{"id": "7009", "title": "bug", "status": "PASSED"}])
         self.refused(p, "(bugs[] statuses)")
 
     def test_ticket_keys_follow_the_board_pattern(self):
@@ -182,11 +182,11 @@ class TestValidation(BuildCase):
         p = base_pack(); p["tcs"][0]["evidence"] = []
         self.refused(p, "PASSED and FAILED only on observation")
         p = base_pack(); p["ticket"]["verdict"] = "PENDING"
-        p["tcs"].append({"id": "DEMO-7001-TC2", "title": "Receipt", "status": "BLOCKED"})
+        p["tcs"].append({"id": "7001-TC2", "title": "Receipt", "status": "BLOCKED"})
         self.refused(p, "a BLOCKED case needs the reason")
-        p = base_pack(); p["tcs"].append({"id": "DEMO-7001-TC3", "title": "Saved cards", "status": "DEFERRED", "note": "flag off in staging"})
+        p = base_pack(); p["tcs"].append({"id": "7001-TC3", "title": "Saved cards", "status": "DEFERRED", "note": "flag off in staging"})
         self.refused(p, "a DEFERRED reason names the follow-up ticket")
-        p["tcs"][1]["note"] = "flag off in staging; deferred to DEMO-7130"
+        p["tcs"][1]["note"] = "flag off in staging; deferred to 7130"
         r, _ = self.run_build(p)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("DEFERRED, outside this PASSED verdict", r.stderr)
@@ -199,30 +199,30 @@ class TestValidation(BuildCase):
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def retest_pack(self, status, verdict=None):
-        return base_pack(kind="bug", ticket={"id": "DEMO-7009", "title": "Bug", "verdict": verdict or status},
+        return base_pack(kind="bug", ticket={"id": "7009", "title": "Bug", "verdict": verdict or status},
                          images={"a": {"file": "a.png"}, "b": {"file": "b.png"}}, currentRound=1,
                          rounds=[{"round": 0, "date": "2026-10-24", "build": "v1"}, {"round": 1, "date": "2026-10-25", "build": "v2"}],
-                         tcs=[{"id": "DEMO-7009-retest-1", "kind": "retest", "round": 1, "title": "Retest", "status": status,
+                         tcs=[{"id": "7009-retest-1", "kind": "retest", "round": 1, "title": "Retest", "status": status,
                                "evidence": [{"type": "image", "ref": "b", "result": "pass"}, {"type": "image", "ref": "a", "round": 0, "result": "defect"}],
                                "compare": {"left": {"image": "a"}, "right": {"image": "b"}}},
-                              {"id": "DEMO-7009-repro", "kind": "repro", "title": "Repro", "status": "FAILED", "evidence": []}])
+                              {"id": "7009-repro", "kind": "repro", "title": "Repro", "status": "FAILED", "evidence": []}])
 
     def test_a_retest_never_passes_on_a_deferral(self):
         p = self.retest_pack("PASSED")
-        p["tcs"].append({"id": "DEMO-7009-TC2", "round": 1, "title": "Other", "status": "DEFERRED", "note": "later, DEMO-7031"})
+        p["tcs"].append({"id": "7009-TC2", "round": 1, "title": "Other", "status": "DEFERRED", "note": "later, 7031"})
         self.refused(p, "a retest cannot pass on a deferral")
 
     def test_retest_passed_card_agrees_with_the_bug_pack(self):
-        story = base_pack(bugs=[{"id": "DEMO-7009", "title": "Bug", "status": "RETEST PASSED"}])
+        story = base_pack(bugs=[{"id": "7009", "title": "Bug", "status": "RETEST PASSED"}])
         self.refused([story, self.retest_pack("FAILED")], "RETEST PASSED contradicts its own pack (verdict FAILED)")
         r, _ = self.run_build([story, self.retest_pack("PASSED")])
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_links_rendered_as_href(self):
         for bad in ("javascript:alert(1)", "data:text/html,x", "/relative"):
-            self.refused(base_pack(bugs=[{"id": "DEMO-7009", "title": "b", "status": "OPEN", "url": bad}]), "must be an absolute http(s) URL or a #PACK.CASE deep link")
-        for good in ("https://claude.ai/artifact/abc", "#DEMO-7009"):
-            r, _ = self.run_build(base_pack(bugs=[{"id": "DEMO-7009", "title": "b", "status": "OPEN", "url": good}]))
+            self.refused(base_pack(bugs=[{"id": "7009", "title": "b", "status": "OPEN", "url": bad}]), "must be an absolute http(s) URL or a #PACK.CASE deep link")
+        for good in ("https://claude.ai/artifact/abc", "#7009"):
+            r, _ = self.run_build(base_pack(bugs=[{"id": "7009", "title": "b", "status": "OPEN", "url": good}]))
             self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_a_mark_outside_its_image_is_refused(self):
@@ -236,12 +236,12 @@ class TestValidation(BuildCase):
 
 
 class TestDeferral(BuildCase):
-    OK = {"by": "Owner (demo)", "at": "2026-11-05T14:30:00Z", "pointer": "https://tracker.example.test/browse/DEMO-7001?focusedCommentId=9", "cases": ["DEMO-7001-TC2"]}
+    OK = {"by": "Owner (demo)", "at": "2026-11-05T14:30:00Z", "pointer": "https://tracker.example.test/_workitems/edit/7001?focusedCommentId=9", "cases": ["7001-TC2"]}
 
     def story(self, verdict, ok=OK, label="not-fully-tested", passed=False):
         p = base_pack()
         p["ticket"]["verdict"] = verdict
-        deferred = {"id": "DEMO-7001-TC2", "title": "Saved cards", "status": "DEFERRED", "note": "flag off in staging; deferred to DEMO-7130"}
+        deferred = {"id": "7001-TC2", "title": "Saved cards", "status": "DEFERRED", "note": "flag off in staging; deferred to 7130"}
         p["tcs"] = ([p["tcs"][0]] if passed else []) + [deferred]
         deferral = dict({"label": label} if label is not None else {}, **({"ok": copy.deepcopy(ok)} if ok is not None else {}))
         if deferral:
@@ -262,27 +262,27 @@ class TestDeferral(BuildCase):
     def test_without_an_ok_a_deferrals_only_story_stays_pending(self):
         for ok in (None, {}):
             self.passes(self.story("PENDING", ok=ok))
-            self.refused(self.story("PASSED WITH DEFERRALS", ok=ok), "waiting for owner OK on DEMO-7001-TC2")
+            self.refused(self.story("PASSED WITH DEFERRALS", ok=ok), "waiting for owner OK on 7001-TC2")
         self.passes(self.story("PENDING", ok=None, label=None))
 
     def test_the_ok_covers_only_the_cases_it_lists(self):
         p = self.story("PASSED WITH DEFERRALS", passed=True)
-        p["tcs"].append({"id": "DEMO-7001-TC3", "title": "Receipt", "status": "DEFERRED", "note": "mail sink down, DEMO-7131"})
-        self.refused(p, "waiting for owner OK on DEMO-7001-TC3")
+        p["tcs"].append({"id": "7001-TC3", "title": "Receipt", "status": "DEFERRED", "note": "mail sink down, 7131"})
+        self.refused(p, "waiting for owner OK on 7001-TC3")
         p["ticket"]["verdict"] = "PENDING"
         self.passes(p)
-        p["ticket"]["deferral"]["ok"]["cases"].append("DEMO-7001-TC3")
+        p["ticket"]["deferral"]["ok"]["cases"].append("7001-TC3")
         p["ticket"]["verdict"] = "PASSED WITH DEFERRALS"
         self.passes(p)
 
     def test_the_ok_lists_only_current_deferred_cases(self):
-        for stray in ("DEMO-7001-TC1", "DEMO-7001-TC9"):
-            self.refused(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, cases=["DEMO-7001-TC2", stray]), passed=True), f"lists {stray}, which is not a current DEFERRED case")
+        for stray in ("7001-TC1", "7001-TC9"):
+            self.refused(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, cases=["7001-TC2", stray]), passed=True), f"lists {stray}, which is not a current DEFERRED case")
         p = self.story("PENDING")
         p["currentRound"] = 1
         p["tcs"][0]["round"] = 0
-        p["tcs"].append({"id": "DEMO-7001-TC4", "title": "Later round", "status": "BLOCKED", "round": 1, "note": "sink down"})
-        self.refused(p, "lists DEMO-7001-TC2, which is not a current DEFERRED case")
+        p["tcs"].append({"id": "7001-TC4", "title": "Later round", "status": "BLOCKED", "round": 1, "note": "sink down"})
+        self.refused(p, "lists 7001-TC2, which is not a current DEFERRED case")
 
     def test_the_label_is_required_for_the_result(self):
         for label in (None, "  "):
@@ -293,7 +293,7 @@ class TestDeferral(BuildCase):
         without = lambda key: {k: v for k, v in self.OK.items() if k != key}
         record = dict(without("pointer"), record="owner OK given in session, 2026-11-05 14:30Z")
         self.passes(self.story("PASSED WITH DEFERRALS", ok=record))
-        self.passes(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, pointer="board:deferral-DEMO-7001-TC2")))
+        self.passes(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, pointer="board:deferral-7001-TC2")))
         for ok, needle in (
             (without("by"), "ticket.deferral.ok.by is required"),
             (without("at"), "ticket.deferral.ok.at is required"),
@@ -305,7 +305,7 @@ class TestDeferral(BuildCase):
             (dict(self.OK, pointer="board:"), "ok.pointer must be an absolute http(s) URL"),
             (dict(self.OK, pointer="javascript:alert(1)"), "ok.pointer must be an absolute http(s) URL"),
             (dict(record, record="the conductor says owner OK given in session"), "ok.record must be exactly"),
-            (dict(self.OK, pointer="https://tracker.example.test/c?focusedCommentId=9&issue=DEMO-7001"), "ok.pointer does not name DEMO-7001 in its path"),
+            (dict(self.OK, pointer="https://tracker.example.test/c?focusedCommentId=9&issue=7001"), "ok.pointer does not name 7001 in its path"),
             (without("cases"), "ok.cases must list the covered case ids"),
             (dict(self.OK, cases=[]), "ok.cases must list the covered case ids"),
             (dict(self.OK, aproved=True), "aproved is not a field"),
@@ -328,30 +328,30 @@ class TestDeferral(BuildCase):
 
     def test_a_bug_never_passes_on_a_deferral_ok_or_not(self):
         p = TestValidation.retest_pack(self, "PASSED")
-        p["tcs"] = [{"id": "DEMO-7009-TC2", "round": 1, "title": "Other", "status": "DEFERRED", "note": "later, DEMO-7031"}, p["tcs"][1]]
+        p["tcs"] = [{"id": "7009-TC2", "round": 1, "title": "Other", "status": "DEFERRED", "note": "later, 7031"}, p["tcs"][1]]
         for verdict in ("PASSED", "PASSED WITH DEFERRALS"):
             p["ticket"]["verdict"] = verdict
             self.refused(p, "a retest cannot pass on a deferral")
         p["ticket"]["verdict"] = "PENDING"
         self.passes(p)
-        p["ticket"]["deferral"] = {"label": "not-fully-tested", "ok": dict(self.OK, cases=["DEMO-7009-TC2"])}
+        p["ticket"]["deferral"] = {"label": "not-fully-tested", "ok": dict(self.OK, cases=["7009-TC2"])}
         self.refused(p, "ticket.deferral belongs to a story pack")
         found = base_pack(kind="bug")
         found["ticket"]["verdict"] = "PASSED WITH DEFERRALS"
-        found["tcs"].append({"id": "DEMO-7001-TC2", "title": "Other", "status": "DEFERRED", "note": "later, DEMO-7031"})
+        found["tcs"].append({"id": "7001-TC2", "title": "Other", "status": "DEFERRED", "note": "later, 7031"})
         self.refused(found, "a bug never passes on a deferral")
 
     def test_a_failed_or_blocked_case_outranks_the_ok(self):
         for status, verdict in (("FAILED", "FAILED"), ("BLOCKED", "PENDING")):
             p = self.story("PASSED WITH DEFERRALS")
-            p["tcs"].append({"id": "DEMO-7001-TC3", "title": "Other", "status": status, "note": "sink down", "url": "https://claude.ai/artifact/abc"})
-            self.refused(p, f"they allow {verdict}: DEMO-7001-TC3 is {status}")
+            p["tcs"].append({"id": "7001-TC3", "title": "Other", "status": status, "note": "sink down", "url": "https://claude.ai/artifact/abc"})
+            self.refused(p, f"they allow {verdict}: 7001-TC3 is {status}")
 
     def test_a_pack_with_ticket_deferral_never_reads_plain_passed(self):
-        for ok, label in ((None, "not-fully-tested"), (None, None), (dict(self.OK, cases=["DEMO-7001-TC2"]), None)):
+        for ok, label in ((None, "not-fully-tested"), (None, None), (dict(self.OK, cases=["7001-TC2"]), None)):
             p = self.story("PASSED", ok=ok, label=label, passed=True)
             p["ticket"].setdefault("deferral", {})
-            gap = "ticket.deferral.label is missing" if ok else "waiting for owner OK on DEMO-7001-TC2"
+            gap = "ticket.deferral.label is missing" if ok else "waiting for owner OK on 7001-TC2"
             self.refused(p, f"they allow PENDING: {gap}")
             p["ticket"]["verdict"] = "PENDING"
             self.passes(p)
@@ -370,7 +370,7 @@ class TestDeferral(BuildCase):
     def test_a_passed_pack_with_no_ticket_deferral_still_builds_with_a_warning(self):
         p = self.story("PASSED", ok=None, label=None, passed=True)
         r, html = self.passes(p)
-        self.assertIn("DEMO-7001-TC2 DEFERRED, outside this PASSED verdict: the page stamp reads Not fully tested", r.stderr)
+        self.assertIn("7001-TC2 DEFERRED, outside this PASSED verdict: the page stamp reads Not fully tested", r.stderr)
         self.assertIn("Set ticket.verdict to PENDING", r.stderr)
         self.assertEqual(embedded(html)[0]["ticket"]["verdict"], "PASSED")
         self.assertNotIn("deferral", embedded(html)[0]["ticket"])
@@ -380,26 +380,26 @@ class TestDeferral(BuildCase):
 
     def test_a_round_0_bug_pack_passed_beside_a_deferral_builds_and_only_a_run_clears_it(self):
         p = base_pack(kind="bug")
-        p["tcs"].append({"id": "DEMO-7001-TC2", "title": "Other", "status": "DEFERRED", "note": "later, DEMO-7031"})
+        p["tcs"].append({"id": "7001-TC2", "title": "Other", "status": "DEFERRED", "note": "later, 7031"})
         r, html = self.passes(p)
-        self.assertIn("A bug pack cannot cover a deferral: only a run of DEMO-7001-TC2 clears it", r.stderr)
+        self.assertIn("A bug pack cannot cover a deferral: only a run of 7001-TC2 clears it", r.stderr)
         self.assertEqual(embedded(html)[0]["ticket"]["verdict"], "PASSED")
         self.refused(dict(p, ticket=dict(p["ticket"], verdict="PENDING")), "ticket.verdict PENDING contradicts the current cases")
         p["tcs"][1].update(status="PASSED", url="https://claude.ai/artifact/abc")
         self.assertNotIn("outside this PASSED verdict", self.passes(p)[0].stderr)
 
     def test_the_new_fields_go_through_the_secret_scan(self):
-        record = {"by": "Owner", "at": "2026-11-05T14:30:00Z", "record": f"owner OK given in session, token={KEY}", "cases": ["DEMO-7001-TC2"]}
+        record = {"by": "Owner", "at": "2026-11-05T14:30:00Z", "record": f"owner OK given in session, token={KEY}", "cases": ["7001-TC2"]}
         self.refused(self.story("PASSED WITH DEFERRALS", ok=record), "ok.record must be exactly")
         self.refused(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, by=f"Owner token={KEY}")), "pack.ticket.deferral.ok.by holds")
-        self.refused(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, pointer=f"https://x.test/browse/DEMO-7001?sig={KEY}")), "pack.ticket.deferral.ok.pointer holds")
+        self.refused(self.story("PASSED WITH DEFERRALS", ok=dict(self.OK, pointer=f"https://x.test/_workitems/edit/7001?sig={KEY}")), "pack.ticket.deferral.ok.pointer holds")
 
 
 class TestPage(BuildCase):
     def test_the_template_is_filled_once_and_titled(self):
         r, html = self.run_build(base_pack(summary="</script><script>alert(1)</script>"))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue(html.startswith("<title>DEMO-7001 Evidence</title>"))
+        self.assertTrue(html.startswith("<title>7001 Evidence</title>"))
         for marker in ("/*__SHARED_CSS__*/", "/*__SHARED_JS__*/", "/*__PACKS__*/"):
             self.assertNotIn(marker, html)
         self.assertNotIn("</script><script>alert(1)", html)      # `</` can never close the data script
@@ -532,7 +532,7 @@ class TestFixRound(BuildCase):
     """The reviewer's probes (VERIFY M2-M4, S1, S3, N1, N2, N6), one regression each."""
 
     def story_with_card(self, status="RETEST PASSED"):
-        return base_pack(bugs=[{"id": "DEMO-7009", "title": "Bug", "status": status, "severity": "Major"}])
+        return base_pack(bugs=[{"id": "7009", "title": "Bug", "status": status, "severity": "Major"}])
 
     def write(self, path, pack):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -541,29 +541,29 @@ class TestFixRound(BuildCase):
         return path
 
     def test_m2_a_retest_pill_built_alone_agrees_with_the_pack_beside_the_story(self):
-        self.write(os.path.join(self.dir, "evidence-pack-DEMO-7009.json"), TestValidation.retest_pack(self, "PASSED"))
+        self.write(os.path.join(self.dir, "evidence-pack-7009.json"), TestValidation.retest_pack(self, "PASSED"))
         r, _ = self.run_build(self.story_with_card())
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.write(os.path.join(self.dir, "evidence-pack-DEMO-7009.json"), TestValidation.retest_pack(self, "FAILED"))
+        self.write(os.path.join(self.dir, "evidence-pack-7009.json"), TestValidation.retest_pack(self, "FAILED"))
         self.refused(self.story_with_card(), "RETEST PASSED contradicts")
 
     def test_m2_a_pill_nothing_can_check_is_refused(self):
         stderr = self.refused(self.story_with_card(), "RETEST PASSED cannot be checked")
-        self.assertIn("evidence-pack-DEMO-7009.json", stderr)
-        self.assertIn("--bug-pack DEMO-7009=", stderr)
+        self.assertIn("evidence-pack-7009.json", stderr)
+        self.assertIn("--bug-pack 7009=", stderr)
 
     def test_m2_the_recovered_pack_in_the_bug_folder_and_the_latest_round_win(self):
         stale = TestValidation.retest_pack(self, "FAILED"); stale["currentRound"] = 0
         stale["tcs"] = [stale["tcs"][1]]; stale["tcs"][0]["evidence"] = [{"type": "note", "body": "repro"}]
         stale.pop("rounds")
-        self.write(os.path.join(self.dir, "evidence-pack-DEMO-7009.json"), stale)
-        self.write(os.path.join(self.dir, ".context", "PBI", "bugs", "BUG-DEMO-7009-cart", "evidence", "evidence-pack.json"), TestValidation.retest_pack(self, "PASSED"))
+        self.write(os.path.join(self.dir, "evidence-pack-7009.json"), stale)
+        self.write(os.path.join(self.dir, ".context", "PBI", "bugs", "BUG-7009-cart", "evidence", "evidence-pack.json"), TestValidation.retest_pack(self, "PASSED"))
         r, _ = self.run_build(self.story_with_card())
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_m2_an_explicit_bug_pack_flag(self):
         path = self.write(os.path.join(self.dir, "elsewhere", "bug.json"), TestValidation.retest_pack(self, "FAILED"))
-        r, _ = self.run_build(self.story_with_card("RETEST FAILED"), "--bug-pack", f"DEMO-7009={path}")
+        r, _ = self.run_build(self.story_with_card("RETEST FAILED"), "--bug-pack", f"7009={path}")
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_m3_after_extract_two_keys_on_one_image_burn_the_union(self):
@@ -591,9 +591,9 @@ class TestFixRound(BuildCase):
         git("init", "-q"); git("-c", "user.email=t@example.test", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "init")
         wt = os.path.join(self.dir, "wt")
         git("worktree", "add", "-q", wt)
-        ev = os.path.join(primary, ".context", "PBI", "stories", "STORY-DEMO-7001-x", "evidence")
-        os.makedirs(ev); shot(os.path.join(ev, "DEMO-7001-tc1.png"))
-        for f in (os.path.join(ev, "DEMO-7001-tc1.png"), os.path.relpath(os.path.join(ev, "DEMO-7001-tc1.png"), primary)):
+        ev = os.path.join(primary, ".context", "PBI", "stories", "STORY-7001-x", "evidence")
+        os.makedirs(ev); shot(os.path.join(ev, "7001-tc1.png"))
+        for f in (os.path.join(ev, "7001-tc1.png"), os.path.relpath(os.path.join(ev, "7001-tc1.png"), primary)):
             pack = self.write(os.path.join(ev, "evidence-pack.json"), base_pack(images={"a": {"file": f}}))
             r = subprocess.run([sys.executable, BUILD, "--pack", pack, "--out", os.path.join(ev, "page.html")], cwd=wt, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, f"{f}: {r.stderr}")
@@ -609,12 +609,29 @@ class TestFixRound(BuildCase):
         p = base_pack(); p["tcs"][0]["evidence"] = []; p["tcs"][0]["url"] = "https://claude.ai/artifact/abc"
         r, _ = self.run_build(p)
         self.assertEqual(r.returncode, 0, r.stderr)
-        p["tcs"][0]["url"] = "#DEMO-7001"
+        p["tcs"][0]["url"] = "#7001"
         self.refused(p, "PASSED and FAILED only on observation")
 
     def test_n1_the_key_pattern_matches_the_whole_id(self):
-        p = base_pack(); p["ticket"]["id"] = "xDEMO-7001y"
-        self.refused(p, "must match the ticket key pattern", key=r"DEMO-\d+")
+        p = base_pack(); p["ticket"]["id"] = "x7001y"
+        self.refused(p, "must match the ticket key pattern", key=r"\d+")
+
+    def test_s6_the_default_key_is_an_azure_devops_work_item_id(self):
+        r, _ = self.run_build(base_pack())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        p = base_pack(); p["ticket"]["id"] = "DEMO-7001"
+        self.refused(p, "ticket.id 'DEMO-7001' must match the ticket key pattern ^\\d+$")
+        p = base_pack(bugs=[{"id": "BUG-9", "title": "bug", "status": "OPEN"}])
+        self.refused(p, "a bug card id must match the ticket key pattern ^\\d+$")
+
+    def test_s6_a_deferred_reason_names_a_whole_work_item_id(self):
+        for note in ("flag off in staging; deferred to 7130", "deferred to #7130, flag off", "see work item 7130."):
+            p = base_pack(); p["tcs"].append({"id": "7001-TC3", "title": "Saved cards", "status": "DEFERRED", "note": note})
+            r, _ = self.run_build(p)
+            self.assertEqual(r.returncode, 0, f"{note!r}: {r.stderr}")
+        for note in ("flag off in staging", "needs the v2 flag", "tracked as x7130y"):
+            p = base_pack(); p["tcs"].append({"id": "7001-TC3", "title": "Saved cards", "status": "DEFERRED", "note": note})
+            self.refused(p, "a DEFERRED reason names the follow-up ticket")
 
     def test_n2_a_count_is_not_a_secret(self):
         sql = {"type": "sql", "label": "usage", "query": "select token_count, api_token from usage", "columns": ["token_count", "api_token"], "rows": [[1234, "<redacted>"]]}

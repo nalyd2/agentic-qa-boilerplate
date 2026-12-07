@@ -16,7 +16,7 @@ Severity matches the shared scale: CRITICAL and HIGH block merge, MEDIUM is reco
 Goal: Run the test suite and report failures grouped by file.
 Context docs:
   - playwright.config.ts (project list)
-  - .context/PBI/epics/EPIC-<KEY>-<slug>/test-specs/<scope>/spec.md (which ATCs should pass)
+  - .context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/spec.md (which ATCs should pass)
 Skills to load: (none)
 Exact instructions:
   1. Run: bun run test (the script declared in package.json invokes `playwright test`).
@@ -89,7 +89,7 @@ A change can pass one axis and fail the other. Tests that follow every KATA rule
 
 | Axis | Question | Reads | Does not read |
 |---|---|---|---|
-| Spec compliance | Do the tests deliver what the plan and the ticket asked for? | the diff, `spec.md`, `automation-plan.md`, `atc/*.md` and the in-scope TC bodies (under `.context/PBI/epics/EPIC-<KEY>-<slug>/test-specs/<scope>/`), the ticket's ACs, and the LT-1 and LT-2 rows of the lying-tests table below | `automation-standards.md`, the rest of this file |
+| Spec compliance | Do the tests deliver what the plan and the ticket asked for? | the diff, `spec.md`, `automation-plan.md`, `atc/*.md` and the in-scope TC bodies (under `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/`), the ticket's ACs, and the LT-1 and LT-2 rows of the lying-tests table below | `automation-standards.md`, the rest of this file |
 | Standards | Do the tests meet KATA and the delta checks below? | the diff, `automation-standards.md` §10, this file's §1 to §3, the LT-3 row of the lying-tests table | the spec and the ACs |
 
 The KATA standards live in files only the Standards reviewer reads. The orchestrator and the Spec reviewer never load them, so neither is tempted to grade convention in place of behaviour. The lying-tests split follows what each axis can see: tautology and cannot-fail need the spec to know where the expected value should come from (Spec), structure sensitivity is a KATA locator and assertion matter (Standards). Each reviewer gets the diff command, the commit list and the files for its own axis, and returns a report of about 400 words.

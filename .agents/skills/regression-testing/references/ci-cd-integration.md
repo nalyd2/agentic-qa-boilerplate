@@ -36,45 +36,35 @@ Key points:
 
 ## 4. Daily regression: the shipped `regression.yml`
 
-Runs daily at 00:00 UTC and on `workflow_dispatch` (with `environment`, `generate_allure` and `execution_key` inputs). Read the real file; this is the shape, not a copy:
+Runs daily at 00:00 UTC and on `workflow_dispatch` (with `environment` and `generate_allure` inputs). Read the real file; this is the shape, not a copy:
 
 ```
 regression.yml
 ├── env: TEST_ENV = inputs.environment || 'staging'
 │        LOCAL_USER_EMAIL / LOCAL_USER_PASSWORD       (secrets)
 │        STAGING_USER_EMAIL / STAGING_USER_PASSWORD   (secrets)
-│        TMS_PROVIDER = vars.TMS_PROVIDER || 'xray'   (repo VARIABLE, not a secret)
-│        AUTO_SYNC + XRAY_CLIENT_ID / XRAY_CLIENT_SECRET (TMS sync, optional)
-│        STP_EXECUTION_KEY = inputs.execution_key || secrets.STP_EXECUTION_KEY
-│                 (the Execution this run imports into: the RTR by default,
-│                  the sprint-close STR when the run is the sprint close)
+│        TMS_PROVIDER = vars.TMS_PROVIDER || 'none'   (repo VARIABLE, not a secret)
+│        AUTO_SYNC, AZURE_DEVOPS_ORG, AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_AUTH=azcli,
+│        AZURE_DEVOPS_TEST_PLAN_ID                    (repo VARIABLES, none is a secret)
 ├── job: integration   → bun run test:integration  → Sync Results to TMS → uploads integration-allure-results + integration-test-results + integration-atc-results
 ├── job: e2e           → bun run test:e2e          → Sync Results to TMS → uploads e2e-allure-results + e2e-test-results + e2e-atc-results
 │       (the sync step is `bun run test:sync`, gated on AUTO_SYNC == 'true' AND
-│        TMS_PROVIDER != 'xray' — the xray leg is the XrayImport job below, and
-│        running both would import the same runs twice)
+│        TMS_PROVIDER == 'azure-devops'; it follows an `az login` step so the
+│        Azure DevOps MCP server authenticates as `azcli`)
 ├── job: allure-report (if: always, unless generate_allure=false)
 │       merges both allure-results dirs → merged-allure-results-<TEST_ENV>
 │       generates + publishes the Allure report (same allurerc.mjs as local runs)
-└── job: XrayImport   (if: always() && vars.TMS_PROVIDER == 'xray')
-        downloads the *-atc-results artifacts (reports/atc_results.json)
-        gate: skips with an annotation when AUTO_SYNC != 'true', Xray creds are missing,
-              or no execution key resolved (no execution_key input AND no secret);
-              a jira-native repo skips the job silently
-        payload: bun run xray:payload → one Xray JSON entry per ATC, testKey = @atc id,
-              no testInfo; an id that is not a Test key FAILS the job, nothing sent
-        import: [TMS_TOOL] Xray JSON import into $STP_EXECUTION_KEY (continue-on-error)
+└── (no import job: the sync step above is the only write-back)
 ```
 
 Key points:
 - Credentials are the env-prefixed pairs (`LOCAL_*` / `STAGING_*`) matching `config/variables.ts`. There are no `TEST_USER_*` secrets and no URL secrets: `config.baseUrl` resolves from `.agents/project.yaml` by `TEST_ENV`.
-- TMS sync (Xray) runs off `AUTO_SYNC` + `XRAY_CLIENT_ID` / `XRAY_CLIENT_SECRET`; the Jira-Direct alternative uses `ATLASSIAN_EMAIL` / `ATLASSIAN_API_TOKEN` (present in the file, commented until enabled).
-- Two write-back legs exist, one per modality, and they never both fire. On a jira-native project the `Sync Results to TMS` step inside each test job runs `bun run test:sync` after the Playwright process has exited (`reports/atc_results.json` is written by `KataReporter.onEnd()`, too late for anything inside the run). On an Xray project that step is skipped and the `XrayImport` job below does the import instead, from the same per-ATC file (uploaded as the `*-atc-results` artifacts).
-- The Xray write-back leg is the `XrayImport` job, gated on `TMS_PROVIDER` (a repo VARIABLE, because a job-level `if:` can read `vars` but never `secrets`). It runs `if: always()` so a failing suite still reports its results, and its import step is `continue-on-error` so a TMS outage never turns a green suite red. `STP_EXECUTION_KEY` names the Execution this run imports into: the RTR (`RTR: {scope-id}: Regression Testing`, created by `/regression-testing` Phase 1 before the trigger) by default, the sprint-close STR when the run is the sprint close. It is never a Test Plan (the STP or the RTP): a plan derives its status from its Executions and is never written into. The name is kept for downstream secrets; the semantics are the new ones.
-- The Xray import never creates a Test. It sends Xray JSON built from `reports/atc_results.json`: one entry per ATC, `testKey` = the `@atc` id (which IS the Test key), and no `testInfo`, the only field Xray creates a Test from. `junit.xml` is not imported: Xray creates a new Generic Test for every JUnit testcase without a `test_key` property, and a Playwright testcase holds zero, one or several ATCs (the setup and teardown projects land in it with none). What it does is write one run per ATC that ran onto existing Tests in the target Execution, FAILED when any execution of that ATC failed (with retries on, a flaky ATC that failed once is FAILED), PASSED otherwise. An ATC whose test failed before the ATC could record a result (a timeout on a non-Playwright await) is still sent as FAILED, read from the `atcIds` of that test's record in `reports/test-outcomes.json` (uploaded in the same artifact). It does not create a Test, report a test that called no ATC, send an ATC that was only skipped at runtime (NOT RUN, ADR-0020), or write to a key Xray does not know (Xray returns an error; the step fails without failing the job). Before the payload is sent, an id that is not shaped like a Jira key, an unreadable report, or a report whose run id differs from its `test-outcomes.json` fails the job with one line naming it; an execution key that is not key-shaped skips the import with a warning naming it. `/test-documentation` creates a missing Test, behind a signed ROI verdict. `[TMS_TOOL] import junit` refuses the same back door locally (load `/xray-cli`): a testcase without `test_key` / `test_id` inside its `<properties>` stops it. `bun run test:sync` runs the same key check before it authenticates.
-- Before the first import, every `@atc` id must be the key of an existing Test in the TMS (replace any placeholder id the template components carry): Xray returns an error for an unknown key (Xray Cloud JUnit import docs: "If the given test issue id or key does not exist, an error will be thrown").
-- The `execution_key` `workflow_dispatch` input overrides the secret. `env.STP_EXECUTION_KEY` resolves to `inputs.execution_key || secrets.STP_EXECUTION_KEY`, and that input is how `/regression-testing` passes the RTR it just created (`-f execution_key=<RTR-KEY>`). Regression, smoke and sanity all declare it.
-- A scheduled nightly with no key skips the import with a warning. A scheduled run has no dispatcher to mint an RTR, so `regression.yml` imports only when the secret is set. Two fixes work: run the nightly through `/regression-testing` (one RTR per verdict, the intended path), or point the secret at a standing RTR for the period it covers. The STP and the RTP are never valid values.
+- TMS sync runs off `AUTO_SYNC` + `TMS_PROVIDER=azure-devops`. It holds no credential: the step authenticates through the Azure DevOps MCP server (`scripts/ado-mcp.ts`, which contains no auth logic), and in CI the server uses `--authentication azcli`, so it needs a prior `az login` (a federated credential, never a PAT or any stored token).
+- One write-back leg exists. The `Sync Results to TMS` step inside each test job runs `bun run test:sync` after the Playwright process has exited (`reports/atc_results.json` is written by `KataReporter.onEnd()`, too late for anything inside the run), and it is `continue-on-error` so a TMS outage never turns a green suite red.
+- **What the sync can and cannot record (verified limitation).** The Azure DevOps MCP has no tool to create Test Runs or record Test Results. `bun run test:sync` therefore reads `reports/atc_results.json` and, through the MCP, writes one structured comment (plus an optional evidence attachment) on the Test Case work item whose id equals each `@atc` id: FAILED when any execution of that ATC failed (with retries on, a flaky ATC that failed once is FAILED), PASSED otherwise. An ATC whose test failed before the ATC could record a result (a timeout on a non-Playwright await) is still sent as FAILED, read from the `atcIds` of that test's record in `reports/test-outcomes.json` (uploaded in the same artifact). It does not create a Test Case, report a test that called no ATC, send an ATC that was only skipped at runtime (NOT RUN, ADR-0020), or write to an id Azure DevOps does not know (the step fails without failing the job). Before anything is sent, an id that is not numeric, an unreadable report, or a report whose run id differs from its `test-outcomes.json` fails the step with one line naming it. `/test-documentation` creates a missing Test Case, behind a signed ROI verdict.
+- Native Azure DevOps Test Runs (the run history under Test Plans) come from the CI pipeline's own JUnit publishing, which Playwright already emits, not from this sync and not from the MCP. `testplan_show_test_results_from_build_id` reads such a build's results back (read only).
+- Before the first sync, every `@atc` id must be the id of an existing Test Case work item in the project (replace any placeholder id the template components carry): an unknown id is reported and skipped by the step.
+- A run with `TMS_PROVIDER` `none` or `AUTO_SYNC` not `'true'` skips the sync by design and says so in the run summary. Regression, smoke and sanity all use the same step; nothing is passed to the workflows to pick a target (there is no execution key: the `@atc` id is the Test Case id). The RTR comment `/regression-testing` writes before the trigger summarises the run; it is not a Test Run.
 - The `allure-report` job runs `if: always()` so failures still produce a report; the Slack failure notification block exists but ships commented out.
 - The artifact name the analysis phase downloads is `merged-allure-results-<TEST_ENV>`.
 
@@ -93,19 +83,19 @@ The published report is built from the Allure results, and they hold whatever a 
 
 ## 5. Smoke + sanity: the shipped `smoke.yml` and `sanity.yml`
 
-`smoke.yml` runs daily at 02:00 UTC and on `workflow_dispatch` (`environment` and `execution_key` inputs):
+`smoke.yml` runs daily at 02:00 UTC and on `workflow_dispatch` (`environment` input):
 
 - Same env block as regression (`TEST_ENV` selector + `LOCAL_*` / `STAGING_*` credential secrets).
 - Single job: `bun run pw:install`, then `bun run test:smoke` (the `smoke-ui` + `smoke-api` Playwright projects, `@critical` tagged tests, one project per surface so a UI `storageState` never reaches an API test).
 - Publishes its Allure report per environment; the run summary prints the published URL (`.../<TEST_ENV>/smoke/`).
-- It imports into the TMS only when `execution_key` is passed explicitly. `env.STP_EXECUTION_KEY` is `inputs.execution_key` alone, never the shared secret, so a smoke run cannot write into the regression execution (the skill keeps smoke and regression results apart). With no key the sync step is skipped, by design.
+- Its per-Test result comments link the smoke workflow run, so the skill keeps smoke and regression results apart, and a smoke run never writes into a regression RTR. The sync step follows the same `AUTO_SYNC` + `TMS_PROVIDER` gate as regression.
 
-`sanity.yml` is `workflow_dispatch` only, with inputs for `environment`, test type, `grep`, `test_file`, and `execution_key`:
+`sanity.yml` is `workflow_dispatch` only, with inputs for `environment`, test type, `grep` and `test_file`:
 
 - Routes to `bun run test`, `bun run test:e2e`, or `bun run test:integration` with the optional `--grep` filter, or runs a single `test_file`.
 - `grep` and `test_file` are mutually exclusive: passing both silently ignores one (see the skill's Gotchas).
 - Uploads `sanity-playwright-report` + test-results artifacts; report publishing supports both the private Portal and GitHub Pages paths.
-- Same TMS rule as smoke: imports only with an explicit `execution_key`, never through the shared secret, so a one-file sanity run never flips Test Runs inside a regression execution.
+- Same TMS rule as smoke: its result comments link the sanity run and it never writes into a regression RTR, so a one-file sanity run never reads as a regression result.
 
 The shipped workflows run single-worker (read the `strategy:` block, if any; see §6). The sharding recipes in §9 are the scaling path for a downstream project whose suite outgrows one runner.
 
@@ -148,10 +138,7 @@ Repository Settings, Secrets, Actions (the names match `config/variables.ts`; cr
 |--------|-------|
 | `LOCAL_USER_EMAIL` / `LOCAL_USER_PASSWORD` | Test account for `TEST_ENV=local` |
 | `STAGING_USER_EMAIL` / `STAGING_USER_PASSWORD` | Test account for `TEST_ENV=staging` |
-| `AUTO_SYNC` | Master switch for the TMS write-back: `'true'` to enable. Gates both the `Sync Results to TMS` step and the `XrayImport` job. Absent/anything else = every suite runs with sync off (the workflows default it to `'false'`) |
-| `STP_EXECUTION_KEY` | The Execution this run imports into: the RTR (`RTR: {scope-id}: Regression Testing`, `testPlan` to the RTP) by default, the sprint-close STR (`testPlan` to the STP + RTP) when the run is the sprint close; both filed under the `QA Test Artifacts` epic. Name kept for downstream secrets. The `execution_key` dispatch input overrides it (that is how `/regression-testing` passes the RTR it created); as a secret it only serves a scheduled run with no dispatcher. Not a Test Plan key (STP or RTP): a plan derives its status from Executions and is never written into, so CI refuses to import without a real Execution key and skips with a warning. Smoke and sanity never read this secret |
-| `XRAY_CLIENT_ID` / `XRAY_CLIENT_SECRET` | Xray Cloud API credentials (TMS sync, Modality jira-xray) |
-| `ATLASSIAN_EMAIL` / `ATLASSIAN_API_TOKEN` | Jira-Direct TMS sync alternative (commented in the workflows until enabled) |
+| `AUTO_SYNC` | Master switch for the TMS write-back: `'true'` to enable. Gates the `Sync Results to TMS` step. Absent/anything else = every suite runs with sync off (the workflows default it to `'false'`). Not a credential: it can also live as a Repository Variable |
 | `PORTAL_URL` / `PORTAL_PROJECT` / `PORTAL_API_KEY`, `R2_*` | Private report portal publishing (optional; see `references/private-hosting-setup.md`) |
 
 ### Variables (not secrets)
@@ -160,9 +147,12 @@ Repository Settings, Secrets and variables, Actions, **Variables** tab:
 
 | Variable | Value |
 |----------|-------|
-| `TMS_PROVIDER` | `xray` (default when unset) / `jira` / `none`. It must be a VARIABLE because the `XrayImport` job gates on it in a job-level `if:`, and that context can read `vars` but never `secrets` |
+| `TMS_PROVIDER` | `azure-devops` / `none` (default when unset). It must be a VARIABLE because a job-level `if:` can read `vars` but never `secrets` |
+| `AZURE_DEVOPS_ORG` / `AZURE_DEVOPS_PROJECT` | The Azure DevOps organization and project the MCP server connects to. Non-secret |
+| `AZURE_DEVOPS_AUTH` | `azcli` in CI (the server uses the `az login` session). Never `pat` or `envvar` |
+| `AZURE_DEVOPS_TEST_PLAN_ID` | Optional: the Test Plan id the sync scopes its Test Case lookups to |
 
-`bun setup --variables` cannot push this one: that path only writes secrets (the variables flow pushes secrets only; check `cli/lib/variables-flow.ts`). Set `TMS_PROVIDER` by hand in Settings, Secrets and variables, Actions, Variables.
+`bun setup --variables` cannot push this one: that path only writes secrets (the variables flow pushes secrets only; check `cli/lib/variables-flow.ts`). Set these by hand in Settings, Secrets and variables, Actions, Variables.
 
 There is **no `BASE_URL` / `API_BASE_URL` secret and no `TEST_USER_*` pair**: URLs are not secrets: they resolve from the versioned `.agents/project.yaml` through `config/variables.ts`, selected by `TEST_ENV`.
 

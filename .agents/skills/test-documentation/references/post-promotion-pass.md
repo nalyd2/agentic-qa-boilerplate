@@ -1,21 +1,20 @@
 # Post-promotion `merged` pass (mode `post-promotion`)
 
-Load only for mode `post-promotion`. The pass moves a TC from `{{jira.status.test_case.pull_request}}` to
-`{{jira.status.test_case.automated}}` once its test code is on the production branch, and does only that: no Analyze, no ROI, no new Test, no verdict change. Canon:
-`../../agentic-qa-core/references/discovery-driven-doctrine.md` §6.
+Load only for mode `post-promotion`. The pass moves a TC from the Pull Request stage to Automated once its test code is on the production branch, and does only that: no Analyze, no ROI, no new Test, no verdict change. Canon:
+`../../agentic-qa-core/references/discovery-driven-doctrine.md` §6. Stage names and their Azure DevOps mapping: `tms-conventions.md` §5.
 
 `/git-flow-master` calls it when a promotion into the production branch merges ("Promotion landed on
-`<production>`: run the post-promotion `merged` pass"). Under a single-branch strategy the ticket PR merges straight into the production branch and nothing hands the pass off, so run it on request after the merge. The `/test-automation` light stage verifier is the backstop: it finds a TC left at `{{jira.status.test_case.pull_request}}` with its spec already on the production branch.
+`<production>`: run the post-promotion `merged` pass"). Under a single-branch strategy the ticket PR merges straight into the production branch and nothing hands the pass off, so run it on request after the merge. The `/test-automation` light stage verifier is the backstop: it finds a TC left at the Pull Request stage with its spec already on the production branch.
 
-> Prerequisite: load `/acli` before any `[ISSUE_TRACKER_TOOL]` call below. This pass transitions and comments on Jira issues, and it needs no confirmation when a person, a launcher or a delegating brief asked for it; a routine with none of those stops before step 5 and reports.
+> This pass updates and comments on Test Case work items through the MCP. It needs no confirmation when a person, a launcher or a delegating brief asked for it; a routine with none of those stops before step 5 and reports.
 
 ## 1. Inputs
 
 | Input | Read from |
 |---|---|
 | The production branch | `git_strategy.branches.production` in `.agents/project.yaml` |
-| The TCs to check | every `test_case` at `{{jira.status.test_case.pull_request}}`; an argument after the mode (a Story, a coverage Tech Story or a module) narrows it |
-| Where each TC's code lives | the `automation-plan.md` that names the TC, under the Epic's committed `test-specs/` tree, as it reads on the production branch |
+| The TCs to check | every Test Case with tag `pr-open`; an argument after the mode (a Story, a coverage Tech Story or a module) narrows it |
+| Where each TC's code lives | the `automation-plan.md` that names the TC, under the committed `test-specs/` tree, as it reads on the production branch |
 
 ## 2. Steps
 
@@ -24,30 +23,32 @@ Load only for mode `post-promotion`. The pass moves a TC from `{{jira.status.tes
    --ref <production> -f environment=staging -f test_type=e2e -f test_file=<spec path>`. Skip when no
    `sanity.yml` workflow exists, or when CI timing already works for this project.
 1. `git fetch origin <production>`.
-2. List the TCs: `[ISSUE_TRACKER_TOOL] Search` with JQL
-   `project = {{PROJECT_KEY}} AND status = "{{jira.status.test_case.pull_request}}"`, restricted to the `test_case`
-   work type.
+2. List the TCs with `wit_query` action `wiql`:
+   `SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'Test Case' AND [System.Tags] CONTAINS 'pr-open'`
+   (add `AND [System.TeamProject] = @project`), then read them with `wit_work_item` action `get_batch`.
 3. For each TC, both checks on `origin/<production>`:
-   - **The ATC**: `git show origin/<production>:kata-manifest.json` lists an ATC whose id is the TC key.
-   - **The spec file**: `git grep -l <TC_KEY> origin/<production> -- '.context/PBI/epics/*/test-specs/'` finds the
+   - **The ATC**: `git show origin/<production>:kata-manifest.json` lists an ATC whose id is the TC's work item id.
+   - **The spec file**: `git grep -l <TC_ID> origin/<production> -- '<test-specs path>'` finds the
      automation plan; the test file it names exists, `git cat-file -e origin/<production>:<spec path>`.
    Check presence by path and not by commit ancestry, because a squash promotion rewrites the commits.
 4. CI is green on the production branch: the suite workflow's latest run on `<production>` at or after the
    commit that carries the spec concluded `success` (`gh run list --branch <production> --json databaseId,conclusion,headSha`).
-   With no run found, or a red one, the TC stays at `{{jira.status.test_case.pull_request}}` and the report says why.
-5. Both checks and CI pass: fire `{{jira.transition.test_case.merged}}`, set labels `+automated -automation-candidate`,
-   and comment `Automated: <spec path> on origin/<production>@<short sha>, CI <run url>`. An unmapped slug runs
-   the fallback in `../../agentic-qa-core/references/artifact-lifecycle.md` §4.
-6. Read every transitioned TC back through `[ISSUE_TRACKER_TOOL]` (the sync never writes a Test: `test_case`
-   declares `sync: never`) and confirm the status
-   (Critical Rule #16). A successful transition call does not prove the status; the read-back does.
+   With no run found, or a red one, the TC stays at the Pull Request stage and the report says why.
+5. Both checks and CI pass: `wit_work_item_write` action `update` on the TC with
+   `Microsoft.VSTS.TCM.AutomationStatus = Automated`, `Microsoft.VSTS.TCM.AutomatedTestName` = the spec path and test title, and `System.Tags` rewritten
+   with `+automated -automation-candidate -in-automation -pr-open` (read the tags first, change only those). Then
+   `wit_work_item_comment_write` (`format: Markdown`): `Automated: <spec path> on origin/<production>@<short sha>, CI <run url>`. A field or state
+   the process template lacks follows `../../agentic-qa-core/references/artifact-lifecycle.md` §4.
+6. Read every updated TC back with `wit_work_item` action `get` and confirm the automation status and the tags
+   (Critical Rule #16). A successful write call does not prove the field; the read-back does.
 
 ## 3. What this pass does not do
 
-- It does not fire `merged` for a merge into an integration branch or a suite trunk (`branches.integration`,
+- It does not mark a TC Automated for a merge into an integration branch or a suite trunk (`branches.integration`,
   `branches.ephemeral_pattern`), because that TC is not automated yet.
-- It does not touch a TC at any other status, change a verdict or edit a Test body.
+- It does not touch a TC at any other stage, change a verdict or edit a Test body.
 - It runs no git writes: it reads `origin/<production>` and never commits, merges or pushes.
+- It does not create a Test Run or a Test Result: the native runs come from the CI pipeline's JUnit publish (`../../agentic-qa-core/references/ado-mcp-integration.md` §7).
 
 ## 3.1 Exception: automated with documented local execution
 
@@ -64,6 +65,6 @@ Report one table, then the light stage verifier lines that apply (`../../agentic
 ```
 | TC | Spec path | On <production> | CI | Action |
 |----|-----------|-----------------|----|--------|
-| <TC_KEY> | tests/e2e/<module>/<file>.test.ts | yes | <run id> success | merged, read back automated |
-| <TC_KEY> | (not found) | no | n/a | stays at pull_request |
+| <TC_ID> | tests/e2e/<module>/<file>.test.ts | yes | <run id> success | Automated, read back |
+| <TC_ID> | (not found) | no | n/a | stays at Pull Request |
 ```

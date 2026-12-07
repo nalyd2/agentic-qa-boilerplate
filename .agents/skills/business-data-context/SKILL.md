@@ -19,7 +19,7 @@ metadata:
 - A placeholder map means there is no map. Say so and hand the user `project-context` mode `data`, so nobody mistakes an empty map for an empty system.
 - Cite a fact with its section id and `data-updated` date. A section older than the code it describes is a hypothesis to check with `[DB_TOOL]`, not an answer.
 - When a session observes something that contradicts a section, propose the one-section edit with its evidence to the user, or to the conductor when you are a supervised worker, and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`. Jira, `.context/`, other skills and product code are out of scope, because this skill owns one map and nothing else.
+- Write only inside this skill's own `references/`. Azure DevOps, `.context/`, other skills and product code are out of scope, because this skill owns one map and nothing else.
 - Keep map content out of this SKILL.md. A rule for reading the data goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Before a step that uses `db` (verifying a section) or `diagrams` (redrawing a figure), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -47,7 +47,7 @@ _(none yet: each rule carries `YYYY-MM-DD · rule · measured: how`)_
 - Column lists and raw DDL: the database itself, on demand through `[DB_TOOL]`.
 - Endpoint contracts, auth levels, payloads: `business-api-context`.
 - User journeys and the feature catalog: `business-e2e-context`.
-- Jira stories and their ACs: `.context/PBI/` (synced cache).
+- Azure DevOps work items (stories) and their ACs: `.context/PBI/` (synced cache).
 
 ## References
 

@@ -1,48 +1,43 @@
 # Traceability fix
 
-Repairs broken TMS traceability between User Story, ATS, ATP, ATR and Test Cases by rebuilding the canonical coverage cascade.
+Repairs broken TMS traceability between User Story, ATS suite and Test Cases by rebuilding the canonical coverage edges in Azure DevOps.
 
 **Input:** $ARGUMENTS
-(Ticket ID to fix, e.g. `UPEX-123`.)
+(Story work item id to fix, e.g. `12345`.)
 
 ---
 
 ## When to use
 
-- Story shows UNCOVERED in the coverage panel despite having TCs
-- Story has no ATS, or the ATS is missing its `is tested by` link / its TC membership
-- TCs reachable only through ATP membership or through direct links that should ride the ATS
-- ATP/ATR not linked to the User Story
+- Story shows no coverage in its Test view despite having TCs
+- Story has no ATS suite, or the ATS is missing some of its TCs
+- TCs exist for the Story with no `tests` link to it, or the link points the wrong way
+- The ATP / ATR comments are missing from the Story
 - TC names do not follow the `{US_ID}: TC#: should ...` convention
 - Traceability audit shows broken or missing links
 
-## Traceability model: the cascade
+## Traceability model
 
-Coverage resolves through an ordered cascade. Each TC must be reachable from its Story by at least one rung. The mode checks the rungs in order and repairs toward rung ①, not with mass direct links.
+Coverage is the direct edge. Each TC must resolve to its Story by the `tests` link and be a member of the Story's ATS suite.
 
 ```
-① TC ∈ ATS  ->  ATS --is tested by--> Story     (primary: fills the coverage panel)
-② TC ∈ ATP  ->  ATP --link--> Story             (placement-only: does NOT fill the panel)
-③ TC --link--> Story (direct)                   (last-resort, VALID)
-④ no path                                       (ORPHAN -> repair by building the ATS path)
+① TC --tests--> Story                  (coverage edge, mandatory)
+② TC ∈ ATS suite                       (membership, mandatory; organises execution, covers nothing)
+③ no ① edge                            (ORPHAN -> repair by writing the edge)
 ```
 
-Two layers, kept apart:
+Two layers, kept apart (`../../agentic-qa-core/references/traceability-linking.md` §3 and §9):
 
-- Jira layer (issue links). Container to coverable goes through the `Test` link type (inward `is tested by`; resolve the slug from `.agents/jira-required.yaml`, never hardcode the literal). `ATS→Story` is mandatory because it fills the coverage panel. A coverage Tech Story (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §3) is a coverable: its ATS is checked like a Story's, and a Test reaching it is not an orphan. `ATP→Story` and `ATR→Story` are administrative traceability only (verified: they contribute zero coverage). A direct `TC→Story` link is a valid last resort and not a defect. The defect is having no path.
-- Membership layer (depends on the modality):
-  - Both modalities: `TC ∈ ATS` is a `TC→ATS` issue link (`test` slug), one traceability rule so IQL and the TMS agree (`../../agentic-qa-core/references/traceability-linking.md` §9). An instance without a Test Set work type has no ATS, and direct `TC→Story` links are the fallback (the cascade still resolves at rung ③).
-  - jira-xray, in addition: `TC ∈ ATS/ATP/ATR` is also Xray-internal (GraphQL via `/xray-cli`: `addTestsToTestSet` / `getTestSet` etc.). `TC ∈ ATP/ATR` has no membership link.
-
-Rung ② finding: TCs reachable through ATP alone are placed but not covered. Flag that the coverage panel still needs the ATS path.
+- Work item links. The `tests` link (reverse relation `Microsoft.VSTS.Common.TestedBy-Reverse` on the Test Case, forward `TestedBy-Forward` on the Story) carries coverage. A coverage Tech Story (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §3) is a coverable: a TC reaching it is not an orphan. The ATP and ATR are comments on the Story, so there is no link to repair for them.
+- Suite membership. `TC ∈ ATS` is `testplan_test_suite_write` action `add_test_cases`, not a link. A TC in the ATS with no `tests` edge is uncovered; a TC with the edge outside the ATS is covered but not run with its siblings.
 
 ## Naming conventions
 
 | Artifact | Format |
 |----------|--------|
 | ATS | `ATS: {US_ID}: {story title}` |
-| ATP | `ATP: {TICKET-ID}: {story title}` |
-| ATR | `ATR: {TICKET-ID}: Story Testing` |
+| ATP | comment header `## Acceptance Test Plan (ATP)` |
+| ATR | comment header `## Acceptance Test Results (ATR)` |
 | TC | `{US_ID}: TC#: should ...` |
 
 Title grammar canon: `sprint-testing/references/acceptance-test-planning.md`.
@@ -51,83 +46,71 @@ Title grammar canon: `sprint-testing/references/acceptance-test-planning.md`.
 
 ## Workflow
 
-> Prerequisite: load `/acli` (for `[ISSUE_TRACKER_TOOL]` commands). In Modality jira-xray, also load `/xray-cli` (for `[TMS_TOOL]` commands; membership reads and writes go through GraphQL). In Modality jira-native, `/acli` alone covers both, because membership is issue links.
-
-### Step 1: Fetch the ticket and current artifacts
+### Step 1: Fetch the Story and its current artifacts
 
 ```
-[ISSUE_TRACKER_TOOL] Get Issue:
-  - issueId: {from $ARGUMENTS}
+wit_work_item action=get id={from $ARGUMENTS} expand=relations
+wit_work_item action=list_comments id={from $ARGUMENTS}
 ```
 
-Extract the ticket's full title and current issue links (ATS, ATP, ATR, direct TCs).
+Extract the Story's title, its tested-by relations (the TCs it knows) and whether the ATP / ATR comments exist.
 
 ```
-[TMS_TOOL] List Tests:
-  - issue: {from $ARGUMENTS}
+testplan action=list_suites planId={plan id}        # find ATS: {US_ID}: ...
+testplan action=list_cases planId={plan id} suiteId={ATS suite id}
 ```
 
-List all TCs, the ATS, ATPs and ATRs associated with this ticket. In both modalities, read the `TC→ATS` issue links. In Modality jira-xray, also read ATS/ATP membership via GraphQL (`getTestSet` / plan tests) and compare the ATS membership with the links.
+List every TC in the ATS. For each TC id (from the Story's relations and from the suite), read it back with `wit_work_item action=get_batch ids=[...] expand=relations` and note its `tests` relation.
 
-### Step 2: Audit the cascade
+### Step 2: Audit
 
-Walk the cascade in order and classify every TC by its highest rung:
+Classify every TC:
 
 | # | Check | Expected |
 |---|-------|----------|
-| ① | ATS exists, named `ATS: {US_ID}: {story title}`, linked to Story via `is tested by` | Yes (primary) |
-| ① | Every TC is a member of the ATS | Yes |
-| ② | TCs reachable only via ATP membership | Flag: placed but not covered, the panel needs the ATS |
-| ③ | TCs with only a direct `TC→Story` link | Valid last-resort; note as ATS-membership candidates |
-| ④ | TCs with no path at all | ORPHAN, repair required |
-| — | ATP exists and is linked to Story (administrative) | Yes |
-| — | ATR exists and is linked to ATP (administrative) | Yes |
+| ① | The ATS exists, named `ATS: {US_ID}: {story title}` | Yes |
+| ① | Every TC has a `tests` relation pointing at the Story | Yes |
+| ② | Every TC of the Story is a member of the ATS | Yes |
+| — | The Story's tested-by list equals the ATS membership | Yes |
+| ③ | A TC with no path to the Story | ORPHAN, repair required |
+| — | The ATP and ATR comments exist on the Story | Yes |
 | — | Names match conventions (table above) | Yes |
 
 Report every issue found before changing anything.
 
 ### Step 3: Present the fix plan
 
-List each issue and the proposed fix, then wait for the person's confirmation before changing any TMS artifact. Without a person (supervised worker, routine), follow `agentic-qa-core/references/decision-protocol.md`: the launcher holds the gate, or a delegating brief that covers the repair approves it. With neither, stop here and report the audit and the plan, because the fixes write to Jira.
-
-Repairs build the ATS path: create the missing ATS, link or membership. Do not repair by mass-creating direct `TC→Story` links, which is the last-resort rung and not the target state.
+List each issue and the proposed fix, then wait for the person's confirmation before changing any TMS artifact. Without a person (supervised worker, routine), follow `agentic-qa-core/references/decision-protocol.md`: the launcher holds the gate, or a delegating brief that covers the repair approves it. With neither, stop here and report the audit and the plan, because the fixes write to Azure DevOps.
 
 Common fixes:
 
 | Issue | Fix |
 |-------|-----|
-| No ATS for the Story | Create `ATS: {US_ID}: {story title}` (parent: "QA Test Artifacts" epic; components inherited from the Story), link it to the Story via `is tested by`, add all TCs as members |
-| ATS exists but not linked to Story | Add the `is tested by` link ATS→Story |
-| TC not a member of the ATS | Add membership: the `TC→ATS` issue link (both modalities) + GraphQL `addTestsToTestSet` (jira-xray) |
-| ATS links and Xray membership disagree (jira-xray) | Add the missing side: a member with no `TC→ATS` link gets the link; a linked TC missing from the Xray membership gets `addTestsToTestSet` |
-| TC covered only via ATP (rung ②) | Add the TC to the ATS, because ATP placement alone leaves the panel uncovered |
-| TC orphan (rung ④) | Add the TC to the ATS (create the ATS first if missing) |
-| ATP not linked to Story | Add Story link to ATP (administrative) |
-| ATP not linked to ATR | Add ATR link to ATP (administrative) |
-| Name does not follow convention | Rename the artifact |
+| No ATS for the Story | `testplan_test_suite_write` action `create` (`name: ATS: {US_ID}: {story title}`), then `add_test_cases` with all the Story's TCs |
+| TC not a member of the ATS | `testplan_test_suite_write` action `add_test_cases` |
+| TC has no `tests` edge | `wit_work_item_link_write` action `link`, `id` = the TC, `type` = `tests`, target the Story |
+| Edge points the wrong way | Four steps: read the relation, `unlink` it, `link` it the right way round, read back (`traceability-linking.md` §4) |
+| Story's tested-by list and ATS disagree | Add the missing side: a suite member with no edge gets the edge; a related TC missing from the suite gets `add_test_cases` |
+| ATP / ATR comment missing | Add it with `wit_work_item_comment_write` (`format: Markdown`) from the session or the sprint artifacts, never invented |
+| Name does not follow convention | `wit_work_item_write` action `update` on `System.Title` |
 
 ### Step 4: Apply the fixes
 
-Execute each fix with the TMS tool:
+One fix per call, read back after each (Critical Rule #16):
 
 ```
-[TMS_TOOL] Update Test / Add To Test Set:
-  - testId: {tc-id}
-  - target: { ATS membership, links, name as needed }
+wit_work_item_link_write action=link project=... id={tc-id} type=tests ... target={story id}
+wit_work_item action=get id={tc-id} expand=relations
 ```
-
-In Modality jira-xray, membership mutations go through `/xray-cli` GraphQL and issue links through `[ISSUE_TRACKER_TOOL]`. In Modality jira-native, everything goes through `[ISSUE_TRACKER_TOOL]` issue links.
 
 ### Step 5: Verify
 
-Re-run the audit from Step 2 and read the result back from Jira. Done when every TC resolves at rung ① (or has an explicitly accepted rung-③ direct link) and the Story's coverage panel is filled.
+Re-run the audit from Step 2 and read the result back from Azure DevOps. Done when every TC resolves at ① and ②, the Story's tested-by list equals the ATS membership, and the ATP / ATR comments exist.
 
 ### Step 6: Report
 
-Output a summary:
-
 ```markdown
-## Traceability Fixed: {TICKET-ID}
+## Traceability Fixed: #{STORY-ID}
 
 ### Issues Found
 - {issue 1}
@@ -138,19 +121,17 @@ Output a summary:
 - {fix 2}
 
 ### Current State
-| Artifact | ID | Name | Cascade rung / Links OK |
-|----------|----|------|-------------------------|
-| ATS | {id} | ATS: {US_ID}: {story title} | ① is tested by -> Story |
-| ATP | {id} | ATP: {TICKET-ID}: {story title} | administrative link OK |
-| ATR | {id} | ATR: {TICKET-ID}: Story Testing | administrative link OK |
-| TC | {id} | {US_ID}: TC1: should ... | ① member of ATS |
+| Artifact | ID | Name | Edge / membership OK |
+|----------|----|------|----------------------|
+| ATS | {suite id} | ATS: {US_ID}: {story title} | holds N TCs |
+| TC | {id} | {US_ID}: TC1: should ... | ① tests Story, ② member of ATS |
 ```
 
 ## Rules
 
 - Audit before fixing, because what looks broken is often not.
 - Get the fix plan confirmed (Step 3) before modifying any TMS artifact.
-- Repair toward the ATS path (rung ①) and never mass-create direct TC→Story links.
-- Resolve the `is tested by` link-type slug from `.agents/jira-required.yaml`; do not hardcode it.
+- Repair toward the direct `tests` edge plus ATS membership; never replace coverage with suite membership alone.
+- Use the `tests` / `tested by` link types as the tool lists them; do not invent a type.
 - Verify all links and membership after applying fixes.
-- Tool references (`[TMS_TOOL]`, `[ISSUE_TRACKER_TOOL]`) resolve through the Tool Resolution table in `AGENTS.md`.
+- Tool references (`[TMS_TOOL]`, `[ISSUE_TRACKER_TOOL]`) resolve through `../../agentic-qa-core/references/ado-mcp-integration.md`.

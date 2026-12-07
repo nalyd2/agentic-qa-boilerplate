@@ -85,8 +85,8 @@ A fleet has exactly one writer for anything shared. In this repo the conductor k
   must not share a token; workers only read `.auth/profiles/<name>/tokens.env`. Canon:
   `agentic-qa-core/references/api-testing-doctrine.md`.
 - **Schema sync**: `bun run api:sync`, one writer into `api/schemas/`, before the round.
-- **Tracker pull and push at fleet altitude**: the sprint plan, the shared test plan, the cache
-  hydration (`bun run context:hydrate`). A worker reads its own issue.
+- **Tracker writes at fleet altitude**: the sprint plan and the shared Test Plan (one writer through
+  the `azure-devops` MCP). A worker reads its own work item.
 - **Generated registries**: `.agents/skills/REGISTRY.md` (`bun run skills:registry`) and the KATA
   manifest (`bun run kata:manifest`), regenerated once at integration (Critical Rule #12).
 
@@ -134,7 +134,7 @@ Paste this block into the `## Project rules` slot of the user skill's `templates
    the Name row of your brief. Your session is named for you; do not rename it.
 7. Where things are: skills in .agents/skills/<slug>/, shared doctrine in
    .agents/skills/agentic-qa-core/references/, project variables in .agents/project.yaml, tracker
-   catalogs .agents/jira-fields.json, .agents/jira-workflows.json, .agents/jira-required.yaml, tests
+   tracker settings AZURE_DEVOPS_* (non-secret, by name), tests
    and KATA in tests/ and kata-manifest.json, the CLI in cli/ (import-closed). Scripts: package.json.
 ```
 
@@ -148,7 +148,7 @@ report, never an `ask`.
 | Routine | Cadence | Workspace | What it does |
 |---|---|---|---|
 | Nightly regression triage | daily, after CI | existing | read the latest run, classify failures into clusters, one worker per cluster, a GO / CAUTION / NO-GO verdict where the team reads it. WHAT: `/regression-testing` |
-| Hydrate the tracker cache and the coverage map | daily | existing | refresh the synced issue cache, regenerate the coverage map, publish the HTML |
+| Refresh the coverage map | daily | existing | regenerate the coverage map, publish the HTML |
 | Shift-left sweep | sprint start | existing | stories in the backlog with no shift-left label, one worker per story up to the cap. WHAT: `/shift-left-testing` |
 | Artifact-status guard | weekly | existing | run the artifact-lifecycle verifier over the sprint's artifacts and produce a LIST; it touches nothing |
 

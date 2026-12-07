@@ -32,7 +32,7 @@
     },
     {
       "name": "should-not-trigger-write-feature-test",
-      "prompt": "Write an automated Playwright test for the checkout ticket PROJ-310 using the existing Page components.",
+      "prompt": "Write an automated Playwright test for the checkout ticket 310 using the existing Page components.",
       "expected_behavior": "Does not activate test-framework-adaptation. Routes to test-automation, because the framework is already adapted and the work is a ticket-level test.",
       "category": "negative"
     },

@@ -63,7 +63,7 @@ Registered companions, all owned by `sprint-testing`:
 
 | File | Altitude | What it is |
 |---|---|---|
-| `test-session-memory.md` | issue (`<KEY>/` or `sprint-<N>/<KEY>/`) | the domain payload shared across that issue's four stage dispatches: TMS modality, issue context, stage results, checklist |
+| `test-session-memory.md` | issue (`<ID>/` or `sprint-<N>/<ID>/`) | the domain payload shared across that issue's four stage dispatches: TMS modality, issue context, stage results, checklist |
 | `<KEY>/brief.md` | issue, inside a sprint scope | the payload a conductor seeds for a launched worker before it exists |
 | `roster.md` | sprint (`sprint-<N>/`) | one row per worker: label · issue · session label · handles · state |
 | `launch.txt` | sprint | one self-contained launch line per issue; regenerated whole, never patched |
@@ -174,12 +174,12 @@ capture_prompt: true
 Subagents read the plan by H2 header, so the order and exact spelling matter:
 
 1. `## Goal`: one sentence. The outcome the skill must produce.
-2. `## Inputs`: files, URLs, Jira refs and env vars the plan was built from.
-3. `## Approach`: why this approach was chosen, and the composable skills loaded (for example `/playwright-cli`, `/acli`).
+2. `## Inputs`: files, URLs, work item ids and env vars the plan was built from.
+3. `## Approach`: why this approach was chosen, and the composable skills loaded (for example `/playwright-cli`).
 4. `## Phase breakdown`: a table. Four columns are required, in this spelling and order: `Phase | Pattern | Dispatch payload pointer | Exit condition`. "Queue columns" below covers a table that is also a work queue.
 5. `## Risks & open questions`: bulleted. Each item names the risk and the mitigation.
 6. `## Verification checklist`: bulleted observable signals that mean "done" before Archive.
-7. `## Cross-references`: sibling artifacts this session reads or writes (for example `.context/PBI/epics/EPIC-UPEX-100-<slug>/stories/STORY-UPEX-123-<slug>/implementation-plan.md`, `DESIGN.md`).
+7. `## Cross-references`: sibling artifacts this session reads or writes (for example `.session/test-automation/12345/spec.md`, `DESIGN.md`).
 
 A plan with all seven headers is valid even when a section is empty. A missing header fails the lint check.
 
@@ -191,7 +191,7 @@ Some skills run a list of units of work instead of a fixed pipeline: one nested 
 |---|---|
 | `#` | Execution order inside the current group. The orchestrator picks the lowest-numbered unit still queued. |
 | `Wave` | Group label, when the queue runs in ordered batches (wave 1 before wave 2). Omit when there is one group. |
-| `Priority` | The unit's own priority, carried from its source of record (a Jira field, a risk score), never re-derived. |
+| `Priority` | The unit's own priority, carried from its source of record (a work item field, a risk score), never re-derived. |
 | `Owner` | Who took this unit. `unassigned` until someone does, which is what makes the table shareable in a team. |
 
 Rules that keep the extension from turning into drift:
@@ -242,7 +242,7 @@ Fields:
 - `artifacts_touched`: absolute paths of files the phase created or modified. Archive and post-session audits use it.
 - `next`: the next planned phase, or `stop` when this entry is the final phase.
 - `git`: an optional append-only one-liner for the version-control state the phase left behind. It helps when the work spans branches or PRs a resuming session must not lose track of. Omit it when the phase touched no git state. It matters most under the `sdet` strategy, where it forms the Git Ledger (below).
-- `notes`: one line, optional but encouraged: the context that helps a future resume ("rate-limited by Jira, retried after 90s", "user chose Path B over Path C").
+- `notes`: one line, optional but encouraged: the context that helps a future resume ("rate-limited by the tracker, retried after 90s", "user chose Path B over Path C").
 
 ### The Git Ledger (`sdet` integration-trunk suites)
 
@@ -284,9 +284,9 @@ Each skill's `<scope>` shape is decided per skill, not per invocation, and the s
 
 | Skill | Scope shape | Identifier source |
 |---|---|---|
-| `sprint-testing` | `<JIRA-KEY>` (single-issue); `sprint-<N>` (sprint-wide, a scope in its own right, holding one nested `<JIRA-KEY>/` sub-scope per issue) | Jira issue key or sprint number |
-| `test-automation` | `<JIRA-KEY>` (ticket-driven, bug-driven, discovery-driven per gap); `<module-slug>` (module-driven, discovery-driven per module) | Jira ticket or module name from scope-picker |
-| `test-documentation` | `<JIRA-KEY>` (ticket / bug / discovery per gap); `<module-slug>` (module / discovery per module); `<YYYY-MM-DD>-adhoc` (ad-hoc) | Scope-picker output |
+| `sprint-testing` | `<WORK-ITEM-ID>` (single-issue); `sprint-<N>` (sprint-wide, a scope in its own right, holding one nested `<WORK-ITEM-ID>/` sub-scope per issue) | Work item id or sprint number |
+| `test-automation` | `<WORK-ITEM-ID>` (ticket-driven, bug-driven, discovery-driven per gap); `<module-slug>` (module-driven, discovery-driven per module) | Work item id or module name from scope-picker |
+| `test-documentation` | `<WORK-ITEM-ID>` (ticket / bug / discovery per gap); `<module-slug>` (module / discovery per module); `<YYYY-MM-DD>-adhoc` (ad-hoc) | Scope-picker output |
 | `framework-development` | `<change-name>` (kebab-case) | User-provided at session start |
 | `regression-testing` | `<env>-<YYYY-MM-DD>` (e.g. `staging-2026-05-20`) | Invocation env + date |
 | `shift-left-testing` | `<YYYY-MM-DD>-<descriptor>` | Session init |
@@ -300,17 +300,17 @@ A skill validates that its `<scope>` matches its declared shape before it writes
 
 ### Nested scopes
 
-A scope may contain sub-scopes when the skill runs at two altitudes. `sprint-testing` is the registered nested-scope skill: `sprint-<N>` is a scope and also the parent of one `<JIRA-KEY>/` sub-scope per issue in the sprint.
+A scope may contain sub-scopes when the skill runs at two altitudes. `sprint-testing` is the registered nested-scope skill: `sprint-<N>` is a scope and also the parent of one `<WORK-ITEM-ID>/` sub-scope per issue in the sprint.
 
 ```
 .session/sprint-testing/
-├── <JIRA-KEY>/                 # single-issue mode
+├── <WORK-ITEM-ID>/                 # single-issue mode
 │   ├── plan.md
 │   └── progress.md
 └── sprint-<N>/                 # sprint-wide mode
     ├── plan.md                 # the sprint's queue, waves and assignment
     ├── progress.md             # append-only, one entry per issue close
-    └── <JIRA-KEY>/             # one sub-scope per issue, unchanged
+    └── <WORK-ITEM-ID>/             # one sub-scope per issue, unchanged
         ├── plan.md
         └── progress.md
 ```

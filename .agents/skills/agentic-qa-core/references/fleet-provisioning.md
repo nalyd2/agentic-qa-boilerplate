@@ -19,14 +19,13 @@ disguise before launching.
 | the `.claude/skills` alias to `.agents/skills` | ignored | loud, on Claude Code only: `Skill` answers `Unknown skill`. OpenCode, Codex and Pi read `.agents/skills/` natively | `bun run agents:compat` inside the worktree |
 | the T3 community skills `cli/install.ts` installs | ignored | loud, at load time: the skill is not there | copied from the primary checkout, or the installer re-run |
 | `node_modules/` | ignored | loud with the wrong message: `Cannot find module`, which reads as a broken import | `bun install --frozen-lockfile` |
-| `.context/PBI/` (the tracker cache) | ignored | silent: the worker cannot see the synced story and works from the ticket title alone | `bun run context:hydrate`, or a scoped per-issue sync named in the brief |
 | `.auth/` (tokens) | created at login | loud: authenticated API calls fail with 401 | the CONDUCTOR mints tokens before the round (`bun run api:login`, a per-worker profile when workers must not share a token); the worker only reads the file. Copied at mode `0600`, never `.auth/harness-env-backup/`, and `.auth/opencode/` only while the worktree's `opencode.jsonc` still has `{file:}` references |
 | `api/openapi.json` (the synced spec) | ignored | loud, on the OpenAPI MCP only: the server exits at start and reads as a dead tool | copied from the primary checkout, or `bun run api:sync` |
 | `.session/` | ignored | the brief, the roster and the run files are absent inside the worktree | NOT copied. The prompt cites ABSOLUTE paths into the primary checkout (`<<PRIMARY_ROOT>>`, `.agents/README.md` §"Checkout roots"). Anything written inside a worktree dies with it; the audit of §5 rescues what a worker wrote there anyway |
 
 Present in a fresh worktree because they are committed: everything `git ls-files` lists, including
 each host's MCP config (each server's `.env` loader names its variables), `.agents/project.yaml`, the
-Jira catalogs under `.agents/`, every T1 skill and the identity hook.
+the committed MCP configs, every T1 skill and the identity hook.
 
 ---
 
@@ -39,10 +38,9 @@ and the supervised launch has no command line at all. Both paths get credentials
   `.codex/config.toml` and `.pi/mcp.json` (`varlock run ... --filter <its vars> -- <server>`,
   ADR-0011) reads the worktree's own `.env` and `.env.local` when the harness spawns the server.
 - Every other process loads its own config, and no secret is exported into the worker's shell. Bun
-  scripts (`bun run jira:*`, `bun run api:login`, `bun xray`, the acli helper scripts) read `.env`
-  through Bun's autoload. `acli` uses its own stored auth and `gh` its keyring. A raw `curl` that
-  needs `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN` runs inside
-  `bunx varlock run --filter ATLASSIAN_EMAIL,ATLASSIAN_API_TOKEN -- sh -c '...'`, and an app-API
+  scripts (`bun run api:login`, `bun run test:sync`) read `.env`
+  through Bun's autoload. The `azure-devops` MCP server owns its own sign-in (interactive browser,
+  or an `az login` session in CI) and `gh` uses its keyring. An app-API
   `curl` runs `source .auth/tokens.env` in the same command. In secret-manager mode Bun's autoload
   does not resolve 1Password references, so such a script runs through `bunx varlock run -- <cmd>`.
 - A variable the human exported in the shell a line is pasted into still wins over `.env` for what

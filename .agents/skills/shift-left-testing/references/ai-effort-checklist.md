@@ -1,12 +1,12 @@
 # AI Effort checklist: sizing a Story and noting when it may need a split
 
-> **Subagent context**: this file is the "Context docs" reference for the step that sets `{{jira.ai_effort}}` in Phase 3 (see `shift-left-testing/SKILL.md` §Phase 3 and `references/handoff-protocol.md` Step 2b). It reads the finished `shift-left-refinement.md` (Critical Analysis, refined ACs, coverage estimate) and produces one value, `low | medium | high`, plus, for `high`, a note in the handoff comment that the Story may be too large.
+> **Subagent context**: this file is the "Context docs" reference for the step that sets the AI Effort level in Phase 3 (see `shift-left-testing/SKILL.md` §Phase 3 and `references/handoff-protocol.md` Step 2b). It reads the finished `shift-left-refinement.md` (Critical Analysis, refined ACs, coverage estimate) and produces one value, `low | medium | high`, plus, for `high`, a note in the handoff comment that the Story may be too large.
 
 ## What AI Effort is
 
-`{{jira.ai_effort}}` is the categorical effort of the whole work item in an agentic workflow: implementing it and verifying it. It is neither a time nor a token estimate (tokens are measured later, in `{{jira.development_token_usage}}` and `{{jira.quality_token_usage}}`). QA sets it in shift-left, before the sprint, because QA has just read the Story end to end for risk and coverage.
+AI Effort is the categorical effort of the whole work item in an agentic workflow: implementing it and verifying it. It is neither a time nor a token estimate (tokens are measured later, by dev and QA). QA sets it in shift-left, before the sprint, because QA has just read the Story end to end for risk and coverage.
 
-Option slugs come from `.agents/jira-required.yaml` (`{{jira.ai_effort.low}}`, `{{jira.ai_effort.medium}}`, `{{jira.ai_effort.high}}`). When the field is absent on the instance, post the value as a structured comment headed `## AI Effort` (the `fallback:` of the field in `.agents/jira-required.yaml`). A missing field never blocks the handoff.
+The level is recorded as the tag `ai-effort-low`, `ai-effort-medium` or `ai-effort-high` on the Story (`System.Tags`, read-merge-write), or in the process's own field when `wit_work_item` action `get_type` shows one for the `User Story` type. When neither can be written, post the value as a structured comment headed `## AI Effort`. A missing field never blocks the handoff.
 
 ## Why this check exists
 
@@ -72,11 +72,11 @@ Not splittable because: {only when no slicing passes questions 1-3, one line}
 
 No separate field holds the split verdict: the AI Effort value plus this comment is the record.
 
-### Optional split labels
+### Optional split tags
 
-Whoever resolves the size note (a PO, a dev lead or QA) may record the outcome as one label out of three. The label is optional, a Story without any of them is valid, and nothing checks for them.
+Whoever resolves the size note (a PO, a dev lead or QA) may record the outcome as one tag out of three. The tag is optional, a Story without any of them is valid, and nothing checks for them.
 
-| Label | Meaning |
+| Tag | Meaning |
 |-------|---------|
 | `split-accepted` | The suggested split was taken as proposed. |
 | `split-edited` | A split was made, with slices different from the suggestion. |

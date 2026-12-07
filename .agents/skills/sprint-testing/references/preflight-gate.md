@@ -7,7 +7,7 @@ Run it on every case that is about to be written `BLOCKED` or `DEFERRED (executi
 
 ## 0. Scope test
 
-Read the acceptance criteria from the synced Jira body (`story.md`, `acceptance-criteria.md`) and the ATP (`acceptance-test-plan.md`).
+Read the acceptance criteria from the Story (`wit_work_item` action `get`, field `Microsoft.VSTS.Common.AcceptanceCriteria`) and the ATP (the `## Acceptance Test Plan (ATP)` comment, `list_comments`).
 
 | Finding | Result |
 |---|---|
@@ -61,7 +61,7 @@ One block per case:
 
 ```
 PREFLIGHT {TC id} | {env} | {date}
-  Scope:     {AC id} in {synced file} | out of scope: {why}
+  Scope:     {AC id} in {Story acceptance criteria field or ATP comment} | out of scope: {why}
   Deployed:  yes [{evidence}] | no [{evidence}]
   Tried:     {attempt}: {result} [{evidence}]   (one line per attempt)
   Requested: {what, from whom, when, pointer} | already due by {pointer} | requested late {when, pointer, needed by} | n/a
@@ -84,8 +84,7 @@ A block that is not external and leaves QA nothing to try goes to the owner (lad
 
 A `DROPPED` case keeps its one ATR line and leaves no run open:
 
-- **Modality jira-xray**: take it out of the Story's ATS (membership and link), and so out of the ATP and ATR lists derived from it. The `Test` issue is not deleted.
-- **Modality jira-native**: remove it from the ATR run list.
+- Take it out of the Story's ATS (it stays a `Test Case` work item; the suite membership goes), and so out of the ATP and ATR lists derived from it. The `Test Case` is not deleted, and its `tests` edge to the Story is left as the history of what was planned.
 
 ## Unreachable preconditions
 

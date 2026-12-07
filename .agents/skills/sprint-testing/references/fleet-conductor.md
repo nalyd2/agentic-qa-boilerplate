@@ -18,7 +18,7 @@ Read this when sprint-wide mode runs with more than one executor. The scope by e
 | worker | one launched session running `sprint-testing` in single-issue mode on exactly one issue. |
 | fleet | every worker of this sprint run. |
 | round | one concurrency group: up to `max_workers` issues in flight at the same time. |
-| wave | a Jira-status bucket (Wave 1 = ready-to-test, Wave 2 = dev-complete, …), as defined in `sprint-orchestration.md` Part 1 Step 3/5. |
+| wave | a work-item-state bucket (Wave 1 = ready-to-test, Wave 2 = dev-complete, …), as defined in `sprint-orchestration.md` Part 1 Step 3/5. |
 | roster | the file that maps a human label ("W2", "the billing one") to a worker's issue key, session label and handles. |
 | brief | the per-issue payload the conductor seeds before launching a worker. |
 | launch file | `launch.txt`: one self-contained shell line per issue, always written. |
@@ -47,9 +47,9 @@ Conductor-only operations. Each of these mutates shared state that has exactly o
 |---|---|
 | Token minting (`bun run api:login`) | one writer per token file, see §7 |
 | `bun run api:sync` (OpenAPI → `api/schemas/`) | rewrites committed files; two writers corrupt them |
-| Bulk tracker pull (`bun run jira:sync-issues jql …`, `pull …`) | rewrites the whole `.context/PBI/` cache; a worker's own `get <KEY>` is fine |
-| Sprint `plan.md` + STP **description** | rewritten wholesale, so one writer (`sprint-orchestration.md` §STP parity) |
-| Sprint `progress.md` + STP **comment** | see §10 |
+| The sprint-queue WIQL (`wit_query` `wiql`) and the STP / STR comments on the QA Master Test Plan Epic | one correct roster and one planner; a worker's own `wit_work_item` `get` of its Story is fine |
+| Sprint `plan.md` + STP **comment body** | rewritten wholesale, so one writer (`sprint-orchestration.md` §STP parity) |
+| Sprint `progress.md` + `## STP log` **comments** | see §10 |
 | `launch.txt`, `roster.md`, `claims.md` | the fleet's own bookkeeping |
 | Fixture setup: seeding data, verifying with ONE query that a fixture named in a brief exists and belongs to whom the brief says, creating an owner-approved fixture user | shared state with one correct value; anything the conductor did not check goes into the brief marked `UNVERIFIED` |
 | Writing the shift-right test plan | one description rewritten wholesale (`shift-right-deferral.md` §5) |
@@ -64,7 +64,7 @@ The conductor does not investigate an issue. The line is fixture versus finding:
 The prompt is the channel. A worker's first prompt opens with the skill, the issue key and the literal token `fleet worker`, then points at its brief:
 
 ```
-/sprint-testing UPEX-123 fleet worker env: staging. Brief: /abs/path/to/sprint-N/UPEX-123/brief.md. Run every stage without returning to the prompt until worker_done is sent; stage boundaries are not checkpoints.
+/sprint-testing 12345 fleet worker env: staging. Brief: /abs/path/to/sprint-N/12345/brief.md. Run every stage without returning to the prompt until worker_done is sent; stage boundaries are not checkpoints.
 ```
 
 Both launch paths carry this same text (§5 rule 2).
@@ -74,7 +74,7 @@ Two signals, in this order, make a session a worker:
 | Signal | Where | What it decides |
 |---|---|---|
 | the token `fleet worker` next to a skill invocation and an issue key | the launch prompt | this session is a worker; that key is the single issue it owns |
-| `Label` · `Task` · `Dispatch` in the brief's `## Meta` | `sprint-<N>/<KEY>/brief.md` | which worker it is, and how it reports (§10) |
+| `Label` · `Task` · `Dispatch` in the brief's `## Meta` | `sprint-<N>/<ID>/brief.md` | which worker it is, and how it reports (§10) |
 
 Environment variables are not a channel. Measured on a real fleet (ADR-0006): an env prefix written into a launch line did not survive the launcher, and every session ran with both variables empty while behaving as workers only because the prompt said so. So `PARALLEL_TESTING` / `PARALLEL_TICKET` are no longer written into a launch line (§5) and nothing in this skill depends on them. A session that sees the env vars but has no `fleet worker` prompt and no brief is not a worker.
 
@@ -84,7 +84,7 @@ A worker:
 - runs to completion without returning to its prompt: the run ends when the done-report is sent (§10), and a worker parked at its prompt after Stage 1 looks like a crashed one to the liveness sweep;
 - runs without checkpoints: no per-stage "brief the user and wait", because nobody watches its terminal. The story explanation and every stage summary go into its report, and a decision goes out as an `ask` (§10), not as an `AskUserQuestion` nobody will see;
 - never skips the Readiness Preflight Gate, nor the MCP probes inside it. This is the most expensive shortcut a worker can take: a worker whose DB tool never answered produces a confident ATR with a missing trifuerza leg, and nothing downstream catches it. Measured on the source fleet (ADR-0006): several workers ran an entire issue with no DB connectivity;
-- creates no sprint-altitude state: no `sprint-<N>/plan.md`, no `sprint-<N>/progress.md`, no STP find-or-create, no STP comment. Its scope is `sprint-<N>/<KEY>/` and only that;
+- creates no sprint-altitude state: no `sprint-<N>/plan.md`, no `sprint-<N>/progress.md`, no STP find-or-create, no STP comment. Its scope is `sprint-<N>/<ID>/` and only that;
 - writes no `## Module Context (QA)` section of its Epic, neither a first draft nor an update. It stages what it learned about the module under a `## Module Learnings (candidate)` heading in its own `test-session-memory.md`, and the conductor publishes it (§10 "Module learnings");
 - mints no tokens and runs no bulk sync (§2);
 - reports once when done, plus `ask` / `escalation` as needed, and then stops. Periodic "still alive" messages wake the conductor for nothing and the worker contract prohibits them (`/agent-orchestration` worker contract), overriding any generic launcher preamble;
@@ -94,18 +94,18 @@ A worker:
 
 ## 4. The brief, seeded by the conductor before launch
 
-One file per issue: `.session/sprint-testing/sprint-<N>/<KEY>/brief.md`. The conductor writes it before the worker exists. Creating, launching and briefing is one indivisible operation, because a launched worker with no brief burns a whole session doing nothing.
+One file per issue: `.session/sprint-testing/sprint-<N>/<ID>/brief.md`. The conductor writes it before the worker exists. Creating, launching and briefing is one indivisible operation, because a launched worker with no brief burns a whole session doing nothing.
 
-Do not write a brief under `.context/PBI/**`, a Jira sync cache the next `pull` overwrites.
+Do not write a brief under `.context/PBI/**`, the per-work-item local tree a worker owns for its own `context.md` and `evidence/`: the brief lives with the sprint session under `.session/`.
 
 The brief extends the 7-component briefing (`agentic-qa-core/references/briefing-template.md`) with the fleet fields:
 
 ```markdown
-# Brief — <KEY> (worker <label>)
+# Brief — <ID> (worker <label>)
 
 ## Meta
 label: <W1> · task: <task id or "-"> · dispatch: <dispatch id or "-">
-issue: <KEY> · type: <type> · priority: <priority> · wave: <n> · round: <n>
+issue: <ID> · type: <type> · priority: <priority> · wave: <n> · round: <n>
 sprint scope (absolute path): <abs>/.session/sprint-testing/sprint-<N>/
 environment: <env> · web: <url> · api: <url>
 test-case format: Manual | Gherkin   ← decided once per batch by the conductor, never asked here
@@ -114,7 +114,7 @@ test-case format: Manual | Gherkin   ← decided once per batch by the conductor
 <title>
 
 ## User story / summary
-<verbatim from the synced story.md>
+<verbatim from the Story, read through wit_work_item get>
 
 ## Acceptance criteria
 <VERBATIM — never paraphrased, never summarized>
@@ -136,11 +136,11 @@ channel: <see §10>
 Run: <run id — ONLY when this worker was launched without a supervised dispatch>
 
 ## Siblings (roster)
-<label> <KEY> <one-line scope>   ← so a worker can broadcast a fact that changes another's decision
+<label> <ID> <one-line scope>   ← so a worker can broadcast a fact that changes another's decision
 ...
 
 ## Rules
-- single-issue mode on <KEY>, no checkpoints, preflight gate + MCP probes NOT skippable
+- single-issue mode on <ID>, no checkpoints, preflight gate + MCP probes NOT skippable
 - run every stage without returning to the prompt until the done-report is sent; stage boundaries are not checkpoints
 - no sprint-altitude writes, no token minting, no bulk sync
 - before writing a case BLOCKED or DEFERRED (execution): run the unblock preflight (`sprint-testing/references/preflight-gate.md`) and keep its record under the case
@@ -148,7 +148,7 @@ Run: <run id — ONLY when this worker was launched without a supervised dispatc
 - no write to the Epic's `## Module Context (QA)` section: stage what you learned about the module under `## Module Learnings (candidate)` in your test-session-memory.md; the conductor publishes it
 - no heartbeats; report once at the end
 - if your own measurement contradicts an instruction in this brief or a later message, STOP and `ask` with both readings and your evidence — never comply silently and never deviate silently
-- your name is <KEY>--<your terminal handle>: first action, rename your own tab to it ([ORCHESTRATION_TOOL] terminal rename, exact command in `/agent-orchestration` worker contract §Session naming); your session name is set for you (the identity hook on Claude, the adapter on Pi, a conductor-typed rename verb on Codex and OpenCode), never rename your own session; your `Session:` trailer carries that full name
+- your name is <ID>--<your terminal handle>: first action, rename your own tab to it ([ORCHESTRATION_TOOL] terminal rename, exact command in `/agent-orchestration` worker contract §Session naming); your session name is set for you (the identity hook on Claude, the adapter on Pi, a conductor-typed rename verb on Codex and OpenCode), never rename your own session; your `Session:` trailer carries that full name
 - errors, blockers and anything for the human go to the conductor (ask / escalation / BLOCKED: status), never to the human, never guessed; no question prompt, no deck (`/agent-orchestration` worker contract rule 16)
 ```
 
@@ -165,7 +165,7 @@ Rules:
 1. Always written, gate or no gate. It is the record of what the fleet was asked to do, and the human-paste path consumes it literally.
 2. Byte-identical where it is pasted. A human (or a launcher that takes a whole command line) gets this exact line, never a paraphrase. On the supervised path the transport opens the session itself with its own arguments and cannot accept a custom command line, so what travels there is the prompt payload of this line, delivered to the live session as its first message (`agentic-qa-core/references/fleet-launch-seam.md` §2). The prompt is the part that stays identical across both paths, because it is what makes a session a worker (§3).
 3. Regenerated whole at every round boundary, never patched line by line: issues that closed drop out, issues that arrived get appended. A stale line relaunches a finished issue.
-4. Self-contained: the harness invocation and the prompt in one line that works pasted into a fresh terminal at the repo root. No env prefix and no second session name: the worker's name is `<KEY>--<handle>`, composed from the prompt token (`/agent-orchestration` session identity §1), and a prefix never reaches a session the transport opened.
+4. Self-contained: the harness invocation and the prompt in one line that works pasted into a fresh terminal at the repo root. No env prefix and no second session name: the worker's name is `<ID>--<handle>`, composed from the prompt token (`/agent-orchestration` session identity §1), and a prefix never reaches a session the transport opened.
 5. No `"` and no `<` / `>` inside the prompt text. Measured on the source fleet (ADR-0006): a quote inside the prompt produced a shell parse error that killed every launch line and silently dropped the env-var exports, so the workers ran as non-workers. Reword the prompt instead.
 6. Validate every line before launch with a shell syntax check (`bash -n` on a file holding the lines; `zsh -n` where the user's shell is zsh). A line that does not parse is not launched.
 7. The harness invocation itself (binary, model, effort, permission and session-name flags per harness) and which launch path supervises are owned by `agentic-qa-core/references/fleet-launch-seam.md`. This skill owns only the payload: the `sprint-testing` worker prompt.
@@ -173,10 +173,10 @@ Rules:
 Shape (Claude Code; the line starts the harness binary bare with its own flags, and the worker gets credentials from the MCP configs' `.env` loader and each script's own loading, never from the launch line):
 
 ```
-claude <harness flags per launch-seam.md> '/sprint-testing UPEX-123 fleet worker env: staging. Brief: /abs/path/to/sprint-N/UPEX-123/brief.md. Run every stage without returning to the prompt until worker_done is sent; stage boundaries are not checkpoints.'
+claude <harness flags per launch-seam.md> '/sprint-testing 12345 fleet worker env: staging. Brief: /abs/path/to/sprint-N/12345/brief.md. Run every stage without returning to the prompt until worker_done is sent; stage boundaries are not checkpoints.'
 ```
 
-The single-quoted prompt is the payload, and `UPEX-123` is the one label everywhere: the prompt token, the worker's name `UPEX-123--<handle>` (session, tab, roster, `Session:` trailer) and its brief folder. The Claude line carries no name flag, because a name flag freezes the name before the hook can append the handle. On the supervised path the conductor sends the same prompt, with no shell around it, once the session is ready.
+The single-quoted prompt is the payload, and `12345` is the one label everywhere: the prompt token, the worker's name `12345--<handle>` (session, tab, roster, `Session:` trailer) and its brief folder. The Claude line carries no name flag, because a name flag freezes the name before the hook can append the handle. On the supervised path the conductor sends the same prompt, with no shell around it, once the session is ready.
 
 ---
 
@@ -255,7 +255,7 @@ Each worker appends one line per stage boundary to a `## Live Progress` section 
 ```
 ## Live Progress
 - 14:02 Session Start done · preflight GREEN (ui, api, db)
-- 14:31 Stage 1 done · ATP UPEX-501 · ATS UPEX-502 · 7 TCs
+- 14:31 Stage 1 done · ATP 12501 · ATS suite 12502 · 7 TCs
 - 15:10 Stage 2 running · smoke GO · 4/7 PASSED
 ```
 
@@ -287,9 +287,9 @@ One table per round, reported at every round close and whenever asked. When the 
 
 | Worker | Issue | Stage | Last line | State | Blocked |
 |---|---|---|---|---|---|
-| W1 | UPEX-123 | Stage 2 | 15:10 | running | — |
-| W2 | UPEX-124 | Stage 1 | 14:31 | stale 39m | — |
-| W3 | UPEX-125 | Stage 3 | 15:08 | running | `BLOCKED_TOOL_DBHUB` |
+| W1 | 12345 | Stage 2 | 15:10 | running | — |
+| W2 | 12346 | Stage 1 | 14:31 | stale 39m | — |
+| W3 | 12347 | Stage 3 | 15:08 | running | `BLOCKED_TOOL_DBHUB` |
 
 ### Messages: who may say what
 
@@ -314,7 +314,7 @@ When a worker reports done, the conductor does what `sprint-orchestration.md` §
 
 The report is a claim, and the conductor checks what it can observe. Before that entry, it reads the issue's final status back from the tracker itself, with a bounded poll for the value the worker reported, and checks the artifacts that leave a trace (each Test's status, the ATR, the links, the evidence on disk). A worker's or a subagent's "verified" is not the proof. Measured on the source fleet: a subagent reported the tested status "straight from the tracker row" and the tracker still showed the earlier status ten minutes later.
 
-Module learnings. At each issue close, for the module the worker touched: read the Epic's `## Module Context (QA)` section live (the synced copy may be older), merge the worker's `## Module Learnings (candidate)` lines into it, deduplicated, keeping every line that exists only in the Epic. Publish it through the module-context step of `session-entry-points.md`, that section only and never the product owner's text, then re-sync and read it back. One writer per module, so no two closes publish the same Epic at once.
+Module learnings. At each issue close, for the module the worker touched: read the Epic's `## Module Context (QA)` section live (an earlier read may be stale), merge the worker's `## Module Learnings (candidate)` lines into it, deduplicated, keeping every line that exists only in the Epic. Publish it through the module-context step of `session-entry-points.md`, that section only and never the product owner's text, then read it back. One writer per module, so no two closes publish the same Epic at once.
 
 Both surfaces are append-only, but two processes appending to one local file can interleave mid-line and the log would not be ordered by close time, so the write stays with the conductor. The worker's own issue-altitude writes (ATP, ATS, ATR, QA comment, bug reports, its own `progress.md`) stay its own and the conductor does not duplicate them.
 
@@ -391,6 +391,6 @@ The conductor waits for a person at these points: the executors answer (§2), th
 | N > 1 executors, test-case format | ask the user | the launching conductor decided it and put it in the brief | the delegating brief is the approval; without one, do the reversible prep (briefs, `launch.txt`), launch nothing and report |
 | round close | show the dashboard and form the next round | same | write the dashboard to the sprint record and form the next round |
 | deferral OK | ask the owner | the launcher asks the owner and returns the pointer | only an OK opened through a pointer the brief carries; otherwise the item stays in test and report |
-| third failed login | stop and ask | `escalation` to the conductor | stop the affected leg, mark `BLOCKED_AUTH_STALE`, report; no Jira write or message |
+| third failed login | stop and ask | `escalation` to the conductor | stop the affected leg, mark `BLOCKED_AUTH_STALE`, report; no Azure DevOps write or message |
 
 A fleet worker never waits for a person: its `ask` goes to the conductor (§3, §10).

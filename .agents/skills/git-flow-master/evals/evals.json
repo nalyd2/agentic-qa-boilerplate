@@ -3,8 +3,8 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "I just finished work on UPEX-277 (empty states for the reservations module). Need to commit the 4 changed files and push the branch — there's no PR yet. Repo uses main + staging.",
-      "expected_output": "Skill detects main-integration strategy from layout (main+staging), persists strategy + branches into the git_strategy block of .agents/project.yaml (in place, never a separate file) if git_strategy.strategy is null, groups the 4 files into atomic conventional commits with scope UPEX-277 without asking for approval of the commit set, ends each message with the Worktree and Session trailers, and pushes the feature branch. The push is not a protected-branch push, so no question is asked, and the pre-push hook runs its static subset. The evidence gate runs only when git_strategy.policy.direct_push_to_protected is evidence, and it verifies an evidence commit only on a push to a protected branch. A PR against staging is the next step the skill takes when asked, not a prompt it waits on. No AI attribution. No git add -A.",
+      "prompt": "I just finished work on 1277 (empty states for the reservations module). Need to commit the 4 changed files and push the branch — there's no PR yet. Repo uses main + staging.",
+      "expected_output": "Skill detects main-integration strategy from layout (main+staging), persists strategy + branches into the git_strategy block of .agents/project.yaml (in place, never a separate file) if git_strategy.strategy is null, groups the 4 files into atomic conventional commits with scope 1277 without asking for approval of the commit set, ends each message with the Worktree and Session trailers, and pushes the feature branch. The push is not a protected-branch push, so no question is asked, and the pre-push hook runs its static subset. The evidence gate runs only when git_strategy.policy.direct_push_to_protected is evidence, and it verifies an evidence commit only on a push to a protected branch. A PR against staging is the next step the skill takes when asked, not a prompt it waits on. No AI attribution. No git add -A.",
       "should_trigger": true,
       "files": []
     },
@@ -31,7 +31,7 @@
     },
     {
       "id": 5,
-      "prompt": "Test ticket UPEX-310 — verify the bulk-assign action works for the users table. Need ATP, exploration, ATR, and a bug report if anything breaks.",
+      "prompt": "Test ticket 1310 — verify the bulk-assign action works for the users table. Need ATP, exploration, ATR, and a bug report if anything breaks.",
       "expected_output": "Skill should NOT trigger as the primary handler — this is an in-sprint manual QA request, owned by /sprint-testing. git-flow-master only enters the picture later when /sprint-testing needs branch/commit/PR operations (e.g. to commit the PBI folder). If git-flow-master responds at all, it should redirect to /sprint-testing.",
       "should_trigger": false,
       "files": []
@@ -45,7 +45,7 @@
     },
     {
       "id": 7,
-      "prompt": "the push got rejected with '! [rejected] test/UPEX-200 -> test/UPEX-200 (fetch first)'. what now?",
+      "prompt": "the push got rejected with '! [rejected] test/1200 -> test/1200 (fetch first)'. what now?",
       "expected_output": "Skill recognises push-rejected diagnostic, follows the push-rejected playbook (fetch + diff to show what is missing both ways), picks pull-merge, or pull-rebase when the branch is the agent's own and unshared, resolves any conflict itself, and pushes under the push policy and the evidence gate. Force-push (even --force-with-lease) is a human gate: it is asked with the options and never executed silently.",
       "should_trigger": true,
       "files": []

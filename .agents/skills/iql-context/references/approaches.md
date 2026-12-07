@@ -66,7 +66,7 @@ Each card carries the web's fuller wording (translated), the phase badges as pri
 | Web wording | Test cycles that fit inside the sprint and do not push it forward. That is why documentation is asynchronous: in the default modality the cases are documented after they are executed and reported, not before, and the story is delivered without blocking |
 | Tab badge | MID-GAME, Detección, steps 5-9, QA Automation Engineer |
 | Operational in | Step 5 (Asynchronous Test Case Documentation), Documentation stage, Document phase; the execute-first, document-later order |
-| Repo doctrine | `agentic-qa-core/references/stage-gates.md` §"Documentation"; modality resolution and the verb per modality (create in `jira-native`, promote and enrich in `jira-xray`) in `.agents/skills/test-documentation/SKILL.md`; the TC lifecycle per modality in `agentic-qa-core/references/artifact-lifecycle.md` §1 |
+| Repo doctrine | `agentic-qa-core/references/stage-gates.md` §"Documentation"; the TMS provider and its verb in `.agents/skills/test-documentation/SKILL.md`; the TC lifecycle in `agentic-qa-core/references/artifact-lifecycle.md` §1 |
 
 ### Exploratory Testing
 
@@ -118,4 +118,4 @@ The table lists these without resolving them. Each line is a web-internal readin
 
 ## Reading rule for the skill
 
-When a task names one of the eight approaches by word ("do this risk-based", "shift-left these stories", "explore the feature"), resolve it to the operational step or artifact on its card and load the repo doctrine in the last row. The approach name is the reader's vocabulary, the step and the artifact are what the harness executes, and the repo file is what gates it. None of the eight is a stage, a skill or a Jira status.
+When a task names one of the eight approaches by word ("do this risk-based", "shift-left these stories", "explore the feature"), resolve it to the operational step or artifact on its card and load the repo doctrine in the last row. The approach name is the reader's vocabulary, the step and the artifact are what the harness executes, and the repo file is what gates it. None of the eight is a stage, a skill or a work item state.

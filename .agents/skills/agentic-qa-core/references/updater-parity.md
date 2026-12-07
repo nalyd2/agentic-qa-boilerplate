@@ -41,7 +41,7 @@ Informational rows, never blocking:
 
 - `package.json`: a key kept at the project value, with both values in the saved file.
 - `Verificación`: a post-sync `types:check`, `lint:check`, `kata:manifest:check` or `skills:check` failure, with the exit code, the first errors and which applied files they name. `--no-gates` skips these gates.
-- `.agents/project.yaml` and `.agents/jira-required.yaml` are compared by structure only: an `informational` row for keys upstream added, and no row for value differences (project identity).
+- `.agents/project.yaml` is compared by structure only: an `informational` row for keys upstream added, and no row for value differences (project identity).
 - The test-sibling row (see the watchlist below).
 - The `.claude/settings.json` and hook merge summary (see "Config merges").
 

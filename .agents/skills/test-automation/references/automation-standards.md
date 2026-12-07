@@ -61,8 +61,8 @@ Module (directory)        -> tests/e2e/orders/
 |-------|---------|--------|---------|
 | Directory | Module / product area | kebab-case | `orders/`, `products/`, `auth/` |
 | File | Feature / functional area | `{verb}{Feature}.test.ts` (camelCase) | `applyDiscount.test.ts` |
-| `describe()` | Ticket / User Story | `'{TICKET-ID}: Validate {feature}'` | `'UPEX-411: Validate discount codes'` |
-| `test()` | Scenario / test case | `'{TICKET-ID}: should {behavior} when {condition}'` | `'UPEX-411: should apply percentage discount when code is valid'` |
+| `describe()` | Ticket / User Story | `'{TICKET-ID}: Validate {feature}'` | `'12411: Validate discount codes'` |
+| `test()` | Scenario / test case | `'{TICKET-ID}: should {behavior} when {condition}'` | `'12411: should apply percentage discount when code is valid'` |
 
 Every `test()` carries the ticket ID as a prefix. A `describe` may carry it when the file is tied to a single ticket.
 
@@ -74,7 +74,7 @@ This section decides what counts as an ATC, when two scenarios collapse into one
 
 ### What is an ATC (and what is not)
 
-An ATC is a complete action that changes or validates system state. It maps 1:1 to a test case ticket in the TMS through `@atc('TICKET-ID')`.
+An ATC is a complete action that changes or validates system state. It maps 1:1 to a Test Case work item in Azure DevOps through `@atc('12345')`, the numeric work item id.
 
 | Type | What it does | Example | Has `@atc`? |
 |------|-------------|---------|-------------|
@@ -288,14 +288,14 @@ export default defineConfig({
 
 ### Test module folders (`{module}`)
 
-The `{module}` segment under `tests/integration/` and `tests/e2e/` is the business domain, in kebab-case and plural where natural. It maps 1:1 to the Jira Component or product area, so the folder name and the Component label stay aligned.
+The `{module}` segment under `tests/integration/` and `tests/e2e/` is the business domain, in kebab-case and plural where natural. It maps 1:1 to the Azure DevOps area path (or product area), so the folder name and the area path stay aligned.
 
 | Good | Why |
 |------|-----|
 | `orders/`, `users/`, `payments/` | Business domain, plural where natural |
 | `user-management/`, `checkout-flows/` | Multi-word domain, kebab-case |
 
-Do not name a module folder after a UI section, a page or a sprint (`tab-2/`, `Q3/`, `LoginScreen/`). The same `{module}` value is reused by the spec scaffolding (the `{PREFIX}` abbreviation in `planning-playbook.md`) and by the Jira Component, so it has to read as a product area.
+Do not name a module folder after a UI section, a page or a sprint (`tab-2/`, `Q3/`, `LoginScreen/`). The same `{module}` value is reused by the spec scaffolding (the `{PREFIX}` abbreviation in `planning-playbook.md`) and by the Azure DevOps area path, so it has to read as a product area.
 
 ---
 
@@ -585,8 +585,8 @@ async verifyOptionalField() { ... }
 When a test cannot pass because of a known product bug (not a test bug, not flakiness), mark it `test.fail('Blocked by {BUG-KEY}')` and tag it `@blocked:{BUG-KEY}`:
 
 ```typescript
-test('TICKET-ID: should reject signup with invalid email @blocked:UPEX-999', async ({ api }) => {
-  test.fail(true, 'Blocked by UPEX-999');  // server-side validation missing
+test('TICKET-ID: should reject signup with invalid email @blocked:12999', async ({ api }) => {
+  test.fail(true, 'Blocked by 12999');  // server-side validation missing
   await api.users.signupWithInvalidEmail(payload);
 });
 ```
@@ -659,7 +659,7 @@ Every component and every test file passes a checklist before merge. Paste these
 - [ ] No ATC calls another ATC. Chains live in `tests/components/steps/`.
 - [ ] Max 2 positional parameters; 3+ use an object parameter.
 - [ ] Return type annotated explicitly.
-- [ ] `@atc('TICKET-ID')` references a real TMS ticket.
+- [ ] `@atc('12345')` references a real Azure DevOps Test Case work item id (numeric).
 - [ ] No hardcoded waits (`waitForTimeout`).
 - [ ] Sensitive parameters (password, token) named correctly so decorators mask them.
 

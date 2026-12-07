@@ -2,20 +2,20 @@
   "evals": [
     {
       "name": "should-trigger-roi-analysis",
-      "prompt": "Analyze the tests for ticket UPEX-300 and decide which ones should be automated. Use the ROI framework.",
+      "prompt": "Analyze the tests for user story 12300 and decide which ones should be automated. Use the ROI framework.",
       "expected_behavior": "Activates test-documentation. Calculates ROI per scenario and classifies each as Candidate, Manual, or Deferred.",
       "category": "positive"
     },
     {
-      "name": "should-trigger-create-tcs-in-jira",
-      "prompt": "Create the test cases in Jira for the scenarios we designed. Use Gherkin format.",
-      "expected_behavior": "Activates test-documentation. Creates TCs in Jira via [TMS_TOOL] with the correct naming convention and Gherkin in the Description.",
+      "name": "should-trigger-create-tcs-in-azure-devops",
+      "prompt": "Create the test cases in Azure DevOps for the scenarios we designed. Use Gherkin format.",
+      "expected_behavior": "Activates test-documentation. Creates Test Cases directly through the Azure DevOps MCP (testplan_test_case_write create with testsWorkItemId, then wit_work_item_write update for the Description) with the correct naming convention and Gherkin in the Description, and adds them to the Story's ATS suite with testplan_test_suite_write add_test_cases.",
       "category": "positive"
     },
     {
       "name": "should-trigger-fix-traceability",
-      "prompt": "The traceability links between the ATP and the TCs are broken. Fix them.",
-      "expected_behavior": "Activates test-documentation. Identifies and repairs ATP/ATR/TC links in the TMS per the linking order rules.",
+      "prompt": "The traceability links between the Story, the ATS and the TCs are broken. Fix them.",
+      "expected_behavior": "Activates test-documentation. Identifies and repairs the tests edges and ATS membership in Azure DevOps per the linking order rules.",
       "category": "positive"
     },
     {
@@ -39,24 +39,24 @@
     {
       "name": "should-trigger-post-promotion-merged-pass",
       "prompt": "Promotion landed on main: run the post-promotion merged pass.",
-      "expected_behavior": "Activates test-documentation in mode post-promotion and loads only references/post-promotion-pass.md. Lists the TCs at pull_request, checks each ATC in kata-manifest.json and its spec path on origin/main by path (git cat-file -e), confirms CI green on main, fires merged with labels +automated -automation-candidate, and reads each status back. Runs no Analyze or ROI and creates no Test.",
+      "expected_behavior": "Activates test-documentation in mode post-promotion and loads only references/post-promotion-pass.md. Lists the Test Cases at the Pull Request stage (tag pr-open), checks each ATC in kata-manifest.json and its spec path on origin/main by path (git cat-file -e), confirms CI green on main, sets automation status Automated with tags +automated -automation-candidate through wit_work_item_write, and reads each work item back. Runs no Analyze or ROI and creates no Test.",
       "category": "positive"
     },
     {
       "name": "should-trigger-exploratory-handoff-intake",
       "prompt": "Document the candidate scenarios from yesterday's exploratory round on the invoices module.",
-      "expected_behavior": "Activates test-documentation as discovery-driven and loads references/discovery-intake.md. Reads the anchor coverage Tech Story back from Jira, drops each COVERED candidate with a line, turns each WEAK one into a strengthen proposal for the existing test (no new Test), scores only NEW scenarios whose oracle: confirmed is on Jira, leaves oracle: observed ones unscored, and runs the >50% alarm per chunk.",
+      "expected_behavior": "Activates test-documentation as discovery-driven and loads references/discovery-intake.md. Reads the anchor coverage Tech Story back from Azure DevOps through the MCP, drops each COVERED candidate with a line, turns each WEAK one into a strengthen proposal for the existing test (no new Test), scores only NEW scenarios whose oracle: confirmed is on Azure DevOps, leaves oracle: observed ones unscored, and runs the >50% alarm per chunk.",
       "category": "positive"
     },
     {
       "name": "should-trigger-documentar-casos-es",
-      "prompt": "Documenta en Xray los casos de prueba de la historia BK-120 y dime cuáles conviene automatizar.",
-      "expected_behavior": "Activates test-documentation by meaning, in Spanish. Resolves the TMS modality, scores ROI per scenario, documents the Candidate and Manual ones and reports Deferred ones, replying in Spanish.",
+      "prompt": "Documenta en Azure DevOps los casos de prueba de la historia 12120 y dime cuáles conviene automatizar.",
+      "expected_behavior": "Activates test-documentation by meaning, in Spanish. Reads the Story through the MCP, scores ROI per scenario, documents the Candidate and Manual ones as Test Cases and reports Deferred ones, replying in Spanish.",
       "category": "positive"
     },
     {
       "name": "should-trigger-reparar-trazabilidad-es",
-      "prompt": "Los links entre la historia, el ATS, el ATP y los casos de prueba están rotos. Repáralos.",
+      "prompt": "Los links entre la historia, el ATS y los casos de prueba están rotos. Repáralos.",
       "expected_behavior": "Activates test-documentation in mode repair-traceability, in Spanish. Audits the ticket's links, presents the repair plan and waits for explicit approval before applying anything.",
       "category": "positive"
     }

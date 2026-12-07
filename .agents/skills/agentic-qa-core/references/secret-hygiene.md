@@ -9,7 +9,7 @@ A secret value that reaches the model context also reaches the provider request 
 | Secret: the human types it, the AI only names it | Not a secret: the AI may write it into `.env` when asked |
 |---|---|
 | anything marked `@sensitive` in `.env.schema` / `.env.core.schema` | URLs (`API_BASE_URL`, `PORTAL_URL`) |
-| passwords, API keys, tokens, client secrets, webhook URLs that embed a token | project keys, issue keys (`XRAY_PROJECT_KEY`, `JIRA_PROJECT_KEY`) |
+| passwords, API keys, tokens, client secrets, webhook URLs that embed a token | project and organization names, work item ids (`AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_ORG`) |
 | session material: `.auth/**` state files, cookies, minted API tokens | flags and switches (`AUTO_SYNC`, `HEADLESS`, `TMS_PROVIDER`) |
 | anything obviously secret even when the schema forgot to mark it | ports, timeouts, paths, environment names |
 
@@ -54,7 +54,7 @@ bunx varlock load --agent --filter 'DBHUB_*'   # one family
 bunx varlock load --agent --filter NAME        # one variable; {} when it is absent
 ```
 
-It also sees keys present in `.env` but not declared in the schema (redacted), so it answers "is a stale `ATLASSIAN_URL` still in `.env`?" without opening the file. For the process environment (a value inherited from whatever spawned the session) use the `test -n "${NAME+x}"` form of §3, which prints only `set` or `unset`. `bun run vars:env:check` adds the parity view (manifest vs `.env.example`, process vs `.env`) and masks secrets. `bun run setup:doctor` runs the same schema check in its "Env schema (varlock)" section.
+It also sees keys present in `.env` but not declared in the schema (redacted), so it answers "is a stale `OLD_TRACKER_URL` still in `.env`?" without opening the file. For the process environment (a value inherited from whatever spawned the session) use the `test -n "${NAME+x}"` form of §3, which prints only `set` or `unset`. `bun run vars:env:check` adds the parity view (manifest vs `.env.example`, process vs `.env`) and masks secrets. `bun run setup:doctor` runs the same schema check in its "Env schema (varlock)" section.
 
 A missing or wrong secret is the human's to fix. Name the variable, say which check failed, point to `.env` (or the secret manager) and stop. Do not ask the human to paste the value into the chat, and do not echo one back. After the human fixes a value an MCP server reads, restart the session: the server reads `.env` through the `.env` loader when the harness spawns it (Critical Rule #10).
 
@@ -62,7 +62,7 @@ A missing or wrong secret is the human's to fix. Name the variable, say which ch
 
 The AI never writes a secret into `.env`, `.env.local`, a harness file or any committed file. It may write a non-sensitive value (§1, right column) into `.env` when the human asks, and `bun run env:set KEY=value [KEY2=value2 ...]` is the only sanctioned way to do it: not `sed`, a heredoc, `>>` or an editor tool on `.env`. The script (`scripts/env-set.ts`):
 
-- refuses a key the schema marks `@sensitive`, a key the schema does not declare, a key whose name reads as a secret (`PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, ...) even when the decorator is missing, and a key whose value does not live in `.env` (`ATLASSIAN_URL`). One refusal writes nothing;
+- refuses a key the schema marks `@sensitive`, a key the schema does not declare, a key whose name reads as a secret (`PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, ...) even when the decorator is missing, and a key whose value does not live in `.env` (`OLD_TRACKER_URL`). One refusal writes nothing;
 - replaces the key's active line in place (or appends it) and leaves every other line byte-identical;
 - prints key names only, never the new value or any other line, and says when `.env.local` also sets the key (that file wins and stays the human's).
 
@@ -92,4 +92,4 @@ Deny rules match patterns, so they can be bypassed (`node -e 'console.log(proces
 
 ## With nobody at the keyboard
 
-A worker, a subagent or a routine has no person to tell in the moment. A missing or wrong secret (§4) or a leak (§7) then goes to whoever launched the run: a supervised worker reports it to its conductor, which tells the human, and a routine writes it in its final report. Either way the report names the variable and where it appeared, never the value. Carry on only with work that does not need the secret, and stop before any outward action that does (Jira writes, pushes, messages). Only the human types a secret value, so no path here includes asking for one.
+A worker, a subagent or a routine has no person to tell in the moment. A missing or wrong secret (§4) or a leak (§7) then goes to whoever launched the run: a supervised worker reports it to its conductor, which tells the human, and a routine writes it in its final report. Either way the report names the variable and where it appeared, never the value. Carry on only with work that does not need the secret, and stop before any outward action that does (tracker writes, pushes, messages). Only the human types a secret value, so no path here includes asking for one.

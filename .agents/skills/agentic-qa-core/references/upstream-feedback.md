@@ -30,9 +30,9 @@ Write `<<PRIMARY_ROOT>>/.session/<workflow-slug>/<scope>/upstream-issue-NN.md` (
 
 | Rule | How |
 |---|---|
-| Jira keys | replace every `{{PROJECT_KEY}}-\d+` with `PROJ-NNN` |
-| Hosts | strip every host from `.agents/project.yaml` (`issue_tracker.atlassian_url`, every `environments.*.web_url` / `api_url`) |
-| Not quoted | `.context/PBI/**` (a Jira mirror), `.env`, git author identity, customer data |
+| Work item ids | replace every real work item id with `12345` |
+| Hosts | strip every host from `.agents/project.yaml` (`AZURE_DEVOPS_ORG` URLs, every `environments.*.web_url` / `api_url`) |
+| Not quoted | `.context/PBI/**` (tracker content), `.env`, git author identity, customer data |
 | Quoted verbatim | only paths under `.agents/skills/<slug>/`, `scripts/`, `cli/` |
 
 Test every line before showing the draft: each literal in it either exists in the upstream repo or is a placeholder.

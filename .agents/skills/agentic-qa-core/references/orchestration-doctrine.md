@@ -43,7 +43,7 @@ The conductor keeps using subagents for its own reads and verifications, which k
 | Background | Long-running | Test suite + plan next ticket |
 | Single | Simple task | One file edit + verification |
 
-**VALUE PROVENANCE.** Rule #11 (scripts come from `package.json`) holds for every project value. A claim about this project's configuration (an env URL, a Jira field id or transition slug, a git policy, a `playwright.config.ts` setting, a TMS modality) names the file it was read from, in the same turn. A value seen in a skill reference, a template, a worked example or another project's file is illustrative: do not report it, brief it or test against it as this project's state. This keeps an orchestrator from briefing a worker with the example yaml of a reference instead of the project's own. It composes with Rule #16 (verify at the destination) and Rule #17 (prose names the source).
+**VALUE PROVENANCE.** Rule #11 (scripts come from `package.json`) holds for every project value. A claim about this project's configuration (an env URL, an Azure DevOps field reference name or state name, a git policy, a `playwright.config.ts` setting, a TMS modality) names the file it was read from, in the same turn. A value seen in a skill reference, a template, a worked example or another project's file is illustrative: do not report it, brief it or test against it as this project's state. This keeps an orchestrator from briefing a worker with the example yaml of a reference instead of the project's own. It composes with Rule #16 (verify at the destination) and Rule #17 (prose names the source).
 
 **Rule reachability.** An executor sees its briefing, the compact rules the resolver pasted into it, and the files the briefing names. It does not browse `references/`. A rule that must bind the executor (a prohibition, a gate, a credential or evidence duty, a cleanup duty) therefore lives in all three places:
 
@@ -59,7 +59,7 @@ A rule that exists only in a reference is documentation, not a constraint, becau
 
 | A gate opens only when | It stays closed (the expensive path runs) when |
 |---|---|
-| the value comes with a citation a reader can check: a synced Jira body, a log line, run ids from CI history, an issue key, a test marker | the citation is missing, empty, a stub, or points at something this run created to satisfy the gate |
+| the value comes with a citation a reader can check: a work item body read through the MCP, a log line, run ids from CI history, a work item id, a test marker | the citation is missing, empty, a stub, or points at something this run created to satisfy the gate |
 | the citation is the work product itself or comes from outside the gate's own decision (the ATP body an earlier stage published, CI, a person, a ticket that predates the run) | the only proof is a marker claiming the work happened (a label, a status, the agent's summary) |
 | the actor writing the value is allowed to decide it | the decision belongs to another stage or to a person (the "person signs" column of `./stage-gates.md`): the agent writes only the closed value and hands the decision over |
 

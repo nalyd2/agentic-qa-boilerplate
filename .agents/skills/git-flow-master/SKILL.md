@@ -48,7 +48,7 @@ It does not assume one branching model. The project may run on `main` only, on `
 
 ## When to use
 
-Any git-shaped request, with or without the literal skill name: "start work on UPEX-123" (branch), "commit and push" (commit and push), "open a PR against staging" (PR), "the push was rejected" (conflict recovery), "this PR is going to be huge" (chained-PR planning), "which git strategy do we use here" (strategy detection and persistence).
+Any git-shaped request, with or without the literal skill name: "start work on 1123" (branch), "commit and push" (commit and push), "open a PR against staging" (PR), "the push was rejected" (conflict recovery), "this PR is going to be huge" (chained-PR planning), "which git strategy do we use here" (strategy detection and persistence).
 
 Testing a ticket, authoring test cases, writing automated tests or running regression suites belong to `/sprint-testing`, `/test-documentation`, `/test-automation` and `/regression-testing`. Hand those back.
 
@@ -60,7 +60,7 @@ Every invocation maps to one operation or a sequence of them. The request picks 
 
 | Op           | Trigger phrases (examples)                              | Skill behaviour                                                                                                    |
 | ------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Branch**   | "create branch", "new feature branch", "start UPEX-123" | Resolve strategy, derive the issue key (branch name, then `$ARGUMENTS`; none means no key), cut from `origin/<base>` without switching (`references/session-safety.md`) |
+| **Branch**   | "create branch", "new feature branch", "start 1123" | Resolve strategy, derive the issue key (branch name, then `$ARGUMENTS`; none means no key), cut from `origin/<base>` without switching (`references/session-safety.md`) |
 | **Commit**   | "commit this", "commit and push", "make atomic commits" | Group by responsibility, commit one by one in conventional format, report each sha and subject                     |
 | **Push**     | "push", "push to main", "push my changes"               | Diagnose upstream, apply the policy gate (`evidence` / `allowed` / `confirm` / `forbidden`, 3.3); a force flag is a human gate |
 | **PR**       | "create PR", "open a PR", "gh pr create"                | `gh` account guard, base from strategy, body with the evidence block (`bun run edd render --pr`; the CI verifier's comment is the reader's copy), metadata before review, `verify --merge`, auto-merge, arm the watcher |
@@ -209,7 +209,7 @@ With neither source, the branch and its commits go without a key, and the report
 
 Branch name format: read `git_strategy.branch_prefixes` in `.agents/project.yaml` (`naming_with_key` / `naming_without_key` / `precedence`). The patterns below are the shipped defaults, used as written when the block is absent.
 
-- With key: `{prefix}/{ISSUE-KEY}-{kebab-slug}` (e.g. `test/UPEX-123-bulk-assign-coverage`).
+- With key: `{prefix}/{ISSUE-KEY}-{kebab-slug}` (e.g. `test/1123-bulk-assign-coverage`).
 - Without key: `{prefix}/{kebab-slug}` (e.g. `refactor/split-kata-fixtures`).
 - Slugs are lowercase, hyphen-separated, at most 50 characters.
 
@@ -239,7 +239,7 @@ Test data and fixtures stay in the commit of the tests they support, not in a se
 
 Conventional commit format:
 
-- With issue key: `{type}({ISSUE-KEY}): {description}` (e.g. `test(UPEX-123): cover bulk-assign empty states`).
+- With issue key: `{type}({ISSUE-KEY}): {description}` (e.g. `test(1123): cover bulk-assign empty states`).
 - Without key: `{type}: {description}`.
 - Breaking changes: append `!` after type/scope and add a `BREAKING CHANGE:` footer.
 
@@ -455,9 +455,9 @@ Walk the chained-PR decision tree inline (`references/branching-strategies.md` ย
 
 ## Variables consumed
 
-- `{{PROJECT_KEY}}`: issue prefix for branch naming (e.g. `UPEX-123`). Resolves from `.agents/project.yaml`.
-- `{{ATLASSIAN_URL}}`: base URL for the Traceability section in PR bodies. Resolves from `.agents/project.yaml:atlassian_url`.
-- A project missing `.agents/project.yaml` lacks both. Fall back to a generic `{prefix}/{slug}` and surface a one-line warning: clone the full boilerplate (the foundation files ship with the repo).
+- The issue key is the Azure DevOps work item id, a plain integer (e.g. `1123`); there is no project prefix.
+- `<WORKITEM_URL>`: `https://dev.azure.com/$AZURE_DEVOPS_ORG/$AZURE_DEVOPS_PROJECT/_workitems/edit/<ISSUE-KEY>`, the link for the Traceability section in PR bodies. Built from the non-secret env vars `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_PROJECT` (`.env.example`).
+- A project missing `.agents/project.yaml` or those env vars lacks both. Fall back to a generic `{prefix}/{slug}` and surface a one-line warning: clone the full boilerplate (the foundation files ship with the repo).
 
 ---
 
@@ -472,7 +472,7 @@ Walk the chained-PR decision tree inline (`references/branching-strategies.md` ย
 | KATA-compliant automated test authoring                | `/test-automation`                                   |
 | Regression suite execution + GO/NO-GO                  | `/regression-testing`                                |
 | A promotion PR (integration โ’ production) merged       | `/test-documentation post-promotion`: the `merged` pass for every TC at `pull_request` whose spec is on `origin/<production>` (`agentic-qa-core/references/discovery-driven-doctrine.md` ยง6) |
-| Atlassian (Jira) operations triggered by a commit / PR | `/acli`                                              |
+| Azure DevOps operations triggered by a commit / PR | the Azure DevOps MCP (`mcp__azure-devops__wit_*`)    |
 | First-time orientation                                 | `/agentic-qa-onboard`                                |
 
 ---

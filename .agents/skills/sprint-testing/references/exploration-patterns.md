@@ -59,7 +59,7 @@ Every capture gets an explicit destination path that resolves to the ticket's `e
 
 **Evidence pack.** When the ticket will get an evidence page, record each observed case in the evidence pack beside the screenshots as you go. Marks are placed from the element's real box (`getBoundingClientRect` through `eval`), not by eye: the `evidence-artifact` skill, `references/workflow.md` §2.
 
-**Session and login.** Use one named in-memory session per ticket (`-s=<KEY>`). The app's login comes from the role's state file, not from a login typed inside the exploration session: `open`, then `state-load <repo>/.auth/<env>-<role>.json`, then `goto`. Two roles mean two sessions (`-s=<KEY>-admin`, `-s=<KEY>-member`). A missing file, or a login page after `goto`, means producing the file first (suite setup, or the one-off login recipe). Before the first session of the project, check `testing.browser.pair_mode` in `.agents/project.yaml` (`null` = ask once). `close` every session before reporting and prove it with `playwright-cli list`. Canon: `agentic-qa-core/references/browser-sessions.md`.
+**Session and login.** Use one named in-memory session per ticket (`-s=<ID>`). The app's login comes from the role's state file, not from a login typed inside the exploration session: `open`, then `state-load <repo>/.auth/<env>-<role>.json`, then `goto`. Two roles mean two sessions (`-s=<KEY>-admin`, `-s=<KEY>-member`). A missing file, or a login page after `goto`, means producing the file first (suite setup, or the one-off login recipe). Before the first session of the project, check `testing.browser.pair_mode` in `.agents/project.yaml` (`null` = ask once). `close` every session before reporting and prove it with `playwright-cli list`. Canon: `agentic-qa-core/references/browser-sessions.md`.
 
 ### 1.2 Scenario loop (per AC)
 
@@ -70,7 +70,7 @@ For each AC in the Stage-1 outlines:
 3. Execute happy-path actions step by step.
 4. Observe: expected outcome? unexpected UI state? console red? network 4xx / 5xx?
 5. Snapshot again on key state transitions.
-6. Capture a screenshot as `{{PROJECT_KEY}}-{number}-ac{N}-{short-desc}.png`.
+6. Capture a screenshot as `{id}-ac{N}-{short-desc}.png`.
 7. Update the matching Stage-1 test outline status (PASSED / FAILED) in `test-session-memory.md`.
 
 ### 1.3 Edge-case checklist
@@ -343,19 +343,17 @@ Stage 2 updates two places: `test-session-memory.md` (live log, in the SESSION d
 ### 5.1 Layout
 
 ```
-.context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-{{PROJECT_KEY}}-{number}-{brief-title}/
-  context.md                  # hand-authored (NON-Jira, local-only)
-  acceptance-test-plan.md     # Stage 1 — Jira-synced read-only cache
-  acceptance-test-results.md  # Stage 3 — Jira-synced read-only cache (later)
-  evidence/                   # NON-Jira, local-only
-    {{PROJECT_KEY}}-{number}-smoke-{desc}.png
-    {{PROJECT_KEY}}-{number}-ac{N}-{desc}.png
+.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-{brief-title}/
+  context.md                  # hand-authored (local-only)
+  evidence/                   # local-only; attach what the team needs to the work item (wit_work_item_attachment_upload + _link)
+    {id}-smoke-{desc}.png
+    {id}-ac{N}-{desc}.png
 
 .session/sprint-testing/<scope>/
   test-session-memory.md      # Stage 2 live log (hand-authored)
 ```
 
-The PBI tree is a gitignored Jira cache (`.agents/instructions/agent-local-context-pbi.md`). The live log sits in `.session/` so a re-sync cannot clobber it mid-execution.
+The PBI tree is gitignored and local-only: it mirrors nothing from Azure DevOps (the ATP and ATR are comments on the Story, read through the MCP). The live log sits in `.session/`, beside the session's `progress.md`, so every resume and sub-agent reads it.
 
 ### 5.2 `test-session-memory.md` stage 2 block
 
@@ -367,7 +365,7 @@ The PBI tree is a gitignored Jira cache (`.agents/instructions/agent-local-conte
 
 ### Smoke
 - Result: PASSED | FAILED
-- Evidence: evidence/{{PROJECT_KEY}}-{number}-smoke-home.png
+- Evidence: evidence/{id}-smoke-home.png
 - Notes: {console-clean / 1 warn / ...}
 
 ### UI Exploration
@@ -395,10 +393,10 @@ The PBI tree is a gitignored Jira cache (`.agents/instructions/agent-local-conte
 
 ### 5.3 Evidence naming rules
 
-- Start every name with `{{PROJECT_KEY}}-{number}-`.
-- Smoke: `{{PROJECT_KEY}}-{number}-smoke-{area}.png`.
-- AC-tied: `{{PROJECT_KEY}}-{number}-ac{N}-{short-desc}.png`.
-- Bugs: `{{PROJECT_KEY}}-{number}-bug-{short-desc}.png`.
+- Start every name with `{id}-`.
+- Smoke: `{id}-smoke-{area}.png`.
+- AC-tied: `{id}-ac{N}-{short-desc}.png`.
+- Bugs: `{id}-bug-{short-desc}.png`.
 - `evidence/` stays gitignored, so screenshots are not committed.
 - Capture at the failing state, not during navigation to it.
 - The shared bucket model (auto-logs / real evidence / annotation intermediates), the annotated-image suffix and the verify-on-disk discipline live in `../../agentic-qa-core/references/evidence-conventions.md`. Annotation working files (crops, overlay HTML) go to the session scratchpad, not to `evidence/`.
@@ -428,4 +426,4 @@ The Stage-2 block of `test-session-memory.md` is the input Stage 3 consumes. The
 
 ## With nobody at the keyboard
 
-A blocking finding and a smoke FAIL both hand a decision to a person (`agentic-qa-core/references/decision-protocol.md`). With a person present, surface it and wait. A supervised worker reports the blocker to its conductor or launcher, which holds the gate. A routine with nobody stops deep exploration, records the blocker in Findings and reports, and files no bug, Jira comment or message unless a delegating brief covers it. For `testing.browser.pair_mode: null`, the routine assumes a single non-paired session and says so in the report.
+A blocking finding and a smoke FAIL both hand a decision to a person (`agentic-qa-core/references/decision-protocol.md`). With a person present, surface it and wait. A supervised worker reports the blocker to its conductor or launcher, which holds the gate. A routine with nobody stops deep exploration, records the blocker in Findings and reports, and files no bug, Azure DevOps comment or message unless a delegating brief covers it. For `testing.browser.pair_mode: null`, the routine assumes a single non-paired session and says so in the report.

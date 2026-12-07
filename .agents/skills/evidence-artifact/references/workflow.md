@@ -89,7 +89,7 @@ Order, so every link exists before the text that carries it is written:
    checkout, where `<PBI>` lives; `--repo <root>` points them elsewhere.
 3. Publish with the Artifact tool (static page, no `capabilities`):
    - First publish: `file_path` = the absolute page path, `icon: "checklist"` for a story page or
-     `"bug"` for a bug page, `description` = one sentence (`PROJ-7420 staging evidence: 5 of 5 TCs
+     `"bug"` for a bug page, `description` = one sentence (`DEMO-7420 staging evidence: 5 of 5 TCs
      passed, 1 bug filed`; the build prints it). The page's `<title>` is `<KEY> Evidence`.
    - Same session, later change: same `file_path`, no `icon`; the URL stays.
    - Any other session (a retest, the conductor fixing a worker's page): the pack's
@@ -103,7 +103,7 @@ Order, so every link exists before the text that carries it is written:
    `"artifact": {"url": "...", "path": "<page path>", "published": ["<ISO time>"]}` and appends a time
    on each republish. It accepts only a host in `board.evidence.allowed_hosts` and refuses a second
    URL for the same pack. Then link it from the issue in the tracker:
-   `bun run evidence link --pack <pack>` adds the page as a remote link (one link per page, keyed by
+   `bun run evidence link --pack <pack>` adds the page as a link on the work item (one link per page, keyed by
    its URL, so a retest republish updates it instead of adding a second) and reads it back. With no
    tracker (`board.source: none`) it writes nothing and says where the link lives.
 5. Sprint Board (worker mode, or whenever a board runs):
@@ -116,10 +116,11 @@ Order, so every link exists before the text that carries it is written:
    - QA comment: the footer link `Evidence → [evidence page](<url>)`. The comment carries the
      outcome and the page carries the proof.
    - Each TC's notes in the TMS: append a line `Evidence: <url>#<KEY>.<TC>` under the result
-     text, never replacing it. The deep link opens the viewer on that case. On `jira-xray` the run
-     comment holds those notes: `bun run evidence link --pack <pack> --test <TC> --exec <ATR>`
-     (add `--case <id>` when the pack's case id is not the test key) appends the line once and reads
-     it back. On `jira-native` the TC's result text lives on the Test issue: append the line there.
+     text, never replacing it. The deep link opens the viewer on that case. On Azure DevOps the TC's
+     result text lives in the structured result comment on the Test Case work item
+     (`wit_work_item_comment_write`, written by `bun run test:sync`): add the line as a new comment on
+     that work item, never an edit of the earlier one. The MCP cannot create Test Runs, so there is no
+     run-level evidence file to swap; a Test Run published by the CI pipeline is out of this tool's reach.
    - Chat: the board's "Copy for Slack" adds the link; a hand-written message carries it too.
 7. Hand-off to the owner (chat, or the mailbox in worker mode): the URL(s), plus the line:
    "Published private: share it from the page's Share menu so the team can open the links."
@@ -158,19 +159,18 @@ inline; everything else is the link. An API/DB-only bug has no thumbnail: link o
    was fixed) may be unredacted, so it is never appended beside the new one: `attach` stops and says
    so. Ask a person; on their OK, rerun with `--replace`, which takes that image out of the
    Description (or deletes its `Evidence` comment), DELETES the attachment this tool embedded, reads
-   the bug back, then attaches the new one (on `jira-xray` it also swaps the run's evidence file).
+   the bug back, then attaches the new one.
    Deleting a tracker attachment cannot be undone, so `--replace` waits for that OK (a supervised
    worker asks its conductor; a routine with nobody leaves the earlier thumbnail and reports that
    `attach` stopped). An attachment of that name `attach` did not embed is left for the person.
-2. It attaches the PNG to the bug (unless that copy is already there), resolves the attachment's
-   media id, and appends ONE image node at the END of the Description. The text above it is never
+2. It uploads the PNG (`wit_work_item_attachment_upload`), links it to the bug
+   (`wit_work_item_attachment_link`) unless that copy is already there, and appends ONE image at the END
+   of the Description. The text above it is never
    rewritten.
-3. A Description the edit screen does not expose (Jira answers 400) falls back to a comment headed
-   `Evidence` holding the image; the output says so.
-4. It reads the bug back: the attachment with the file's size, and the image in the Description (or
-   that comment). A mismatch exits 1 and names what is missing.
-5. On `jira-xray`, `--test <TC> --exec <ATR>` (or `--run <id>`) also adds the PNG to that Test Run's
-   evidence and reads the run back. The run is resolved before any write, so a wrong TC writes nothing.
+3. A Description the work item does not accept as a write falls back to a comment headed
+   `Evidence` holding the image (`wit_work_item_comment_write`); the output says so.
+4. It reads the bug back (`wit_work_item` action `get`): the attachment with the file's size, and the
+   image in the Description (or that comment). A mismatch exits 1 and names what is missing.
 
 `--dry-run` prints every call and sends nothing; its result lines say `DRY RUN: read-back not
 performed`, never `read-back OK`, and nothing counts as embedded.

@@ -225,7 +225,7 @@ export class LoginPage extends UiBase {
 
 ## 6. ATC Rules
 
-An ATC (Acceptance Test Case) is a complete test case, a mini-flow, and never a single interaction. Each ATC maps 1:1 to a ticket through `@atc('TICKET-ID')`.
+An ATC (Acceptance Test Case) is a complete test case, a mini-flow, and never a single interaction. Each ATC maps 1:1 to an Azure DevOps Test Case work item through `@atc('12345')` (its numeric id).
 
 ### Rule 1: complete flow
 
@@ -620,10 +620,10 @@ Decorators stay off Layer 2 base methods and private helpers. Tracing mechanics 
 
 This is for a project that already has Playwright tests and adopts this boilerplate. Migrate one area at a time and keep the old tests running until the replacement is proven.
 
-1. Find ATC candidates. Read the current tests for blocks that repeat, map each to a Jira/Xray test case, and start with the most reused. A block with no test case behind it goes to `/test-documentation` first (signed ROI, `../SKILL.md` §"TC source gate"); this stage does not create the test case. Check `kata-manifest.json` first (Critical Rule #12): the boilerplate may already ship the component.
+1. Find ATC candidates. Read the current tests for blocks that repeat, map each to an Azure DevOps Test Case, and start with the most reused. A block with no test case behind it goes to `/test-documentation` first (signed ROI, `../SKILL.md` §"TC source gate"); this stage does not create the test case. Check `kata-manifest.json` first (Critical Rule #12): the boilerplate may already ship the component.
 2. Adapt Layers 1-2 and leave them in place. `TestContext`, `ApiBase` and `UiBase` ship in `tests/components/`; wire your URLs and credentials through `config/variables.ts` and `.env` (`/test-framework-adaptation` does this).
 3. Extract the first component. Pick one functional area, create `{Resource}Api` or `{Page}Page`, move its methods in as ATCs with `@atc('{TICKET-ID}')`, helpers with `@step`.
 4. Register it in the fixture. Add it to `ApiFixture` / `UiFixture` (`tests/components/`), then rewrite ONE test to use `{ api }` / `{ ui }` / `{ test }` per the fixture selection table (§7).
 5. Migrate progressively. One component per change, legacy tests running in parallel, each new ATC shown to behave like the code it replaces before the legacy code goes. Run `bun run kata:manifest` after each.
-6. Turn on traceability last. Once ATCs carry real ticket ids, enable the TMS write-back (`AUTO_SYNC`, see `ci-integration.md` §5) and confirm the first synced run in Jira/Xray.
+6. Turn on traceability last. Once ATCs carry real ticket ids, enable the TMS write-back (`AUTO_SYNC`, see `ci-integration.md` §5) and confirm the first synced run as a result comment on the Test Case in Azure DevOps.
 

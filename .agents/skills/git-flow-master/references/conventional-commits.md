@@ -47,12 +47,12 @@ Description rules:
 
 ## Issue keys
 
-When the work is tied to a tracker (Jira, Linear, GitHub Issues), the key goes in the scope position:
+When the work is tied to a tracker (Azure DevOps, Linear, GitHub Issues), the key goes in the scope position:
 
 ```
-feat(UPEX-123): add bulk-assign action
-fix({{PROJECT_KEY}}-45): handle empty response in reservation list
-docs(UPEX-200): clarify branch prefix vocabulary
+feat(1123): add bulk-assign action
+fix(145): handle empty response in reservation list
+docs(1200): clarify branch prefix vocabulary
 ```
 
 Without an issue key:
@@ -99,7 +99,7 @@ Examples:
 - Pure docs (README updated, no code) → `docs:`.
 - Pure test additions for existing untested code → `test:`.
 
-The same precedence picks a branch prefix: a `feat/UPEX-123-foo` branch is fine even when it ships tests.
+The same precedence picks a branch prefix: a `feat/1123-foo` branch is fine even when it ships tests.
 
 
 ## Breaking changes
@@ -142,8 +142,8 @@ PR label hint: `breaking-change`.
 ## Examples
 
 ```
-feat(UPEX-123): add bulk-assign action
-fix(UPEX-200): handle empty response in reservation list
+feat(1123): add bulk-assign action
+fix(1200): handle empty response in reservation list
 docs: clarify branch prefix vocabulary
 refactor(parser): extract tokenizer
 chore(deps): bump zod to v4

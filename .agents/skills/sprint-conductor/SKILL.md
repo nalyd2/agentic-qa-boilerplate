@@ -229,7 +229,7 @@ sessions launched through `agent-orchestration` (`fleet-conductor.md` §2), not 
 |---|---|
 | `sprint-testing` (+ `references/fleet-conductor.md`, `references/sprint-board.md`) | boot Step 1, always |
 | `agent-orchestration` + `agentic-qa-core/references/fleet-project-profile.md` | boot Step 1, always (the gate passed) |
-| `acli` / `xray-cli` | reading or writing the sprint record and reading back a ticket's status (`[ISSUE_TRACKER_TOOL]`, `[TMS_TOOL]`) |
+| Azure DevOps MCP (`wit_work_item`, `wit_work_item_write`, `wit_work_item_comment_write`) | reading or writing the sprint record and reading back a ticket's status (`[ISSUE_TRACKER_TOOL]`, `[TMS_TOOL]`) |
 | `evidence-artifact` | the round close finds a ticket or bug without its evidence page and the conductor builds it from the worker's pack (`sprint-board.md` §6) |
 | `git-flow-master` | before reading a merge or Merge Line state for the deploy check (`git-flow-master/references/observer.md`) |
 
@@ -238,8 +238,8 @@ sessions launched through `agent-orchestration` (`fleet-conductor.md` §2), not 
 | Tag | Resolves to | Defined in |
 |---|---|---|
 | `[ORCHESTRATION_TOOL]` | the orchestration CLI: Run, launch, mailbox, terminal read and close | `/agent-orchestration` |
-| `[ISSUE_TRACKER_TOOL]` | `acli`, or `{{ISSUE_TRACKER_CLI}}` | `AGENTS.md` Tool Resolution |
-| `[TMS_TOOL]` | `xray-cli` (jira-xray) or `acli` (jira-native) | `AGENTS.md` Tool Resolution |
+| `[ISSUE_TRACKER_TOOL]` | the Azure DevOps MCP (`mcp__azure-devops__wit_*`) | `AGENTS.md` Tool Resolution |
+| `[TMS_TOOL]` | the Azure DevOps MCP (`mcp__azure-devops__testplan*`) | `AGENTS.md` Tool Resolution |
 
 ---
 

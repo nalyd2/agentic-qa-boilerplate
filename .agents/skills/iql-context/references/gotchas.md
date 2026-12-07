@@ -11,8 +11,8 @@
 | G3 | The site does not name the RTR and barely names the RTP; the repo ratified both. The ladder on the site ends at STR | a reader concludes regression has no run record | cite `agentic-qa-core/references/planning-ladder.md` amendments: RTP long-lived, one RTR per verdict | 2026-09-24 | `#artefactos` vs the RTP / RTR amendments |
 | G4 | Failure classes differ in count. The site lists five (REGRESSION, FLAKY, KNOWN, ENVIRONMENT, NEW TEST); the regression skill splits KNOWN into two | a classification written from the site misses a class the skill expects | classify with the skill's own list in `.agents/skills/regression-testing/SKILL.md` | 2026-09-24 | `/late-game` vs the skill |
 | G5 | Documentation sub-phases. The repo names Analyze / Prioritize / Document; the site names only Prioritize and Document | "phase Analyze" looks invented to a site reader | cite `agentic-qa-core/references/stage-gates.md` §"Documentation" | 2026-09-24 | `#stages` vs the reference |
-| G6 | Who fires Draft → In Design → READY depends on the modality. The site lists it under Documentation; in `jira-xray` Planning fires it, in `jira-native` Documentation creates the TC | a jira-xray session waits for Documentation to design cases the sprint already needs | read `agentic-qa-core/references/artifact-lifecycle.md` §1 (TC row) and resolve the modality first | 2026-09-24 | `#stages` card Documentation vs the lifecycle table |
-| G7 | The site's sandbox Defect example links differently from the doctrine (blocks the TC, relates to the ATR) | a Defect filed from the example carries links the traceability check does not expect | link per `agentic-qa-core/references/traceability-linking.md` §3 and §8 | 2026-09-24 | `#jira` example vs the link catalog |
+| G6 | Who fires Draft → In Design → READY depends on `testing.tc_creation_stage`. The site lists it under Documentation; the repo can fire it in Planning | a session waits for Documentation to design cases the sprint already needs | read `agentic-qa-core/references/artifact-lifecycle.md` §1 (TC row) and resolve the creation stage first | 2026-09-24 | `#stages` card Documentation vs the lifecycle table |
+| G7 | The site's sandbox Defect example links differently from the doctrine (blocks the TC, relates to the ATR) | a Defect filed from the example carries links the traceability check does not expect | link per `agentic-qa-core/references/traceability-linking.md` §3 and §8 | 2026-09-24 | `#jira` (site anchor) example vs the link catalog |
 
 ## 2 · Site-internal
 
@@ -25,4 +25,4 @@
 
 | # | Gotcha | Symptom | Fix | Measured | Verified against |
 |---|---|---|---|---|---|
-| G8 | Subtask status names. The site and `.agents/jira-workflows.json` say ACTIVE → Close; `.agents/instructions/agent-skills-and-mcps.md` said In Progress → Done | a transition by the prose name is not in the catalog | no longer true since 2026-10-05: the shift-left row cites the catalog slugs and points to the JSON | 2026-09-24 | `.agents/jira-workflows.json` `subtask` |
+| G8 | Subtask state names. The site says ACTIVE → Close; `.agents/instructions/agent-skills-and-mcps.md` said In Progress → Done | a state written by the prose name is not in the process template | no longer true since 2026-10-05: the shift-left row cites the live states read with `get_type` | 2026-09-24 | `wit_work_item` action `get_type` on the Task type |

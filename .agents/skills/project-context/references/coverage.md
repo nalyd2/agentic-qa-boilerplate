@@ -19,7 +19,7 @@ The join from behaviour to test is not deterministic (a map row and a Test share
 
 | Step | Who | Does | Writes |
 |---|---|---|---|
-| `bun run context:coverage collect` | script | reads the maps' sections and their `BR-NNN` / `FEAT-NNN` rows (the seed), the KATA manifest at the production branch, every TMS Test with its cascade coverables (direct link, ATS, and under jira-xray the Test Plans it belongs to) and regression membership, and the existing coverage Tech Stories. With no generated map it reads no TMS at all | `collect.json` |
+| `bun run context:coverage collect` | script | reads the maps' sections and their `BR-NNN` / `FEAT-NNN` rows (the seed), the KATA manifest at the production branch, every TMS Test Case with its cascade coverables (direct link, ATS, and the RTP suite it belongs to) and regression membership, and the existing coverage Tech Stories. With no generated map it reads no TMS at all | `collect.json` |
 | judge | agent | decides which behaviours count, which test covers each one, whether its assertions exercise it, and its MTP risk | `judgments.json` |
 | `bun run context:coverage classify` | script | validates the judgments against `collect.json`, buckets, orders, flags stale judgments, diffs against the previous run | `gap-list.json`, `gap-list.md`, `runs/<run-id>.json` |
 
@@ -47,13 +47,13 @@ proposals/        dry-run Tech Story payloads, one .json + .md each
 1. Maps: `bun run context:map <slug> --list` for `business-e2e-context`, `business-api-context`,
    `business-data-context`. All placeholders: `collect` exits 2 with the stated note; stop and name
    `project-context e2e` (then `data`, `api`). An empty gap list reads as "no gaps", so none is written.
-2. TMS: the project has one when `.agents/project.yaml` sets `project.project_key` and
-   `issue_tracker.atlassian_url`. Check credentials by name with the repo's redacted presence check
-   (Critical Rule #1). If they are missing, or `collect` reports `TMS not read: <reason>` on a project that
+2. TMS: the project has one when `TMS_PROVIDER` is `azure-devops` and `AZURE_DEVOPS_ORG` /
+   `AZURE_DEVOPS_PROJECT` are set. Check the variables by name with the repo's redacted presence check
+   (Critical Rule #1); there is no token to check, because the MCP server owns sign-in. If they are missing, or `collect` reports `TMS not read: <reason>` on a project that
    has a TMS, stop and ask before continuing manifest-only (Critical Rule #10 posture): a manifest-only run
    reports `manual-only` as `unknown` and is not comparable with a TMS run.
-3. MTP cache: `.context/PBI/qa-artifacts/master-test-plan.md`. Missing is soft: every gap is `unranked` and
-   the report says "run `project-context test-plan`, then `bun run jira:sync-issues get <MTP-KEY>`".
+3. MTP: the `## Master Test Plan` section of the QA Master Test Plan Epic description (`wit_work_item` action `get`). Missing is soft: every gap is `unranked` and
+   the report says "run `project-context test-plan`".
 
 ## Step 2: judging (the agent's part)
 
@@ -97,7 +97,7 @@ expect some stale noise there, never a wrong bucket.
 { "schema_version": 1, "behaviours": [
   { "id": "e2e#feature-billing/BR-002", "title": "...", "module": "Billing", "seed_hash": "...",
     "risk": { "level": "CRITICAL", "flow": "Checkout and payment" },
-    "covered_by": [{ "test": "PROJ-13", "verdict": "weak", "evidence": "...", "test_fingerprint": "..." }],
+    "covered_by": [{ "test": "12313", "verdict": "weak", "evidence": "...", "test_fingerprint": "..." }],
     "tech_story": null } ] }
 ```
 
@@ -111,14 +111,13 @@ expect some stale noise there, never a wrong bucket.
 | at least one `exercises` row, all manual TMS Tests | `manual-only` |
 
 The gate fails closed: a row does not count (it stays in the report with the reason) when it has no evidence, when its
-Test is `deprecated`, when its Test is still in design (the statuses the `create` and `start_design`
-transitions of `test_case` lead to in `.agents/jira-workflows.json`: not an approved Test yet), or when its key
-cannot be verified because the TMS was not read (`not verified: TMS not read`). When the TMS WAS read, a key
+Test is `deprecated`, when its Test is still in design (the `Design` state of the Test Case work item, see `test-documentation/references/tms-conventions.md` §5: not an approved Test yet), or when its id
+cannot be verified because the TMS was not read (`not verified: TMS not read`). When the TMS WAS read, an id
 the inventory does not hold is an error instead; so are a section the map does not have, a rule id the seed
 does not hold and a bad level: `classify` fails with every error listed. `automated` means the ATC is in
 `kata-manifest.json` on `git_strategy.branches.production` (doctrine §6); a TMS status `automated` with no
-such ATC is a warning and counts as manual. A manual Test outside the regression repository (not in an `RTP:`
-Test Plan under jira-xray, no `regression` / `regression-candidate` label) still counts and is flagged
+such ATC is a warning and counts as manual. A manual Test outside the regression repository (not in the `RTP:` suite,
+no `regression` / `regression-candidate` tag) still counts and is flagged
 `outside_regression`. Without the TMS only ATCs in the manifest can count, so the gap total is an upper bound
 (`denominators.gaps_upper_bound`), and `gap-list.md` and `propose` say so.
 
@@ -140,18 +139,15 @@ yes/no on one proposal goes through the question tool. With nobody at the keyboa
 
 1. `bun run context:coverage propose --grain gap|module` (the grain the person picked). It is a dry run: it writes
    `proposals/` and never calls a tracker. A gap already named by a `coverage-gap` Tech Story is skipped
-   with its key. A null parent means `qa.qa_epics.test_repository_epic.key` is unset: resolve the QA Test
+   with its id. A null parent means `qa.qa_epics.test_repository_epic.key` is unset: resolve the QA Test
    Repository epic by name (find-or-create, asking first) before creating anything.
 2. Each proposal follows doctrine §3: work type `tech_story`, parent QA Test Repository, label
    `coverage-gap`, title `Coverage: {module}: {gap}` (at grain `module` the `{gap}` part reads "behaviours
    without regression coverage", and the description lists each gap), components = the module. Its description carries the
    gap ids (one `coverage-gap-id:` line each, the dedupe key), source, bucket, risk, the weak rows with
    their evidence, and the `oracle: observed` line (doctrine §4).
-3. On approval: load `/acli` before any `[ISSUE_TRACKER_TOOL]` call. Convert the description with
-   `acli/scripts/md-to-adf.ts`, create from the payload, then set components through the REST path `/acli`
-   documents (the create payload has no components key).
-4. Read each one back: `bun run jira:sync-issues get <KEY> --types tech_story` (Critical Rule #16;
-   `tech_story` is not a default sync type). Then write the key into that behaviour's `tech_story` in
+3. On approval, create each Tech Story through `[ISSUE_TRACKER_TOOL]`: `wit_work_item_write` action `add_child` (`parentId` = the QA Test Repository Epic id, `workItemType` = the project's tech work item type, `fields`: `System.Title`, `System.AreaPath` = the module, `System.Tags` = `coverage-gap; tech-story`, `System.Description` as HTML, `agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1).
+4. Read each one back with `wit_work_item` action `get` (Critical Rule #16). Then write the work item id into that behaviour's `tech_story` in
    `judgments.json` and classify again.
 
 ## Degradation (always a stated note)
@@ -160,12 +156,12 @@ yes/no on one proposal goes through the question tool. With nobody at the keyboa
 |---|---|
 | every map a placeholder or missing | `collect` and `classify` exit 2 with the note naming `project-context e2e`; no gap list |
 | some maps missing | proceeds; each missing map is a Discovery Gap |
-| no TMS (`--tms none`, no project key, credentials, host, or an unreachable instance) | manifest only; `TMS not read: <reason>`; `manual-only` is `unknown`; manual claims do not count, so gaps are an upper bound; Step 0.2 decides whether to go on |
-| Jira read, Xray not (jira-xray) | the inventory is kept; Test Plan membership is unknown, so no Test without a regression label is flagged `outside_regression`, and the Test Plan leg of the cascade is skipped; warning names the Xray error |
+| no TMS (`--tms none`, no organization or project, or the MCP unreachable) | manifest only; `TMS not read: <reason>`; `manual-only` is `unknown`; manual claims do not count, so gaps are an upper bound; Step 0.2 decides whether to go on |
+| work items read, Test Plans not | the inventory is kept; suite membership is unknown, so no Test without a regression tag is flagged `outside_regression`, and the suite leg of the cascade is skipped; warning names the `testplan` error |
 | judgments empty or partial | the Gaps section opens with the number of behaviours not judged yet |
 | a judgment without `seed_hash` / `test_fingerprint` | warning: stale detection is off for it |
 | no manifest | `automated` is `unknown` |
-| no MTP cache | every gap `unranked`, stated |
+| no MTP section | every gap `unranked`, stated |
 | manifest not on the production branch | read from the working tree, with a warning naming the branch |
 | previous run read the TMS differently | warning: the diff compares verified with unverified coverage |
 

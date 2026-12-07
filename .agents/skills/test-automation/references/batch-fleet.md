@@ -26,7 +26,7 @@ Offering the fleet is a question to the person. When nobody is present (a routin
 
 ## 1 · The unit of delivery: a Work Package
 
-A **Work Package (WP)** is one delivery unit, which is one `test-specs/<ID>/` spec: the `spec.md`, `automation-plan.md` and `atc/*.md` under `.context/PBI/epics/EPIC-<KEY>-<slug>/test-specs/<ID>/`. One WP is one Plan, Code and Review pass and one reviewable branch.
+A **Work Package (WP)** is one delivery unit, which is one `test-specs/<ID>/` spec: the `spec.md`, `automation-plan.md` and `atc/*.md` under `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/<ID>/`. One WP is one Plan, Code and Review pass and one reviewable branch.
 
 | WP origin | What `<ID>` is | Where its TC list comes from |
 |---|---|---|
@@ -74,7 +74,7 @@ Two workers on one module collide in exactly the files with the least merge tole
 
 This skill writes code, so each worker gets its own worktree. Two sessions in one checkout contend on the single git index even when their files are disjoint, and the loser sees `index.lock` or a partially staged commit.
 
-- The conductor creates the worktree and provisions it before launching the worker: a fresh worktree has the tracked files of its base and nothing else. `bun run worktree:provision` covers the gap (`.env`, dependencies, the harness skill alias, community skills, `.auth/`); the Jira cache is rebuilt separately with `bun run context:hydrate`. Full gap table: `agentic-qa-core/references/fleet-provisioning.md`.
+- The conductor creates the worktree and provisions it before launching the worker: a fresh worktree has the tracked files of its base and nothing else. `bun run worktree:provision` covers the gap (`.env`, dependencies, the harness skill alias, community skills, `.auth/`); the local work item context is rebuilt separately with a live `wit_work_item` read through the `azure-devops` MCP. Full gap table: `agentic-qa-core/references/fleet-provisioning.md`.
 - Check the new worktree's HEAD against the remote base before handing it over. A worktree cut from a stale local ref is born behind, and the worker's first push becomes a surprise merge.
 - `.session/` is not in a worktree. Briefs, the roster and the launch file live in the primary checkout and are cited to the worker by absolute path.
 - Creating, provisioning, launching and delivering the brief are one operation. A launched worker with no brief idles, and idle looks identical to working.
@@ -108,7 +108,7 @@ A `/test-automation` worker's brief nails down these points beyond the generic s
 3. **Fixture registration is expected to conflict.** Register the component normally in `ApiFixture.ts` / `UiFixture.ts`; do not try to avoid the edit and do not reformat the file.
 4. **Git**: branch name, base, whether it pushes and opens its own PR (§7).
 5. **Scope-correction licence**: a plan that turns out wrong during Code is a legitimate finding. The worker records it in the WP's `spec.md`, reports it and waits, because re-planning a different scope silently hides the finding. The conductor (or the launcher) answers; with nobody to answer, the worker finishes the part that is unaffected and reports.
-6. **Rules (component 7) include the TC source gate**: the worker automates only the TCs its WP lists, all of which passed the gate (a `Verdict signed:` comment whose Jira `created` and `updated` predate the run's start). A TC that turns out missing or unsigned mid-WP means stop and report. The worker never creates it in the TMS, never writes or edits a signature and never waits for one inside the run.
+6. **Rules (component 7) include the TC source gate**: the worker automates only the TCs its WP lists, all of which passed the gate (a `Verdict signed:` comment whose creation and last-modified timestamps predate the run's start). A TC that turns out missing or unsigned mid-WP means stop and report. The worker never creates it in the TMS, never writes or edits a signature and never waits for one inside the run.
 7. **Local gate before reporting**: `bun run test <paths>`, then `bun run types:check`, then `bun run lint:check`, in that order and green, plus the Phase 3 review checklist. A worker reports a red gate as a failure, not as "done, with notes".
 8. **Reporting**: one completion message with an explicit success or failure outcome, the list of files it changed and the path of its long report. Then it stops: it does not close its own session and does not start the next WP unless the brief listed it.
 

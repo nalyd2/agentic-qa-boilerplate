@@ -121,7 +121,7 @@ Two things say whether a PR is ready, and they do different jobs.
 | labels | only names `gh label list` returned; a mapped label the repo lacks is named on this line |
 | assignee | the owner of the work is assigned |
 | reviewer | only under `human-approves`: the `CODEOWNERS` owners are requested, or the gap is named. Under `auto` and `manual` the line is left out |
-| tracker link | when the work has an issue key, the body links `{{ATLASSIAN_URL}}/browse/<ISSUE-KEY>`; with no key the line is left out |
+| tracker link | when the work has an issue key, the body links `<WORKITEM_URL>`; with no key the line is left out |
 | title | a conventional-commit title under 70 characters (`conventional-commits.md`) |
 
 Name every unmet precondition in its own line. "Ready except X" tells the reader what is left. "Ready" with X open is false.
@@ -133,7 +133,7 @@ git-flow-master owns the announcement template. It posts automatically, once, wh
 ```text
 *<one-line title>*
 <PR URL>
-Ticket: {{ATLASSIAN_URL}}/browse/<ISSUE-KEY>
+Ticket: <WORKITEM_URL>
 Evidence: <verdict> at depth <depth>
 Reviewers: <@mentions>
 ```

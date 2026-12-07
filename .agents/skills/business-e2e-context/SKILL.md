@@ -19,7 +19,7 @@ metadata:
 - A placeholder map counts as no map. Say so and hand the user `project-context` mode `e2e`; do not plan E2E coverage as if the product had no journeys.
 - Start from the journey, then the feature. A story is tested inside the journey that reaches it; the feature catalog answers "what exists", the journeys answer "what a user does and where it breaks".
 - When a session observes something that contradicts a section (a step, a branch, a state the UI shows), propose the one-section edit with its evidence to the user, or to the conductor when you are a supervised worker, and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`: no Jira, no `.context/`, no other skill, no test code, no product code.
+- Write only inside this skill's own `references/`: no Azure DevOps, no `.context/`, no other skill, no test code, no product code.
 - Keep map content out of this SKILL.md. Judgment goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Before a step that uses `diagrams` (redrawing a figure), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -48,7 +48,7 @@ _(none yet: each rule carries `YYYY-MM-DD · rule · measured: how`)_
 - Entities, triggers and state machines: `business-data-context`.
 - Endpoint groups, auth and error semantics: `business-api-context`.
 - Selectors, page objects and test code: `tests/components/` (KATA), owned by `/test-automation`.
-- Jira stories and their ACs: `.context/PBI/` (synced cache).
+- Azure DevOps work items (stories) and their ACs: `.context/PBI/` (synced cache).
 
 ## References
 

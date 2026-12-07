@@ -66,10 +66,10 @@ A scope has two independent properties, which the old names mixed.
 
 | Scope | Origin | Anchor (coverage edge) | Session `<scope>` id | Accepted by |
 |---|---|---|---|---|
-| `ticket-driven` | a sprint coverable whose behaviour QA approved | the Story (or other coverable) | `<JIRA-KEY>` | `test-documentation`, `test-automation` |
-| `bug-driven` | a closed bug with a verified fix | the bug's covering issue | `<JIRA-KEY>` | `test-documentation`, `test-automation` |
+| `ticket-driven` | a sprint coverable whose behaviour QA approved | the Story (or other coverable) | `<WORK-ITEM-ID>` | `test-documentation`, `test-automation` |
+| `bug-driven` | a closed bug with a verified fix | the bug's covering issue | `<WORK-ITEM-ID>` | `test-documentation`, `test-automation` |
 | `module-driven` | the already-validated behaviour of one module, batched | each coverable of the module | `<module-slug>` | `test-documentation`, `test-automation` |
-| `discovery-driven` | behaviour with no Story, found by the inventory or by exploration | a coverage Tech Story (§3) | `<TECHSTORY-KEY>`, or `<module-slug>` for a per-module Tech Story | `test-documentation`, `test-automation` |
+| `discovery-driven` | behaviour with no Story, found by the inventory or by exploration | a coverage Tech Story (§3) | `<TECHSTORY-ID>`, or `<module-slug>` for a per-module Tech Story | `test-documentation`, `test-automation` |
 | `ad-hoc` | notes from an exploratory session not yet tied to a gap or a Story | whichever coverable they turn out to belong to; with none, they become `discovery-driven` | `<YYYY-MM-DD>-adhoc` | `test-documentation` |
 
 A module batch documents behaviour some Story or validation already settled. A discovery batch documents
@@ -100,31 +100,26 @@ show the subset each skill accepts and cite this section. A new scope is added h
 
 ## 3. The coverage anchor of a Test with no Story
 
-A Test with no Story has a parent (QA Test Repository) and no coverage edge, so the tooling treats it
-as an orphan: the sync parks it under `epics/_orphans/tests/` and `repair-traceability` repairs it.
+A Test with no Story sits in the Test Plan and has no coverage edge, so the tooling treats it
+as an orphan, and `repair-traceability` repairs it.
 That is right for flow 1. For flow 2 the anchor is a **coverage Tech Story**.
 
 | Property | Value |
 |---|---|
-| Work type | `tech_story`, a coverable type (check its `coverable` key in `.agents/jira-required.yaml`) |
+| Work type | the project's tech work item type (a `User Story` or `Task` tagged `tech-story` where the process has no such type), a coverable (`wit_work_item` action `get_type` shows what the process offers) |
 | Grain | one per gap, or one per module; the person who approves the gap list picks the grain |
-| Parent | **QA Test Repository** (`qa.qa_epics.test_repository_epic`), never a product Epic |
-| Components | the product module |
-| Label | `coverage-gap` |
+| Parent | the QA Master Test Plan Epic (`qa.qa_epics.master_test_plan_epic`), never a product Epic |
+| Area path | the product module |
+| Tag | `coverage-gap` |
 | Title | `Coverage: {module}: {gap}` |
 | Created by | QA, only after a person approves it: creating tracker issues is an outward write |
 | Lifecycle | `artifact-lifecycle.md` §1, row "Coverage Tech Story" |
 
-It is wired exactly like a Story. Its `ATS: {TECHSTORY-KEY}: {title}` Test Set carries the `test`
-edge (`traceability-linking.md` §3), and TC titles use its key as `{US_ID}`. The "one ATS per Story"
+It is wired exactly like a Story. Its `ATS: {TECHSTORY_ID}: {title}` Test Suite holds the Test Cases, each with a `tests`
+link to it (`traceability-linking.md` §3), and TC titles use its id as `{US_ID}`. The "one ATS per Story"
 rule is untouched: the Tech Story is its own coverable with its own ATS.
 
-**What the sync does with it** (read from `scripts/sync-jira-issues.ts`). A Test is an orphan only when
-it has no issue link to any `coverable: true` type and no membership in an `ATS:*` Set that itself links
-a coverable. A Test anchored this way is therefore not an orphan, even when Tech Stories are not pulled.
-It materializes locally, under `tech-stories/`, only when the pull includes the type. A plain `pull`
-sweeps only the types whose `sync` key in `.agents/jira-required.yaml` says `default`, so unless
-`tech_story` is one of them, a project running discovery adds it with `--types` or `JIRA_SYNC_TYPES`.
+**How a Test is judged an orphan.** A Test Case is an orphan only when it has no `tests` link to any coverable (a Story or a coverage Tech Story). A Test anchored to a coverage Tech Story is therefore not an orphan. There is no local mirror to pull: the check reads the Test Case's relations through the MCP (`wit_work_item` action `get`, `expand: relations`), or a WIQL query over the links (`wit_query` action `wiql`).
 
 ---
 
@@ -165,9 +160,9 @@ Every stage, report and board uses these words for the result of executing one c
 
 | Outcome | Means | Recorded as |
 |---|---|---|
-| `PASSED` | observed doing what the expected result says | the instance's pass status |
-| `FAILED` | observed doing something else | the instance's fail status |
-| `NOT RUN` | not observed in the environment the precondition names | the instance's not-executed status (Xray `TODO`, jira-native `NOT RUN`), never `FAILED` |
+| `PASSED` | observed doing what the expected result says | the Test Case's pass result comment (`PASSED`) |
+| `FAILED` | observed doing something else | the Test Case's fail result comment (`FAILED`) |
+| `NOT RUN` | not observed in the environment the precondition names | a result comment `NOT RUN` with its reason (the MCP records no Test Run or Test Result: `ado-mcp-integration.md` §7), never `FAILED` |
 
 A `NOT RUN` carries exactly one reason:
 

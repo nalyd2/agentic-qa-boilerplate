@@ -31,4 +31,4 @@ Canonical rule: `AGENTS.md` §1 #14. In short:
 
 - Read the full user message, detect its language, and mirror it in every conversational reply.
 - Repo artifacts (code, commits, PRs, branch names, test names, config values) are always English.
-- External-action artifacts (Jira, GitHub, Slack, email, MCP tool inputs) are always English unless the user explicitly asks for another language for that specific artifact.
+- External-action artifacts (Azure DevOps, GitHub, Slack, email, MCP tool inputs) are always English unless the user explicitly asks for another language for that specific artifact.

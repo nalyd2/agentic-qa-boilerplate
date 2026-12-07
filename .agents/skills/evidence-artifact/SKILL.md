@@ -41,7 +41,7 @@ stage owner: it loads inside the session or subagent already running a testing s
 - Publish with the Artifact tool. When the pack already has `artifact.url`, run `Artifact action: "read"` on it first and publish with that `url`; omitting `url` mints a second page and orphans every link.
 - Record the URL with `bun run evidence record --pack <pack> --url <url>` and on the board (`bun run board evidence-artifact <KEY> <url> [--bug <BUG>] --by worker`), add it to the issue with `bun run evidence link --pack <pack>`, then link it from the ATR, the bug description, the QA comment footer and each TC's notes.
 - Embed a bug's ONE thumbnail with `bun run evidence attach --pack <bug pack>` (`--dry-run` first prints every call), after the bug page link is in its Description. Write "(image embedded below)" and pass `bun run board bug ... --evidence-embedded` only once a live run printed `read-back OK`; a dry run never does.
-- Run `bun run evidence attach --replace` only with a person's OK. It deletes the bug's earlier thumbnail attachment, which cannot be undone, and `attach` refuses on its own when an earlier thumbnail (same name, other bytes) is there.
+- `bun run evidence attach --replace` is accepted but removes nothing: the Azure DevOps MCP exposes no attachment-delete tool, so `attach` refuses on its own when an earlier thumbnail (same name, other bytes) is there. Publishing a corrected thumbnail with a new name is the only route; say so instead of promising a delete.
 - On a retest, keep every earlier case and item with its `round`, set `currentRound` and `rounds[]`, append the retest case, and republish to the SAME URL. A bug retest never passes on a DEFERRED case.
 - Report the URLs as published private for the owner to share. When the Artifact tool is unavailable, report the pack path instead and the conductor publishes.
 - Send evidence to no external image service, whatever the chat authorises (`references/privacy.md`).
@@ -54,7 +54,7 @@ Stage 2  screenshot --filename -> pack: image item + marks from `eval` bbox (px)
          bug filed -> its own pack (kind "bug", a repro case)
 Stage 3  bun run evidence build --pack -> index.html  ->  Artifact publish (same path = same URL)
          URL -> bun run evidence record  ->  bun run board evidence-artifact <KEY> <url> --by worker
-         bun run evidence link (issue remote link)  ·  bug: build --thumb -> bun run evidence attach
+         bun run evidence link (work item link)  ·  bug: build --thumb -> bun run evidence attach
          link -> ATR, bug description (+ one thumbnail), QA comment, TC notes, chat
          owner hand-off: "published private, share it from the page's Share menu"
 Retest   same pack: old evidence `round: 0`, `currentRound`, `rounds[]` + a retest case
@@ -71,8 +71,8 @@ bun run evidence build --pack <PBI>/evidence/evidence-pack-<BUG>.json \
   --thumb <PBI>/evidence/evidence-artifact/<BUG>/<BUG>-thumbnail.png       # the bug's tracker image
 bun run evidence extract --page <saved page.html> --out <pack.json>         # recover a pack from a published page
 bun run evidence record --pack <pack.json> --url <url>                      # store the published URL
-bun run evidence link --pack <pack.json> [--test <TC> --exec <ATR>]          # page -> issue remote link (+ jira-xray run comment)
-bun run evidence attach --pack <bug pack.json> [--test <TC> --exec <ATR>]    # thumbnail -> end of the bug's Description, read back
+bun run evidence link --pack <pack.json>                                     # page -> link on the work item (Azure DevOps)
+bun run evidence attach --pack <bug pack.json>     # thumbnail -> end of the bug's Description, read back
 bun run evidence demo                                                       # synthetic story, bug and review pages
 ```
 
@@ -89,8 +89,8 @@ runs in a worktree (`--repo <root>` to point elsewhere). A story's `RETEST` bug 
 the bug's own pack (`--bug-pack <BUG>=<pack.json>` when it is neither beside the story pack nor in the
 bug's PBI folder).
 
-`attach` and `link` are the only commands that reach the tracker (the modality comes from
-`board.source`, else `testing.tms_cli`; `--source` overrides). They read back every write before they
+`attach` and `link` are the only commands that reach the tracker (the tracker comes from
+`board.source`; `--source` overrides; on Azure DevOps both go through the Azure DevOps MCP). They read back every write before they
 say done. `--dry-run` prints the calls and sends nothing. With no tracker (`none`) they write nothing
 and say where the thumbnail and the link live.
 
@@ -127,12 +127,12 @@ The builder's regression tests: `python3 -m unittest discover -s .agents/skills/
 A dispatch whose stage captures evidence (sprint-testing Stage 2) or reports it (Stage 3, filing a
 bug) must carry this verbatim in component 7, Rules:
 
-> **Evidence artifact rule.** Load the `evidence-artifact` skill. Stage 2: append every proof to `<PBI>/evidence/evidence-pack.json` as you test: screenshots with `--filename`, marks from the element's box via `playwright-cli eval` (`coords: "px"`), personal data as `redact` boxes (a mark over it is not a mask), API/SQL items with credentials written as `<redacted>`; a bug gets its own pack (`evidence-pack-<BUG>.json`) once its issue exists. Stage 3 (`references/workflow.md` §3): build with `bun run evidence build`, publish with the Artifact tool (bug pages first; any later publish from another session passes the pack's `artifact.url` after an `action: "read"`), record the URL in the pack (`bun run evidence record`) and on the board (`bun run board evidence-artifact <KEY> <url> [--bug <BUG>] --by worker`), add it to the issue (`bun run evidence link --pack <pack>`), link it from the ATR, the bug description, the QA comment footer and each TC's notes; a new bug's ONE thumbnail goes in with `bun run evidence attach --pack <bug pack>` and counts as embedded only after a live run prints `read-back OK`; never `--replace` (it deletes the earlier thumbnail attachment) without a person's OK. Never a trace, HAR, token or cookie in a pack. A story pack with a deferred case reads `PENDING` until the owner's own OK (`sprint-testing/references/shift-right-deferral.md` §3) covers every current deferred case; then `ticket.deferral` records the Story label read back and that OK, the verdict is `PASSED WITH DEFERRALS`, and the page is rebuilt and republished to the same URL (`references/workflow.md` §3). Never write an OK the owner did not give; a bug pack carries no deferral. Report the URLs and say they were published private for the owner to share; if the Artifact tool is unavailable, report the pack path instead.
+> **Evidence artifact rule.** Load the `evidence-artifact` skill. Stage 2: append every proof to `<PBI>/evidence/evidence-pack.json` as you test: screenshots with `--filename`, marks from the element's box via `playwright-cli eval` (`coords: "px"`), personal data as `redact` boxes (a mark over it is not a mask), API/SQL items with credentials written as `<redacted>`; a bug gets its own pack (`evidence-pack-<BUG>.json`) once its issue exists. Stage 3 (`references/workflow.md` §3): build with `bun run evidence build`, publish with the Artifact tool (bug pages first; any later publish from another session passes the pack's `artifact.url` after an `action: "read"`), record the URL in the pack (`bun run evidence record`) and on the board (`bun run board evidence-artifact <KEY> <url> [--bug <BUG>] --by worker`), add it to the issue (`bun run evidence link --pack <pack>`), link it from the ATR, the bug description, the QA comment footer and each TC's notes; a new bug's ONE thumbnail goes in with `bun run evidence attach --pack <bug pack>` and counts as embedded only after a live run prints `read-back OK`; never expect `--replace` to delete an earlier thumbnail (it cannot). Never a trace, HAR, token or cookie in a pack. A story pack with a deferred case reads `PENDING` until the owner's own OK (`sprint-testing/references/shift-right-deferral.md` §3) covers every current deferred case; then `ticket.deferral` records the Story label read back and that OK, the verdict is `PASSED WITH DEFERRALS`, and the page is rebuilt and republished to the same URL (`references/workflow.md` §3). Never write an OK the owner did not give; a bug pack carries no deferral. Report the URLs and say they were published private for the owner to share; if the Artifact tool is unavailable, report the pack path instead.
 
 ## With nobody at the keyboard
 
-Two points wait for a person: `attach --replace` (a person's OK) and sharing the page (the owner's
-Share menu). A supervised worker asks its conductor for the `--replace` OK through the mailbox. A
+One point waits for a person: sharing the page (the owner's Share menu). A supervised worker asks its
+conductor for it through the mailbox. A
 routine with nobody leaves the earlier thumbnail in place, reports that `attach` stopped, and does
 nothing else to the tracker. Publishing needs no approval: the page is private, so a worker or routine
 publishes and hands the owner the "published private" line in its report. The decision rules are

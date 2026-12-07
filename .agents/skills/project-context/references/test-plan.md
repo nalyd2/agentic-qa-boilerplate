@@ -2,7 +2,7 @@
 
 This mode generates or updates the Master Test Plan: a business-derived test roadmap that answers one question, what to test in this application and why it matters.
 
-**Where it lives**: the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in Jira (`qa.qa_epics.master_test_plan_epic` in `.agents/project.yaml`). Jira is the source of truth; `bun run jira:sync-issues` caches the section at `.context/PBI/qa-artifacts/master-test-plan.md` (gitignored, never hand-edited). This mode writes the Epic and no local file. Decision record: `.context/ADR/ADR-0007-mtp-in-jira.md`.
+**Where it lives**: the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in Azure DevOps (`qa.qa_epics.master_test_plan_epic` in `.agents/project.yaml`). Azure DevOps is the source of truth: the section is read with `wit_work_item` action `get`, there is no local copy. This mode writes the Epic and no local file. The decision record for keeping the MTP in the tracker lives under `.context/ADR/`.
 
 **Target**: $ARGUMENTS (project path, module filter, or leave blank for full system)
 
@@ -29,7 +29,7 @@ It is the test-strategy layer above the maps. Flow descriptions live in `busines
 | Domain vocabulary | If available | Business terms, so flows and risks are named the way the business names them | `bun run context:map business-domain-context` |
 | Legacy `.context/risk-assessment.md` (input only) | Only when a project still holds one | Earlier risk findings, merged into the discovery seed | Read file; leave it untouched |
 | Git history | If signals needed | Recently changed modules (breakage-likelihood indicator) | `git log --oneline -90 --stat` |
-| Incident / bug tracker | If helpful | Historical pain points that feed "why it matters" per flow | `[ISSUE_TRACKER_TOOL]` |
+| Incident / bug tracker | If helpful | Historical pain points that feed "why it matters" per flow | `[ISSUE_TRACKER_TOOL]` (`wit_query` WIQL over `Bug` work items) |
 | Legacy local MTP `.context/master-test-plan.md` | Only when it exists and is not a placeholder | Seed for the Epic on CREATE (see "Seeding from a legacy local MTP") | Read file |
 
 Ground every priority claim in evidence from the maps. "This flow is high-risk because..." must cite a data-map flow, an E2E-map journey or QA-relevance row, a discovery HIGH risk, an infra-map NFR section, or a named external dependency.
@@ -38,37 +38,36 @@ Ground every priority claim in evidence from the maps. "This flow is high-risk b
 
 ## Mode detection
 
-Load `/acli` first. Resolve the MTP Epic (Step 1 of "Write to Jira" below), then refresh the cache from it:
+Resolve the MTP Epic (Step 1 of "Write to Azure DevOps" below), then read it:
 
 ```
-bun run jira:sync-issues get <MTP-KEY>
-Does .context/PBI/qa-artifacts/master-test-plan.md exist now?
+wit_work_item {action: get, project: $AZURE_DEVOPS_PROJECT, id: <MTP-ID>, fields: [System.Description]}
+Does the description carry a `## Master Test Plan` section?
   → NO:  CREATE mode: the Epic has no `## Master Test Plan` section yet.
          A non-placeholder legacy `.context/master-test-plan.md` exists?
            → offer to SEED from it (see "Seeding from a legacy local MTP").
            → otherwise generate from scratch.
-  → YES: UPDATE mode: read the cache as the current plan, generate the new
+  → YES: UPDATE mode: read the section as the current plan, generate the new
          version, show the diff summary, wait for explicit approval before
          writing the Epic. Never overwrite automatically.
 ```
 
-Every approval wait in this mode (the UPDATE diff, the seed offer, the over-budget FTP proposal) follows one path: a person present decides; a supervised worker reports to its launcher, which holds the gate; a routine with nobody needs a delegating brief that covers the decision. Without one it composes the section, runs the size check, stops before the Jira write, and reports. General rule: `../../agentic-qa-core/references/decision-protocol.md`.
+Every approval wait in this mode (the UPDATE diff, the seed offer, the over-budget FTP proposal) follows one path: a person present decides; a supervised worker reports to its launcher, which holds the gate; a routine with nobody needs a delegating brief that covers the decision. Without one it composes the section, runs the size check, stops before the Azure DevOps write, and reports. General rule: `../../agentic-qa-core/references/decision-protocol.md`.
 
 ---
 
 ## Altitude and budget
 
-The MTP is the product altitude of the planning ladder (`agentic-qa-core/references/planning-ladder.md`): strategy for the whole system. Feature depth belongs one rung down, in each feature's FTP (`FTP: {EPIC-KEY}: {feature}`, parented to the same MTP Epic). That split also keeps the plan inside Jira's description cap, which counts serialized ADF JSON, not visible text: Jira Cloud rejects a description whose ADF document serializes past 32,767 characters, and markdown grows in ADF by a factor that depends on structure (tables and short lists most). Measurements: ADR-0007.
+The MTP is the product altitude of the planning ladder (`agentic-qa-core/references/planning-ladder.md`): strategy for the whole system. Feature depth belongs one rung down, in each feature's FTP (`FTP: {EPIC-ID}: {feature}`, parented to the same MTP Epic). That split also keeps the plan readable: the Epic description is an HTML field (`agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1), and a strategy page that grows past a screenful stops being read. The budget is a readability budget of 30,000 characters of stored description.
 
 Run the size check on every write, CREATE and UPDATE alike:
 
 ```
-# the FULL description as it will be stored: the text outside the section + the new section
-bun .agents/skills/acli/scripts/md-to-adf.ts <description.md> <description.adf.json>
-jq -c . <description.adf.json> | wc -m        # must stay at or under 30000
+# the FULL description as it will be stored: the text outside the section + the new section, as HTML
+wc -m <description.html>        # must stay at or under 30000
 ```
 
-Over 30,000: stop before writing. Propose which sections move to which FTP (per-flow rationale, state-machine detail and edge cases of feature X go to `FTP: {EPIC-KEY}: X`), with the size each move saves, and wait for the user's decision. A Jira rejection for content length (`CONTENT_LIMIT_EXCEEDED`) is the same stop. Do not truncate and do not split the section across two fields.
+Over 30,000: stop before writing. Propose which sections move to which FTP (per-flow rationale, state-machine detail and edge cases of feature X go to `FTP: {EPIC-ID}: X`), with the size each move saves, and wait for the user's decision. A rejected write for content length is the same stop. Do not truncate and do not split the section across two fields.
 
 ---
 
@@ -202,7 +201,7 @@ Explicit delegation to stop scope creep:
 - Journeys, feature catalog, CRUD matrix, feature flags → the `business-e2e-context` map
 - API endpoint inventory / contracts → `bun run api:sync` + `project-context` mode `api` (when available)
 - Detailed test case definitions and traceability → TMS (see `/test-documentation`)
-- Sprint-level execution order → the sprint's **STP** in Jira (see `/sprint-testing` sprint-wide mode)
+- Sprint-level execution order → the sprint's **STP** (the STP comment on the MTP Epic, see `/sprint-testing` sprint-wide mode)
 ```
 
 ### 11. Discovery gaps
@@ -217,71 +216,78 @@ Always present, kept short (one line per gap). List anything you could not groun
 
 ---
 
-## Write to Jira: the MTP Epic
+## Write to Azure DevOps: the MTP Epic
 
-This runs after the section body is composed (in UPDATE mode, after the diff is approved). Load `/acli` before any `[ISSUE_TRACKER_TOOL]` call; rich text goes through `acli/scripts/md-to-adf.ts` (see `/acli` "Publishing rich text").
+This runs after the section body is composed (in UPDATE mode, after the diff is approved). The description is an HTML field, so the section is converted to HTML before the write (`agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1); every call is a `[ISSUE_TRACKER_TOOL]` call of the Azure DevOps MCP (`agentic-qa-core/references/ado-mcp-integration.md`).
 
 ### Step 1: find or create the Epic
 
-Cached key in `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`: use it. Otherwise search by name:
+Cached id in `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`: use it. Otherwise search by name:
 
 ```
-[ISSUE_TRACKER_TOOL] Search Issues:
-  - jql: project = {{PROJECT_KEY}} AND type = Epic AND summary ~ "{qa.qa_epics.master_test_plan_epic.name}"
+[ISSUE_TRACKER_TOOL] wit_query:
+  action: wiql
+  project: $AZURE_DEVOPS_PROJECT
+  wiql: SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'Epic' AND [System.Title] = '{qa.qa_epics.master_test_plan_epic.name}'
 ```
 
 Not found, so create it:
 
 ```
-[ISSUE_TRACKER_TOOL] Create Issue:
-  - type: Epic
-  - summary: {qa.qa_epics.master_test_plan_epic.name}     # "QA Master Test Plan"
-  - labels: {qa.qa_artifact_label}                        # QA-Artifact — mandatory identity label
-  - assignee: self                                        # artifact-lifecycle §2
+[ISSUE_TRACKER_TOOL] wit_work_item_write:
+  action: create
+  project: $AZURE_DEVOPS_PROJECT
+  workItemType: Epic
+  fields:
+    System.Title: {qa.qa_epics.master_test_plan_epic.name}     # "QA Master Test Plan"
+    System.Tags: {qa.qa_artifact_label}                        # QA-Artifact: mandatory identity tag
+    System.AssignedTo: self                                    # artifact-lifecycle §2
 ```
 
-Cache the discovered or created key into `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`.
+Cache the discovered or created id into `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`.
 
 ### Step 2: write the section (read first, keep the rest)
 
-Read the Epic `description` first (`[ISSUE_TRACKER_TOOL] View Issue` with the description field). QA owns only the `## Master Test Plan` section: replace its content (append the heading when absent) and keep every other section, PO or human text included, verbatim. An old `## Master Test Plan (mirror)` section from the previous file-first model is replaced by this one, not kept beside it.
+Read the Epic `System.Description` first (`wit_work_item` action `get`, `fields: [System.Description]`). QA owns only the `## Master Test Plan` section: replace its content (append the heading when absent) and keep every other section, PO or human text included, verbatim. An old `## Master Test Plan (mirror)` section from the previous file-first model is replaced by this one, not kept beside it.
 
 Assemble the full description, run the size check from "Altitude and budget", and only then write:
 
 ```
-[ISSUE_TRACKER_TOOL] Update Issue:
-  issue: <MTP-KEY>
-  description: <the full description, as ADF>
+[ISSUE_TRACKER_TOOL] wit_work_item_write:
+  action: update
+  project: $AZURE_DEVOPS_PROJECT
+  id: <MTP-ID>
+  fields: {System.Description: <the full description, as HTML>}
 ```
 
 ### Step 3: cross-link the 3 sibling QA epics
 
-Ensure a `relates to` link from the MTP Epic to each sibling (resolve by name from `qa.qa_epics.*`): QA Test Repository, QA Test Artifacts, QA Defect Management. Skip links that already exist. A sibling that does not exist yet is not created here (its owning skill creates it); note it in the report.
+Ensure a `related` link (`wit_work_item_link_write` action `link`, `type: related`) from the MTP Epic to each sibling (resolve by name from `qa.qa_epics.*`): QA Test Repository, QA Test Artifacts, QA Defect Management. Skip links that already exist. A sibling that does not exist yet is not created here (its owning skill creates it); note it in the report.
 
 ### Step 4: read it back (Critical Rule #16)
 
 ```
-bun run jira:sync-issues get <MTP-KEY>
+wit_work_item {action: get, project: $AZURE_DEVOPS_PROJECT, id: <MTP-ID>, fields: [System.Description]}
 ```
 
-Read `.context/PBI/qa-artifacts/master-test-plan.md` and confirm it carries the new plan. The write's success code is not the proof; the cache is.
+Confirm the description carries the new plan and renders as HTML, not as literal Markdown symbols. The write's success code is not the proof; the read-back is.
 
 ---
 
 ## Seeding from a legacy local MTP
 
-Projects that ran this mode before the MTP moved to Jira have a committed `.context/master-test-plan.md`. On CREATE (the Epic has no `## Master Test Plan` section), when that file exists and is not the placeholder:
+Projects that ran this mode before the MTP moved to the tracker have a committed `.context/master-test-plan.md`. On CREATE (the Epic has no `## Master Test Plan` section), when that file exists and is not the placeholder:
 
 1. Offer to seed the Epic from it. Nothing is written without approval.
 2. On approval, take its content as the section body and run the size check. On overflow, present the FTP move proposal before anything is written (a plan generated under the file-first model is usually over budget, because its per-flow sections are feature altitude).
 3. Write through Steps 2-4 above.
-4. Leave the local file in place. Tell the user it is now superseded by the Jira Epic and its cache, and that removing it from git is their call.
+4. Leave the local file in place. Tell the user it is now superseded by the Azure DevOps Epic, and that removing it from git is their call.
 
 ---
 
 ## After generation
 
 - In UPDATE mode, show the diff summary and get the approval described under "Mode detection" before writing the Epic.
-- Report: counts of CRITICAL flows, HIGH flows, silent killers, integration failure points and open discovery gaps; the MTP Epic key (created | updated) with description size {ADF JSON chars} / 30,000; sibling links ensured (note any missing sibling); sections moved to FTPs this run, with their target FTP; whether the cache `.context/PBI/qa-artifacts/master-test-plan.md` was read back.
+- Report: counts of CRITICAL flows, HIGH flows, silent killers, integration failure points and open discovery gaps; the MTP Epic id (created | updated) with description size {stored characters} / 30,000; sibling links ensured (note any missing sibling); sections moved to FTPs this run, with their target FTP; whether the Epic description was read back.
 - If §1.2 warned, remind the user to run `project-context` mode `e2e` and re-run mode `test-plan`.
 - If a project-owned context skill sits over the master test plan (the project names the aspect), offer to run `project-context` mode `context-skill <aspect>` in UPDATE now. The methodology index itself (`iql-context`) is shipped upstream and is not updated from a map: a local rule goes to its `references/project-overrides.md`.

@@ -34,30 +34,32 @@ This skill takes a CI suite from trigger to release decision: it runs the suite,
 - Do not emit GO while any REGRESSION-class failure stands. Hard vetoes regardless of score: any `@critical` test failing, any HIGH/CRITICAL-severity regression, or a pass rate below 90%.
 - A borderline failure may be diagnosed with `diagnosing-bugs`, never fixed: no product-code instrumentation and no fix.
 - File only CONFIRMED product failures: the REGRESSION class, plus a NEW TEST failure once manually confirmed as a real defect. FLAKY, ENVIRONMENT and KNOWN ISSUE get no issue at all. Triage decides WHETHER to file; the defect-management doctrine decides the type and the fields.
-- Do not open a GitHub issue for a quality failure. File it in the issue tracker, parented to the QA Defect Management process epic and linked to the source Story, never to a product or dev epic.
-- Create the RTR (Regression Test Results, a Test Execution) BEFORE triggering CI, persist its key beside `RUN_ID`, and pass it as the `execution_key` dispatch input; Phase 1 has its fields. One RTR per verdict. The STR is created or completed only when the run is the sprint close (then it links to both the STP and the RTP).
-- Do not import a regular regression run into the sprint STR. Smoke and sanity never write into a regression execution: they import only when an execution key is passed explicitly.
-- Close the RTR (or the sprint-close STR) via `complete` only AFTER the verdict comment is posted on it, and leave the RTP at its ready status: a suite run never completes the plan it ran from.
-- Do not invent a sprint number. The RTR needs none (its scope-id is `{env}-{YYYY-MM-DD}` or a release tag); only the sprint-close STR takes `N`, from the user or the STP's own scope-id. Ask before creating anything at sprint altitude.
+- Do not open a GitHub issue for a quality failure. File it in Azure DevOps, parented to the QA Defect Management process epic and linked to the source Story, never to a product or dev epic.
+- Write the RTR (Regression Test Results, a comment on the QA Master Test Plan Epic) BEFORE triggering CI, persist its comment id beside `RUN_ID`, and add the run's build link to it once the trigger returns; Phase 1 has its fields. One RTR per verdict. The STR comment is created or completed only when the run is the sprint close.
+- The Azure DevOps MCP cannot create Test Runs or record Test Results: never write "Test Run created" or "results recorded in the Test Plan". Results are comments (the RTR here, one structured comment per Test Case from `bun run test:sync`); the native Test Run comes from the CI pipeline's JUnit publishing and is only read back (`testplan_show_test_results_from_build_id`).
+- Do not import a regular regression run into the sprint STR. Smoke and sanity never write into a regression RTR unless asked explicitly.
+- Finalize the RTR (or the sprint-close STR) only AFTER the verdict is added to it, and leave the RTP suite untouched: a suite run never completes the plan it ran from.
+- Do not invent a sprint number. The RTR needs none (its scope-id is `{env}-{YYYY-MM-DD}` or a release tag); only the sprint-close STR takes `N`, from the user or the STP's own heading. Ask before creating anything at sprint altitude.
 - Download the artifacts even on a red build (evidence vanishes after the retention window), and keep smoke and regression results in separate pass-rates because their SLOs differ.
 - Inspect traces and screenshots with `/playwright-cli` (`[AUTOMATION_TOOL]`). It is the only browser path; no MCP backs it.
 
-**Read full SKILL.md when**: driving the CI commands, applying the GO/CAUTION/NO-GO scoring table, resolving a borderline classification, wiring the TMS artifacts, or writing the report.
+**Read full SKILL.md when**: driving the CI commands, applying the GO/CAUTION/NO-GO scoring table, resolving a borderline classification, wiring the Azure DevOps artifacts, or writing the report.
 
 ---
 
 ## Inputs
 
 - `.github/workflows/*.yml`: the workflow files for the regression, smoke and sanity suites. They define the triggers, inputs and artifact uploads. Before editing or diagnosing one, call the Skill tool with "github-actions-docs"; when it is not installed, check the Actions syntax against the official docs (`library-docs` capability) and say so. Actions syntax changes upstream without notice, and a guessed key fails at runner start with a message that points nowhere. Reading one does not need it.
-- `.context/PBI/qa-artifacts/master-test-plan.md`: the regression Epic key and the pass-rate SLOs per suite.
+- The Master Test Plan (the `## Master Test Plan` section of the QA Master Test Plan Epic description, read with `wit_work_item` action `get`): the pass-rate SLOs per suite and the QA Master Test Plan Epic id the RTR is written on.
 - `playwright.config.ts`: reporter config, retry policy and project matrix, needed to read retry counts and shard splits.
 - The previous run's Allure report (artifact URL, or a download under `./analysis/previous/`): the trend baseline.
 - `kata-manifest.json`: the registry of tests and ATCs, used to cross-reference failed test ids.
-- `.agents/jira-required.yaml`: the Jira refs (project key, work types, transitions) for regression issues.
-- `agentic-qa-core/references/defect-management-doctrine.md`: the authority for classifying (Bug / Defect / Improvement), the mandatory field matrix, QA-Assignee ownership and the QA process epic. Read it before filing a confirmed regression in Jira (Phase 3).
-- The RTP key (`RTP: {{PROJECT_KEY}}: Regression Test Plan`, a Test Plan item parented to QA Master Test Plan). Phase 1 finds it by title through `[TMS_TOOL]` as the RTR's `testPlan` target. `/test-documentation` produces it (promotion of `regression-candidate` TCs); this skill neither creates nor writes into it. Modality jira-native has no Test Plan item (the promotion is the `regression-candidate` label), so there is no key to resolve.
-- The RTR (`RTR: <<SCOPE_ID>>: Regression Testing`, a Test Execution parented to QA Test Artifacts): created in Phase 1 before the trigger, imported into by CI, closed in Phase 3 after the verdict. One per verdict; Phase 1 covers its key.
-- `agentic-qa-core/references/artifact-lifecycle.md`: the authority for artifact statuses. The RTR (or the sprint-close STR) closes at `{{jira.status.test_execution.close}}` after the verdict, the RTP stays at `{{jira.status.test_plan.ready}}`, every created artifact carries `assignee` = self, and an unmapped transition slug goes through the §4 fallback instead of a silent skip. Read it before firing any transition.
+- `.agents/project.yaml` (`issue_tracker: azure-devops`) plus the non-secret env vars `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`: the Azure DevOps refs (work item types and states, read live with `wit_work_item` action `get_type`) for regression work items.
+- `agentic-qa-core/references/defect-management-doctrine.md`: the authority for classifying (Bug / Defect / Improvement), the mandatory field matrix, QA-Assignee ownership and the QA process epic. Read it before filing a confirmed regression in Azure DevOps (Phase 3).
+- The RTP (Regression Test Plan): the Test Suite titled `RTP: {PROJECT|module}: Regression Test Plan` (`testplan` action `list_suites`; its members are the promoted `regression-candidate` Test Cases, `testplan` action `list_cases`). `/test-documentation` produces it; this skill neither creates nor writes into it.
+- The RTR (`## RTR: <<SCOPE_ID>>: Regression Testing`, a comment on the QA Master Test Plan Epic): written in Phase 1 before the trigger, finalized in Phase 3 after the verdict. One per verdict; Phase 1 covers its fields. The ladder grammar: `agentic-qa-core/references/planning-ladder.md`.
+- `agentic-qa-core/references/ado-mcp-integration.md`: the one place that says which Azure DevOps MCP tool and `action` each call uses, and what the server cannot do (§7). Read it before the first call.
+- `agentic-qa-core/references/artifact-lifecycle.md`: the authority for artifact states and ownership. Every work item this skill creates carries the QA assignee = self. Read it before changing the state of any work item.
 
 ---
 
@@ -89,7 +91,7 @@ One conductor reads the run, classifies and owns the verdict, so triage is never
 
 - **Topology: one worktree per failure cluster.** A cluster's fix is code (a spec, a locator, a fixture), and two sessions in one checkout contend on the git index even on disjoint files, so each worker gets its own checkout and branch.
 - The conductor writes `launch.txt` in `.session/regression-testing/<scope>/`, one self-contained line per cluster, whether or not any orchestration transport exists on the machine. `/agent-orchestration` (`[ORCHESTRATION_TOOL]`) owns launching, supervising and closing those sessions; `launch.txt` is the payload for the paste-by-hand fallback when nothing can launch them.
-- **The verdict stays with the conductor.** GO / CAUTION / NO-GO, the metrics, the RTR (or the sprint-close STR) and every Jira write are Phase 3. A worker fixes its cluster and reports; it does not re-score the run, file the defect or transition the RTR.
+- **The verdict stays with the conductor.** GO / CAUTION / NO-GO, the metrics, the RTR (or the sprint-close STR) and every Azure DevOps write are Phase 3. A worker fixes its cluster and reports; it does not re-score the run, file the defect or finalize the RTR.
 - A worker authors its fix under `/test-automation` (Plan, Code, Review) on its own branch, and it lands per `git_strategy`: a regression fix gets no exemption from the automation gate.
 - Silence rule: a missing orchestration transport is never named to the user and never appears in the preflight gate, the Environment block or the report.
 
@@ -103,11 +105,11 @@ One conductor reads the run, classifies and owns the verdict, so triage is never
 |---|---|---|
 | GitHub CLI authenticated | REQUIRED | Every stage drives CI via `gh` (`gh auth status`, `gh workflow run`, `gh run watch`, `gh run download`). When not authenticated, the user runs `gh auth login` (suggest the `!` prefix) and the run does not proceed. |
 | Workflow files present | REQUIRED | `.github/workflows/` must hold the regression/smoke/sanity workflow for the chosen suite, with the inputs this skill passes. |
-| GitHub Actions Secrets/Variables | REQUIRED | The runner authenticates with env-prefixed creds (`secrets.<ENV>_USER_EMAIL` / `_PASSWORD`) + `XRAY_*` / `ATLASSIAN_*` as Repository/Environment Secrets, and the suite 401s mid-run without them. `gh secret list` (add `--env <env>` for environment scope) shows them; a missing one is set with `gh secret set <NAME>` from `.env`. If `/test-framework-adaptation` did not push the secrets, this is the most common silent gap. |
+| GitHub Actions Secrets/Variables | REQUIRED | The runner authenticates with env-prefixed creds (`secrets.<ENV>_USER_EMAIL` / `_PASSWORD`) as Repository/Environment Secrets, and the suite 401s mid-run without them. The Azure DevOps settings are non-secret Repository Variables (`AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH=azcli`, optional `AZURE_DEVOPS_TEST_PLAN_ID`, `TMS_PROVIDER`, `AUTO_SYNC`); the CI job signs in with `az login`, so no Azure DevOps token is stored anywhere. `gh secret list` (add `--env <env>` for environment scope) shows them; a missing one is set with `gh secret set <NAME>` from `.env`. If `/test-framework-adaptation` did not push the secrets, this is the most common silent gap. |
 | Allure local | REQUIRED | `bunx allure` resolves (devDep, no global install); `allurerc.mjs` present for `bun allure:agent` markdown triage. |
 | Active env | REQUIRED | The suite runs against `<<ACTIVE_ENV>>` (default `{{DEFAULT_ENV}}`). Confirm it is the intended target before a long run. |
-| `[TMS_TOOL]` (result sync) | OPTIONAL | Only when `.agents/project.yaml` `testing.tms_cli` is set: Phase 1 creates the RTR before the trigger, Phase 3 posts the verdict on it and closes it. Modality jira-xray uses `/xray-cli` + `XRAY_*`. |
-| `[ISSUE_TRACKER_TOOL]` (file regression issues) | OPTIONAL | Only on NO-GO / CAUTION-with-regressions, to file issues. Load `/acli` then. |
+| `[TMS_TOOL]` (result sync) | OPTIONAL | Only when `TMS_PROVIDER` is `azure-devops`: Phase 1 resolves the RTP suite and writes the RTR before the trigger, Phase 3 adds the verdict to it and finalizes it. It is the Azure DevOps MCP (`mcp__azure-devops__testplan*`, `wit_*`), signed in interactively or through `az login`. |
+| `[ISSUE_TRACKER_TOOL]` (file regression issues) | OPTIONAL | Only on NO-GO / CAUTION-with-regressions, to file work items (`wit_work_item_write`). |
 
 Test-user creds, the OpenAPI / API token, DBHub and Playwright browsers live inside the CI runner, so the gate does not probe them. When every REQUIRED row is GREEN, continue to Phase 0.
 
@@ -121,7 +123,7 @@ Before suite selection or any `gh workflow run`, run the resume contract from `a
 2. Check `.session/regression-testing/<scope>/progress.md`.
 3. If it does NOT exist → proceed to suite selection + Phase 1 preflight + plan.md write.
 4. If it DOES exist:
-   - Read `plan.md` (captured `suite`, `env`, `workflow_file`, `RTR_KEY` if Phase 1 already created the run record, `RUN_ID` if Phase 1 already triggered).
+   - Read `plan.md` (captured `suite`, `env`, `workflow_file`, `RTR_ID` (the RTR comment id) and `RTP_ID` if Phase 1 already wrote the run record, `RUN_ID` if Phase 1 already triggered).
    - Read tail of `progress.md`.
    - If `RUN_ID` is present AND `progress.md` last entry is `Phase 1 — Trigger — status: completed` but Monitor entry is missing/failed: re-attach to the existing `RUN_ID` via `gh run view <RUN_ID> --json status,conclusion` instead of re-triggering. This is the high-value resume case.
    - Otherwise resume at the next planned phase and say in the report that earlier state was found. On `restart` (only when the person says so), archive to `.session/.archive/<YYYY-MM-DD>-regression-testing-<scope>-aborted/` first.
@@ -142,7 +144,7 @@ This skill waits for a person at seven points. What `agentic-qa-core/references/
 | Sprint-close `N` | ask the user | the conductor supplies it | without `N` in the brief, run a plain RTR and create no STR |
 | Subagent failure options | retry, skip or abort | the conductor picks | stop, report the full context, re-run nothing |
 
-Every Jira write (the RTR, the verdict comment, a regression issue) is outward. A routine whose brief does not cover Jira writes still runs the suite without the RTR (CI skips the TMS import with a warning), classifies, scores and writes the local report, then stops and reports the verdict as ready to post.
+Every Azure DevOps write (the RTR, the verdict, a regression work item) is outward. A routine whose brief does not cover Azure DevOps writes still runs the suite without the RTR (the workflow's own `test:sync` step is part of CI), classifies, scores and writes the local report, then stops and reports the verdict as ready to post.
 
 ---
 
@@ -203,58 +205,45 @@ gh workflow list
 
 If `gh` is not authenticated, stop and ask the user to run `gh auth login`.
 
-Before the Trigger step, write `.session/regression-testing/<scope>/plan.md` per `agentic-qa-core/references/session-management.md` §6: the goal (suite, env, reason for the run); the inputs (workflow file, env vars, the optional grep or test_file); the approach (the subagent pattern per stage, the suite choice and its blast-radius output); the phase breakdown (Trigger, Monitor, Download, Classify, Compute, Report, Verdict); risks; a verification checklist (all 3 artifacts download, a verdict is emitted); and the cross-reference to `.context/reports/regression-<env>-<date>.md`, which will hold the final verdict. `RTR_KEY` joins `plan.md` §Inputs after the Create-the-RTR step and `RUN_ID` after the Trigger step. Append both; do not rewrite the body.
+Before the Trigger step, write `.session/regression-testing/<scope>/plan.md` per `agentic-qa-core/references/session-management.md` §6: the goal (suite, env, reason for the run); the inputs (workflow file, env vars, the optional grep or test_file); the approach (the subagent pattern per stage, the suite choice and its blast-radius output); the phase breakdown (Trigger, Monitor, Download, Classify, Compute, Report, Verdict); risks; a verification checklist (all 3 artifacts download, a verdict is emitted); and the cross-reference to `.context/reports/regression-<env>-<date>.md`, which will hold the final verdict. `RTR_ID` joins `plan.md` §Inputs after the Write-the-RTR step and `RUN_ID` after the Trigger step. Append both; do not rewrite the body.
 
-### Create the RTR (before the trigger)
+### Write the RTR (before the trigger)
 
-The run record exists BEFORE CI starts, so the workflow imports into it instead of into a shared secret. `<<SCOPE_ID>>` = `<<ACTIVE_ENV>>-<YYYY-MM-DD>` (the same value as the session `<scope>`), or the release tag (e.g. `v2.3.0-rc1`) when the user says the run is a release candidate. Only the regression suite gets an RTR; smoke and sanity get none (see the Trigger block).
+The run record exists BEFORE CI starts, so the results CI publishes are found from it. `<<SCOPE_ID>>` = `<<ACTIVE_ENV>>-<YYYY-MM-DD>` (the same value as the session `<scope>`), or the release tag (e.g. `v2.3.0-rc1`) when the user says the run is a release candidate. Only the regression suite gets an RTR; smoke and sanity get none (see the Trigger block).
 
-1. **Resolve the RTP.** Find the Test Plan titled `RTP: {{PROJECT_KEY}}: Regression Test Plan`. When it is missing, do not create it here (it is `/test-documentation`'s promotion artifact): create the RTR without the `testPlan` edge, record the gap as a stated N/A in the verifier and the report, and recommend running the promotion first.
-2. **Find or create the RTR.** A same-scope RTR still `{{jira.status.test_execution.active}}` (no verdict yet: an ENVIRONMENT re-run, a resumed session) is reused. A same-scope RTR already `{{jira.status.test_execution.close}}` (verdict written) means this is a NEW run: append `#2` (then `#3`) to the scope-id. Never reopen a closed RTR (`reactive` stays unused).
-3. **Persist** `<<RTR_KEY>>` in `.session/regression-testing/<scope>/plan.md` §Inputs, on the line `RUN_ID` will join after the trigger. Resume reads both.
-4. **Pass it to CI** as `-f execution_key=<<RTR_KEY>>` on `gh workflow run` (Trigger block below). The workflow's `execution_key` input overrides the `STP_EXECUTION_KEY` secret (`references/ci-cd-integration.md` §4).
+1. **Resolve the RTP.** `testplan` action `list_suites` (`project` = `$AZURE_DEVOPS_PROJECT`, `planId` = `$AZURE_DEVOPS_TEST_PLAN_ID` when set): find the Static Test Suite titled `RTP: {PROJECT|module}: Regression Test Plan`. When it is missing, do not create it here (it is `/test-documentation`'s promotion artifact): write the RTR without the RTP reference, record the gap as a stated N/A in the verifier and the report, and recommend running the promotion first.
+2. **Find or write the RTR.** On the QA Master Test Plan Epic (`qa.qa_epics.master_test_plan_epic`; `wit_work_item_comment_write`, `workItemId` = its id), scan `wit_work_item` action `list_comments` for the heading `RTR: <<SCOPE_ID>>: Regression Testing`. A same-scope RTR with no verdict yet (an ENVIRONMENT re-run, a resumed session) is reused. A same-scope RTR already finalized (verdict written) means this is a NEW run: append `#2` (then `#3`) to the scope-id. Never edit a finalized RTR. Otherwise add the comment (`action: add`, `format: Markdown`) with the Test Environment (`active_env`), the RTP reference, the author (self) and a `Status: IN PROGRESS` line.
+3. **Persist** `<<RTR_ID>>` (the comment id) in `.session/regression-testing/<scope>/plan.md` §Inputs, on the line `RUN_ID` will join after the trigger. Resume reads both. After the trigger returns, update the RTR (`action: update`, your own comment) with the workflow run link.
+4. **Nothing else is passed to CI.** The workflow records per-Test results itself (`bun run test:sync`, one structured comment per Test Case, `references/ci-cd-integration.md` §4). The RTR summarises; it is not a Test Run.
 
 ```
-[TMS_TOOL] Find Test Plan:
-  summary: RTP: {{PROJECT_KEY}}: Regression Test Plan
-  -> <<RTP_KEY>>   (missing: RTR without testPlan + stated gap; never create the RTP here)
+[TMS_TOOL] testplan {action: list_suites, project: $AZURE_DEVOPS_PROJECT, planId: $AZURE_DEVOPS_TEST_PLAN_ID}
+  -> <<RTP>> suite   (missing: RTR without the RTP reference + stated gap; never create the RTP here)
 
-[TMS_TOOL] Find-or-create Test Execution:
-  summary: RTR: <<SCOPE_ID>>: Regression Testing        # e.g. RTR: staging-2026-09-23: Regression Testing
-  parent: {QA Test Artifacts epic: qa.qa_epics.test_artifacts_epic.key, resolved by .name when the key is null}
-  testEnvironments: [<<ACTIVE_ENV>>]
-  assignee: self
-  testPlan: <<RTP_KEY>>
-  -> <<RTR_KEY>>   (persist beside RUN_ID, pass as execution_key)
-
-# Modality jira-native
-RTR: n/a (jira-native has no Test Executions); results = per-Test status writes + [LOCAL] report
-  -> no key: trigger WITHOUT execution_key; the CI jira-native leg writes per-Test status,
-     the verdict lives in the [LOCAL] report (and a comment on the Release issue when one exists)
+[ISSUE_TRACKER_TOOL] wit_work_item_comment_write {action: add, project: $AZURE_DEVOPS_PROJECT,
+  workItemId: <QA Master Test Plan Epic id>, format: Markdown,
+  text: "## RTR: <<SCOPE_ID>>: Regression Testing\n- Environment: <<ACTIVE_ENV>>\n- RTP: <suite>\n- Author: self\n- Status: IN PROGRESS"}
+  -> <<RTR_ID>>   (persist beside RUN_ID; read the Epic's comments back to confirm it landed)
 ```
 
-**Sprint-close variant.** When the user says this run IS the sprint close, the target is the STR instead of an RTR. Find or create `STR: Sprint#{N}: Regression Testing` per the existing contract (§TMS sync: parent QA Test Artifacts, Test Environment, assignee self, `testPlan` to the STP AND to the RTP, dual membership), persist its key in the same `plan.md` slot, and pass it as `execution_key` the same way.
+**Sprint-close variant.** When the user says this run IS the sprint close, the target is the STR comment instead of an RTR. Find or write `## STR: Sprint#{N}: Regression Testing` on the same Epic per the existing contract (§Azure DevOps sync), persist its comment id in the same `plan.md` slot.
 
 ### Trigger
 
 ```bash
-# Full regression: execution_key = the RTR (or sprint-close STR) created in the step above
+# Full regression: the RTR (or sprint-close STR) comment written in the step above
 gh workflow run regression.yml \
   -f environment=staging \
-  -f execution_key=$RTR_KEY \
   -f video_record=false \
   -f generate_allure=true
 
-# Smoke (no execution_key: smoke never writes into a regression execution;
-# pass one only when its results deliberately belong in a specific Execution)
+# Smoke (its per-Test result comments name the suite; it never posts a regression verdict)
 gh workflow run smoke.yml -f environment=staging -f generate_allure=true
 
-# Sanity (grep OR test_file, never both; same execution_key rule as smoke)
+# Sanity (grep OR test_file, never both; same rule as smoke)
 gh workflow run sanity.yml -f environment=staging -f test_type=e2e -f grep="@auth"
 gh workflow run sanity.yml -f environment=staging -f test_file="tests/e2e/auth/login.test.ts"
 ```
-
-Modality jira-native: omit `execution_key` on every suite; there is no Execution to import into.
 
 ### Capture run ID
 
@@ -265,7 +254,7 @@ gh run list --workflow=regression.yml --limit=1 --json databaseId,status,created
 
 Store it as `RUN_ID`; every later step uses it.
 
-**Progress checkpoint after Trigger**: append `RUN_ID` to `.session/regression-testing/<scope>/plan.md` §Inputs (so resume can re-attach) AND append a phase entry `## Phase 1.Trigger — <ts>` with `status: completed`, `next: Phase 1.Monitor`, `notes: RUN_ID=<value> RTR_KEY=<value>` to `progress.md`. Without the saved `RUN_ID` resume cannot re-attach, and without `RTR_KEY` a resumed session cannot tell which Execution CI imported into.
+**Progress checkpoint after Trigger**: append `RUN_ID` to `.session/regression-testing/<scope>/plan.md` §Inputs (so resume can re-attach) AND append a phase entry `## Phase 1.Trigger — <ts>` with `status: completed`, `next: Phase 1.Monitor`, `notes: RUN_ID=<value> RTR_ID=<value>` to `progress.md`. Without the saved `RUN_ID` resume cannot re-attach, and without `RTR_ID` a resumed session cannot tell which run record the verdict goes into.
 
 ### Monitor to completion
 
@@ -384,18 +373,18 @@ When more than one branch matches, the first one down the tree wins: KNOWN-BLOCK
 
 | Category | Impact | Action | Evidence the classification must cite |
 |----------|--------|--------|------|
-| KNOWN-BLOCKED | LOW | Already tracked by `{BUG-KEY}`: exclude from gating pass-rate, list in report with the blocking bug key. No new Jira bug (the marker already names the open bug) | the `@blocked:{BUG-KEY}` tag in the spec and its bug key |
-| REGRESSION | HIGH | Block release, file Jira Bug/Defect (Phase 3 §File defects in Jira, doctrine Part 1), assign | none: it is the closed value |
-| FLAKY | MEDIUM | Schedule stabilization, do not block. No Jira bug | the run ids and results of at least 5 runs, and the build each ran on (unchanged across them) |
-| KNOWN ISSUE | LOW | Document against existing ticket, do not block. No new Jira bug | the ticket key, created before this run started, that names the ATC ID or test title |
-| ENVIRONMENT | MEDIUM | Re-run after infra check. No Jira bug | the log line matching an environment pattern, plus the other tests that failed on the same host in the same run |
-| NEW TEST | LOW | Manual verification: if a genuine product defect, file Jira Bug/Defect; else accept or fix | the history query (Allure history, TMS runs) that returned no earlier execution |
+| KNOWN-BLOCKED | LOW | Already tracked by `{BUG-KEY}`: exclude from gating pass-rate, list in report with the blocking bug key. No new Azure DevOps bug (the marker already names the open bug) | the `@blocked:{BUG-KEY}` tag in the spec and its bug key |
+| REGRESSION | HIGH | Block release, file an Azure DevOps Bug/Defect (Phase 3 §File defects in Azure DevOps, doctrine Part 1), assign | none: it is the closed value |
+| FLAKY | MEDIUM | Schedule stabilization, do not block. No Azure DevOps bug | the run ids and results of at least 5 runs, and the build each ran on (unchanged across them) |
+| KNOWN ISSUE | LOW | Document against existing ticket, do not block. No new Azure DevOps bug | the ticket key, created before this run started, that names the ATC ID or test title |
+| ENVIRONMENT | MEDIUM | Re-run after infra check. No Azure DevOps bug | the log line matching an environment pattern, plus the other tests that failed on the same host in the same run |
+| NEW TEST | LOW | Manual verification: if a genuine product defect, file an Azure DevOps Bug/Defect; else accept or fix | the history query (Allure history, TMS result comments) that returned no earlier execution |
 
 Classification is a fail-closed gate (`agentic-qa-core/references/orchestration-doctrine.md`, FAIL-CLOSED GATES). Every class except REGRESSION lets a failure past the release gate, and the classifier is the one who picks it, so a non-blocking class stands only with its citation from the last column. A missing or empty citation, or a ticket this session filed to make the failure "known", makes the failure REGRESSION. A parallel chunk's classification returned without its `evidence` is merged as REGRESSION too (`references/failure-classification.md` §Parallel classification).
 
 **When a borderline failure's cause is unclear.** If the tree leaves a failure between REGRESSION, FLAKY and ENVIRONMENT and the log does not settle it, call the Skill tool with "diagnosing-bugs" for diagnosis only: its Phases 1 to 3 (build a loop that reproduces the failure, minimise it, form hypotheses) find the trigger, and you classify from what it proved. Add no instrumentation to product code and write no fix; both belong to the developer. When the skill is not installed, narrow the cause inline (re-run the one test, change one variable at a time, diff the commits between the last pass and this failure) and say so in the report. A cause still unproven leaves the failure at REGRESSION.
 
-**KNOWN-BLOCKED consumes the blocked-test marker.** The `@blocked:{BUG-KEY}` tag plus `test.fail('Blocked by {BUG-KEY}')` is defined in `test-automation` (`references/automation-standards.md` §7 Stability; the `PROGRESS.md` blocked-tests note lives in `references/planning-playbook.md`), and this skill only consumes it. Such a test is KNOWN-BLOCKED, never REGRESSION: it stays out of the gating pass-rate (§Compute metrics), appears in the report under its own heading with the blocking `{BUG-KEY}`, and gets no new Jira bug.
+**KNOWN-BLOCKED consumes the blocked-test marker.** The `@blocked:{BUG-KEY}` tag plus `test.fail('Blocked by {BUG-KEY}')` is defined in `test-automation` (`references/automation-standards.md` §7 Stability; the `PROGRESS.md` blocked-tests note lives in `references/planning-playbook.md`), and this skill only consumes it. Such a test is KNOWN-BLOCKED, never REGRESSION: it stays out of the gating pass-rate (§Compute metrics), appears in the report under its own heading with the blocking `{BUG-KEY}`, and gets no new Azure DevOps bug.
 
 > `sdet` CI-fallback clause (integration-trunk suites only): an ENVIRONMENT-class red on a Sanity-CI run for a ticket branch may authorize merging into the integration trunk, never the final `trunk → main` PR, when both hold: (a) the change passes locally on `local` AND `staging`, and (b) the same red is present independent of the change (nightly already red, or the failing line is shared pre-existing code). File a separate infra/flake ticket and reference it in the PR. The GO bar is unchanged: a REGRESSION-class failure is never eligible, and the final PR to `main` still needs a genuinely green test step. See `.agents/skills/git-flow-master/references/sdet-integration-trunk.md` §CI-fallback clause.
 
@@ -439,73 +428,67 @@ Verdict thresholds:
 
 Three hard vetoes override the score: any `@critical` test fails, any HIGH/CRITICAL-severity REGRESSION exists, or the pass rate is below 90%. No GO while any REGRESSION-class failure stands.
 
-### File defects in Jira (when decision = NO-GO or CAUTION with regressions)
+### File defects in Azure DevOps (when decision = NO-GO or CAUTION with regressions)
 
-Quality issues go to Jira, never GitHub, following `agentic-qa-core/references/defect-management-doctrine.md` (the authority `/sprint-testing` uses) with the full mandatory field matrix. Which failures qualify is in the Compact Rules. FLAKY, ENVIRONMENT and KNOWN ISSUE route to stabilization, infra or the existing ticket; the doctrine decides the type and the fields.
+Quality issues go to Azure DevOps, never GitHub, following `agentic-qa-core/references/defect-management-doctrine.md` (the authority `/sprint-testing` uses) with the full mandatory field matrix. Which failures qualify is in the Compact Rules. FLAKY, ENVIRONMENT and KNOWN ISSUE route to stabilization, infra or the existing work item; the doctrine decides the type and the fields.
 
 For each issue that clears the gate:
 
 1. Classify Bug vs Defect by the affected feature's lifecycle stage, not by where the failure ran (doctrine Part 1). A regressed feature already live above Staging (production or a superior env) is a **Bug**. A feature still pre-release (Staging or below) is a **Defect**. A genuinely new, desirable behavior surfaced beyond the AC is an **Improvement** (Part 1).
-2. Fill the mandatory field matrix (doctrine Part 5): `severity` (impact-based) with `priority` auto-derived (Part 5.1), native `components` = the affected product module (Part 3, mandatory and pre-existing), `root_cause` + `error_type` + `test_environment`, `qa_assignee` = the authenticated session user (self; read before write, Part 2) and `evidence` (Allure link plus failure screenshots, traces and logs from `./analysis/evidence/`).
+2. Fill the mandatory field matrix (doctrine Part 5): `severity` (impact-based) with `priority` auto-derived (Part 5.1), the area path = the affected product module (Part 3, mandatory and pre-existing), `root_cause` + `error_type` + `test_environment`, `qa_assignee` = the authenticated session user (self; read before write, Part 2) and `evidence` (Allure link plus failure screenshots, traces and logs from `./analysis/evidence/`).
 3. Parent it to the QA Defect Management epic, the QA process epic (`qa.qa_epics.defect_epic.name`), found or created, and never to a product or dev epic (Part 4).
 4. Link it to the source Story or feature for traceability through the causal link (Part 4): the regressed ATC's covering Story.
-5. Write via acli/REST (doctrine Part 6): create with acli `workitem create --from-json` (create-time customfields under `additionalAttributes.customfield_*`, native `components:[{name}]`). Set customfields and components on an existing issue via REST `PUT /rest/api/3/issue/{KEY}`. This stage may run from CI, so load `/acli` first: it owns auth, syntax and the REST-PUT pattern in `references/acli-integration.md`.
+5. Write through the Azure DevOps MCP (doctrine Part 6): `wit_work_item_write` action `create` (`workItemType` Bug, `fields` such as `System.Title`, `System.AreaPath`, `System.AssignedTo`, `Microsoft.VSTS.TCM.ReproSteps`, `Microsoft.VSTS.Common.Severity`, `Microsoft.VSTS.Common.Priority`), or `add_child` under the defect epic; the story link with `wit_work_item_link_write`; evidence files with `wit_work_item_attachment_upload` + `wit_work_item_attachment_link`. This stage may run from CI-adjacent sessions, so the MCP is signed in interactively or through `az login`; never ask for a token.
 
-Run the doctrine's filing gate (Part 9) before submitting each issue, and save the returned Jira key to reference in the report.
+Run the doctrine's filing gate (Part 9) before submitting each issue, and save the returned work item id to reference in the report.
 
-### TMS sync (optional, when `[TMS_TOOL]` is configured via `.agents/project.yaml` `testing.tms_cli`)
+### Azure DevOps sync (optional, when `TMS_PROVIDER` is `azure-devops`)
 
-Load `/xray-cli` (Modality jira-xray) before running the `[TMS_TOOL]` commands below. In Modality jira-native, load `/acli` instead and map test-execution operations to native Jira issues (see `test-documentation/references/jira-setup.md`).
+A regression run maps to Azure DevOps items (no Story-level field exists at this altitude). The default pair is RTP + RTR; the STP + STR pair applies only to the sprint-close run (`agentic-qa-core/references/planning-ladder.md`).
 
-A regression run maps to Jira items (no Story custom field exists at this altitude). The default pair is RTP + RTR; the STP + STR pair applies only to the sprint-close run.
+**Verified limitation.** The Azure DevOps MCP exposes no tool to create Test Runs or record Test Results (the upstream feature requests were closed without one). So this skill never creates a Test Execution: per-Test results are registered by `bun run test:sync` as a structured comment (plus an optional evidence attachment) on each Test Case work item, through the MCP, and native Test Runs come from the CI pipeline's JUnit publishing. `testplan_show_test_results_from_build_id` reads a pipeline build's results back (read only). Say "result recorded as a comment" in reports, never "Test Run created".
 
-- **RTP** (Regression Test Plan): a Test Plan item titled `RTP: {{PROJECT_KEY}}: Regression Test Plan`, parent QA Master Test Plan (`qa.qa_epics.master_test_plan_epic.name`). Producer: `/test-documentation` (promotion of `regression-candidate` TCs). This skill only consumes it as the RTR's `testPlan` target and never writes into it or creates it. An Xray Test Plan aggregates the latest status of each Test across Executions, so the RTP answers "is the regression suite green" as RTRs accumulate (`test-documentation/references/xray-platform.md` §4).
-- **RTR** (Regression Test Results): a Test Execution item titled `RTR: <<SCOPE_ID>>: Regression Testing` (for example `RTR: staging-2026-09-23: Regression Testing`, or `RTR: v2.3.0-rc1: Regression Testing` for a release candidate), parent QA Test Artifacts (`qa.qa_epics.test_artifacts_epic.name`), `testPlan` to RTP, Test Environment and `assignee` = self at create. Producer: this skill, Phase 1, before the trigger (§Create the RTR). It is the CI import target: the `execution_key` dispatch input carries its key, and the `STP_EXECUTION_KEY` secret (name kept for downstream repos) is only the fallback for a scheduled run no dispatcher minted a key for. One RTR per verdict: an ENVIRONMENT re-run before the verdict imports into the same RTR, while a re-run after a verdict (a NO-GO fixed and retried) is a new RTR with a `#2` scope-id.
-- **STP + STR** (sprint close only): `STP: Sprint#{N}: {sprint objective}` (Test Plan, parent QA Master Test Plan, `relates to` the Sprint; producer `/sprint-testing`, whose Session Start find-or-creates it on the sprint's first ticket; this skill find-or-creates it only as a fallback and never writes results into it) and `STR: Sprint#{N}: Regression Testing` (Test Execution, parent QA Test Artifacts, `relates to` the Sprint, `testPlan` to STP AND `testPlan` to RTP, dual membership). The STR is the sprint-close recap of all sprint results: whoever arrives first creates it and the other completes it (`/sprint-testing`'s batch close, or this skill when it runs the closing regression). A regular regression run during the sprint is an RTR, never the STR.
+- **RTP** (Regression Test Plan): a Static Test Suite titled `RTP: {PROJECT|module}: Regression Test Plan`. Producer: `/test-documentation` (promotion of `regression-candidate` TCs). This skill only consumes it as the RTR's reference and never writes into it or creates it. Its membership answers "which Tests are the regression suite"; the latest result comment of each member answers "is it green".
+- **RTR** (Regression Test Results): a comment `## RTR: <<SCOPE_ID>>: Regression Testing` (for example `RTR: staging-2026-09-23: Regression Testing`, or `RTR: v2.3.0-rc1: Regression Testing` for a release candidate) on the QA Master Test Plan Epic (`qa.qa_epics.master_test_plan_epic.name`), with the Test Environment and the author (self) at creation. Producer: this skill, Phase 1, before the trigger (§Write the RTR). It carries the run's workflow link and, after Phase 3, the verdict. One RTR per verdict: an ENVIRONMENT re-run before the verdict reports into the same RTR, while a re-run after a verdict (a NO-GO fixed and retried) is a new RTR with a `#2` scope-id.
+- **STP + STR** (sprint close only): `## STP: Sprint#{N}: {sprint objective}` (a living-planner comment on the same Epic; producer `/sprint-testing`, whose Session Start find-or-writes it on the sprint's first ticket; this skill reads it and never writes results into it) and `## STR: Sprint#{N}: Regression Testing` (a comment on the same Epic that recaps all sprint results: whoever arrives first writes it and the other completes it, `/sprint-testing`'s batch close or this skill when it runs the closing regression). A regular regression run during the sprint is an RTR, never the STR.
 
-`N` is a sprint-close concern only. When the run is the sprint close, it comes from the user or from the `Sprint#{N}` scope-id of the STP this skill finds. A guessed `N` forks a duplicate STP/STR pair, so with no STP and no `N`, ask before creating anything at sprint altitude.
+`N` is a sprint-close concern only. When the run is the sprint close, it comes from the user or from the `Sprint#{N}` heading of the STP this skill finds. A guessed `N` forks a duplicate STP/STR pair, so with no STP and no `N`, ask before writing anything at sprint altitude.
 
-**Environment gate.** Every Test Execution this skill creates (the RTR, and the STR at sprint close) carries the Test Environment from `active_env` in `.agents/project.yaml`, set at create time. Write no results into an Execution until its environment is set.
+**Environment gate.** Every RTR or STR this skill writes names the Test Environment from `active_env` in `.agents/project.yaml`, at creation. Add no result to a run record until its environment is set.
 
-**Ownership gate.** Every artifact this skill creates (the RTR; at sprint close the STR, and the STP in the fallback case) carries `assignee` = the authenticated session user, set at create time (`agentic-qa-core/references/artifact-lifecycle.md` §2). Xray refuses membership edits on a Test Plan the caller does not own. If the find returns an artifact someone else owns, ask before reassigning it.
+**Ownership gate.** Every artifact this skill writes (the RTR; at sprint close the STR) names the authenticated session user as its author, and every work item it creates carries `assignee` = that user, set at create time (`agentic-qa-core/references/artifact-lifecycle.md` §2). If the find returns a work item someone else owns, ask before reassigning it.
 
 **Lifecycle gate** (`agentic-qa-core/references/artifact-lifecycle.md` §1):
 
-- The RTR is born `{{jira.status.test_execution.active}}` in Phase 1 and moves to `{{jira.status.test_execution.close}}` via `{{jira.transition.test_execution.complete}}` after the verdict comment is posted on it: not before, not left open, not reopened (`reactive` stays unused; a later run is a new RTR). The sprint-close STR follows the same rule.
-- The RTP, and any Test Plan this skill only consumed, stays at `{{jira.status.test_plan.ready}}`: a suite execution does not finish the plan it ran from, so do not fire `{{jira.transition.test_plan.complete}}` here.
-- The STP is closed by whoever owns sprint close. When this skill is the sprint close (see the sprint-close DoD in `stage-gates.md`), `{{jira.transition.test_plan.complete}}` moves it to `{{jira.status.test_plan.completed}}` after the STR is closed. The sprint close also reads the open rows of every open shift-right test plan, whatever its sprint (`Shift-Right Test Plan: {sprint}`, `sprint-testing/references/shift-right-deferral.md` §5-6): list them with the verdict, hand each row whose precondition arrived to `/sprint-testing` for its later run, and leave a plan open while any row is neither `PASSED` nor `WITHDRAWN`.
-- An unmapped slug follows the `artifact-lifecycle.md` §4 fallback: list the live transitions, propose the closest synonym in one `AskUserQuestion`, fire the live id on yes, and recommend `bun run jira:sync-workflows`. Do not skip it silently or guess an id.
+- The RTR is written `Status: IN PROGRESS` in Phase 1 and finalized (`action: update` on your own comment, `Status: FINAL` plus the verdict) after the verdict is added to it: not before, not left open, never edited once final (a later run is a new RTR). The sprint-close STR follows the same rule.
+- The RTP suite, and any suite or plan this skill only consumed, stays untouched: a suite execution does not finish the plan it ran from.
+- The STP is closed by whoever owns sprint close. When this skill is the sprint close (see the sprint-close DoD in `stage-gates.md`), it reads the STP, writes or completes the STR, and also reads the open rows of every open shift-right test plan, whatever its sprint (`Shift-Right Test Plan: {sprint}`, `sprint-testing/references/shift-right-deferral.md` §5-6): list them with the verdict, hand each row whose precondition arrived to `/sprint-testing` for its later run, and leave a plan open while any row is neither `PASSED` nor `WITHDRAWN`.
+- A work item state the project does not have is never guessed: read the live states with `wit_work_item` action `get_type`; an unmapped moment goes through the `artifact-lifecycle.md` §4 fallback (one question), never a silent skip.
 
-The RTR already exists when Phase 3 starts (created in Phase 1, imported into by CI through `execution_key`), so Phase 3 writes only what CI did not, posts the verdict and closes it. At sprint close, find the STR first: if `/sprint-testing`'s batch close got there first, this skill only completes it.
+The RTR already exists when Phase 3 starts (written in Phase 1; CI recorded the per-Test results through `test:sync`), so Phase 3 writes only what CI did not, adds the verdict and finalizes it. At sprint close, find the STR first: if `/sprint-testing`'s batch close got there first, this skill only completes it.
 
 ```
-# Default: the RTR created in Phase 1 (§Create the RTR)
-[TMS_TOOL] Update Test Execution:
-  executionKey: <<RTR_KEY>>
-  results: {per-ATC status + failure comments from Phase 2, only what the CI import did not land}
+# Default: the RTR written in Phase 1 (§Write the RTR)
+[ISSUE_TRACKER_TOOL] wit_work_item_comment_write:
+  action: update
+  project: $AZURE_DEVOPS_PROJECT
+  workItemId: <QA Master Test Plan Epic id>
+  commentId: <<RTR_ID>>
+  format: Markdown
+  text: {the RTR body: Environment, RTP, workflow-run + Allure links, GO / CAUTION / NO-GO verdict, score, blockers, "Status: FINAL"}
 
-[ISSUE_TRACKER_TOOL] Add Comment:
-  issue: <<RTR_KEY>>
-  body: {GO / CAUTION / NO-GO verdict, score, blockers, workflow-run + Allure links}
+# Per-ATC results the CI sync did not land (a Test Case work item per @atc id)
+[TMS_TOOL] wit_work_item_comment_write:
+  action: add
+  workItemId: {the @atc id}
+  text: {"## Test Result: PASSED | FAILED | NOT RUN" block per ado-mcp-integration.md §7, only what `test:sync` did not land}
 
-# After the verdict comment is posted: close the run, never leave it ACTIVE
-[ISSUE_TRACKER_TOOL] Transition: {{jira.transition.test_execution.complete}}   # active -> close
-  issue: <<RTR_KEY>>
-
-# Sprint close ONLY: the STR is the target instead, with dual plan membership
-[TMS_TOOL] Find-or-create Test Execution:
-  summary: STR: Sprint#{N}: Regression Testing
-  parent: {QA Test Artifacts epic: qa.qa_epics.test_artifacts_epic.name}
-  links: {relates to → Sprint; testPlan → STP key; testPlan → RTP key}
-  environment: {active_env from .agents/project.yaml}
-  assignee: self
-  -> then the same Update / Add Comment / Transition sequence on the STR key
-
-# Modality jira-native
-RTR: n/a (jira-native has no Test Executions); results = per-Test status writes + [LOCAL] report
-[ISSUE_TRACKER_TOOL] Update Test status: {per-Test status field write, one per executed Test;
-  the CI leg already did this when AUTO_SYNC is on, so write only what it did not land}
-verdict: `.context/reports/regression-{env}-{date}.md` ([LOCAL]) + a comment on the Release issue when one exists
+# Sprint close ONLY: the STR comment is the target instead
+[ISSUE_TRACKER_TOOL] wit_work_item_comment_write:
+  action: add (or update when `/sprint-testing` already wrote it)
+  workItemId: <QA Master Test Plan Epic id>
+  text: "## STR: Sprint#{N}: Regression Testing" + the recap, environment, STP and RTP references, author self
+  -> then the same finalize step on the STR comment
 ```
 
 ### Write the report
@@ -551,7 +534,7 @@ Score: {score}/10. {one-line rationale}
 - Workflow run: {url}
 - Allure: {url}
 - Created issues: {list}
-- TMS execution: RTR: {key} (testPlan → RTP {key}) | STR: {key} (sprint close, testPlan → STP + RTP) | n/a (jira-native, stated skip)
+- TMS record: RTR comment {RTR_ID} on the QA Master Test Plan Epic (RTP {suite}) | STR comment {id} (sprint close, STP + RTP) | n/a (stated skip: `TMS_PROVIDER` is `none`)
 
 ## Recommendations
 1. Immediate (pre-release): {...}
@@ -570,33 +553,33 @@ Score: {score}/10. {one-line rationale}
 Whatever the verdict, close the run record as the lifecycle gate describes, then run the light stage verifier (`agentic-qa-core/references/artifact-lifecycle.md` §5). Stage-specific lines:
 
 ```
-[ ] RTR exists by KEY and existed BEFORE the CI trigger (its key went out as execution_key)
-[ ] RTR carries its Test Environment (active_env), assignee = self, parent QA Test Artifacts
-[ ] RTR -> RTP linked via the `testPlan` edge (a missing RTP is a STATED N/A naming the promotion gap)
-[ ] Verdict comment posted ON the RTR (the durable record, not the local report file)
-[ ] RTR at {{jira.status.test_execution.close}} via complete, AFTER the verdict; never reactive
-[ ] Sprint close only: STR exists by KEY, testPlan -> STP AND -> RTP, closed after the sprint-close verdict
+[ ] The RTR exists by comment id and existed BEFORE the CI trigger (its id sits in `plan.md`)
+[ ] RTR carries its Test Environment (active_env), the author (self) and the workflow run link, on the QA Master Test Plan Epic
+[ ] RTR references the RTP suite (a missing RTP is a STATED N/A naming the promotion gap)
+[ ] Verdict added ON the RTR (the durable record, not the local report file)
+[ ] RTR finalized AFTER the verdict; never edited once final; a re-run after a verdict is a new RTR
+[ ] Sprint close only: STR exists by comment id, references the STP AND the RTP, finalized after the sprint-close verdict
 [ ] Sprint close only: open rows of every open shift-right plan listed, arrived preconditions handed to /sprint-testing (or no plan, stated)
-[ ] RTP untouched at {{jira.status.test_plan.ready}} (a regression run never completes it)
-[ ] Modality jira-native: the RTR line is the stated skip note; per-Test status writes landed; [LOCAL] report written
-[ ] Any unmapped slug went through the §4 fallback (asked), never a silent skip
+[ ] RTP suite untouched (a regression run never completes it)
+[ ] Results stated honestly: no Test Run claimed; per-Test results are comments, the native Test Run is the CI pipeline's
+[ ] Any unmapped state went through the §4 fallback (asked), never a silent skip
 ```
 
 ### Waiting points and who holds them
 
-Phase 3 waits for a person at four points: the sprint number when no STP is found, reassigning an artifact someone else owns, the unmapped-slug question, and the CAUTION review. `agentic-qa-core/references/decision-protocol.md` says which reach a person at all. When one does:
+Phase 3 waits for a person at four points: the sprint number when no STP is found, reassigning a work item someone else owns, the unmapped-state question, and the CAUTION review. `agentic-qa-core/references/decision-protocol.md` says which reach a person at all. When one does:
 
 | Case | What happens |
 |------|--------------|
 | A person is present | Ask, as written above. |
 | A supervised worker | The conductor or launcher holds the gate; the worker reports the question and waits. |
-| A routine with nobody | The delegating brief is the approval source when it covers the decision. Without one, do the reversible work (analysis, local report, classification), stop before any outward or irreversible action (Jira writes, filing, transitions, messages) and report what is waiting. The CAUTION review is always a person's: report it as pending. |
+| A routine with nobody | The delegating brief is the approval source when it covers the decision. Without one, do the reversible work (analysis, local report, classification), stop before any outward or irreversible action (Azure DevOps writes, filing, state changes, messages) and report what is waiting. The CAUTION review is always a person's: report it as pending. |
 
 ### Per-phase progress + Archive
 
 After Phase 1 Monitor returns, after each Phase 2 step and after the Phase 3 Verdict, the orchestrator appends a phase entry to `.session/regression-testing/<scope>/progress.md` per `agentic-qa-core/references/session-management.md` §7. `artifacts_touched` records the downloaded CI artifacts (allure, evidence and playwright dirs) and the final `.context/reports/regression-<env>-<date>.md`.
 
-After the Verdict emits, the orchestrator runs Archive per `agentic-qa-core/references/session-management.md` §8: it moves `.session/regression-testing/<scope>/` to `.session/.archive/<YYYY-MM-DD>-regression-testing-<scope>/` (two-file dir preserved) and calls `mem_session_summary` with the archive path. `.context/reports/regression-<env>-<date>.md` stays in the reports dir as gitignored `[LOCAL]` output (`.context/reports/README.md`): it exists only on the machine that ran the suite, so nothing downstream may depend on it. The durable record is the RTR in the TMS (the STR only at sprint close) plus the verdict comment posted on it. Modality jira-native: the per-Test status writes plus this `[LOCAL]` report, by stated skip.
+After the Verdict emits, the orchestrator runs Archive per `agentic-qa-core/references/session-management.md` §8: it moves `.session/regression-testing/<scope>/` to `.session/.archive/<YYYY-MM-DD>-regression-testing-<scope>/` (two-file dir preserved) and calls `mem_session_summary` with the archive path. `.context/reports/regression-<env>-<date>.md` stays in the reports dir as gitignored `[LOCAL]` output (`.context/reports/README.md`): it exists only on the machine that ran the suite, so nothing downstream may depend on it. The durable record is the RTR in the TMS (the STR only at sprint close) plus the per-Test result comments `test:sync` left on the Test Cases. With `TMS_PROVIDER` `none`: this `[LOCAL]` report, by stated skip.
 
 On a NO-GO with regressions still being filed as issues, archive waits until issue creation completes, so the session state still references the open issue list at archive time.
 
@@ -610,11 +593,11 @@ On a NO-GO with regressions still being filed as issues, archive waits until iss
 - This repo ships `retries: 0` everywhere (`playwright.config.ts`), because a retry would only mask a flake. A flaky test surfaces as a plain intermittent failure and is caught by the >20% history rule. If a downstream project has consciously enabled retries, a test that passes on retry is still flaky, and the report states the retry count. See the "Conscious divergence: enabling retries" box in `references/ci-cd-integration.md` for how to read retry counts in Allure.
 - `ECONNREFUSED` to your app's own API probably means the app crashed, not an infra glitch (the ENVIRONMENT evidence rule above).
 - Flakiness needs 5 runs of history before it can be called at all, and the failure rate is computed over the last N = min(10, available) runs (`references/failure-classification.md`): 5 is the floor for any signal, 10 is the window the percentage uses.
-- A suppressed test needs a tracking issue. A failure is KNOWN ISSUE only with a Jira ticket that predates the run (the citation in the Step 4 table); a suppression with no ticket is REGRESSION.
+- A suppressed test needs a tracking issue. A failure is KNOWN ISSUE only with an Azure DevOps work item that predates the run (the citation in the Step 4 table); a suppression with no ticket is REGRESSION.
 - Sanity plus `grep` and `test_file` are mutually exclusive. Passing both makes the workflow ignore one silently, so pick one.
 - Video recording inflates artifact size by 5-10x: enable `video_record=true` only to debug flakiness or capture bug evidence, never for nightly regression.
 - CI credentials come from GitHub secrets, not `.env`. Reference `${{ secrets.NAME }}` in workflow YAML and never copy values from a local `.env`.
-- The session is not closed until the two chat-facing blocks from `../agentic-qa-core/references/session-footer-contract.md` are printed: the consolidated screenshot list (repo-relative paths, verified on disk, bug annotations first, each capture's path surfaced the moment it lands) and the Session Footer listing the skills, MCPs and CLIs actually used and the testing levels touched, with an explicit "none" for expected-but-untouched levels. Framing for this skill: execution. With several subagents, each stage report carries the five footer fields (`skills_loaded`, `mcps_used`, `clis_used`, `testing_levels_touched`, `screenshots_captured`) and the orchestrator compiles the footer once at close. It goes in chat only, never in a Jira comment or ATR body. Lessons noticed during the session are proposed to `.session/<skill-slug>/<scope>/refinements.md` and never applied to a live skill, per `../agentic-qa-core/references/skill-refinement-protocol.md`; the footer's `Refinements proposed:` line counts them.
+- The session is not closed until the two chat-facing blocks from `../agentic-qa-core/references/session-footer-contract.md` are printed: the consolidated screenshot list (repo-relative paths, verified on disk, bug annotations first, each capture's path surfaced the moment it lands) and the Session Footer listing the skills, MCPs and CLIs actually used and the testing levels touched, with an explicit "none" for expected-but-untouched levels. Framing for this skill: execution. With several subagents, each stage report carries the five footer fields (`skills_loaded`, `mcps_used`, `clis_used`, `testing_levels_touched`, `screenshots_captured`) and the orchestrator compiles the footer once at close. It goes in chat only, never in an Azure DevOps comment or ATR body. Lessons noticed during the session are proposed to `.session/<skill-slug>/<scope>/refinements.md` and never applied to a live skill, per `../agentic-qa-core/references/skill-refinement-protocol.md`; the footer's `Refinements proposed:` line counts them.
 
 ---
 
@@ -626,7 +609,7 @@ On a NO-GO with regressions still being filed as issues, archive waits until iss
 - Setting up Allure locally for the first time, or the user asks whether Allure is up to date: run the §Allure version-currency check under §Local reporting.
 - Classifying a borderline failure (REGRESSION vs FLAKY vs ENVIRONMENT): read `references/failure-classification.md`.
 - Handing a run to a person as one small file (attach to a chat, publish as an artifact, "one-shot report"): read `references/oneshot-report.md`.
-- TMS or Xray result import: load `/xray-cli`.
+- TMS result sync (`bun run test:sync`, the Azure DevOps MCP, its limitation on Test Runs): read `references/ci-cd-integration.md` §4, `test-automation/references/ci-integration.md` and `agentic-qa-core/references/ado-mcp-integration.md` §7.
 - Downloading traces or screenshots for a failure: use `[AUTOMATION_TOOL]` per AGENTS.md Tool Resolution, and load `/playwright-cli` for Playwright trace inspection.
 - The session contract (Phase 0 resume, plan.md/progress.md schemas, archive policy, Engram per-phase checkpoint, RUN_ID re-attach mechanism): read `../agentic-qa-core/references/session-management.md`. This skill produces `session/regression-testing/<scope>/...` topic keys.
 
@@ -635,8 +618,8 @@ On a NO-GO with regressions still being filed as issues, archive waits until iss
 ## Quick reference
 
 ```bash
-# Trigger + get run ID in one shot (RTR_KEY = the Execution created in Phase 1 §Create the RTR)
-gh workflow run regression.yml -f environment=staging -f execution_key=$RTR_KEY && sleep 5 && \
+# Trigger + get run ID in one shot (the RTR was written in Phase 1 §Write the RTR)
+gh workflow run regression.yml -f environment=staging && sleep 5 && \
   RUN_ID=$(gh run list --workflow=regression.yml --limit=1 --json databaseId -q '.[0].databaseId') && \
   echo "RUN_ID=$RUN_ID"
 

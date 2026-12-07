@@ -29,7 +29,7 @@ A higher layer may use a lower layer, and never the reverse. Steps (3.5) is an o
 | 1: TestContext | `tests/components/TestContext.ts` | Playwright drivers, config, environment, DataFactory; agnostic to API/UI. | Shared baseline both ApiBase and UiBase extend. Collapsing into Base couples HTTP with browser. |
 | 2: ApiBase | `tests/components/api/ApiBase.ts` | HTTP helpers (`apiGET`, `apiPOST`, `apiPUT`, `apiPATCH`, `apiDELETE`) returning typed tuples; auth token state; Allure attach. | Owns `APIRequestContext`. Without it, every Api component re-implements HTTP. |
 | 2: UiBase | `tests/components/ui/UiBase.ts` | Playwright helpers (`interceptResponse`, `waitForApiResponse`, storage state, attachments). | Owns `Page`. Without it, every Page component re-implements Playwright wiring. |
-| 3: Domain (`{Resource}Api`, `{Page}Page`) | `tests/components/api/*Api.ts`, `tests/components/ui/*Page.ts` | Business logic surface. ATCs (`@atc('TICKET-ID')`) live here exclusively. | Maps 1:1 to TMS tickets. Collapsing into Base loses traceability and groups unrelated resources. |
+| 3: Domain (`{Resource}Api`, `{Page}Page`) | `tests/components/api/*Api.ts`, `tests/components/ui/*Page.ts` | Business logic surface. ATCs (`@atc('12345')`, the numeric Azure DevOps Test Case work item id) live here exclusively. | Maps 1:1 to TMS tickets. Collapsing into Base loses traceability and groups unrelated resources. |
 | 3.5: Steps (optional) | `tests/components/steps/*Steps.ts` | Reusable ATC chains used as preconditions across 3+ tests in 3+ files. Not decorated with `@atc`. | Without Steps, callers either duplicate chains or violate Rule 5 (ATCs calling ATCs). |
 | 4: Fixtures | `tests/components/{ApiFixture,UiFixture,TestFixture}.ts` | DI entry point. Instantiates and exposes every Domain component to test files. Lazy initialization (no browser unless requested). Steps modules are not fixture-registered: tests instantiate them directly (`new {Domain}Steps(options)`). | Tests cannot reach a component unless it is registered here. Removing Fixtures breaks Playwright's `test.extend` integration. |
 
@@ -59,7 +59,7 @@ Hard rules: an API-only test does not request `{ ui }`, and a UI-only file under
 
 ## 3. ATC identity (INVARIANT)
 
-An ATC (Acceptance Test Case) is a complete mini-flow mapped 1:1 to a TMS ticket through `@atc('TICKET-ID')`. The four sub-rules below are not negotiable. A method that breaks one is not an ATC and has to be reclassified or refactored.
+An ATC (Acceptance Test Case) is a complete mini-flow mapped 1:1 to an Azure DevOps Test Case work item through `@atc('12345')` (the numeric work item id). The four sub-rules below are not negotiable. A method that breaks one is not an ATC and has to be reclassified or refactored.
 
 - **Atomic mini-flow**: precondition, action, verification, assertions, return. A bare `page.click()` or a bare `apiGET` with no outcome assertion is not an ATC. A GET that only prepares data is a Helper (no `@atc`, optional `@step`); a GET whose response is the business outcome under test is an ATC (`test-automation/references/kata-architecture.md` Rule 7).
 - **No ATC calls another ATC.** Enforced by `kata/atc-no-atc-call`. ATCs are atomic, and reusable chains live in the Steps module (Layer 3.5). An ATC calling `this.someOtherAtc(...)` is a critical reject.
@@ -175,7 +175,7 @@ Each row gates a critical change to load-bearing surface.
 | Fixture signature in `TestFixture`/`ApiFixture`/`UiFixture` | Grep all consumers (`tests/**/*.test.ts`), update the destructures, re-run the full suite. |
 | Import alias in `tsconfig.base.json` paths | Update `tsconfig.base.json`, every import in the repo and the ESLint config. Run `bun run types:check` and `bun run lint:check`. |
 | `@atc` / `@step` decorator API or `SENSITIVE_KEYS` set | Re-run the full suite; inspect Allure step titles by hand for unmasked sensitive values; verify the NDJSON line schema is unchanged. |
-| `KataReporter` NDJSON line schema or `atc_results.json` aggregation logic | The teardown summary still parses, and TMS sync (`syncToXray`, `syncToJiraDirect`) still consumes the right fields. |
+| `KataReporter` NDJSON line schema or `atc_results.json` aggregation logic | The teardown summary still parses, and TMS sync (`bun run test:sync`, `tests/utils/adoSync.ts`) still consumes the right fields. |
 | `tests/utils/decorators.ts` `storeResult` writer | The NDJSON file is still safe for atomic append, and the reporter `onEnd` deletes the partial file. |
 | `kata:manifest` extraction regex (`@atc\s*\(\s*['"]([^'"]+)['"]`) | It still matches every existing `@atc('...')` call. Computed or template-literal IDs stay unsupported by design. |
 | `KATA_ENFORCEMENT_LEVEL` (`eslint.config.base.js` and `scripts/kata-manifest.ts`) and the severities in `.oxlintrc.base.json` | Move all three together; in the boilerplate, its Oxlint config test fails when the Oxlint file disagrees with the constant. Run `bun run lint:check` and `bun run kata:manifest:check` on a representative suite first, and read every new finding before the change lands. |
@@ -192,7 +192,7 @@ These surfaces belong to other workflows or are regenerated automatically, so a 
 - **Generated artifacts**: `api/openapi-types.ts` is generated by `bun run api:sync` from `api/openapi.json` and is never hand-edited. `api/openapi.json` and `api/.openapi-config.json` are a gitignored local cache. `kata-manifest.json` is generated by `bun run kata:manifest`. `reports/atc_results.json`, `reports/test-outcomes.json` and `reports/.atc_partial.ndjson` are runtime artifacts.
 - **Per-ticket test specs** (consumers, not framework): `tests/e2e/**/*.test.ts`, `tests/integration/**/*.test.ts`, and ticket-specific subclasses under `tests/components/{module}/`. The base classes `ApiBase`, `UiBase` and `TestContext` are framework; the concrete `*Api` and `*Page` for a ticket are consumer code owned by `test-automation`.
 - **Per-ticket QA context**: `.context/PBI/**` (PBI folders, ATPs, ATRs, evidence), owned by `sprint-testing` and `test-documentation`.
-- **Project-wide context**: the context maps inside the context map skills (`CONTEXT_MAP_SKILLS` in `cli/lib/context-maps.ts`, each `references/*-map.html`) and the Master Test Plan (the `QA Master Test Plan` Epic description in Jira, cached at `.context/PBI/qa-artifacts/master-test-plan.md`). Each map is owned by the generator its entry names (a `project-context` mode or a `project-discovery` phase) and the MTP by `project-context` mode `test-plan`. The skill folders themselves are framework surface; their maps are the project's. TMS modality and the Regression Epic are resolved live by `/test-documentation` from `.agents/project.yaml` and Jira, with no `.context/` file.
+- **Project-wide context**: the context maps inside the context map skills (`CONTEXT_MAP_SKILLS` in `cli/lib/context-maps.ts`, each `references/*-map.html`) and the Master Test Plan (the `QA Master Test Plan` Epic description in Azure DevOps, read with the MCP, no local copy). Each map is owned by the generator its entry names (a `project-context` mode or a `project-discovery` phase) and the MTP by `project-context` mode `test-plan`. The skill folders themselves are framework surface; their maps are the project's. The TMS (`TMS_PROVIDER`) and the Regression Epic are resolved live by `/test-documentation` from `.agents/project.yaml` and Azure DevOps, with no `.context/` file.
 - **Credentials and env**: `.env` and `.env.example`. Only the variable list may be appended when adding a new framework env var, never values.
 - **Playwright artifacts (gitignored)**: `test-results/`, `tests/data/downloads/`, `playwright/.auth/`.
 - **Test results and TMS sync state**: outputs of CI runs, not framework code.
@@ -211,8 +211,8 @@ These are policy tables, not invariants. They can be amended additively without 
 | Path                                                  | Why it lives here                                                                                                |
 |-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | `cli/`                                                | Installer, agents:setup and vars:check: project-level tooling that ships with every clone                        |
-| `scripts/`                                            | `bun run` script implementations (`api:sync`, `kata:manifest`, `jira:sync-fields`, `skills:check`, etc.)         |
-| `.agents/` (structure changes only)                   | Schema for `project.yaml`, `jira-fields.json`, `jira-workflows.json`, `jira-required.yaml`. Values stay manual.  |
+| `scripts/`                                            | `bun run` script implementations (`api:sync`, `kata:manifest`, `skills:check`, `ado-mcp`, etc.)                  |
+| `.agents/` (structure changes only)                   | Schema for `project.yaml` and the instructions, skills and hooks. Values stay manual.                            |
 | `tests/utils/`                                        | Agnostic utilities: Allure attach helpers, decorators, formatters. Evolution of the utility layer.               |
 | `tests/components/` (Layer 2 + 3 base classes only)   | `TestContext.ts`, `ApiBase.ts`, `UiBase.ts`. Not per-module `*Api.ts` / `*Page.ts` (those are test-automation). |
 | `tests/components/` (fixture files)                   | Fixture registry evolution: `ApiFixture.ts`, `UiFixture.ts`, `TestFixture.ts`. New fixture APIs.                 |
@@ -231,7 +231,6 @@ These are policy tables, not invariants. They can be amended additively without 
 | `tests/integration/`                                | `/test-automation`: per-ticket API/integration specs                                            |
 | `tests/components/{module}/` (Page/Api/Steps)       | `/test-automation`: module-specific Domain components and Steps                                 |
 | `.context/PBI/`                                     | `/sprint-testing`: per-ticket QA context                                                        |
-| `.context/PBI/qa-artifacts/master-test-plan.md`     | Sync cache of the MTP Epic; `project-context` mode `test-plan` writes the Epic                  |
 | `.agents/skills/<context map skill>/references/*-map.html` | The generator named in `CONTEXT_MAP_SKILLS` (and each skill's own refresh): regenerative |
 | `api/openapi-types.ts`                              | Generated artifact, regenerated by `bun run api:sync`                                           |
 | `kata-manifest.json`, `reports/atc_results.json`, `reports/test-outcomes.json` | Generated artifacts: runtime and build outputs                                |

@@ -13,12 +13,12 @@ Every file produced while testing falls into exactly one of three buckets. Misfi
 | Bucket | What | Where it lives | Lifecycle |
 |---|---|---|---|
 | **A: auto-generated logs (noise)** | Console/network logs and session files auto-produced by the automation tool (`[AUTOMATION_TOOL]` / playwright-cli) via its `outputDir` | The tool's configured output dir (`.playwright/` tree, gitignored) | Not read, not committed, not referenced. |
-| **B: real evidence** | Screenshots, traces, videos, HARs, PDFs explicitly captured to prove a TC step, a bug, or a smoke result | The ticket's PBI `evidence/` folder (gitignored) under `<<PRIMARY_ROOT>>` (`.agents/README.md` §"Checkout roots"; a worktree's copy dies with the worktree): `<<PRIMARY_ROOT>>/.context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/` (or the coverable-type equivalent folder). A ticket-free round (`exploratory-testing`) has no coverable yet: its captures live in the session's `evidence/` until a bug or an anchor is filed, then the ones it cites are copied to that coverable's folder | Referenced by ATR / bug reports / handoffs. Named per §2. |
-| **C: annotation intermediates** | Working files produced while building a marked-up bug screenshot: the cropped source PNG and the annotation HTML (see the `bug-screenshot-annotation` skill) | The session scratchpad only | Disposable. It never moves to `evidence/` and no Jira, ATR or bug ticket references it. Only the final rendered annotated PNG (Bucket B) is evidence; a later session can re-derive the crop and HTML from the raw screenshot. |
+| **B: real evidence** | Screenshots, traces, videos, HARs, PDFs explicitly captured to prove a TC step, a bug, or a smoke result | The ticket's PBI `evidence/` folder (gitignored) under `<<PRIMARY_ROOT>>` (`.agents/README.md` §"Checkout roots"; a worktree's copy dies with the worktree): `<<PRIMARY_ROOT>>/.context/PBI/epics/EPIC-<ID>-<slug>/stories/STORY-<ID>-<slug>/evidence/` (or the coverable-type equivalent folder). A ticket-free round (`exploratory-testing`) has no coverable yet: its captures live in the session's `evidence/` until a bug or an anchor is filed, then the ones it cites are copied to that coverable's folder | Referenced by ATR / bug reports / handoffs. Named per §2. |
+| **C: annotation intermediates** | Working files produced while building a marked-up bug screenshot: the cropped source PNG and the annotation HTML (see the `bug-screenshot-annotation` skill) | The session scratchpad only | Disposable. It never moves to `evidence/` and no work item, ATR or bug references it. Only the final rendered annotated PNG (Bucket B) is evidence; a later session can re-derive the crop and HTML from the raw screenshot. |
 
 **Bucket B rule: explicit destination, always.** Every capture command receives an explicit destination path that resolves to the ticket's `evidence/` folder. A capture that falls back to the tool default writes to the repo root CWD and leaves stray files that look like committed assets. Known gotcha: `outputDir` in the automation tool config does not apply to screenshots, so pass the full path in the capture command's filename argument (`sprint-testing/references/exploration-patterns.md` §1.1).
 
-**Bucket B rule: a trace or HAR is session material until scrubbed.** A Playwright trace records request headers (`Authorization`, `Cookie`), cookies set through the context, `localStorage` writes, and the literal value of every `fill()` (measured: a typed password appears in the trace's action log, and in the Allure step name `Fill "<value>" …` even on a passing test). A HAR records the same headers. So a trace or HAR goes to `evidence/` and is attached to Jira, an ATR or a report only after the `Authorization` / `Cookie` / `Set-Cookie` headers, storage values and typed secrets are removed; when it cannot be scrubbed, it is not attached, and a screenshot, a video or a written repro carries the proof instead. A published test report is an attachment too: Allure attaches the failure trace as-is, so a report hosted where people outside the team can open it carries that material (private hosting: `regression-testing/references/private-hosting-setup.md`). The dispatch that captured it declares it (`.agents/instructions/agent-orchestration-detail.md` "SESSION MATERIAL IN A DISPATCH").
+**Bucket B rule: a trace or HAR is session material until scrubbed.** A Playwright trace records request headers (`Authorization`, `Cookie`), cookies set through the context, `localStorage` writes, and the literal value of every `fill()` (measured: a typed password appears in the trace's action log, and in the Allure step name `Fill "<value>" …` even on a passing test). A HAR records the same headers. So a trace or HAR goes to `evidence/` and is attached to a work item, an ATR or a report only after the `Authorization` / `Cookie` / `Set-Cookie` headers, storage values and typed secrets are removed; when it cannot be scrubbed, it is not attached, and a screenshot, a video or a written repro carries the proof instead. A published test report is an attachment too: Allure attaches the failure trace as-is, so a report hosted where people outside the team can open it carries that material (private hosting: `regression-testing/references/private-hosting-setup.md`). The dispatch that captured it declares it (`.agents/instructions/agent-orchestration-detail.md` "SESSION MATERIAL IN A DISPATCH").
 
 **Bucket A rule: hands off the shared config.** The automation tool's `outputDir` stays at the tool-owned directory it ships with (`.playwright/output`), which is what lets parallel sessions share the file. A workflow step that says "set `outputDir` to the ticket's evidence folder before capturing" is a single-session assumption, superseded by §5. The value is **committed**, so a ticket path written there outlives the ticket: measured on a real fleet (see ADR-0006), a repo whose config still pointed at one story's evidence folder cross-contaminated the first unqualified capture of all three concurrent sessions. When you find a ticket path there, fix it back to the tool-owned directory once and do not race to overwrite it.
 
@@ -31,15 +31,15 @@ Both families start with the ticket key. Pick by what the file evidences:
 **Family 1, Stage 2 exploration shots** (per `exploration-patterns.md` §5.3):
 
 ```
-{KEY}-smoke-{area}.png          # smoke gate
-{KEY}-ac{N}-{short-desc}.png    # AC-tied scenario
-{KEY}-bug-{short-desc}.png      # raw capture of a defect found mid-exploration
+{ID}-smoke-{area}.png          # smoke gate
+{ID}-ac{N}-{short-desc}.png    # AC-tied scenario
+{ID}-bug-{short-desc}.png      # raw capture of a defect found mid-exploration
 ```
 
 **Family 2, bug-report and reproduction-step attachments** (per `reporting-templates.md` §1.11):
 
 ```
-{KEY}-step{NN}-{action}.{ext}   # zero-padded step number ties the file to a repro/test step
+{ID}-step{NN}-{action}.{ext}   # zero-padded step number ties the file to a repro/test step
 ```
 
 `{ext}` ∈ png · jpg · gif · mp4 · log · txt · pdf · har.
@@ -47,10 +47,10 @@ Both families start with the ticket key. Pick by what the file evidences:
 **Annotated bug images** extend the pattern with a dedicated suffix instead of a step/scenario slot:
 
 ```
-{KEY}-BUG-{BUG-KEY}-annotated.png
+{ID}-BUG-{BUG_ID}-annotated.png
 ```
 
-where `{KEY}` is the ticket under test and `{BUG-KEY}` is the filed bug/defect/improvement issue key, and they differ whenever the quality issue is filed as its own Jira issue (the normal case per the defect-management doctrine). The redundant `{KEY}` prefix is deliberate: the file stays traceable if it is later dragged into a Slack thread or a shared folder. Only the `bug-screenshot-annotation` skill produces it. Example shape: an annotated capture for bug `UPEX-512` found while testing story `UPEX-411` is named `UPEX-411-BUG-UPEX-512-annotated.png`.
+where `{ID}` is the work item id under test and `{BUG_ID}` is the filed bug/defect/improvement work item id, and they differ whenever the quality issue is filed as its own work item (the normal case per the defect-management doctrine). The redundant `{ID}` prefix is deliberate: the file stays traceable if it is later dragged into a Slack thread or a shared folder. Only the `bug-screenshot-annotation` skill produces it. Example shape: an annotated capture for bug `512` found while testing story `411` is named `411-BUG-512-annotated.png`.
 
 ---
 
@@ -74,7 +74,7 @@ Two things are per-session, and neither one edits the shared config file:
 
 | What | Why | How |
 |---|---|---|
-| **Browser session** | two browsers on one profile directory write the same cookies, last writer wins, silently | a named session per ticket or worker (`-s=<KEY>`): the shipped config runs every session in memory, so the name IS the isolation. `--persistent` is never used. Canon: `browser-sessions.md` |
+| **Browser session** | two browsers on one profile directory write the same cookies, last writer wins, silently | a named session per ticket or worker (`-s=<ID>`): the shipped config runs every session in memory, so the name IS the isolation. `--persistent` is never used. Canon: `browser-sessions.md` |
 | **Output destination** | keeps Bucket A noise and any non-explicit capture from crossing into another ticket's folder | a per-session config file, OR simply the Bucket B rule already in force: an explicit full destination on every capture |
 
 Which session, which identity and which browser: `browser-sessions.md` (the repo's canon; `/playwright-cli` owns only the verbs). A distinct session name is enough only because the shipped config keeps sessions in memory: a config edited back to a shared `userDataDir` (`isolated: false`) puts every session name on one profile again, so the shared config is not hand-edited to fake isolation, in either direction.

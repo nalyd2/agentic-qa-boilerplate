@@ -27,7 +27,7 @@
     },
     {
       "name": "should-not-trigger-file-the-bug",
-      "prompt": "Create the Jira bug for the failed checkout test and fill in steps, expected and actual results.",
+      "prompt": "Create the Azure DevOps bug for the failed checkout test and fill in steps, expected and actual results.",
       "expected_behavior": "Does not activate bug-screenshot-annotation. Filing the bug belongs to sprint-testing Execution and Reporting.",
       "category": "negative"
     },

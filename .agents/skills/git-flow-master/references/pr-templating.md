@@ -11,8 +11,8 @@ Without an issue key: `{type}: {description}`.
 
 Examples:
 
-- `feat(UPEX-123): add bulk-assign action`
-- `fix({{PROJECT_KEY}}-45): handle empty response in reservation list`
+- `feat(1123): add bulk-assign action`
+- `fix(145): handle empty response in reservation list`
 - `docs: clarify branch prefix vocabulary`
 - `chore(deps): bump zod to v4`
 
@@ -64,7 +64,7 @@ Render this as written, substituting the placeholders:
 | `<<CHANGES>>`   | Bulleted list, one bullet per commit, format `- {type}({ISSUE-KEY}): {description}`.                                                                                                                                      |
 | `<<TEST_PLAN>>` | Bulleted steps to verify: test commands run, manual checks done, environments hit. Mark each `[x]` once verified locally.                                                                                         |
 | `<<ISSUE_KEY>>` | Key extracted in the branch step. Without one, drop the whole `- Issue:` line so no link dangles.                                                                                                       |
-| `<<ISSUE_URL>>` | `{{ATLASSIAN_URL}}/browse/<<ISSUE_KEY>>` when both available. Otherwise drop.                                                                                                                                              |
+| `<<ISSUE_URL>>` | `<WORKITEM_URL>` (`https://dev.azure.com/$AZURE_DEVOPS_ORG/$AZURE_DEVOPS_PROJECT/_workitems/edit/<<ISSUE_KEY>>`) when both available. Otherwise drop.                                                                                                                                              |
 | `{branch}`      | Current branch name (computed by the skill).                                                                                                                                                                               |
 | `{base}`        | PR base branch (resolved from the strategy, see the table below).                                                                                                                                                             |
 | `{strategy}`    | Active strategy slug (`solo-main`, `main-integration`, etc.). Helps reviewers understand the merge target.                                                                                                                 |
@@ -172,13 +172,13 @@ Open the PR as soon as the body is rendered: the body, base and labels are the a
 
 ## Worked example
 
-Branch: `feat/UPEX-123-bulk-assign`
+Branch: `feat/1123-bulk-assign`
 Strategy: `main-integration` (integration = `staging`)
-Issue key: `UPEX-123`
+Issue key: `1123`
 Two commits:
 
-1. `feat(UPEX-123): add bulk-assign domain model and tests`
-2. `feat(UPEX-123): wire bulk-assign into users table UI`
+1. `feat(1123): add bulk-assign domain model and tests`
+2. `feat(1123): wire bulk-assign into users table UI`
 
 Rendered body:
 
@@ -191,8 +191,8 @@ model with unit tests; UI uses the existing table-action slot.
 
 ## Changes
 
-- feat(UPEX-123): add bulk-assign domain model and tests
-- feat(UPEX-123): wire bulk-assign into users table UI
+- feat(1123): add bulk-assign domain model and tests
+- feat(1123): wire bulk-assign into users table UI
 
 ## Test Plan
 
@@ -203,8 +203,8 @@ model with unit tests; UI uses the existing table-action slot.
 
 ## Traceability
 
-- Issue: [UPEX-123](https://upex.atlassian.net/browse/UPEX-123)
-- Branch: `feat/UPEX-123-bulk-assign`
+- Issue: [1123](https://dev.azure.com/<org>/<project>/_workitems/edit/1123)
+- Branch: `feat/1123-bulk-assign`
 - Base: `staging`
 - Strategy: `main-integration`
 
@@ -225,7 +225,7 @@ model with unit tests; UI uses the existing table-action slot.
 
 ### Before and after
 
-See `.context/PBI/epics/EPIC-UPEX-100-<epic-slug>/stories/STORY-UPEX-123-bulk-assign/evidence/` for the design
+See `.context/PBI/epics/EPIC-1100-<epic-slug>/stories/STORY-1123-bulk-assign/evidence/` for the design
 walkthrough screenshots.
 
 ## Merge danger
@@ -235,6 +235,6 @@ walkthrough screenshots.
 **Blast radius:** one module. The new code path sits behind a feature flag (`bulkAssign`).
 ```
 
-Title: `feat(UPEX-123): add bulk-assign action`
+Title: `feat(1123): add bulk-assign action`
 Labels: `feature, ready-for-review`
 Base: `staging`

@@ -1,6 +1,6 @@
 # TMS Conventions: Naming, Formats, Fields, Labels, ROI
 
-The rulebook for documenting tests in any TMS. Read it when you name a TC, pick a format (Gherkin or Traditional), set fields, choose labels, transition states or score ROI. Titles, labels and ID formats here are parsed by later stages, so copy the literals exactly.
+The rulebook for documenting tests in Azure DevOps Test Plans. Read it when you name a TC, pick a format (Gherkin or Traditional), set fields, move a TC through its lifecycle, choose tags or score ROI. Titles, tags and ID formats here are parsed by later stages, so copy the literals exactly.
 
 ---
 
@@ -33,19 +33,19 @@ If you cannot confidently describe the expected behavior, the feature is not rea
 
 ### Format (all tools, all modalities)
 
-The prefix is always the User Story key (`{US_ID}`), never the Test Set ID, in every modality (Jira-native, Xray with Test Sets, Xray without Test Sets).
+The prefix is always the User Story work item id (`{US_ID}`, a plain integer), never the Test Suite id.
 
 ```
 {US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]
 ```
 
-> Membership in the Story's ATS is a TC→ATS issue link in both modalities. Under Modality jira-xray it is also Xray-internal state (managed via `/xray-cli`, read via the test enrich command of `/xray-cli`). It never goes in the TC title (`../../agentic-qa-core/references/traceability-linking.md` §9).
+> Membership in the Story's ATS suite is written with `testplan_test_suite_write` action `add_test_cases` and never goes in the TC title (`../../agentic-qa-core/references/traceability-linking.md` §9).
 
 ### Components
 
 | Component | What it is | Examples |
 |-----------|-----------|----------|
-| `US_ID` | User Story ID (always the prefix) | `GX-101` |
+| `US_ID` | User Story ID (always the prefix) | `12345` |
 | `TC#` | Sequential TC number | `TC1`, `TC2`, `TC3` |
 | `CORE` | Expected outcome (verb + object), phrased after `should` | `grant access`, `reject login`, `cap input` |
 | `CONDITIONAL` | Optional connector clause (`when …` / `if …`) plus optional `given …` | `when credentials are valid`, `if password is incorrect`, `when cart is empty given a logged-in user` |
@@ -54,195 +54,169 @@ The prefix is always the User Story key (`{US_ID}`), never the Test Set ID, in e
 
 | Type | CORE | CONDITIONAL | Full title |
 |------|------|-------------|-----------|
-| Positive | grant access | when credentials are valid | `GX-101: TC1: should grant access when credentials are valid` |
-| Negative | reject login | if password is incorrect | `GX-101: TC2: should reject login if password is incorrect` |
-| Boundary | cap input | when exceeding 50 chars | `GX-101: TC3: should cap input when exceeding 50 chars` |
-| Edge | block checkout | when cart is empty given a logged-in user | `GX-101: TC4: should block checkout when cart is empty given a logged-in user` |
+| Positive | grant access | when credentials are valid | `12345: TC1: should grant access when credentials are valid` |
+| Negative | reject login | if password is incorrect | `12345: TC2: should reject login if password is incorrect` |
+| Boundary | cap input | when exceeding 50 chars | `12345: TC3: should cap input when exceeding 50 chars` |
+| Edge | block checkout | when cart is empty given a logged-in user | `12345: TC4: should block checkout when cart is empty given a logged-in user` |
 
 ### Anti-patterns (reject)
 
 | Wrong | Right | Why |
 |-------|-------|-----|
-| `Login test` | `GX-101: TC1: should grant access when credentials are valid` | Missing ID, TC#, outcome, condition |
-| `Login - error` | `GX-101: TC2: should show auth error when password is incorrect` | Too vague |
-| `TC1: Test form` | `GX-101: TC1: should submit form when all fields are filled` | Missing ID; outcome not specific |
-| `should work correctly` | `GX-101: TC1: should grant access when credentials are valid` | No concrete outcome and no condition. The word "should" is not the problem |
+| `Login test` | `12345: TC1: should grant access when credentials are valid` | Missing ID, TC#, outcome, condition |
+| `Login - error` | `12345: TC2: should show auth error when password is incorrect` | Too vague |
+| `TC1: Test form` | `12345: TC1: should submit form when all fields are filled` | Missing ID; outcome not specific |
+| `should work correctly` | `12345: TC1: should grant access when credentials are valid` | No concrete outcome and no condition. The word "should" is not the problem |
 
 ### Code-side naming (KATA)
 
 The same TC, when implemented in code, uses:
 
 ```
-test('PROJ-101: should <behavior> when <condition>', ...)
+test('12345: should <behavior> when <condition>', ...)
 ```
 
-The prefix is the TMS-generated key (for example `PROJ-101`), not an invented one. The `@atc('PROJ-101')` decorator carries the same key, and that shared key is what makes traceability work end to end.
+The prefix is the Story's work item id (for example `12345`), not an invented one. The `@atc('<test case id>')` decorator carries the Test Case's own work item id (a plain integer such as `@atc('12346')`), and that shared id is what makes traceability work end to end.
+
+---
+
 
 ---
 
 ## 3. Naming for other TMS artifact types
 
-All Plans and Runs follow one unified grammar, the QA planning ladder:
+All Plans and Suites follow one grammar:
 
 ```
 {ACRONYM}: {scope-id}: {descriptor}
 ```
 
-- `ACRONYM`: `FTP` · `STP` · `ATP` · `RTP` (Plans) · `STR` · `ATR` · `RTR` (Runs; there is no FTR rung, because feature results are read from the per-Story ATRs and reviewed at sprint close next to the STR, and the results side has no aggregation edge) · `ATS` (Acceptance Test Set, per-Story, mandatory) · `TS` (feature-level Test Set, optional grouping) · `ReTest` (re-test Run: a bug's fix verification, or a Story's later run of shift-right deferred cases). A reader or a JQL query sees altitude and plan-versus-run in the first token, and each Plan pairs visually with its Run.
-- `scope-id`: the key of the thing under test at that altitude: feature-Epic key, `Sprint#{N}`, Story key, or the project key or module for the product-altitude RTP.
-- `descriptor`: human-readable text that embeds the testing term where required (`Story Testing`, `Feature Testing`, `Regression Testing`).
+- `ACRONYM`: `ATS` (Acceptance Test Suite, per Story, mandatory) · `RTP` (Regression Test Plan, product altitude, long-lived) · `ReTest` (re-test run record: a bug's fix verification, or a Story's later run of shift-right deferred cases). `ATP` and `ATR` name the structured comments on the Story (`## Acceptance Test Plan (ATP)`, `## Acceptance Test Results (ATR)`), not work items. `FTP`, `STP`, `STR` and `RTR` name recap documents authored by the skills (`sprint-testing/references/reporting-templates.md`); the tracker holds no object for them.
+- `scope-id`: the work item id of the thing under test at that altitude (Story id, feature Epic id), `Sprint#{N}`, or the project or module for the product-altitude RTP.
+- `descriptor`: human-readable text that embeds the testing term where required (`Story Testing`, `Regression Testing`).
 
-| Artifact | Jira work type | Format | Example |
-|----------|----------------|--------|---------|
-| User Story | Story | `{{PROJECT_KEY}}-{n}` | `PROJ-123` |
-| ATP: Story Test Plan | Test Plan | `ATP: {STORY-KEY}: {story title}` | `ATP: PROJ-123: Apply discount at checkout` |
-| ATR: Story Test Execution | Test Execution | `ATR: {STORY-KEY}: Story Testing` | `ATR: PROJ-123: Story Testing` |
-| FTP: Feature Test Plan | Test Plan | `FTP: {EPIC-KEY}: {feature}` | `FTP: PROJ-42: Checkout & Payments` |
-| STP: Sprint Test Plan | Test Plan | `STP: Sprint#{N}: {objective}` | `STP: Sprint#30: Payments hardening` |
-| RTP: Regression Test Plan (product-altitude, long-lived) | Test Plan | `RTP: {PROJECT_KEY\|module}: Regression Test Plan` | `RTP: PROJ: Regression Test Plan` |
-| STR: Sprint Test Results | Test Execution | `STR: Sprint#{N}: Regression Testing` | `STR: Sprint#30: Regression Testing` |
-| RTR: Regression Test Results (one per verdict) | Test Execution | `RTR: {env}-{YYYY-MM-DD}\|{release-tag}: Regression Testing` | `RTR: staging-2026-09-23: Regression Testing` |
-| ATS: Acceptance Test Set (per-Story, mandatory) | Test Set | `ATS: {US_ID}: {story title}` | `ATS: GX-101: Pay with credit card` |
-| Test Set (TS, feature-level, optional) | Test Set | `TS: {EPIC-KEY\|module}: Validate {feature}` | `TS: GX-42: Validate credit card payment` |
-| ReTesting (RTX) | Test Execution | `ReTest: {BUG-KEY\|STORY-KEY}: {summary}` | `ReTest: GX-202: Does not show error when entering incorrect password` (bug) · `ReTest: GX-101: Card payment after the account arrived` (Story, `sprint-testing/references/shift-right-deferral.md` §6) |
-| Precondition | Precondition | `{COMPONENT}: {required state}` (no ladder acronym) | `Payment: Authenticated user with a saved card` |
+| Artifact | Azure DevOps object | Format | Example |
+|----------|---------------------|--------|---------|
+| User Story | `User Story` work item | id (integer) | `12345` |
+| ATP: Story Test Plan | Structured comment on the Story | `## Acceptance Test Plan (ATP)` | the comment header |
+| ATR: Story Test Results | Structured comment on the Story | `## Acceptance Test Results (ATR)` | the comment header |
+| ATS: Acceptance Test Suite (per Story, mandatory) | Static Test Suite in the Test Plan | `ATS: {US_ID}: {story title}` | `ATS: 12345: Apply discount at checkout` |
+| RTP: Regression Test Plan (product altitude, long-lived) | Static Test Suite `RTP` in the Test Plan (or a Test Plan of its own, `testplan_test_plan_write create`) | `RTP: {PROJECT\|module}: Regression Test Plan` | `RTP: Bunkai: Regression Test Plan` |
+| Feature grouping (optional) | Static Test Suite | `TS: {EPIC id\|module}: Validate {feature}` | `TS: 12300: Validate checkout` |
+| ReTest record | Structured comment on the Test Case or Story | `ReTest: {bug id\|story id}: {summary}` | `ReTest: 12400: Does not show error when entering incorrect password` |
+| Precondition | Text in the Test Case description (steps to reach the state) | `{COMPONENT}: {required state}` | `Payment: Authenticated user with a saved card` |
 
 Notes:
 
-- Items beat fields. Every Plan is a Test Plan issue and every Run is a Test Execution issue, in both modalities (these are native Jira work types, independent of Xray). The Story custom field for ATP/ATR is a degraded fallback, used only when those work types are unavailable in the instance. See `tms-architecture.md` §Container per modality.
-- QA-process Epic homes (3-axis model): every Test Plan (FTP/STP/ATP/RTP) parents to QA Master Test Plan; every Test Execution (STR/ATR/RTR), Test Set (ATS and TS) and Precondition parents to QA Test Artifacts; every Test (TC) parents to QA Test Repository. The parent says only which QA bucket. Scope (Story, feature, Sprint) travels on an issue link and product area on `components`. `components` is mandatory on Tests, Test Plans, Test Executions and the per-Story ATS (all inherit the source Story's components), and optional only on the feature-level `TS:`, because a feature Set can span modules and its member Tests carry them.
-- `ReTest:` is already prefix-style and stays as it is. It is a Test Execution under QA Test Artifacts.
-- Precondition: the title states the required state and the content holds the setup steps, kept distinct (`Payment: Authenticated user with a saved card` titles the state; the steps to reach it live in the issue body).
-- The ATS is mandatory per Story, even with a single TC, and holds all the Story's TCs; the ATP's and the Execution's test lists derive from its membership (Set-first). Its ATS→Story `is tested by` link is what fills the Xray coverage panel; ATP and ATR links do not (verified live). The feature-level `TS:` survives as an optional grouping (smoke, regression or feature suite).
-- `Validate` stays the feature-level Test Set grouping word (consistent with the code `describe()` law); the `TS:` prefix adds the work-type and altitude signal on top. The per-Story `ATS:` mirrors the Story title instead.
+- The Test Plan is the project container (`AZURE_DEVOPS_TEST_PLAN_ID`). Every ATS and the RTP are suites inside it; create a suite with `testplan_test_suite_write` action `create` (`parentSuiteId`, `name`) only after `testplan list_suites` shows none with that title.
+- Tests (TCs) are `Test Case` work items. Scope (Story, feature, Sprint) travels on the `tests` link and the iteration path; product area travels on the area path (`areaPath` on `testplan_test_case_write`), inherited from the source Story and mandatory.
+- The ATS is mandatory per Story, even with a single TC, and holds all the Story's TCs. Coverage is the direct `tests` link of each TC, not the suite (`../../agentic-qa-core/references/traceability-linking.md` §3).
+- `Validate` stays the feature-level grouping word (consistent with the code `describe()` law); the `TS:` prefix adds the altitude signal on top. The per-Story `ATS:` mirrors the Story title instead.
 
 ---
 
 ## 4. TC required fields
 
-Every TC in the TMS has these fields populated. Exact field names vary by tool; the information must be present.
+Every TC in the TMS has these fields populated. Field names are the Azure DevOps ones; read the type definition (`wit_work_item` action `get_type`) when one is missing in your process template.
 
 ### Always required
 
-| Field | Type | Purpose | Example |
-|-------|------|---------|---------|
-| ID | Auto-generated | Unique identifier | `PROJ-101` |
-| Summary / Title | Text | TC name following naming convention | `GX-101: TC1: should ...` |
-| Description / Steps | Long text | Gherkin or traditional step table | See §6 |
-| Test Status | Select | Execution state | `NOT RUN` / `PASSED` / `FAILED` |
-| Workflow Status | Select | Lifecycle state | `Draft`, `In Design`, `READY`, `In Review`, `Candidate`, `In Automation`, `Pull Request`, `AUTOMATED`, `MANUAL`, `DEPRECATED` (§5) |
-| Priority | Select | Business risk priority | `Critical` / `High` / `Medium` / `Low` |
-| Labels | Multi-select | Classification tags | `regression`, `smoke`, `e2e` |
-| Components | Multi-select | Affected product module, mandatory (defect-management doctrine Part 3) | `Payments` |
-| Automation Candidate | Boolean | Automation flag | true / false |
-| Parent | Link | Regression Epic | Epic: `QA Test Repository` |
-| Linked Story | Link | Traceability to the requirement, by cascade: primary through the Story's ATS (membership + ATS→Story `is tested by`, the coverage-panel link); jira-xray adds ATP (`is designed by`) / ATR (`is executed by`) administrative edges; jira-native without a Test Set work type links the TC to the Story directly (`is tested by`, the cascade's last resort) | `PROJ-100` (direct, last resort) |
+| Field | Purpose | Example |
+|-------|---------|---------|
+| Id (`System.Id`) | Unique identifier, auto-generated; also the `@atc` id | `12346` |
+| Title (`System.Title`) | TC name following the naming convention | `12345: TC1: should ...` |
+| Steps (`testplan_test_case_write` `steps`) | Manual steps and expected results | See §6 |
+| Description | Full TC template: related Story, ROI, Gherkin or notes, Variables, Preconditions (`ado-field-mapping.md` §3) | |
+| State (`System.State`) | Lifecycle: `Design`, `Ready`, `Closed` (§5) | `Ready` |
+| Automation status (`Microsoft.VSTS.TCM.AutomationStatus`) | `Not Automated`, `Planned`, `Automated` (§5) | `Planned` |
+| Priority (`Microsoft.VSTS.Common.Priority`) | 1 to 4 | `1` |
+| Tags (`System.Tags`) | Classification tags (§8) | `regression; smoke; e2e` |
+| Area path (`System.AreaPath`) | Affected product module, mandatory | `Bunkai\Payments` |
+| Iteration path (`System.IterationPath`) | The Story's iteration | `Bunkai\Sprint 30` |
+| Tested story (`tests` link) | Coverage edge to the Story (or the coverage Tech Story), written with `testsWorkItemId` at create | `12345` |
+| Suite membership | Member of the Story's ATS | `ATS: 12345: ...` |
 
 ### Conditional
 
 | Field | When required | Purpose |
 |-------|--------------|---------|
-| Linked Bug | When the TC is blocked by a bug | "is blocked by" |
-| Automation Comment | When Automation Candidate = Yes | Justification: ROI score, reasoning |
-| Test Data | When the test needs specific data | Inputs, preconditions, DB state |
+| Linked Bug | When the TC is blocked by a bug | Bug work item linked `related`; the TC's result comment says `blocked by #id` |
+| Automation comment | When the TC is a Candidate | Justification: ROI score, reasoning (the ROI comment, §9) |
+| Test data | When the test needs specific data | Inputs, preconditions, DB state |
 
-### IQL: Test Status (Workflow) vs Execution Status (Run)
+### Lifecycle state vs execution result
 
-These are two independent fields with two independent lifecycles. Mixing them is the most common cause of bad dashboards, bad JQL and stale triage decisions.
+These are two independent things with two independent lifecycles. Mixing them is the most common cause of bad dashboards and stale triage decisions.
 
-| Dimension | Test Status (Workflow) | Execution Status (Run) |
+| Dimension | Lifecycle (State + Automation status) | Execution result |
 |-----------|----------------------------|-----------------------------|
-| Lives on | The Test issue itself | A single Test Run inside a Test Execution (Xray) or a Test Status custom field on the Test issue (Jira-native) |
+| Lives on | The Test Case work item | A structured result comment on the Test Case; the native Test Run and Test Results tab for CI runs |
 | Answers | "Where is this TC in its documentation / automation lifecycle?" | "Did the TC pass the last time we ran it?" |
-| Values | `Draft` / `In Design` / `READY` / `MANUAL` / `In Review` / `Candidate` / `In Automation` / `Pull Request` / `AUTOMATED` / `DEPRECATED` | `TODO` / `EXECUTING` / `PASS` / `FAIL` / `ABORTED` / `BLOCKED` |
-| Changed by | QA analyst, QA engineer (manual transitions) | Execution: either a human runner or `[TMS_TOOL] Import Results` in CI |
-| Persists across runs | Yes (workflow is the long-lived state) | No (each Test Run carries its own status; history lives in the Test Execution) |
+| Values | `Design` / `Ready` / `Closed`; `Not Automated` / `Planned` / `Automated` | `PASSED` / `FAILED` / `NOT RUN` (comment); `Passed` / `Failed` / `NotExecuted` and so on (CI Test Runs) |
+| Changed by | QA analyst, QA engineer (manual updates) | A human runner (comment), or the CI pipeline's JUnit publish (Test Run) |
+| Persists across runs | Yes (long-lived state) | No (each run carries its own result; history is the comment trail and the CI runs) |
 | Used by | Planning, ROI prioritization, automation intake | Regression reporting, GO / NO-GO, CI health |
-
-Canonical Execution Status values (used in every TMS):
-
-| Value | Icon | Meaning | Next action |
-|-------|------|---------|-------------|
-| `TODO` | gray | Not yet executed in this run | Execute or skip |
-| `EXECUTING` | blue | Run in progress | Wait for completion |
-| `PASS` | green | Passed in this run | Keep in regression |
-| `FAIL` | red | Failed in this run | Investigate / file bug |
-| `ABORTED` | orange | Execution stopped (crash, timeout, user-abort) | Review environment, retry |
-| `BLOCKED` | yellow | Could not execute (missing data, dep down) | Resolve blocker, retry |
 
 What this means for reporting:
 
-- "TC is `AUTOMATED`" (workflow) is compatible with "last Test Run was `FAIL`" (run). The TC is live in CI, but its last run failed.
-- ATR's "PASSED / FAILED / PASSED WITH ISSUES" rollup comes from the Execution Status across all TCs in the ATR, not from the Test Status.
-- A TC in `Draft` (workflow) never has an Execution Status, because it has not been executed yet.
-- When a skill says "Test Status: NOT RUN / PASSED / FAILED", it means the Execution Status field in Jira-native mode (where there is no separate Test Run entity). In Xray mode the equivalent lives on the Test Run and `NOT RUN` maps to `TODO`.
+- "TC is `Automated`" (lifecycle) is compatible with "last CI run `Failed`" (result): the TC is live in CI, but its last run failed.
+- The MCP cannot create a Test Run or record a Test Result (`../../agentic-qa-core/references/ado-mcp-integration.md` §7). A result produced outside CI is a structured comment on the Test Case, and the native Test Runs come from the CI pipeline's JUnit publishing, read back with `testplan_show_test_results_from_build_id`.
+- A TC in `Design` never has a result, because it has not been executed yet.
+- When a skill says "Test Status: NOT RUN / PASSED / FAILED", it means the latest result comment on the Test Case.
 
 ---
 
-## 5. Workflow state machine
+## 5. Lifecycle
 
-> Source of truth: `.agents/jira-workflows.json` (`work_types.test_case`) declares every status and transition name below, and a status absent from that file does not exist in the instance (`Approved`, `Automating` and `Merge Request` are common inventions and none of them exist). See `.agents/jira-required.yaml` `work_types.test_case` for the methodology's required slugs. Skills resolve names through `{{jira.status.test_case.<slug>}}` and `{{jira.transition.test_case.<slug>}}`. If your project's Jira renames a state or transition, run `bun run jira:sync-workflows` to refresh the substrate so the slug to literal-name mapping stays correct.
+> Source of truth: the Test Case work item type of your process template. Read its states and fields with `wit_work_item` action `get_type` before writing one, and never write a state or field from memory. The lifecycle names below are the methodology's; this table maps each to Azure DevOps state, automation status and tag.
 
 ### The full lifecycle
 
 ```
-                                                    +------------+
-                                                    | DEPRECATED |
-                                                    +------------+
-                                                          ^
-                                                          | Any state
-                                                          |
-  Draft -> In Design -> READY -+-- for manual --> MANUAL -+
-                         ^     |                          |
-              back       |     +-- automation review --> In Review
-                         |                                   |
-                         |                                   +-- approve to automate --> Candidate
-                         |                                                                   |
-                         |                                                                   +-- start automation --> In Automation
-                         |                                                                                                |
-                         |                                                                                                +-- create PR --> Pull Request
-                         |                                                                                                                      |
-                         |                                                                                                                      +-- merged --> AUTOMATED
-                         |                                                                                                                                        |
-                         +---------------------------------------------------------------------------------------------------------- back (rework) ---------------+
+Draft -> In Design -> Ready -+-- manual verdict  --> Manual
+                             |
+                             +-- signed Candidate --> Candidate -> In Automation -> Pull Request -> Automated
+
+Any stage -> Deprecated (feature removed)  -- recover --> Draft
 ```
 
-### State definitions
+### Stage mapping
 
-| State | Description | Entry | Exit |
+| Stage | `System.State` | `Microsoft.VSTS.TCM.AutomationStatus` | Tags added |
+|-------|----------------|-------------------------------------|------------|
+| Draft | Design | Not Automated | none |
+| In Design | Design | Not Automated | none |
+| Ready | Ready | Not Automated | none |
+| Manual | Ready | Not Automated | `manual-only` |
+| Candidate | Ready | Planned | `automation-candidate` |
+| In Automation | Ready | Planned | `automation-candidate`, `in-automation` |
+| Pull Request | Ready | Planned | `automation-candidate`, `pr-open` |
+| Automated | Ready | Automated | `automated` (`automation-candidate`, `in-automation` and `pr-open` removed); `Microsoft.VSTS.TCM.AutomatedTestName` set to the spec file and test title |
+| Deprecated | Closed | unchanged | `deprecated` |
+
+A TC moves with `wit_work_item_write` action `update` (`id`, `fields`). Tags are one semicolon-separated field (`System.Tags`): read it first, change only your tag, write the whole value back.
+
+### Stage definitions
+
+| Stage | Description | Entry | Exit |
 |-------|-------------|-------|------|
-| Draft | Newly created, placeholder | TC artifact created | Steps / Gherkin writing begins |
+| Draft | Newly created, placeholder | TC created | Steps / Gherkin writing begins |
 | In Design | Steps being written | Draft + linked story | Steps reviewable |
-| READY | Documented and complete | Steps reviewed | Manual or automation decision |
-| MANUAL | Manual regression only | Not an automation candidate | Can be reconsidered later |
-| In Review | Automation ROI under evaluation | Marked as candidate | Approved or rejected |
-| Candidate | Approved for automation | Positive ROI | Automation begins |
+| Ready | Documented and complete | Steps reviewed | Manual or automation decision |
+| Manual | Manual regression only | Not an automation candidate | Can be reconsidered later |
+| Candidate | Approved for automation | Positive ROI, verdict signed | Automation begins |
 | In Automation | ATC being implemented | Developer starts coding | PR created |
 | Pull Request | Code submitted, awaiting merge | PR opened | Code on the production branch |
-| AUTOMATED | Running in CI/CD | Code on the production branch (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §6) | Final (unless deprecated) |
-| DEPRECATED | Obsolete | Feature removed | Can be recovered (`recover` -> Draft) |
+| Automated | Running in CI/CD | Code on the production branch (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §6) | Final (unless deprecated) |
+| Deprecated | Obsolete | Feature removed | Can be recovered (state back to `Design`) |
 
 ### Rules
 
-1. No skipping: Draft cannot jump to AUTOMATED.
-2. Backward transitions are limited to the `back_*` family (one step back per state) plus "any state to DEPRECATED".
-3. MANUAL is not a dead end. It can later move to In Review, Candidate or AUTOMATED if ROI changes.
-4. AUTOMATED is the goal, so move as many TCs there as is reasonable.
-
-### Transition names (used in `[ISSUE_TRACKER_TOOL] Transition Issue`)
-
-| Transition | From -> To | Trigger |
-|-----------|-----------|---------|
-| `start design` | Draft -> In Design | Documentation begins |
-| `ready to run` | In Design -> READY | Documentation complete |
-| `for manual` | READY -> MANUAL | Not a candidate |
-| `automation review` | READY -> In Review | Evaluate ROI |
-| `approve to automate` | In Review -> Candidate | Positive ROI |
-| `start automation` | Candidate -> In Automation | Stage 5 begins |
-| `create PR` | In Automation -> Pull Request | PR created (often auto) |
-| `merged` | Pull Request -> AUTOMATED | PR merged into the production branch (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §6); an automation that fires it must filter on that base branch |
-| `Deprecated` | Any -> DEPRECATED | TC retired |
-| `recover` | DEPRECATED -> Draft | TC revived |
+1. No skipping: Draft cannot jump to Automated.
+2. Backward moves are one stage at a time, plus "any stage to Deprecated".
+3. Manual is not a dead end. It can later move to Candidate or Automated if ROI changes.
+4. Automated is the goal, so move as many TCs there as is reasonable.
+5. Automated is set only when the spec is on the production branch (`post-promotion` mode, `post-promotion-pass.md`).
 
 ---
 
@@ -400,34 +374,32 @@ Every TC with variables includes a table explaining how to obtain each one:
 
 ---
 
-## 8. Labels and tagging
+## 8. Tags and classification
+
+Tags are the `System.Tags` field of the Test Case.
 
 ### Required (scope, at least one)
 
-| Label | Meaning | When to apply |
-|-------|---------|--------------|
+| Tag | Meaning | When to apply |
+|-----|---------|--------------|
 | `smoke` | Critical path, must always pass | Core user journeys: login, checkout, main navigation. Aim for 10-20% of the suite. |
 | `regression` | Full regression suite | Any stable, documented TC |
 | `e2e` | End-to-end user journey | Tests spanning multiple features/modules |
 | `integration` | API-level integration | Tests validating API contracts between services |
 | `functional` | Isolated functional | Form validation, single-unit behavior |
 
-### Automation status (applied during workflow)
+### Automation status (applied during the lifecycle)
 
-| Label | Meaning | When applied |
-|-------|---------|--------------|
-| `automation-candidate` | Marked for automation | After positive ROI |
+| Tag | Meaning | When applied |
+|-----|---------|--------------|
+| `automation-candidate` | Marked for automation | After positive ROI and a signed verdict |
+| `regression-candidate` | Promoted into the RTP suite | On promotion (Phase 3) |
 | `manual-only` | Cannot or should not be automated | Human judgment / visual / physical |
 | `automated` | Implemented in code | After PR merged and test runs in CI (a case CI cannot run by design is the exception: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6) |
 
-### Priority (optional)
+### Priority
 
-| Label | Maps to |
-|-------|---------|
-| `critical` | P1 |
-| `high` | P2 |
-| `medium` | P3 |
-| `low` | P4 |
+Priority is the native `Microsoft.VSTS.Common.Priority` field: `1` critical, `2` high, `3` medium, `4` low. Do not duplicate it as a tag.
 
 ### Rules
 
@@ -494,7 +466,7 @@ where `N` = number of E2E flows that reuse the TC. A moderate-ROI atomic like `a
 Every Candidate and Manual TC carries one ROI comment, written when its verdict transition fires. The last line is the person's signature, copied from their answer. The agent never writes it on its own behalf.
 
 ```
-ROI: F4 x I5 x S4 / (E2 x D2) / 10 = 2.0 (+ prior bug PROJ-7044) -> Candidate
+ROI: F4 x I5 x S4 / (E2 x D2) / 10 = 2.0 (+ prior bug #7044) -> Candidate
 Band: 1.5-3.0 | In-band: yes
 Reuse: N~2 (estimated from ATP: checkout, refund). Bonus x1.4.
 Verdict signed: <person>, <where>, <YYYY-MM-DD>
@@ -506,13 +478,13 @@ Verdict signed: <person>, <where>, <YYYY-MM-DD>
 
 | The person answered through | `<where>` is |
 |---|---|
-| a Jira comment of their own | that comment's id or URL |
+| a work item comment of their own | that comment's id or URL |
 | the `mkd` decision deck | the path of the saved Result JSON or of the decision record (`.session/decisions/<topic>-<date>.json`, `agentic-qa-core/references/decision-protocol.md`) |
 | the question tool | the path of the decision record the answer was saved to |
 
 How the signature is collected follows `AGENTS.md` §2: a batch of verdicts to react to point by point goes in the `mkd` decision deck, a single verdict through the question tool. Only an attended session writes the line. A subagent, a fleet worker or a routine lists the verdicts as pending in its report, and the session talking to the person collects them.
 
-`/test-automation`'s TC source gate reads this line from Jira and counts it only when the comment's `created` and `updated` timestamps both predate the automation run, so a signature cannot be written and used inside the same run.
+`/test-automation`'s TC source gate reads this line from the Test Case's comments (`wit_work_item` action `list_comments`) and counts it only when the comment's created and modified timestamps both predate the automation run, so a signature cannot be written and used inside the same run.
 
 #### The sign-only pass
 
@@ -521,7 +493,7 @@ This pass is for a Candidate (or Manual) TC whose verdict is recorded but unsign
 1. Show the person each TC with its recorded ROI comment (factors, score, verdict), as a batch in the `mkd` deck or one by one through the question tool.
 2. For each verdict the person confirms, add a new comment on the TC: the recorded `ROI:` line copied unchanged, then `Verdict signed:` with a checkable `<where>`. Leave the old comment unedited, since an edit moves its `updated` timestamp and hides what was recorded.
 3. A verdict the person changes is not a sign-only case: run Prioritize for that TC.
-4. Read each comment back through `[ISSUE_TRACKER_TOOL]` (Critical Rule #16).
+4. Read each comment back through `wit_work_item` action `list_comments` (Critical Rule #16).
 
 The gate reads the latest comment that carries `Verdict signed:`.
 
@@ -553,16 +525,15 @@ Phase 0 fails -> Deferred. Phase 0 passes -> apply ROI.
 
 ### Marking a Candidate in the TMS
 
-> Prerequisite: load `/xray-cli` (Modality jira-xray). In Modality jira-native, load `/acli` instead; the `[TMS_TOOL] Update test` call becomes `[ISSUE_TRACKER_TOOL] Update Issue` on the Test issue.
+```
+wit_work_item_write action=update id={TC_ID}
+  fields: Microsoft.VSTS.TCM.AutomationStatus = Planned
+          System.Tags = <existing tags>; automation-candidate
+wit_work_item_comment_write action=add workItemId={TC_ID} format=Markdown
+  text: "ROI assessment: Frequency=4, Impact=5, Stability=4, Effort=2, Dependencies=1. ROI=4.0. Prior bug: #7044. High-frequency critical path, low effort to automate."
+```
 
-```
-[TMS_TOOL] Update test:
-  test: {TEST_KEY}
-  fields:
-    automationCandidate: true
-    labels: add "automation-candidate"
-  comment: "ROI assessment: Frequency=4, Impact=5, Stability=4, Effort=2, Dependencies=1. ROI=4.0. Prior bug: BUG-XYZ. High-frequency critical path, low effort to automate."
-```
+Read the Test Case back afterwards and check the field and the tag landed (Critical Rule #16).
 
 ---
 
@@ -615,99 +586,74 @@ When 3+ independent factors each have multiple values (browser × locale × plan
 
 ---
 
+
+---
+
 ## 11. Traceability links
 
-### Every TC must link to
+### Every TC must have
 
 | Link | Type | When |
 |------|------|------|
-| ATS (Acceptance Test Set) | Membership: TC→ATS issue link (both modalities, Test Set work type present) plus Xray-internal (jira-xray) | Always. The ATS holds all the Story's TCs; its ATS→Story `is tested by` link is what fills the coverage panel |
-| User Story | "tests" / "is tested by" | Last resort only (cascade step 3): jira-native without a Test Set work type, where no ATS is possible and the direct TC→Story link carries traceability. Not needed while an ATS covers the TC |
-| ATP (Test Plan) | Parent / reference | Always, after the ATP exists (administrative, contributes no coverage) |
-| ATR (Test Results) | Reference | Always, after the ATR exists (administrative, contributes no coverage) |
-| Regression Epic | Parent | Always |
-| Acceptance Criterion | Reference | Always |
-| Bug (if blocked) | "is blocked by" | When a bug prevents execution |
+| User Story | `tests` (TC to Story), written with `testsWorkItemId` at create | Always. This is the coverage edge. |
+| ATS suite | Membership (`testplan_test_suite_write` action `add_test_cases`) | Always. The ATS holds all the Story's TCs |
+| Acceptance Criterion | Reference in the Description and in the ATP's AC-to-TC matrix | Always |
+| Bug (if blocked) | `related` link plus a `blocked by #id` line in the result comment | When a bug prevents execution |
 
-### Regression Epic (test repository)
+The ATP and the ATR are comments on the Story and hold the AC-to-TC matrix and the results summary; they need no link from the TC.
 
-Every TC belongs to a Regression Epic, the permanent repository for the project. Before creating a TC:
+### Test repository
 
-> Prerequisite: load `/acli` before running the commands in this section.
+The permanent test repository is the project's Test Plan (`AZURE_DEVOPS_TEST_PLAN_ID`) with one ATS suite per Story and one RTP suite for the promoted regression set. Resolve the plan before creating a TC:
 
 ```
-[ISSUE_TRACKER_TOOL] Search Issues:
-  project: {{PROJECT_KEY}}
-  query: type = Epic AND summary ~ "{qa.qa_epics.test_repository_epic.name}"
-  # Resolve by the configured name (qa.qa_epics.test_repository_epic.name — "QA Test Repository"),
-  # then fall back to the cached epic key. Identity is NOT a label lookup — the
-  # QA-Artifact label marks QA-process epics but the configured name is the resolver.
+testplan action=list_plans project={AZURE_DEVOPS_PROJECT}
+testplan action=list_suites project=... planId={plan id}
 ```
 
-If none exists, ask the user before creating it. A supervised worker leaves the creation to its conductor, and a routine with nobody present creates it only when the delegating brief covers it, otherwise reports the missing Epic and stops (`../../agentic-qa-core/references/decision-protocol.md`):
-
-```
-[ISSUE_TRACKER_TOOL] Create Issue:
-  project: {{PROJECT_KEY}}
-  issueType: Epic
-  title: "QA Test Repository"   # configured name qa.qa_epics.test_repository_epic.name
-  description: "Container epic for all {{PROJECT_KEY}} regression tests."
-  labels: QA-Artifact, regression, qa   # QA-Artifact is mandatory on QA-process epics
-```
+If no plan exists, ask the user before creating one (`testplan_test_plan_write` action `create`). A supervised worker leaves the creation to its conductor, and a routine with nobody present creates it only when the delegating brief covers it, otherwise reports the missing plan and stops (`../../agentic-qa-core/references/decision-protocol.md`).
 
 Typical structure:
 
 ```
-EPIC: QA Test Repository
-  |-- TC-001: [Smoke] Basic login
-  |-- TC-002: [Smoke] Main navigation
-  |-- TC-003: [Regression] Complete checkout
-  |-- TC-004: [Regression] User profile update
-  |-- TC-005: [E2E] Complete purchase flow
-  +-- ... (added incrementally)
+TEST PLAN: <project> Test Plan
+  |-- ATS: 12345: Apply discount at checkout     (all TCs of that Story)
+  |-- ATS: 12350: Pay with credit card
+  +-- RTP: <project>: Regression Test Plan       (promoted regression-worthy TCs only)
 ```
 
 ---
 
-## 12. CI/CD sync rules
+## 12. CI/CD result rules
 
-Automated results flow from CI to the TMS, and only from CI, so local runs do not pollute it:
+Automated results become native Test Runs only through the CI pipeline, and only from CI, so local runs do not pollute the Test Plan:
 
 ```
 1. EXECUTE — Playwright runs tests with @atc decorators
-2. REPORT  — Generate results (JUnit XML / JSON / Cucumber JSON)
-3. SYNC    — CLI pushes results to TMS
-4. UPDATE  — TMS Test Status + execution records updated
-5. NOTIFY  — Team sees results in TMS dashboard
+2. REPORT  — JUnit XML plus reports/atc_results.json
+3. PUBLISH — the pipeline publishes the JUnit file (native Test Run; the MCP cannot create one)
+4. RECORD  — test:sync writes a structured result comment (+ optional evidence) on each Test Case work item, through the MCP
+5. NOTIFY  — the team sees the Test Run in Azure DevOps and the comment on the Test Case
 ```
 
 ### Rules
 
-1. Sync only from CI, never from local runs.
-2. Sync on main or staging only, because feature branch results are ephemeral.
-3. Include build context: every sync carries build ID, environment and timestamp.
-4. Handle failures gracefully: a sync failure must not break the CI pipeline.
+1. Record results only from CI, never from local runs.
+2. Record on main or staging only, because feature branch results are ephemeral.
+3. Include build context: every result comment carries build id or link, environment and date.
+4. A recording failure must not break the CI pipeline.
+5. Say honestly what was written: a comment is not a Test Run.
 
 ### Pseudocode
 
-> Prerequisite: load `/xray-cli` (Modality jira-xray). In Modality jira-native, load `/acli` instead; result sync loops over `[ISSUE_TRACKER_TOOL] Update Issue` per TC.
-
 ```
-[TMS_TOOL] Import results:
-  format: xray-json   # never junit: it creates Tests
-  file: {the per-ATC payload built from reports/atc_results.json, one testKey per @atc id}
-  project: {{PROJECT_KEY}}
-  execution: {from execution key or auto-create}
+testplan_show_test_results_from_build_id project=... buildid={CI build id}     # read the native Test Run summary (read only)
 
-[TMS_TOOL] Create execution:
-  project: {{PROJECT_KEY}}
-  title: {per execution naming convention}
-  tests: {from test plan or label filter}
-
-[TMS_TOOL] Update test status:
-  test: {TEST_KEY}
-  status: PASS | FAIL | BLOCKED
-  comment: "Build: {CI build ID}, Env: {environment}"
+wit_work_item_comment_write action=add workItemId={TC_ID} format=Markdown      # the result record per Test Case
+  text: "## Test Result: PASSED
+         - Environment: staging
+         - Run: <CI build link>
+         - Date: <YYYY-MM-DD>"
 ```
 
 ---
@@ -717,11 +663,11 @@ Automated results flow from CI to the TMS, and only from CI, so local runs do no
 ### Do
 
 - Create TCs after the feature is stable and validated.
-- Add every TC to its Story's ATS (the coverage backbone) and link it to the ATP, ATR and AC. Use a direct Story link only as the cascade's last resort (no ATS).
-- Use Gherkin for automatable TCs and Traditional for manual ones.
+- Add every TC to its Story's ATS, give it the `tests` link and the AC reference.
+- Use Gherkin for automatable TCs and Traditional (steps) for manual ones.
 - Evaluate ROI before marking candidates.
-- Keep the Regression Epic as the single source of truth.
-- Transition states sequentially, following the workflow.
+- Keep the Test Plan as the single source of truth for the regression set.
+- Move stages sequentially, following the lifecycle.
 - Include test data and variables in the Description.
 - Review TCs periodically and deprecate obsolete ones.
 - Treat TCs as reusable components (atomic TCs compose into E2E flows).
@@ -730,27 +676,25 @@ Automated results flow from CI to the TMS, and only from CI, so local runs do no
 
 Each item below breaks a rule stated earlier in this file:
 
-- Create TCs before exploring the feature, without a parent (Regression Epic), or without traceability to a requirement.
-- Skip workflow states (for example Draft directly to AUTOMATED).
+- Create TCs before exploring the feature, without a suite, or without the `tests` link to a requirement.
+- Skip lifecycle stages (for example Draft directly to Automated).
 - Automate without evaluating ROI first.
 - Duplicate TCs for the same scenario (same precondition + action = same TC).
-- Leave status stale after automating (update the TMS when the PR merges).
+- Leave state stale after automating (update the TC when the PR merges).
 - Use generic summaries like `"Login test"` instead of the naming convention.
-- Sync local test runs to the TMS.
+- Record local test runs on the Test Cases.
 
 ---
 
-## 14. Reference implementation: Jira + Xray
+## 14. Reference implementation: Azure DevOps Test Plans
 
-| Convention | Jira/Xray implementation |
-|------------|-------------------------|
-| TC ID | Jira issue key |
-| TC issue type | Xray Test |
-| Test Status field | Xray Test Status or Jira custom field |
-| Workflow Status | Jira custom workflow or Xray Test Status |
-| Regression Epic | Jira Epic resolved by configured name (`qa.qa_epics.test_repository_epic.name`, "QA Test Repository"), then cached key; carries the `QA-Artifact` label |
-| Test Execution | Xray Test Execution |
-| Results import | Xray REST API (JUnit / Cucumber) |
-| CLI | `bun xray` (load `/xray-cli` skill) |
+| Convention | Azure DevOps implementation |
+|------------|-----------------------------|
+| TC id | Work item id (integer) |
+| TC type | `Test Case` work item |
+| Lifecycle | `System.State` + `Microsoft.VSTS.TCM.AutomationStatus` + tags |
+| Test repository | The Test Plan `AZURE_DEVOPS_TEST_PLAN_ID` and its suites |
+| Execution results | CI JUnit publish (native Test Run) + structured comment on the Test Case |
+| Tooling | MCP server `azure-devops`, tools `wit_*` and `testplan_*` |
 
-Other TMS tools (Coda, Azure DevOps, TestRail) apply the same naming, labeling, workflow and ROI conventions; only the underlying issue types differ.
+Other TMS tools apply the same naming, tagging, lifecycle and ROI conventions; only the underlying object types differ.

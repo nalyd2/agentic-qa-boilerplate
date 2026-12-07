@@ -185,7 +185,7 @@ Then, with browser automation (or an incognito check by the human): the portal r
 
 ## Boundaries
 
-- Never print `PORTAL_API_KEY`, R2 secrets or Supabase secret keys into logs, commits, Jira or chat transcripts, beyond what the human must copy.
+- Never print `PORTAL_API_KEY`, R2 secrets or Supabase secret keys into logs, commits, Azure DevOps or chat transcripts, beyond what the human must copy.
 - The publisher never deletes from R2; only the portal cron does.
 - One R2 bucket serves all projects. The portal enforces isolation (API key, slug and prefix are validated against each other).
 - The human-only steps are the account sign-ups, the three A0 handshakes, R2 payment-method activation and the optional A3 OAuth app. Everything else is the AI's to execute.

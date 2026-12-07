@@ -1,6 +1,6 @@
 # ATC Tracing and TMS Sync
 
-How KATA captures ATC execution results, persists them across worker processes, aggregates them into a final report, and syncs the outcomes back to the TMS. Load when debugging why results do not appear, extending the reporter chain, wiring TMS sync in CI, or adding a new TMS provider.
+How KATA captures ATC execution results, persists them across worker processes, aggregates them into a final report, and syncs the outcomes back to the TMS (Azure DevOps through its MCP server). Load when debugging why results do not appear, extending the reporter chain, wiring TMS sync in CI, or adding a new TMS provider.
 
 `@atc` / `@step` purpose, fixture selection and parameter masking are covered in `kata-architecture.md`. This file covers the plumbing: NDJSON schema, reporter lifecycle, manifest output and TMS sync payloads.
 
@@ -46,15 +46,15 @@ Each `@atc` invocation appends exactly one line. NDJSON (newline-delimited JSON)
 One line per ATC execution:
 
 ```json
-{"testId":"PROJ-101","methodName":"authenticateSuccessfully","className":"AuthApi","status":"PASS","error":null,"executedAt":"2026-03-27T19:34:58.470Z","duration":1835,"softFail":false}
+{"testId":"12345","methodName":"authenticateSuccessfully","className":"AuthApi","status":"PASS","error":null,"executedAt":"2026-03-27T19:34:58.470Z","duration":1835,"softFail":false}
 ```
 
 ### 2.2 Line schema
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `testId` | `string` | Ticket key passed to `@atc('...')`, e.g. `PROJ-101`. Must match the TMS issue key exactly. |
-| `methodName` | `string` | Decorated method name, useful when multiple ATCs share a ticket. |
+| `testId` | `string` | The id passed to `@atc('...')`: the numeric Azure DevOps Test Case work item id, e.g. `12345`. Must match the Test Case id exactly (`^\d+$`). |
+| `methodName` | `string` | Decorated method name, useful when multiple ATCs share a Test Case. |
 | `className` | `string` | Component class where the ATC lives (e.g. `AuthApi`). Disambiguates duplicates. |
 | `status` | `'PASS' \| 'FAIL' \| 'SKIP'` | Outcome of this invocation. |
 | `error` | `string \| null` | Error message if the ATC threw or an assertion failed. |
@@ -99,16 +99,16 @@ Beside it, `KataReporter.onEnd()` writes `reports/test-outcomes.json`: one recor
     "failed": 1,
     "skipped": 0,
     "executions": 5,
-    "testIds": ["PROJ-101", "PROJ-202"]
+    "testIds": ["12345", "12347"]
   },
   "results": {
-    "PROJ-101": [
-      { "testId": "PROJ-101", "methodName": "authenticateSuccessfully", "className": "AuthApi",
+    "12345": [
+      { "testId": "12345", "methodName": "authenticateSuccessfully", "className": "AuthApi",
         "status": "PASS", "error": null, "executedAt": "2026-03-27T19:34:58.470Z",
         "duration": 1835, "softFail": false }
     ],
-    "PROJ-202": [
-      { "testId": "PROJ-202", "methodName": "createOrder", "className": "OrdersApi",
+    "12347": [
+      { "testId": "12347", "methodName": "createOrder", "className": "OrdersApi",
         "status": "FAIL", "error": "Expected 201, received 500", "executedAt": "...",
         "duration": 342, "softFail": false }
     ]
@@ -136,7 +136,7 @@ Beside it, `KataReporter.onEnd()` writes `reports/test-outcomes.json`: one recor
 An ATC can be invoked from many places in a single run:
 
 ```
-PROJ-101 authenticateSuccessfully
+12345 authenticateSuccessfully
 ├── tests/setup/api-auth.setup.ts        (once during setup)
 ├── tests/integration/auth/login.test.ts (invoked as a precondition)
 ├── tests/integration/orders/create.test.ts (invoked as a precondition)
@@ -173,14 +173,14 @@ Both decorators mask argument values whose keys are in the `SENSITIVE_KEYS` set 
 Both decorators wrap execution in `test.step()`. KataReporter subscribes to `onStepBegin` / `onStepEnd` / `onTestEnd` and prints a tree view:
 
 ```
-🧪 Running Test [3/6] => UPEX-100: should be able to re-authenticate
-    ---- ✓ ATC [PROJ-101]: authenticateSuccessfully({ email: "user@test.com", password: "***" })
+🧪 Running Test [3/6] => 12300: should be able to re-authenticate
+    ---- ✓ ATC [12345]: authenticateSuccessfully({ email: "user@test.com", password: "***" })
     ---- API OK: 200 - https://app.example.com/api/auth/login
         ---- ✓ getCurrentUser()
         ---- API OK: 200 - https://app.example.com/api/auth/me
             ---- step passed ✅ [195ms]
         ---- step passed ✅ [820ms]
-    ✅ [PROJ-101] authenticateSuccessfully - PASS (825ms)
+    ✅ [12345] authenticateSuccessfully - PASS (825ms)
     ---- 🔎 Test Output: ✅ PASSED
 ```
 
@@ -230,98 +230,67 @@ AUTO_SYNC=true bun run test   # writes reports/atc_results.json on exit
 bun run test:sync             # reads it and writes the results back
 ```
 
-The suite workflows under `.github/workflows/` run the second line as a `Sync Results to TMS` step gated on `AUTO_SYNC == 'true'`, right after the test step. On an Xray project, `regression.yml` skips that step and its `XrayImport` job imports the same file instead, through the same payload builder (`tests/utils/xrayResults.ts`). `syncResults()` still honours the `AUTO_SYNC` gate, and in CI it exits non-zero when the report file is missing instead of returning silently.
+The suite workflows under `.github/workflows/` run the second line as a `Sync Results to TMS` step gated on `AUTO_SYNC == 'true'` and `TMS_PROVIDER == 'azure-devops'`, right after the test step, with the MCP server authenticated through `az login` (`AZURE_DEVOPS_AUTH=azcli`). `syncResults()` still honours the `AUTO_SYNC` gate, and in CI it exits non-zero when the report file is missing instead of returning silently.
 
-**When to run `bun run test:sync`.** Run it only after a run against the environment the TC's precondition names (the Test Execution's Test Environment). The write-back records `PASSED` / `FAILED`, and a case is `PASSED` or `FAILED` only when observed in that environment (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §5.2). A Code-phase run, the local gate, a local stack or any other environment is evidence about the code, not a TMS result, so leave `AUTO_SYNC` off for it. The sync code does not check the environment; this rule is on whoever runs it. A routine or worker with no brief naming the Execution and its environment skips the sync and reports.
+**When to run `bun run test:sync`.** Run it only after a run against the environment the TC's precondition names (the RTR's or the case's Test Environment). The write-back records `PASSED` / `FAILED`, and a case is `PASSED` or `FAILED` only when observed in that environment (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §5.2). A Code-phase run, the local gate, a local stack or any other environment is evidence about the code, not a TMS result, so leave `AUTO_SYNC` off for it. The sync code does not check the environment; this rule is on whoever runs it. A routine or worker with no brief naming the environment skips the sync and reports.
 
 ### 8.2 Provider routing
 
+The Azure DevOps MCP has no tool to create Test Runs or record Test Results (the upstream feature requests were closed without one). The sync therefore writes results as comments on the Test Case work item, through the MCP, and nothing else:
+
 ```
 syncResults()
-├── provider = 'xray'  → syncToXray()
-│   ├── POST /authenticate  (bearer token)
-│   └── POST /import/execution (batch, all ATCs in one payload:
-│        one entry per ATC, testKey = the @atc id, no testInfo,
-│        so the import cannot create a Test)
+├── provider = 'azure-devops' → syncToAzureDevOps()  (tests/utils/adoSync.ts)
+│   ├── buildAdoResultEntries(report)   (pure: one entry per ATC, id = the @atc id)
+│   ├── spawn scripts/ado-mcp.ts over stdio (the launcher holds no auth logic)
+│   └── per entry: wit_work_item_comment_write {action: add, workItemId: <id>, format: Markdown,
+│        text: "## Test Result: PASSED | FAILED | NOT RUN ..."}
+│        optional evidence: wit_work_item_attachment_upload + wit_work_item_attachment_link
 │
-├── provider = 'jira'  → syncToJiraDirect()
-│   ├── For each testId:
-│   │   ├── PUT /issue/{testId}       (update Test Status custom field)
-│   │   └── POST /issue/{testId}/comment (execution details)
-│   └── Return { success, failed }
-│
-└── provider = 'none'  → skip
+└── provider = 'none' → skip
 ```
+
+Native Azure DevOps Test Runs (the run history and Test Results tab) come from the CI pipeline's own JUnit publishing (`test-results/junit.xml`, always on), which this sync neither replaces nor feeds. `testplan_show_test_results_from_build_id` reads a build's results back, read only. A report says "result recorded as a comment on Test Case 12345", never "Test Run created".
 
 ### 8.3 Environment variables
 
-Required for either provider:
-
 ```env
 AUTO_SYNC=true
-TMS_PROVIDER=xray           # 'xray' | 'jira' | 'none'
+TMS_PROVIDER=azure-devops   # 'azure-devops' | 'none'
+AZURE_DEVOPS_ORG=my-org
+AZURE_DEVOPS_PROJECT=My Project
+AZURE_DEVOPS_AUTH=interactive   # 'azcli' in CI (az login); never a PAT
+AZURE_DEVOPS_TEST_PLAN_ID=       # optional
 ```
 
-Xray Cloud:
-
-```env
-XRAY_CLIENT_ID=...
-XRAY_CLIENT_SECRET=...
-XRAY_PROJECT_KEY=PROJ
-STP_EXECUTION_KEY=PROJ-456   # Xray only: the RTR (or sprint-close STR) the run writes back to
-```
-
-`STP_EXECUTION_KEY` decides where results land. Despite the name it holds the key of a Test Execution, either the RTR of a regression run or the sprint-close STR, and never a Test Plan's own key: `tests/utils/jiraSync.ts` reads the target's issue type and refuses a Test Plan outright. Left unset, every run mints a new, unparented Execution.
-
-Jira Direct:
-
-```env
-# NOTE: the Atlassian site HOST is not a .env variable. It lives in
-# .agents/project.yaml -> issue_tracker.atlassian_url (`bun run agents:setup`).
-ATLASSIAN_EMAIL=email@company.com
-ATLASSIAN_API_TOKEN=...
-JIRA_TEST_STATUS_FIELD={{jira.test_status}}   # resolved at runtime against .agents/jira-fields.json (regenerate via `bun run jira:sync-fields --force`)
-```
+None of these is a secret and there is no token variable: the MCP server owns authentication (an interactive browser sign-in locally, the `az login` session in CI). A 401 or 403 means the sign-in expired: sign in again (or re-run `az login`) and restart the session.
 
 ### 8.4 Comment body sent to the TMS
 
-For each ATC, the provider writes a comment shaped like:
+For each ATC, the sync writes a structured comment on the Test Case shaped like (`agentic-qa-core/references/ado-mcp-integration.md` §7):
 
 ```
-KATA ATC: authenticateSuccessfully
-Executions: 5
-Duration: 577ms
-Last run: 2026-03-27T19:35:01.866Z
-
-Error:
-Expected 200, received 401
+## Test Result: PASSED | FAILED
+- Environment: staging
+- Run: <CI build link>
+- Date: 2026-03-27
+- Evidence: none
+- Notes: KATA ATC authenticateSuccessfully, 5 executions, last 577ms; Expected 200, received 401
 ```
 
-The `Executions` count is the total invocations; the other fields come from the **last execution**. `Error` is omitted when the final status is `PASSED`.
+The execution count is the total invocations; the other fields come from the **last execution**. The failure message is omitted when the final status is `PASSED`.
 
-### 8.5 Provider comparison
-
-| Aspect | Xray Cloud | Jira Direct |
-|--------|-----------|-------------|
-| Issue type used | `Test` (Xray) | any (`Task`, `Story`, ...); custom field `Test Status` drives state |
-| API surface | Xray REST | Generic Jira REST v3 |
-| Batch upload | Yes, single `/import/execution` | No, one `PUT` + one `POST` per ATC |
-| Test plans / executions | Native | Not supported |
-| Cost | Paid Marketplace app | Free |
-
-Jira Direct suits small teams and MVPs; move to Xray when reporting needs grow.
-
-### 8.6 Test ID format
+### 8.5 Test ID format
 
 ```
-UPEX-123      e.g. DEMO-456
+12345      the Azure DevOps Test Case work item id
 ```
 
 Rules:
 
-- It matches the TMS issue key exactly (case-sensitive).
-- The issue exists before sync, because sync does not create tickets.
-- Jira Direct accepts any Jira issue type; Xray expects the `Test` type.
+- It is a plain integer (`^\d+$`) and matches the Test Case work item id exactly. Letters-and-dash keys are not Azure DevOps ids and are refused before anything is sent.
+- The Test Case exists before sync, because sync does not create work items (`/test-documentation` creates it, behind a signed ROI verdict).
+- The id is the only tracker identity test code carries; the work item type must be `Test Case`.
 
 ---
 
@@ -357,8 +326,8 @@ Extraction pattern: `@atc\s*\(\s*['"]([^'"]+)['"]`. A literal string key is requ
         "file": "AuthApi.ts",
         "relativePath": "tests/components/api/AuthApi.ts",
         "atcs": [
-          { "id": "PROJ-101", "method": "authenticateSuccessfully", "line": 42 },
-          { "id": "PROJ-102", "method": "authenticateWithInvalidCredentials", "line": 67 }
+          { "id": "12345", "method": "authenticateSuccessfully", "line": 42 },
+          { "id": "12346", "method": "authenticateWithInvalidCredentials", "line": 67 }
         ]
       }
     ],
@@ -390,7 +359,7 @@ Steps entries list method names only: Steps are not `@atc`-decorated and carry n
 |-----------|-----|
 | New AI session | Feed the manifest as context instead of scanning the tree |
 | CI precondition | Assert `totalATCs` did not drop unexpectedly (guard against accidental deletion) |
-| Coverage comparison | Diff manifest vs TMS ticket list to find ATCs not yet linked |
+| Coverage comparison | Diff manifest vs the TMS Test Case list to find ATCs not yet linked |
 | Planning phase | Check which components already exist before proposing new ones |
 
 The manifest says what exists in code; `atc_results.json` says what ran in the last test run. They complement each other and cannot stand in for one another.
@@ -405,11 +374,9 @@ The manifest says what exists in code; `atc_results.json` says what ran in the l
 | ATC runs but nothing in terminal | Method not wrapped in `test.step()`, or reporter not in the chain | Verify `KataReporter` is listed in `playwright.config.ts` reporters; confirm `decorators.ts` imports `test` from `@playwright/test` |
 | Sensitive value visible in step title | Key not in `SENSITIVE_KEYS` | Add the key to `SENSITIVE_KEYS` in `tests/utils/decorators.ts` |
 | Sync reports "No ATC results to sync" | `atc_results.json` empty | Run tests first; check KataReporter ran `generateAtcReport()`; confirm reporter config |
-| Sync fails with 401 | Bad TMS credentials | Verify `XRAY_CLIENT_*` or `ATLASSIAN_API_TOKEN`; check expiry and permissions |
-| Sync fails with "Test key not found" | TMS issue missing or mistyped | Check case-sensitive exact match; a missing Test goes to `/test-documentation` (signed ROI first, `../SKILL.md` §"TC source gate") and is not created here |
-| Custom-field error (Jira Direct) | Wrong `JIRA_TEST_STATUS_FIELD` ID | `[ISSUE_TRACKER_TOOL] list_fields()` (load `/acli`) and grep for the field; or re-run `bun run jira:sync-fields --force` |
-| Sync is slow | Jira Direct = one request per ATC | Batch via Xray if budget allows; move sync off the local loop and run it only in CI on `main` |
-
+| Sync fails with 401 or 403 | The MCP server's sign-in expired or lacks access to the project | Sign in again (browser prompt, or `az login` in CI); check `AZURE_DEVOPS_ORG` / `AZURE_DEVOPS_PROJECT`; restart the session |
+| Sync fails with "Test Case not found" | The id is not a Test Case work item in the project, or it is mistyped | Check the id with `wit_work_item` action `get`; a missing Test goes to `/test-documentation` (signed ROI first, `../SKILL.md` §"TC source gate") and is not created here |
+| Sync is slow | One MCP call per ATC | Move sync off the local loop and run it only in CI on `main` |
 ---
 
 ## 11. Files that own this pipeline
@@ -419,7 +386,7 @@ The manifest says what exists in code; `atc_results.json` says what ran in the l
 | `tests/utils/decorators.ts` | `@atc`, `@step`, `formatArgs`, `storeResult` (NDJSON writer), `SENSITIVE_KEYS` |
 | `tests/KataReporter.ts` | Terminal tree output; `generateAtcReport()` in `onEnd()` (NDJSON → JSON); NDJSON cleanup |
 | `tests/teardown/global.teardown.ts` | Reads `.atc_partial.ndjson`, prints the ATC Coverage summary, states whether the write-back is on. Does not sync |
-| `tests/utils/jiraSync.ts` | `syncToXray()`, `syncToJiraDirect()`, provider router |
+| `tests/utils/adoSync.ts` | `buildAdoResultEntries()` (pure) and the thin MCP stdio client that spawns `scripts/ado-mcp.ts`; provider router |
 | `playwright.config.ts` | Reporter chain (KataReporter must be registered), `global-teardown` PROJECT (wired via `teardown:` on the `global-setup` project, not a `globalTeardown` hook) |
 | `config/variables.ts` | `config.tms.*`, reads the env vars listed in §8.3 |
 | `scripts/kata-manifest.ts` | Static scanner, produces `kata-manifest.json` |

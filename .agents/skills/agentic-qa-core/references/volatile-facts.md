@@ -15,7 +15,7 @@ The fix always has one shape: replace the value with the name of its owner. The 
 | Category | The test | Owner to name instead |
 |---|---|---|
 | Count | Would a routine commit change this number? | The file or command that counts: `REGISTRY.md`, `kata-manifest.json`, `package.json`, `bun run tests:map` |
-| Enumeration | Does another file already own this list? | That file: `.mcp.json`, `.agents/skills/`, `.agents/jira-required.yaml`, `REGISTRY.md`, a constant in code |
+| Enumeration | Does another file already own this list? | That file: `.mcp.json`, `.agents/skills/`, `.agents/project.yaml`, `REGISTRY.md`, a constant in code |
 | file:line | Would an unrelated edit above it shift the line? | The file plus a symbol or a heading |
 | Current-state claim | Does the sentence carry "today", a date, a version, a measurement, or a live ticket number? <!-- volatile-ok: names the word it forbids --> | The behaviour without the qualifier; the dated figure goes to an ADR |
 | Edit-history narration | Does it tell the reader what the text used to say? | The current behaviour only; the history goes to an ADR or the commit |
@@ -25,7 +25,7 @@ Before and after, one per category (the left column is what the sweep found, the
 ```text
 count          "Six MCP servers"                       -> "the servers `.mcp.json` declares"
 enumeration    "10 rows: A / B / C / ..."              -> "one row per surface, listed in `cli/lib/updater-parity.ts`"
-file:line      "`config/variables.ts:34`"              -> "`resolveAtlassianUrl` in `config/variables.ts`"
+file:line      "`config/variables.ts:34`"              -> "the `env` object in `config/variables.ts`"
 current-state  "currently `git_strategy` and `orchestration`" -> "the keys in `CONFIG_BLOCK_READERS`"
 edit-history   "since 8.4 the updater does X"          -> "the updater does X" (history in an ADR)
 ```

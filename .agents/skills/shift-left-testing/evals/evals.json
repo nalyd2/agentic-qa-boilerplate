@@ -38,7 +38,7 @@
     },
     {
       "id": 6,
-      "prompt": "Write the Playwright automation for the checkout test cases already documented in Xray.",
+      "prompt": "Write the Playwright automation for the checkout test cases already documented in Azure DevOps Test Plans.",
       "expected_output": "Should NOT load shift-left-testing: automation code belongs to test-automation.",
       "should_trigger": false,
       "files": []

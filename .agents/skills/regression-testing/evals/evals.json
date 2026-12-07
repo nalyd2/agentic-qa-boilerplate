@@ -57,7 +57,7 @@
     },
     {
       "id": 5,
-      "prompt": "Manually test whether the bug fix for UPEX-123 actually works.",
+      "prompt": "Manually test whether the bug fix for 1123 actually works.",
       "expected_output": "This is manual retest work owned by the sprint-testing skill (single-issue QA flow), not regression-testing. The assistant should not trigger the regression pipeline.",
       "files": [],
       "expectations": [

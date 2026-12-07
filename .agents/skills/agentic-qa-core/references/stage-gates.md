@@ -105,15 +105,15 @@ approval to advance, while any CAUTION or NO-GO is signed by a person.
 
 | Stage | The agent does | The person signs | Evidence that must survive | Autonomy | Separate verifier |
 |---|---|---|---|---|---|
-| **Shift-Left** | Rewrites ACs as Given/When/Then with concrete data, surfaces gaps and ambiguities, authors the pre-sprint ATP into the Story field, applies the Test-Design Checklist, sets `AI Effort` | The batch of candidate Stories and the per-Story summary; the Story does not pass `Ready For Dev` without `AI Effort` set | Rewritten ACs, gaps as open questions to PO/Dev, dated label, review subtask | **2** | **none**: the PO/Dev refining the Story is the natural reviewer |
-| **Planning** | Creates ATS → ATP → ATR set-first, derives TCs or outlines per modality, decides the UI/API/DB surfaces by triage + veto + risk score | Nothing at Stage 1: the skill reports the Story Explanation with what it decided and goes on (a project that wants the checkpoint declares it in `agent-project.md`) | ATP as a Test Plan item, ATR carrying its Test Environment (hard gate), coverage stated on both axes | **2** | **none** |
+| **Shift-Left** | Rewrites ACs as Given/When/Then with concrete data, surfaces gaps and ambiguities, authors the pre-sprint ATP as a comment on the Story, applies the Test-Design Checklist, sets `AI Effort` | The batch of candidate Stories and the per-Story summary; the Story is not handed to Dev without `AI Effort` set | Rewritten ACs, gaps as open questions to PO/Dev, dated tag, review task | **2** | **none**: the PO/Dev refining the Story is the natural reviewer |
+| **Planning** | Creates the ATS suite, the ATP and ATR comments set-first, derives TCs or outlines, decides the UI/API/DB surfaces by triage + veto + risk score | Nothing at Stage 1: the skill reports the Story Explanation with what it decided and goes on (a project that wants the checkpoint declares it in `agent-project.md`) | ATP as a Story comment, ATR carrying its Test Environment (hard gate), coverage stated on both axes | **2** | **none** |
 | **Execution** | Runs smoke as Go/No-Go, executes the outlines, explores past them across the trifuerza, proposes bugs with derived severity | The triage of every bug and the **filing** of every bug; any security/auth severity recalibration | Screenshots under the PBI `evidence/` folder, smoke demonstrably run first | **3** | **none** |
 | **Execution** (exploration without a ticket) | Writes the charter, fans out recon across UI / API / DB, refutes every Medium+ anomaly, settles disagreements in the main thread, marks every candidate NEW / WEAK / COVERED against existing coverage, drafts bugs and coverage Tech Story proposals | The charter (unless the request already said go); every oracle answer ("is this intended?"); the **filing** of every bug; every coverage Tech Story; every module-context write | `charter.md`, one finding file per finding (confirmed and refuted), `candidate-scenarios.md` with marks and outcomes, captures verified on disk, `created_rows` re-read gone | **3** | **none**: the Refute step is an internal adversarial check, not a separate verifier |
-| **Reporting** | Fills the ATR, writes the QA comment, creates and verifies the traceability links | The workflow transition (`qa_sign_off` / `defect_reported`); on a Story, Tech Story or Tech Debt with any `DEFERRED (execution)` case, also the explicit OK on the deferral list, given before the transition and verified (`sprint-testing/references/shift-right-deferral.md` §3) | ATR as a Test Execution item, links resolved and verified in direction; with a deferral, the notice comment and the cited OK | **2** | **none** |
-| **Sprint close** | Creates or completes the sprint STR (first-to-arrive creates it, the other completes it), sets its Test Environment, links STR → STP via the `testPlan` edge and STR → RTP (dual membership) | The STP's closure: its final scope/progress and the transition to its terminal state | STR as a Test Execution item carrying its Test Environment, STR → STP and STR → RTP links resolved, STP at its terminal state | **2** | **none** |
-| **Documentation** | Derives scenarios by technique, scores ROI, proposes Candidate / Manual / Deferred, persists only the regression-worthy ones | **Every ROI verdict**, the regression epic, the Test Set | ROI score per scenario; the >50% Candidate/Manual alarm answered | **2** | **recommended**: a second agent re-reads the verdicts against the ATR |
-| **Automation** | Takes only TCs with a signed Candidate verdict (the TC source gate; never creates or scores a Test), writes `spec.md` + `automation-plan.md`, then KATA code with `@atc`, then runs the three verifiers and the two axis reviewers (spec and standards) and hands off to `/git-flow-master`, which opens the PR (`/test-automation` never runs git itself) | The plan **before a line of code**; the merge only where `git_strategy.policy.merge_mode` gives it to a person (the approval under `human-approves`, the merge itself under `manual`; `edd/references/human-gates.md`); the call at the third revision loop | Tests green, types clean, lint clean, `@atc` ids resolving to real tickets, manifest fresh | **2 → 3** inside the approved plan | **required**: `/pr-review-lead` or `/judgment-day`, in a clean context |
-| **Regression** | Runs the suite, classifies every failure, computes pass-rate and trend, emits GO / CAUTION / NO-GO, writes the RTR (one per verdict, `testPlan → RTP`); the STR only when the run is the sprint close | The CAUTION verdict; never invents the sprint number | Allure report; ≥5 runs of history before the word FLAKY is allowed (below that: INSUFFICIENT HISTORY, which counts as REGRESSION for the verdict); run counts from `reports/test-outcomes.json` (Allure only for failure detail and history, or for counts when that file is missing); rate computed over the last N = min(10, available); RTR → RTP (STR → STP and STR → RTP at sprint close) | **3** (4 for a clean GO) | **none** |
+| **Reporting** | Fills the ATR, writes the QA comment, creates and verifies the traceability links | The state move (`qa_sign_off` / `defect_reported`); on a Story, Tech Story or Tech Debt with any `DEFERRED (execution)` case, also the explicit OK on the deferral list, given before the transition and verified (`sprint-testing/references/shift-right-deferral.md` §3) | ATR as a Story comment, result comments on the Test Cases, links resolved and verified in direction; with a deferral, the notice comment and the cited OK | **2** | **none** |
+| **Sprint close** | Creates or completes the sprint STR (first-to-arrive creates it, the other completes it), sets its Test Environment, references the STP and the RTP suite | The STP's closure: its final scope/progress | STR as a comment carrying its Test Environment, referencing the STP and the RTP, STP closed out | **2** | **none** |
+| **Documentation** | Derives scenarios by technique, scores ROI, proposes Candidate / Manual / Deferred, persists only the regression-worthy ones | **Every ROI verdict**, the regression suite membership, the ATS | ROI score per scenario; the >50% Candidate/Manual alarm answered | **2** | **recommended**: a second agent re-reads the verdicts against the ATR |
+| **Automation** | Takes only TCs with a signed Candidate verdict (the TC source gate; never creates or scores a Test), writes `spec.md` + `automation-plan.md`, then KATA code with `@atc`, then runs the three verifiers and the two axis reviewers (spec and standards) and hands off to `/git-flow-master`, which opens the PR (`/test-automation` never runs git itself) | The plan **before a line of code**; the merge only where `git_strategy.policy.merge_mode` gives it to a person (the approval under `human-approves`, the merge itself under `manual`; `edd/references/human-gates.md`); the call at the third revision loop | Tests green, types clean, lint clean, `@atc` ids resolving to real Test Case work items, manifest fresh | **2 → 3** inside the approved plan | **required**: `/pr-review-lead` or `/judgment-day`, in a clean context |
+| **Regression** | Runs the suite, classifies every failure, computes pass-rate and trend, emits GO / CAUTION / NO-GO, writes the RTR comment (one per verdict, referencing the RTP suite); the STR only when the run is the sprint close | The CAUTION verdict; never invents the sprint number | Allure report; ≥5 runs of history before the word FLAKY is allowed (below that: INSUFFICIENT HISTORY, which counts as REGRESSION for the verdict); run counts from `reports/test-outcomes.json` (Allure only for failure detail and history, or for counts when that file is missing); rate computed over the last N = min(10, available); RTR comment referencing the RTP (STR referencing the STP and the RTP at sprint close) | **3** (4 for a clean GO) | **none** |
 | **Observation** | *(agentic routine, no skill)* Watches SLOs, error budget, RUM and canary signals; opens items into the backlog; feeds the next Shift-Left pass | The SLOs and the error-budget policy; the decision to stop releases | Product metrics against the project's own targets | **3** | **n/a** |
 
 Read the table together with the DoD checklist of the same stage: the
@@ -133,7 +133,7 @@ Who the signature comes from depends on who runs the stage. A person present sig
 as the table says. A supervised worker raises the signature to its conductor or
 launcher, which holds the gate. A routine with nobody present takes the signature
 from the delegating brief when the brief covers that decision. Without one it does the
-reversible work, stops before any outward or irreversible action (a Jira write, a push or a merge the git policy gives to a person under Critical Rule 5 and `git_strategy.policy.merge_mode`,
+reversible work, stops before any outward or irreversible action (a tracker write, a push or a merge the git policy gives to a person under Critical Rule 5 and `git_strategy.policy.merge_mode`,
 a message), and reports what is waiting for a signature. The shift-right deferral OK is narrower: it is the
 owner's own words (the owner signs the transition: whoever launched the session, or whom the brief names; a
 comment an agent session posted never counts), so a conductor or a brief only relays it
@@ -158,47 +158,45 @@ more rope on the way in is paid for with a harder check on the way out.
 
 ## Lifecycle expectations per stage
 
-A DoD item can be ticked while the artifact it produced sits frozen in the status
-Jira's `Create` transition dropped it in. This section closes that failure.
+A DoD item can be ticked while the artifact it produced sits frozen in the state
+Azure DevOps dropped it in at create. This section closes that failure.
 Every stage below owns the status of the artifacts it created or finished, not
 just their existence. The canonical per-artifact table (born here, moved there,
 terminal there) is `artifact-lifecycle.md` §1; resolve against it and do not restate it.
 
 | Stage | Artifacts whose status this stage owns | Where they must be when the stage closes |
 |---|---|---|
-| **Shift-Left** | Story · `[QA] Shift-Left Review` subtask | Story at `ready_for_dev` (via `analyze` → `refined`, stopping there) with `{{jira.ai_effort}}` set; subtask at `close` (via `complete`) |
-| **Planning** | ATP · ATS · ATR · sprint TCs (xray) · STP | ATP at `ready` (via `designed`); ATS still `designing` (open until Documentation closes it); ATR `active` **carrying its Test Environment**; TCs at `ready` (via `start_design` → `ready_to_run`), parented to **QA Test Repository**; STP at `ready` once the sprint scope is set |
-| **Execution** | Story / coverable | at `in_test` (via `start_testing`), `qa_assignee` set (filled in Shift-Left; self when still empty) |
-| **Execution** (exploration without a ticket) | filed Bug / Improvement · coverage Tech Story (only those a person approved) | each filed issue at `open`, parented to **QA Defect Management**; each coverage Tech Story at the status its `create` transition lands it, parented to **QA Test Repository** (`artifact-lifecycle.md` §1, row "Coverage Tech Story"); no Test is created here |
-| **Reporting** | ATR · ATS · ATP · Story · filed Bug/Defect/Improvement · shift-right test plan (only with a deferral) | ATR at `close` (via `complete`) when the Story ends `qa_approved`; ATR stays `active` when the Story ends `blocked`, so a later retest appends to it (`artifact-lifecycle.md` §1), and while waiting for the owner's deferral OK (the ATP then stays as it is: `sprint-testing/references/shift-right-deferral.md` §3); ATS still `designing`, with the fields Reporting knows written (the hand-off marker to Documentation); ATP at `completed` (via `complete`); Story at `qa_approved` (`{{jira.quality_token_usage}}` written when a figure is available) or `blocked`; each filed issue at `open`, parented to **QA Defect Management**; the shift-right test plan open, parented to **QA Test Artifacts**, one row per deferred case (`sprint-testing/references/shift-right-deferral.md`) |
-| **Sprint close** | STP · STR · open ATRs of the sprint · shift-right test plan | STP at `completed` (via `complete`); STR at `close` (via `complete`) after the verdict is written; sprint ATRs whose Story is already `done` at close (via `complete`) — read the Story status live, not from the STP or the local PBI cache; ATRs whose Story is still open (`blocked`, in test, carried to the next sprint) stay `active`, and so does any ATR waiting for the owner's deferral OK, exempt from the sweep; every open shift-right test plan, whatever its sprint, stays open past the close until every row is `PASSED` or `WITHDRAWN` |
-| **Documentation** | the Story's ATS · promoted TCs · RTP · feature TS · Preconditions | the Story's ATS at `close` (via `done`) once the ROI verdict has filled the fields its close demands; Candidate TCs at `candidate` (via `automation_review_from_ready` → `approve_to_automate`); Manual TCs at `manual` (via `for_manual`, **from `ready`; there is no `in_review` to `manual` edge**); Deferred TCs stay `ready`; RTP at `ready` and **stays there** (long-lived, never `completed`); feature TS stays `designing`; Preconditions stay `active` (no transition exists) |
-| **Automation** | TCs in scope | `in_automation` at Code start (via `start_automation`); `pull_request` when the ticket PR opens (via `create_pr`); `automated` ONLY once the code is on the production branch (`git_strategy.branches.production`) with CI green (via `merged`; a case CI cannot run by design is the exception: `discovery-driven-doctrine.md` §6), never at a trunk or integration merge (`discovery-driven-doctrine.md` §6) |
-| **Regression** | RTR · STR · RTP | RTR at `close` (via `complete`) after the verdict comment is posted on it, one RTR per verdict; STR at `close` (via `complete`) only when the run is the sprint close; RTP **untouched at `ready`**: a regression run never completes the plan it ran from |
+| **Shift-Left** | Story · `[QA] Shift-Left Review` task | Story left in its state (tags `shift-left-reviewed` and `ai-effort-*` written; the state is the PO's and Dev's); task at its closing state |
+| **Planning** | ATP · ATS · ATR · sprint TCs · STP | ATP comment on the Story, refined in place; ATS suite created with ALL the Story's TCs as members; ATR skeleton comment **carrying its Test Environment**; TCs at `ready` (via `start_design` → `ready_to_run`), each in the Test Plan under the ATS and linked `tests` → Story; STP comment found-or-created on the QA Master Test Plan Epic once the sprint scope is set |
+| **Execution** | Story / coverable | at `in_test` (via `start_testing`), QA task assigned (filled in Shift-Left; self when still empty) |
+| **Execution** (exploration without a ticket) | filed Bug / Improvement · coverage Tech Story (only those a person approved) | each filed issue at `open`, parented to **QA Defect Management**; each coverage Tech Story at the state the create call lands it (`artifact-lifecycle.md` §1, row "Coverage Tech Story"); no Test Case is created here |
+| **Reporting** | ATR · ATS · ATP · Story · filed Bug/Defect/Improvement · shift-right test plan (only with a deferral) | ATR comment finalized when the Story ends `qa_approved`; ATR left open when the Story ends `blocked`, so a later retest appends to it (`artifact-lifecycle.md` §1), and while waiting for the owner's deferral OK (the ATP then stays as it is: `sprint-testing/references/shift-right-deferral.md` §3); ATS suite kept, with the fields Reporting knows written on its TCs (the hand-off marker to Documentation); Story at `qa_approved` (the quality-token-usage comment written when a figure is available) or `blocked`; each filed issue at `open`, parented to **QA Defect Management**; the shift-right test plan `Task` open, one row per deferred case (`sprint-testing/references/shift-right-deferral.md`) |
+| **Sprint close** | STP · STR · open ATRs of the sprint · shift-right test plan | STP comment closed out with its final scope and progress; STR comment finalized after the verdict is written; sprint ATRs whose Story is already done at close finalized — read the Story state live (`wit_work_item get`), not from the STP or a local copy; ATRs whose Story is still open (`blocked`, in test, carried to the next sprint) stay open, and so does any ATR waiting for the owner's deferral OK, exempt from the sweep; every open shift-right test plan, whatever its sprint, stays open past the close until every row is `PASSED` or `WITHDRAWN` |
+| **Documentation** | the Story's ATS · promoted TCs · RTP · feature TS · Preconditions | Candidate TCs at `candidate` (via `approve_to_automate`); Manual TCs at `manual` (via `for_manual`, **from `ready`; there is no `in_review` to `manual` edge**); Deferred TCs stay `ready`; the ROI-dependent fields of each TC written; RTP suite holds every promoted `regression-candidate` TC and **stays there** (long-lived, never closed); feature TS suite unchanged; Preconditions stay text in the TC description (no state exists) |
+| **Automation** | TCs in scope | `in_automation` at Code start (via `start_automation`); `pull_request` when the ticket PR opens (via `create_pr`); `automated` ONLY once the code is on the production branch (`git_strategy.branches.production`) with CI green (via `merged`), never at a trunk or integration merge (`discovery-driven-doctrine.md` §6) |
+| **Regression** | RTR · STR · RTP | RTR comment finalized after the verdict is posted in it, one RTR per verdict; STR comment finalized only when the run is the sprint close; RTP suite **untouched**: a regression run never completes the plan it ran from |
 | **Observation** | *(no skill, no artifacts)* | n/a |
 
 **Ownership and parenting are part of the same gate.** Every artifact a
-stage creates carries `assignee` = the acting QA user at create time (`artifact-lifecycle.md`
-§2: an unassigned Xray Test Plan cannot have Tests added to it later, which surfaces
-as a blocker long after the Plan exists), and is parented to its QA process epic
-(§3). Ask before editing an artifact someone else owns.
+stage creates carries `System.AssignedTo` = the acting QA user at create time (`artifact-lifecycle.md`
+§2: an unassigned QA item is a blocker waiting to happen on the board), and is parented to its QA
+process epic or placed in its Test Plan suite (§3). Ask before editing an artifact someone else owns.
 
-**When the slug does not resolve**, run the unmapped-status fallback protocol
-(`artifact-lifecycle.md` §4): list the live transitions, propose the closest synonym in
-one `AskUserQuestion`, fire the live id on yes, and recommend `bun run jira:sync-workflows`
-so the catalog learns it. Do not skip silently and do not guess an id. A worker raises the
+**When the moment does not map to a state**, run the unmapped-state fallback protocol
+(`artifact-lifecycle.md` §4): list the live states (`wit_work_item` action `get_type`), propose the closest synonym in
+one `AskUserQuestion`, write the live state on yes (or the tag, when the user picks it). Do not skip silently and do not guess a state name. A worker raises the
 question to its conductor. A routine with nobody present, and no brief that names the
-transition, leaves the artifact where it is and reports the unmapped status with the
-closest synonym it found, because a transition is a Jira write.
+state, leaves the artifact where it is and reports the unmapped moment with the
+closest synonym it found, because a state change is a tracker write.
 
 ## The light stage verifier: every stage's closing step
 
 **Each stage below closes by running the light stage verifier** from
 `artifact-lifecycle.md` §5: the eight-line checklist covering artifact keys, links,
-statuses, assignee, parent + components, Jira body written, `progress.md` checkpoint,
+states, assignee, parent + area path, tracker body written, `progress.md` checkpoint,
 and the chat session footer. It is light: the agent answers from what it already did
-this stage, plus at most one extra read (a single `Get Issue` on the stage's primary
-key) to confirm status. It is not a re-audit.
+this stage, plus at most one extra read (a single `wit_work_item` `get` on the stage's primary
+id) to confirm state. It is not a re-audit.
 
 The verifier composes with the DoD and does not replace it: the DoD says the work
 happened, the verifier says nothing was silently left behind. Every line is `YES` or a
@@ -219,37 +217,36 @@ the stage NEEDS REVISION.
     `trivially atomic` justification
 [ ] Coverage estimate reflects the real 1:N (not a minimized count)
 [ ] Inferred scenarios marked NEEDS PO/DEV CONFIRMATION
-[ ] `{{jira.ai_effort}}` set (Low/Medium/High; a High carries a size note and still moves on, a split is optional)
-[ ] No TMS test entities created (outlines only); label and transition applied
+[ ] AI Effort set (tag `ai-effort-low|medium|high`; a High carries a size note and still moves on, a split is optional)
+[ ] No Test Cases or suites created (outlines only); tags applied, the Story's state left alone
 [ ] Artifact statuses match §"Lifecycle expectations per stage"; light stage verifier run
 ```
 
 ### Planning: `sprint-testing`
 
 ```
-[ ] ATP authored as a **Test Plan** item (`ATP: {STORY-KEY}: {title}`), find-or-created from the
-    Story's `{{jira.acceptance_test_plan}}` field content (shift-left is field-first: pre-sprint
-    the ATP lives only in the field, and the item is born here); Story custom field only as fallback
-[ ] xray: Set-first order honored: the Story's **ATS** (`ATS: {US_ID}: {story title}`, mandatory
-    even with 1 TC; parent QA Test Artifacts; components inherited from the Story) created/updated
-    holding ALL the Story's TCs, linked ATS→Story via the `test` slug (THE coverage link); the
-    ATP's and the ATR's test lists derived from the ATS membership, never independent id lists
+[ ] ATP authored as a structured comment on the Story (`ATP: {US_ID}: {title}`), find-or-created:
+    the pre-sprint comment from `/shift-left-testing` is refined in place, never duplicated
+[ ] Set-first order honored: the Story's **ATS** suite (`ATS: {US_ID}: {story title}`, mandatory
+    even with 1 TC; area path inherited from the Story) created in the Test Plan holding ALL the
+    Story's TCs (`add_test_cases`), each TC linked `tests` → Story (THE coverage link, written at
+    create with `testsWorkItemId`); the ATP's and the ATR's test lists derived from the ATS
+    membership, never independent id lists
 [ ] **ATR carries the Test Environment** resolved from `active_env` in `.agents/project.yaml`
-    (or the session env switch). No ATR without environment: an environment-less Execution is a
+    (or the session env switch). No ATR without environment: an environment-less ATR is a
     DoD failure, re-dispatch (hard gate)
 [ ] Coverage = two axes: AC-conformance (floor) + risk-beyond-AC, both present
 [ ] Test-Design Checklist applied (techniques fired per AC shape; collapses justified)
-[ ] Bug: veto + risk-score decision tree applied before the ATP; xray plans ONE repro Test by
+[ ] Bug: veto + risk-score decision tree applied before the ATP; plans ONE repro Test Case by
     default, created at fix-verification time (1:N only if the scope genuinely covers distinct
     conditions, justified per test-design-doctrine)
 [ ] Preconditions another person owes requested on the Story with the person and the date, or noted
     `not requested` (`sprint-testing/references/acceptance-test-planning.md`)
-[ ] TC timing honored: native means outlines only; xray means Tests created and ready to execute
-    (no persistent regression set assumed here)
-[ ] Sprint altitude: the sprint **STP** (`STP: Sprint#{N}: {objective}`, Test Plan item, parent
-    QA Master Test Plan) is found-or-created on the sprint's FIRST ticket and updated on every
-    later ticket; skip with a stated note only when the `Test Plan` work type is absent from the
-    instance (there is no field fallback at sprint altitude)
+[ ] TC timing honored: Test Cases created and ready to execute at Planning (per
+    `testing.tc_creation_stage`; no persistent regression set assumed here)
+[ ] Sprint altitude: the sprint **STP** (`STP: Sprint#{N}: {objective}`, comment on the QA Master
+    Test Plan Epic) is found-or-created on the sprint's FIRST ticket and updated on every later
+    ticket; skip with a stated note only when the QA Master Test Plan Epic cannot be resolved
 [ ] Artifact statuses match §"Lifecycle expectations per stage"; light stage verifier run
 ```
 
@@ -297,37 +294,35 @@ the stage NEEDS REVISION.
 ### Reporting: `sprint-testing`
 
 ```
-[ ] ATR authored as a **Test Execution** item (`ATR: {STORY-KEY}: Story Testing`); Story custom field only as fallback
-[ ] QA comment posted; ticket transitioned to the correct status
-[ ] On approval, `{{jira.quality_token_usage}}` written when a figure is available (cumulative: current value read, this cycle's delta added, one `QTU cycle N` comment; comment fallback when the field is absent); no figure means left empty, a valid stated N/A that never fails this verifier
+[ ] ATR finalized as a structured comment on the Story (`ATR: {US_ID}: Story Testing`); each run result also recorded on its Test Case as a result comment (the MCP records no Test Run or Test Result: `ado-mcp-integration.md` §7)
+[ ] QA comment posted; Story moved to the correct state
+[ ] On approval, the quality token usage written when a figure is available (cumulative: current value read from the latest `QTU cycle` comment, this cycle's delta added, one new `QTU cycle N` comment); no figure means left empty, a valid stated N/A that never fails this verifier
 [ ] No case left `BLOCKED` before a sign-off (a confirmed FAIL is reported at once with the `BLOCKED`
     cases listed); every `DEFERRED (execution)` recorded in the ATR and listed in the QA comment
 [ ] Story, Tech Story or Tech Debt with a deferral: notice comment posted, owner's OK verified (a pointer
-    opened with author and time, or `owner OK given in session` with its time) and cited in the ATR, label read back before `qa_sign_off` (or
+    opened with author and time, or `owner OK given in session` with its time) and cited in the ATR, tag read back before `qa_sign_off` (or
     `test_finished`), one shift-right plan row per case (a fleet worker sends the rows to its
     conductor); without the OK, no transition and the pending OK reported
     (`sprint-testing/references/shift-right-deferral.md`)
-[ ] Regression follow-up noted for any regression-worthy bug (Stage-4 hand-off); bug retest (xray):
-    repro Test's run recorded PASSED/FAILED in the retest Execution
-[ ] Traceability verified. xray: Story↔ATS (`test` slug, coverage) + ATS membership complete
-    (Xray membership AND one TC→ATS link per member, `traceability-linking.md` §9) and
-    Story↔ATP / Story↔ATR (administrative); native: field/comment containers populated
+[ ] Regression follow-up noted for any regression-worthy bug (Stage-4 hand-off); bug retest:
+    repro Test Case's run recorded PASSED/FAILED as a result comment on it and in the `ReTest` comment
+[ ] Traceability verified: every TC `tests` → Story (coverage, read back with `expand: relations`) and
+    a member of the Story's ATS suite (`traceability-linking.md` §4 and §10); the ATP / ATR
+    comments are administrative
 [ ] Artifact statuses match §"Lifecycle expectations per stage"; light stage verifier run
 ```
 
 ### Sprint close: `sprint-testing` (batch close, or `/regression-testing` if it arrives first)
 
 ```
-[ ] The sprint **STR** (`STR: Sprint#{N}: Regression Testing`, Test Execution item, parent
-    QA Test Artifacts) exists (first-to-arrive creates it, the other completes it)
+[ ] The sprint **STR** (`STR: Sprint#{N}: Regression Testing`, comment on the QA Master Test Plan
+    Epic) exists (first-to-arrive creates it, the other completes it)
 [ ] The STR carries its **Test Environment** (same hard gate as the ATR): no environment is a DoD failure
-[ ] The STR links to the sprint STP via the `testPlan` edge (`STR → STP`) and to the RTP
-    (`STR → RTP`, dual membership); the STP is closed out with its final scope/progress and
-    transitioned to its terminal state
+[ ] The STR references the sprint STP and the RTP suite; the STP is closed out with its final
+    scope and progress
 [ ] Open rows of every open shift-right plan (any sprint) checked for an arrived precondition; a plan
     with a row neither `PASSED` nor `WITHDRAWN` stays open
-[ ] Skip with a stated note only when the `Test Plan` / `Test Execution` work types are absent
-    (no field fallback at sprint altitude); never a silent skip
+[ ] Skip with a stated note only when the QA Master Test Plan Epic cannot be resolved; never a silent skip
 [ ] Artifact statuses match §"Lifecycle expectations per stage"; light stage verifier run
 ```
 
@@ -344,14 +339,14 @@ Prioritize:
 [ ] Most scenarios Deferred (re-apply Phase 0 if >50% land Candidate/Manual; a discovery
     batch per chunk of one anchor)
 [ ] Discovery intake: COVERED dropped with a line, WEAK as a strengthen proposal for the
-    existing test (no new Test), anchors and oracle answers read back from Jira
+    existing test (no new Test), anchors and oracle answers read back from the work item
 [ ] Bug-driven: golden rule applied (regression-worthy bug reuses/creates a Test)
 Document:
 [ ] Persist only regression-worthy (Candidate/Manual); Deferred = report only,
-    no TMS TC (native) / unpromoted sprint Test (xray)
-[ ] US ↔ ATS ↔ ATP ↔ ATR ↔ TC links created; the **ATS→Story** `test` edge is the coverage one
-    (a direct TC→Story link is the last-resort substitute when no ATS can exist); promoted TCs
-    added to the Story's ATS + the Test Plan (xray) or feature/Epic label (native)
+    no new Test Case / unpromoted sprint Test Case
+[ ] US ↔ ATS ↔ ATP ↔ ATR ↔ TC in place; the **TC→Story** `tests` edge is the coverage one
+    (read back with `expand: relations`); promoted TCs added to the Story's ATS suite and to the
+    RTP suite (`add_test_cases`)
 [ ] Artifact statuses match §"Lifecycle expectations per stage"; light stage verifier run
 ```
 
@@ -359,7 +354,7 @@ Document:
 
 ```
 Plan:
-[ ] TC source gate passed: every TC in scope read from the TMS this run at `candidate`, its
+[ ] TC source gate passed: every TC in scope read from Azure DevOps this run at `candidate`, its
     `Verdict signed:` comment created and last updated before this run started; Manual and
     recorded-Deferred Tests listed out of scope; none created, scored or signed by this stage
 [ ] Only Candidate verdicts in scope; spec.md derives ATCs by technique (1:N)
@@ -370,7 +365,7 @@ Code:
 Review:
 [ ] Review checklist passes: §3.4.1 input-domain (EP+BVA) + §3.4.2 state/temporal
     covered or explicit N/A; coverage exceeds the AC floor
-[ ] tests green, types clean, lint clean; @atc IDs resolve to real TMS tickets
+[ ] tests green, types clean, lint clean; @atc IDs resolve to real Test Case work items (`wit_work_item` `get`, integer ids)
 [ ] Spec and Standards reviewers returned no CRITICAL or HIGH finding (two-axis review,
     lying tests checked)
 [ ] Separate verifier run in a clean context (`/pr-review-lead` or `/judgment-day`)
@@ -385,14 +380,14 @@ Review:
 [ ] Every failure classified (REGRESSION / FLAKY / KNOWN / ENVIRONMENT / NEW TEST)
 [ ] Pass-rate + trend computed; no silent truncation of skipped/dropped tests
 [ ] GO / CAUTION / NO-GO verdict stated with the evidence behind it
-[ ] The RTR (Test Execution, parent QA Test Artifacts) exists BEFORE the CI trigger and CI
-    imported into ITS key (never the shared sprint secret)
-[ ] The RTR carries its Test Environment and an assignee (self)
-[ ] The RTR links to the RTP via the `testPlan` edge (`RTR → RTP`); the RTP stays `ready`
-[ ] The verdict comment is posted on the RTR, then `complete` → `close`; a re-run after the
-    verdict opens a NEW RTR
-[ ] Modality jira-native: no RTR item, skip with a stated note; results = per-Test status
-    writes + the `[LOCAL]` report
+[ ] The RTR (comment on the QA Master Test Plan Epic) exists BEFORE the CI trigger and carries
+    the run's build link, so the results CI publishes are found from it
+[ ] The RTR carries its Test Environment and an author (self)
+[ ] The RTR references the RTP suite; the RTP stays untouched
+[ ] The verdict (GO / CAUTION / NO-GO) is added to the RTR, then the RTR is finalized; a re-run
+    after the verdict opens a NEW RTR
+[ ] Results stated honestly: the native Test Run comes from the CI pipeline (read with
+    `testplan_show_test_results_from_build_id`); per-Test Case results are comments
 [ ] Artifact statuses match §"Lifecycle expectations per stage"; light stage verifier run
 ```
 

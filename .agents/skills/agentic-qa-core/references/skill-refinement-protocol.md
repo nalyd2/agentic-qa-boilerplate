@@ -14,11 +14,11 @@ A lesson earns a skill edit only when all four hold. Otherwise it is an Engram s
 | # | Criterion | Fails when |
 |---|---|---|
 | 1 | Stable: true next sprint too | it is about this ticket, this build, this week's outage |
-| 2 | Not regenerable: no command produces it from a source of truth (code, OpenAPI, Jira, a live DB, a CI log) | it is a fact: an endpoint, an entity, a status name, which belongs in `.context/` (`bun run context:hydrate`, `bun run api:sync`, `project-context`) |
+| 2 | Not regenerable: no command produces it from a source of truth (code, OpenAPI, Azure DevOps, a live DB, a CI log) | it is a fact: an endpoint, an entity, a status name, which belongs in `.context/` (`bun run api:sync`, `project-context`) |
 | 3 | Changes what the agent does next time: a rule, an order, a gotcha with a fix | it is narrative ("we struggled with X") |
 | 4 | Paid for: a date, a session label, and what was measured | it is a hunch, an opinion, or something read in a blog |
 
-The entry genre already in the repo: `/agent-orchestration` gotchas rows carry `Measured` and `Verified against` columns and a section for rows that stopped being true. `acli/references/gotchas.md` and `jira-publishing-gotchas.md` have the same shape. A refinement targets that genre by default.
+The entry genre already in the repo: `/agent-orchestration` gotchas rows carry `Measured` and `Verified against` columns and a section for rows that stopped being true. `ado-publishing-gotchas.md` has the same shape. A refinement targets that genre by default.
 
 ## 2 · What the session writes, and when
 

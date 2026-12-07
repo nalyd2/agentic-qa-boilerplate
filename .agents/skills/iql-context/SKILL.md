@@ -18,7 +18,7 @@ metadata:
 - Read `qa.methodology` in `.agents/project.yaml` before saying which stages a project runs or how strict its gates are. The shipped values are a default, not a decision.
 - Read `references/project-overrides.md` for the project's own rules and exceptions. They win over this index for that project, and only there.
 - When the website and the repo disagree, do not resolve it on your own. The repo's executable doctrine (`agentic-qa-core/references/*`) is what the skills enforce and the website is the public narrative, so state both readings and cite both.
-- This skill is not SUT knowledge. Entities, endpoints, infra and Jira content live in `.context/` maps and the project's `<aspect>-context` skills.
+- This skill is not SUT knowledge. Entities, endpoints, infra and Azure DevOps content live in `.context/` maps and the project's `<aspect>-context` skills.
 - In a consumer project, do not edit this SKILL.md or its synced references. Propose a refinement per `agentic-qa-core/references/skill-refinement-protocol.md`, and put project-owned prose in `references/project-overrides.md`.
 - A question about one aspect (phases and steps, the agentic contract, the eight approaches, the thirteen invariants) needs only that reference from §"References".
 
@@ -39,7 +39,7 @@ One aspect of this repository: its own QA methodology, the IQL, as the official 
 | `agentic-qa-core/references/defect-management-doctrine.md` | Bug / Defect / Improvement, the three axes, the four QA-process epics | executable doctrine (wins) |
 | `agentic-qa-core/references/test-design-doctrine.md` | the five principles and the technique triggers | executable doctrine (wins) |
 | `agentic-qa-core/references/decision-elicitation-doctrine.md` | how the human decides | executable doctrine (wins) |
-| `.agents/jira-workflows.json` | the real state machines (Story, Bug, Test) of the instance | catalog, never restated here |
+| the work item type's states (`wit_work_item` action `get_type`, read live) | the real state machines (User Story, Bug, Test Case) of the project's process template | catalog, never restated here |
 | `.agents/project.yaml` → `qa.methodology`, `qa.qa_epics` | what THIS project runs | adaptation seam 1 |
 | `references/project-overrides.md` | the project's own rules and exceptions | adaptation seam 2 (project-owned) |
 | https://www.upexgalaxy.com/metodologia (+ `/early-game`, `/mid-game`, `/late-game`, `/diagramas/*`) | the public narrative: phases, steps, cycles, approaches, principles, light mode, metrics | narrative (cited, never wins over the repo) |
@@ -66,18 +66,18 @@ Each row states one invariant and cites where it comes from. "web" is the anchor
 | Artifact ladder and altitude | MTP (product, an Epic here) · FTP (feature) · STP (sprint) · ATP / ATS / ATR (story) · STR (sprint) · RTP and RTR (product, long-lived plan, one run per verdict) · TC / ATC (TMS layer) · TS (feature, optional). First token = altitude, P = Plan, R = Results | `#artefactos` | `agentic-qa-core/references/planning-ladder.md` §2 and its RTP / RTR amendments; `agentic-qa-core/references/artifact-lifecycle.md` §1 |
 | Title grammar | `{ACRONYM}: {scope-id}: {descriptor}` | `#artefactos` | `agentic-qa-core/references/planning-ladder.md` §3 |
 | Set-first and the one coverage edge | the ATS exists first and is mandatory even with one TC; ATS → Story is the ONLY edge that fills the coverage panel; ATP → Story and ATR → Story are administrative | `#artefactos`, `/diagramas/gestion-de-tests` | `agentic-qa-core/references/traceability-linking.md` §3, §4 |
-| Pre-sprint ATP lives in the field | before the sprint the ATP exists only in `{{jira.acceptance_test_plan}}`: no item, no DRAFT title; the item is born in Planning; labels `shift-left-reviewed` + `shift-left-{YYYY-MM-DD}` | `/early-game` | `agentic-qa-core/references/artifact-lifecycle.md` §1 (ATP row); `.agents/instructions/agent-local-context-pbi.md` |
+| Pre-sprint ATP lives in the field | before the sprint the ATP exists only as the outline comment on the Story: no separate item, no DRAFT title; the full artifact is born in Planning; tags `shift-left-reviewed` + `shift-left-{YYYY-MM-DD}` | `/early-game` | `agentic-qa-core/references/artifact-lifecycle.md` §1 (ATP row); `.agents/instructions/agent-local-context-pbi.md` |
 | An ATR needs an environment | no Test Execution without Test Environment; a hard gate, never collapsed | `#principios` | `agentic-qa-core/references/stage-gates.md` §"Planning" DoD |
 | No results roll-up | the STR is a sibling recap, not the sum of the ATRs; the feature altitude has no run of its own | `#artefactos` | `agentic-qa-core/references/traceability-linking.md` §3 |
 | Three-axis parenting | parent = QA-process epic · issue link = source Story · components = product module; never a product epic | none | `agentic-qa-core/references/defect-management-doctrine.md` Part 4; `.agents/instructions/agent-local-context-pbi.md` |
 | Four QA-process epics | QA Master Test Plan · QA Test Repository · QA Test Artifacts · QA Defect Management; names from `qa.qa_epics`, label `QA-Artifact` | none | `agentic-qa-core/references/defect-management-doctrine.md` Part 4; `.agents/project.yaml` |
-| Two modalities | `jira-native` (factory default) and `jira-xray`, resolved by probing; the modality changes the VERB, never the ROI verdict | `#modalidades` | `.agents/skills/test-documentation/SKILL.md` §"Phase 0" |
-| ROI verdict is not a Jira status | Candidate / Manual / Deferred are verdicts; the same words also exist as statuses and are not the same thing | `#jira` | `agentic-qa-core/references/artifact-lifecycle.md` §1 (TC row), §1.1 |
-| Bug / Defect / Improvement | classified by the FEATURE's lifecycle stage, not by where it was found; the three share one Jira workflow; classify before filing | `#jira`, `/diagramas/jira-bug` | `agentic-qa-core/references/defect-management-doctrine.md` Part 1 |
-| Internal cycles | TMLC and TALC are pedagogical names mapped onto the stages; SDC (Story) and BLC (Bug) are the real state machines; PLC is declared empty | `#ciclos` | none by name: `references/phases-steps-cycles.md`; state machines in `.agents/jira-workflows.json` |
+| One TMS provider | `TMS_PROVIDER` is `azure-devops` or `none`; the provider changes the VERB, never the ROI verdict. The site's `#modalidades` describes Jira modalities (legacy, external) | `#modalidades` | `.agents/skills/test-documentation/SKILL.md` §"Phase 0" |
+| ROI verdict is not a work item state | Candidate / Manual / Deferred are verdicts; the same words also exist as lifecycle stages and are not the same thing | `#jira` (site anchor) | `agentic-qa-core/references/artifact-lifecycle.md` §1 (TC row), §1.1 |
+| Bug / Defect / Improvement | classified by the FEATURE's lifecycle stage, not by where it was found; the three share one work item workflow (a `Bug` work item); classify before filing | `#jira`, `/diagramas/jira-bug` (site anchors) | `agentic-qa-core/references/defect-management-doctrine.md` Part 1 |
+| Internal cycles | TMLC and TALC are pedagogical names mapped onto the stages; SDC (Story) and BLC (Bug) are the real state machines; PLC is declared empty | `#ciclos` | none by name: `references/phases-steps-cycles.md`; state machines read with `wit_work_item` action `get_type` |
 | Autonomy and verifier | a 0-5 scale per stage; a separate verifier where the stage says so | `#stages` | `agentic-qa-core/references/stage-gates.md` §"Autonomy scale (CSA 0-5)", §"Contract table" |
 | The human decides | agent executes, evidence proves, the human owns the decision; dense or batched decisions go to the `mkd` deck | `#principios` | `agentic-qa-core/references/decision-elicitation-doctrine.md`; `AGENTS.md` §2 |
-| Jira workflows per type | status and transition NAMES come from `.agents/jira-workflows.json`, which wins over any SKILL.md | `#jira`, `/diagramas/jira-user-story`, `/diagramas/jira-test` | `.agents/jira-workflows.json`; `.agents/jira-required.yaml` |
+| Workflows per work item type | state NAMES come from the live work item type (`wit_work_item` action `get_type`), which wins over any SKILL.md | `#jira`, `/diagramas/jira-user-story`, `/diagramas/jira-test` (site anchors) | `agentic-qa-core/references/artifact-lifecycle.md` §1.0; `agentic-qa-core/references/ado-mcp-integration.md` §3 |
 | Trifuerza | UI · API · DB, the exploration model of Execution, run AFTER the smoke; surfaces chosen by triage, veto and risk score | `#trifuerza` | `.agents/skills/sprint-testing/SKILL.md`; `agentic-qa-core/references/preflight-gate.md` §5 |
 | Analyst + Automation Engineer | two roles, asynchronous and parallel; the TMLC → TALC seam is the I of Integrated | `#ciclos`, `#principios` | none: `references/agentic-contract.md` |
 | The thirteen invariants | `choreography` … `loop-not-sequence`, each with a slug | `#principios` | partial: `references/principles.md` maps each to its repo twin |
@@ -98,7 +98,7 @@ Each row states one invariant and cites where it comes from. "web" is the anchor
 
 - The product under test (entities, endpoints, infra, personas): `.context/` maps and the project's own `<aspect>-context` skills (`project-context` mode `context-skill`).
 - Any procedure, meaning what a stage does step by step: the owning workflow skill.
-- Jira content and status names: `.context/PBI/` (the synced mirror) and `.agents/jira-workflows.json`.
+- Azure DevOps content and state names: the work items themselves, read with the MCP (`agentic-qa-core/references/ado-mcp-integration.md`); `.context/PBI/` holds local notes only.
 - A test-architecture decision: `.context/ADR/`.
 
 ## How a project adapts it (two seams, the body stays synced)

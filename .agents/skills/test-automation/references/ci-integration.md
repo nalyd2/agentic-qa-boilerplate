@@ -157,7 +157,7 @@ Reporters run in order, and the first one can mutate timing metrics for the rest
 1. **`KataReporter`** (custom): colored terminal tree that prints step boundaries and reads the NDJSON written by `@atc` to show per-ATC status. It goes first so its step events are registered before Allure grabs them.
 2. **`html`**: Playwright's built-in HTML report in `playwright-report/`. `open: 'never'` stops it from auto-opening locally.
 3. **`json`**: machine-readable summary for tooling (`test-results/results.json`).
-4. **`junit`**: XML for CI tools (`test-results/junit.xml`), always on. It is never imported into Xray, because a testcase without a `test_key` would become a new Test there. The Xray write-back sends one entry per ATC from `reports/atc_results.json` instead.
+4. **`junit`**: XML for CI tools (`test-results/junit.xml`), always on. It is the file the CI pipeline publishes as a native Azure DevOps Test Run (the MCP cannot create one), and it is never what `bun run test:sync` reads. The sync reads `reports/atc_results.json` and records one structured comment per ATC on its Test Case work item instead.
 5. **`allure-playwright`**: writes to `config.reporting.allureResultsDir`. `bun run allure:generate` turns that directory into a static site.
 6. **`github`** (opt-in): annotates PRs with failure locations in GitHub Actions. Not recommended with matrix strategies, where errors multiply in the UI.
 
@@ -166,10 +166,10 @@ Reporters run in order, and the first one can mutate timing metrics for the rest
 Terminal output only. It reads `step.category === 'test.step'` events from Playwright and prints a nested tree:
 
 ```
-🧪 Running Test [3/6] => UPEX-100: should be able to re-authenticate
-    ---- ✓ ATC [PROJ-101]: authenticateSuccessfully({ email: "user@test.com", password: "***" })
+🧪 Running Test [3/6] => 12300: should be able to re-authenticate
+    ---- ✓ ATC [12345]: authenticateSuccessfully({ email: "user@test.com", password: "***" })
     ---- API OK: 200 - https://api.example.com/auth/login
-    ✅ [PROJ-101] authenticateSuccessfully - PASS (825ms)
+    ✅ [12345] authenticateSuccessfully - PASS (825ms)
 ```
 
 The `atc_results.json` aggregation is written in `KataReporter.onEnd()`, not during individual tests; the tracing reference has the pipeline.
@@ -236,9 +236,13 @@ The config reads through `config/variables.ts`, the single source of truth, and 
 | `TEST_ENV` | `config/variables.ts` | Selects the environment entry in the internal URL map AND the credential set. `config.baseUrl` (frontend, feeds `use.baseURL`) and `config.apiUrl` (API host, feeds `ApiBase`) both come from that map. There are no `BASE_URL` or `API_BASE_URL` env vars. |
 | `LOCAL_USER_EMAIL` / `LOCAL_USER_PASSWORD` | auth setup projects | Local credentials |
 | `STAGING_USER_EMAIL` / `STAGING_USER_PASSWORD` | auth setup projects | Staging credentials |
-| `AUTO_SYNC` | `jiraSync.ts`, the workflows' `Sync Results to TMS` step, the regression `XrayImport` job | Enable the TMS write-back. It runs as a step AFTER the test step, not inside the teardown (see atc-tracing reference) |
-| `TMS_PROVIDER` | `jiraSync.ts` | `xray` / `jira` / `none` |
-| `STP_EXECUTION_KEY` | `jiraSync.ts` | **Xray only.** Target of the write-back: the key of the **RTR** Test Execution (or the sprint-close **STR**) and never a Test Plan (the sync reads the issue type and refuses one). Unset, each run mints a new, unparented Execution. |
+| `AUTO_SYNC` | `tests/utils/adoSync.ts`, the workflows' `Sync Results to TMS` step | Enable the TMS write-back. It runs as a step AFTER the test step, not inside the teardown (see atc-tracing reference) |
+| `TMS_PROVIDER` | `tests/utils/adoSync.ts` | `azure-devops` / `none` |
+| `AZURE_DEVOPS_ORG` / `AZURE_DEVOPS_PROJECT` | `scripts/ado-mcp.ts` | The organization and project the MCP server connects to. Non-secret |
+| `AZURE_DEVOPS_AUTH` | `scripts/ado-mcp.ts` | `interactive` (local, default) or `azcli` (CI, after `az login`). Never a PAT |
+| `AZURE_DEVOPS_TEST_PLAN_ID` | `tests/utils/adoSync.ts` | Optional: the Test Plan id the sync scopes its Test Case lookups to |
+
+The Azure DevOps MCP cannot create Test Runs or record Test Results, so `bun run test:sync` writes one structured comment per ATC on the Test Case work item (`@atc('12345')` = its id); native Test Runs come from the CI pipeline's JUnit publishing (`regression-testing/references/ci-cd-integration.md` §4).
 
 ### 5.1 Rules
 
@@ -314,7 +318,7 @@ bun run test -- --grep "@critical|@regression"
 bun run test -- --grep-invert @flaky
 
 # Run a single test title
-bun run test -- --grep "PROJ-101: should login"
+bun run test -- --grep "12345: should login"
 
 # UI mode (interactive watcher)
 bun run test:ui
@@ -405,7 +409,7 @@ The pre-commit hook runs `:check` automatically when staged files touch the path
 | Auth state missing in CI | Setup project did not run | Check `dependencies` chain; verify `.auth/` is not pre-existing from a previous run in cached workspaces |
 | Allure report empty | `allure-results/` not produced | Check `allure-playwright` is registered in `reporter`; verify `outputFolder` option |
 | Different browser runs different test set | One project has `testMatch` the other does not | Align `testDir` and `testMatch` per project |
-| `kata-manifest.json` missing an ATC | `@atc` uses a template literal or variable | The decorator scanner requires a string literal: `@atc('PROJ-101')` |
+| `kata-manifest.json` missing an ATC | `@atc` uses a template literal or variable | The decorator scanner requires a string literal: `@atc('12345')` |
 | Storage state rejected ("token expired") | `.auth/api-state.json` stale | Delete `.auth/`, rerun; or shorten setup token TTL handling |
 | Tests that pass on retry | Hidden race condition | Fix the race (§4.1) |
 

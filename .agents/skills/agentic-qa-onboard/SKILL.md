@@ -29,9 +29,9 @@ It is specific to **this** Playwright + KATA QA boilerplate and points at the co
 - Explain the concept and why it matters before any command, flag or file path.
 - Ask before opening a how-it-works deck, because it launches the user's default browser. Open exactly one, then let them come back with questions before offering the next.
 - Prefer the published GitHub Pages URL over the local file: a project scaffolded from this boilerplate may not carry the HTML. Use the local copy offline or on explicit request.
-- Route a brand-new project through the ordered 4-phase setup path (foundation, Jira catalogs, discovery + adapt, git Strategy Setup). The joining-an-adapted-project checklist covers phase 1 only.
-- State a Jira status or transition only from `.agents/jira-workflows.json`. A status that is not in that file does not exist in the instance.
-- Library-docs questions go to Context7, troubleshooting to the `web-search` capability (a harness-level server), ticket WRITES to `/acli`, and detailed ticket READS (custom fields, ACs, ATP/ATR, comments) to the Jira sync script, whose synced `.md` is what you read.
+- Route a brand-new project through the ordered 4-phase setup path (foundation, Azure DevOps connection, discovery + adapt, git Strategy Setup). The joining-an-adapted-project checklist covers phase 1 only.
+- State a work item state only from the live work item type (`wit_work_item` action `get_type`). A state that type does not list does not exist in the project.
+- Library-docs questions go to Context7, troubleshooting to the `web-search` capability (a harness-level server), ticket WRITES and detailed ticket READS (ACs, ATP/ATR, comments) to the Azure DevOps MCP (`agentic-qa-core/references/ado-mcp-integration.md`); there is no local mirror to read.
 - Leave the stack as it is. Playwright + KATA + Allure + TypeScript + bun is locked, and KATA is Playwright-specific: a project that needs another runner should not start from this boilerplate.
 
 **Read full SKILL.md when**: walking the full 4-phase new-project setup, listing env vars or MCPs in detail, or answering which deck covers a given topic.
@@ -71,7 +71,6 @@ Every deck has an English twin, `<name>.en.html` in the same folder (`how-it-wor
 | Discovering a new target repo | `project-discovery/how-it-works.es.html` |
 | Business maps + the Master Test Plan | `project-context/how-it-works.es.html` |
 | Adapting KATA to the target stack | `test-framework-adaptation/how-it-works.es.html` |
-| Jira Components + instance migration | `jira-administration/how-it-works.es.html` |
 | Branches, commits, PRs, worktrees | `git-flow-master/how-it-works.es.html` |
 | Multi-session orchestration | https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/user-level-skills/agent-orchestration/how-it-works.es.html (published from the user skill) |
 | Handing a session to a fresh one | `session-handoff/how-it-works.es.html` |
@@ -85,7 +84,7 @@ Each user-level skill from `upex-galaxy/agentic-user-skills` also ships its own 
 | User intent | Deck (Spanish) |
 | --- | --- |
 | "Where does the AI's knowledge of my app live?": the context skills (`business-data-context`, `business-api-context`, `business-e2e-context`, `business-domain-context`, `infra-context`, project-local `<aspect>-context`), their HTML maps and `bun run context:map` | `context-skills/how-it-works.es.html` |
-| "How does a skill reach Jira, Xray, the browser or the web?": the `[TAG_TOOL]` resolution, `/acli`, `/xray-cli`, `/playwright-cli`, the community skills and MCP capabilities | `tooling/how-it-works.es.html` |
+| "How does a skill reach Azure DevOps, the browser or the web?": the `[TAG_TOOL]` resolution, the Azure DevOps MCP, `/playwright-cli`, the community skills and MCP capabilities | `tooling/how-it-works.es.html` |
 
 ### Cross-cutting reference decks (agentic-qa-core)
 
@@ -94,7 +93,7 @@ Offer them by intent, not by skill:
 | User intent | Deck (Spanish) |
 | --- | --- |
 | "How is everything named?": artifact / test / branch / ID naming conventions | `agentic-qa-core/naming-conventions.es.html` |
-| "How do the skills fit together?": the E2E flow (story, refinement, dev, testing) as inputs and outputs per skill: what each phase reads, which skills it loads, what it produces, which Jira fields and transitions it touches | `agentic-qa-core/skills-io-flow.es.html` |
+| "How do the skills fit together?": the E2E flow (story, refinement, dev, testing) as inputs and outputs per skill: what each phase reads, which skills it loads, what it produces, which work item fields and states it touches | `agentic-qa-core/skills-io-flow.es.html` |
 | "Why does the AI write like this?": the output style (layer split, how replies look and sound) | `agentic-qa-core/output-style.es.html` |
 
 ### CI mini-course (regression-testing)
@@ -104,7 +103,7 @@ Chaptered, quiz-driven decks teach Continuous Integration for testing on this re
 | User intent | Deck (Spanish) |
 | --- | --- |
 | "How does GitHub Actions work?" / "what is a job, a runner, a secret, an artifact" / "read me smoke.yml" | `regression-testing/ci-pipelines-fundamentals.es.html` |
-| "Why four suites?" / "how do results reach Xray?" / "how would the app deploy trigger our suites?" / "write my own workflow" | `regression-testing/ci-pipelines-architecture.es.html` |
+| "Why four suites?" / "how do results reach Azure DevOps?" / "how would the app deploy trigger our suites?" / "write my own workflow" | `regression-testing/ci-pipelines-architecture.es.html` |
 
 They stop where `regression-testing/how-it-works.es.html` starts (failure classification and the GO / CAUTION / NO-GO verdict); offer that deck for the analysis part.
 
@@ -139,7 +138,7 @@ Example: `.../decks/sprint-testing/how-it-works.es.html`. The `<folder>/<file>.e
 
 ### The docs site (second surface, local)
 
-The repo also ships a human documentation site under `docs/` (Spanish, technical terms in English): "Empezar aquí", Setup (Jira + Xray, DBHub, OpenAPI), the IQL methodology pages, Exploration (Postman, SQL cookbook) and the AI personality page. A deck teaches one skill's workflow; the site is the reference to come back to.
+The repo also ships a human documentation site under `docs/` (Spanish, technical terms in English): "Empezar aquí", Setup (Azure DevOps MCP, DBHub, OpenAPI), the IQL methodology pages, Exploration (Postman, SQL cookbook) and the AI personality page. A deck teaches one skill's workflow; the site is the reference to come back to.
 
 | Intent | Command |
 |---|---|
@@ -169,7 +168,7 @@ Opening a deck launches the user's default browser, so it needs a yes, one deck 
 
 ## Welcome
 
-This is the **Agentic QA Boilerplate**, a QA-only boilerplate for testing web applications with AI agents in the loop. The repo ships skills, scripts and conventions that turn a Jira QA ticket into documented test cases and automated regression coverage through the IQL stages (`iql-context` explains why the process is shaped this way). It does not ship the application under test: that lives in a separate target repo, configured in `.agents/project.yaml`.
+This is the **Agentic QA Boilerplate**, a QA-only boilerplate for testing web applications with AI agents in the loop. The repo ships skills, scripts and conventions that turn an Azure DevOps QA work item into documented test cases and automated regression coverage through the IQL stages (`iql-context` explains why the process is shaped this way). It does not ship the application under test: that lives in a separate target repo, configured in `.agents/project.yaml`.
 
 Everything else assumes `bun setup` is complete and the foundation is green.
 
@@ -182,7 +181,7 @@ Everything else assumes `bun setup` is complete and the foundation is green.
 | Framework   | Playwright (E2E + API)                       |
 | Architecture| KATA (TestContext / Base / Domain / Fixture) |
 | Reporting   | Allure                                       |
-| TMS         | Jira + Xray Cloud                            |
+| TMS         | Azure DevOps Test Plans (via the MCP)        |
 | Language    | TypeScript (strict mode)                     |
 | Runtime     | bun                                          |
 | Lint/format | ESLint + Prettier (pre-commit hooks)         |
@@ -208,16 +207,16 @@ After setup, fill `.env` with the credentials the workflow expects (see "Env var
 
 ## New project path: from a fresh clone to a repo adapted to your app
 
-`bun setup` is phase 1 of 4, not the whole story. A brand-new project (new app under test, new Jira project) walks this ordered sequence before its first ticket. Each phase checks the earlier ones, but knowing the order saves you from discovering it through an error message.
+`bun setup` is phase 1 of 4, not the whole story. A brand-new project (new app under test, new Azure DevOps project) walks this ordered sequence before its first ticket. Each phase checks the earlier ones, but knowing the order saves you from discovering it through an error message.
 
 | Phase | Goal | How |
 | ----- | ---- | --- |
-| 1. Foundation | Tooling green on this machine | `bun setup` (it also asks the project identity + environments for `.agents/project.yaml`, downloads Chromium and syncs the Jira catalogs) → fill the `.env` values left for later → restart the agent session → `bun run setup:doctor` |
-| 2. Jira side | The tracker's catalogs mirrored locally | `bun run jira:sync-fields` + `jira:sync-workflows` + `jira:sync-link-types` (generate the `.agents/*.json` catalogs every skill reads) → `/jira-administration components` (reconcile Jira Components against the app's real modules). First-time Jira provisioning: `docs/core/setup/jira-xray.html` (docs site, `bun run docs`) |
+| 1. Foundation | Tooling green on this machine | `bun setup` (it also asks the project identity + environments for `.agents/project.yaml`, downloads Chromium and wires the Azure DevOps MCP) → fill the `.env` values left for later → restart the agent session → `bun run setup:doctor` |
+| 2. Azure DevOps side | The MCP reaches the project | Set `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` (`interactive` locally) in `.env` → restart the agent session → the first MCP call opens the browser sign-in (nothing to paste, no token) → `/project-discovery` Phase 4 probes it (`core_list_projects`, a work item read, `get_type`). Details: `agentic-qa-core/references/ado-mcp-integration.md` |
 | 3. App under test | The framework knows and fits YOUR app | `/project-discovery` (reverse-engineers the target repo → the domain and infra maps inside `business-domain-context` and `infra-context`, plus `.context/project-config.md`) → `/project-context data` (the `business-data-context` map; mode `api` too when no OpenAPI spec is reachable) → `/test-framework-adaptation` (adapts KATA, config, CI, MCPs to the stack; its Phase 0 gates on those maps through `bun run context:map <slug> --list` and on `project-config.md`, so the order is enforced) |
 | 4. Git strategy | Branch policy is a decision, not an inherited default | Ask **"set up our git strategy"** (git-flow-master's Strategy Setup: a short question set → `git_strategy:` block in `.agents/project.yaml`), then optionally `bun run git:policy apply` to mirror it on GitHub. If you skip it, git-flow-master offers it on your first real git action anyway (template-trap guard), and `bun run git:policy verify` runs on every push through the pre-push hook |
 
-After phase 4, run `bun run context:hydrate` to pull the Jira cache, then `/sprint-testing <KEY>` for the first ticket. Joining a project that is already adapted? Someone did phases 2 to 4: run only the checklist at the end of this tour.
+After phase 4, run a live `wit_work_item` read through the `azure-devops` MCP to prepare the local work item context, then `/sprint-testing <id>` for the first work item. Joining a project that is already adapted? Someone did phases 2 to 4: run only the checklist at the end of this tour.
 
 ---
 
@@ -227,46 +226,42 @@ QA work here runs as named stages: Shift-Left before the sprint, then a per-tick
 
 | Stage | Skill | When | What happens |
 | ----- | ----- | ---- | ------------ |
-| Shift-Left | `/shift-left-testing` | PRE-SPRINT (batch) | AC refinement on a batch of backlog Stories, gap-spotting, early authoring of the Story's single ATP into the `{{jira.acceptance_test_plan}}` field (outline maturity, no Test Plan item yet: `/sprint-testing` Planning creates the item FROM that field and refines the same ATP), tracked by a `[QA] Shift-Left Review` subtask, sets `{{jira.ai_effort}}`, transition `backlog → shift_left_qa → ready_for_dev`. Adds labels `shift-left-reviewed` + `shift-left-{YYYY-MM-DD}` (the dated one dates the pass for the freshness window `/sprint-testing` declares; the Stage 1 short-circuit opens only on the published ATP body, never on the labels alone). |
+| Shift-Left | `/shift-left-testing` | PRE-SPRINT (batch) | AC refinement on a batch of backlog Stories, gap-spotting, early authoring of the Story's single ATP as a comment on the Story (outline maturity: `/sprint-testing` Planning refines the same comment in place), tracked by a `[QA] Shift-Left Review` child Task. Adds the tags `shift-left-reviewed` + `shift-left-{YYYY-MM-DD}` and no state change (the dated tag dates the pass for the freshness window `/sprint-testing` declares; the Stage 1 short-circuit opens only on the published ATP body, never on the tags alone). |
 | Planning → Execution → Reporting | `/sprint-testing` | IN-SPRINT (ticket) | Per ticket: ATS, ATP, then ATR. Smoke + trifuerza (UI/API/DB) exploration. Planning short-circuits its first phases only when the Story's published ATP body backs a Shift-Left pass within the window `/sprint-testing` declares (the labels alone open nothing). |
 | Planning → Execution → Reporting, as a fleet | `/sprint-conductor` | IN-SPRINT (whole sprint, on Orca) | One `/sprint-testing` worker per ticket, launched when the ticket really reaches the test environment, watched from the Sprint Board. The conductor never tests: it boots, watches, closes each worker with its own read-back and resumes the fleet after a reboot. |
 | Execution without a ticket | `/exploratory-testing` | ON DEMAND (in-sprint or post-sprint) | Ticket-free exploration of a flow, a module or the whole app: charter, parallel recon, refutation, tie-break. Every candidate is executed live and marked NEW / WEAK / COVERED against existing coverage, and stays `oracle: observed` until a person confirms it. Feeds Documentation. |
-| Documentation | `/test-documentation` | IN-SPRINT (post-QA) | Refine the executed test cases into TMS Tests, one ROI verdict per scenario (Candidate/Manual/Deferred), Candidates added to the RTP. |
+| Documentation | `/test-documentation` | IN-SPRINT (post-QA) | Refine the executed test cases into TMS Tests, one ROI verdict per scenario (Candidate/Manual/Deferred), Candidates added to the RTP suite. |
 | Automation | `/test-automation` | POST-SPRINT | KATA-compliant E2E + API tests on Playwright. Plan → Code → Review, with a required separate verifier. |
 | Regression | `/regression-testing` | PRE-RELEASE | CI suite execution. Failure classification. GO/CAUTION/NO-GO release verdict. |
 | Observation | none | PRODUCTION | Declared and empty: no skill owns it yet. |
 
-### Jira QA state machine
+### Azure DevOps lifecycle
 
-The authority is `.agents/jira-workflows.json`. The names below are copied from it (regenerate with `bun run jira:sync-workflows`); write a Jira status only from that file, because a status missing from it does not exist in the instance.
+The authority is the project's own work item types: their states differ per process template (Agile, Scrum, CMMI, Basic), so read them live with `wit_work_item` action `get_type` and write a state only from that answer. A state the type does not list does not exist; the harness names the moment and maps it to the closest state or a tag (`agentic-qa-core/references/artifact-lifecycle.md` §1.0).
 
-```
-Backlog → Shift-Left QA → Ready For Dev → In Progress → In Review → Ready For QA → In Test → QA Approved → Ready For Release → Deployed to Production
-```
+The Story moments, in order: `backlog` → (Shift-Left review, tags only) → `ready_for_dev` → `in_progress` → `in_review` → `ready_for_qa` → `in_test` → `qa_approved` → released. `/shift-left-testing` writes only tags upstream, the team drives the middle leg, and `/sprint-testing` drives the downstream ones (`ready_for_qa` → `in_test` → `qa_approved`). A defect found in test sends the Story to `blocked`.
 
-`/shift-left-testing` drives the upstream transitions (Backlog → Shift-Left QA → Ready For Dev) and `/sprint-testing` the downstream ones (Ready For QA → In Test → QA Approved). PO and Dev lead drive the middle leg (Ready For Dev → In Progress → In Review). A defect found in test sends the story `In Test → BLOCKED` (transition `defect reported`); `ABORTED` is the other terminal.
+Bugs found during QA move `open` → `in_progress` → `ready_for_qa` → `closed`; the retest that passes closes one. Non-fix terminals (deferred, duplicated, enhancement, cannot reproduce, rejected) map to the process template's own closing reasons.
 
-Bugs found during QA go `Open → In Progress → In Review → Ready For QA → Closed`, and the `ReTest Passed` transition closes one after the fix is verified. Non-fix terminals: `Deferred`, `Duplicated`, `Enhancement`, `Cannot Reproduce`, `REJECTED`, `ABORTED`.
+Test Cases have their own lifecycle: `Draft → In Design → Ready → Candidate → In Automation → Pull Request → Automated`, expressed as `System.State`, automation status and tags (`test-documentation/references/tms-conventions.md` §5). `Manual` is the terminal for tests that will never be automated, and `Deprecated` retires a test.
 
-Test cases in the TMS have their own lifecycle: `Draft → In Design → READY → In Review → Candidate → In Automation → Pull Request → AUTOMATED`. `MANUAL` is the terminal for tests that will never be automated, and `DEPRECATED` retires a test.
+Each Story gets three canonical TMS artifacts: the **ATP** (plan), the **ATR** (results) and the **ATS** (Acceptance Test Suite, a static Test Suite that groups ALL the Story's TCs; the `tests` link from each TC to the Story is the coverage edge). Above the Story sits the planning ladder: **FTP** per feature or Epic (`/sprint-testing` feature-test-planning), **STP** at sprint start and **STR** recap at sprint close (`/sprint-testing`, with `/regression-testing` as fallback and completer), the long-lived **RTP** (Regression Test Plan, fed by `/test-documentation`) with one **RTR** (Regression Test Results, a comment on the QA Master Test Plan Epic) per regular regression run, which `/regression-testing` writes before the CI trigger and finalizes with its GO / CAUTION / NO-GO verdict, and the **MTP** Epic from `project-context` mode `test-plan`.
 
-Each Story gets three canonical TMS artifacts: the **ATP** (plan), the **ATR** (results) and the **ATS** (Acceptance Test Set, which groups ALL the Story's TCs; its link to the Story is what fills the Xray coverage panel). Above the Story sits the planning ladder: **FTP** per feature or Epic (`/sprint-testing` feature-test-planning), **STP** at sprint start and **STR** recap at sprint close (`/sprint-testing`, with `/regression-testing` as fallback and completer), the long-lived **RTP** (Regression Test Plan, fed by `/test-documentation`) with one **RTR** (Regression Test Results) per regular regression run, which `/regression-testing` creates before the CI trigger and closes with its GO / CAUTION / NO-GO verdict, and the **MTP** Epic from `project-context` mode `test-plan`.
+Two conventions apply to every quality issue filed along the way. **Components** are the target app's functional modules, mandatory on bugs, defects, improvements and Tests, and expressed as the Azure DevOps area path matching the app's real modules. Bugs parent to the QA process epics (for example "QA Defect Management"), never to a product or dev epic, and carry the source Story as an issue-link: parent = QA bucket, link = source Story, components = product module (the three-axis model).
 
-Two conventions apply to every quality issue filed along the way. **Components** are the target app's functional modules, mandatory on bugs, defects, improvements and Tests, and reconciled against the app's real modules through `jira-administration` mode `components`. Bugs parent to the QA process epics (for example "QA Defect Management"), never to a product or dev epic, and carry the source Story as an issue-link: parent = QA bucket, link = source Story, components = product module (the three-axis model).
-
-`/sprint-testing` orchestrates Planning, Execution and Reporting; Documentation onwards are explicit hand-offs. To see what is already covered before Documentation or Automation, `bun run tests:map` renders the synced Epic → Story → Test tree (plus orphans and a component rollup) as one HTML page, and the `/xray-cli` skill's `test enrich` command backfills the synced Test cache with the Xray-internal associations (Preconditions, Test Set membership) that the Jira REST sync cannot see.
+`/sprint-testing` orchestrates Planning, Execution and Reporting; Documentation onwards are explicit hand-offs. To see what is already covered before Documentation or Automation, `testplan` (`list_suites`, `list_cases`) and a `wit_query` WIQL over the `tests` links show which Stories already have Test Cases and which suites hold them.
 
 ### Planning → Reporting example flow
 
-`/sprint-testing UPEX-277`:
+`/sprint-testing 12277`:
 
-1. Syncs the ticket from Jira with `bun run jira:sync-issues get <KEY> --include-comments` (the canonical detailed read: `acli view` returns null for custom fields), then reads the materialized `.md` files.
-2. Loads the synced context from `.context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/` (Module = Epic; Jira-synced files are a read-only cache).
+1. Reads the work item through the MCP (`wit_work_item` action `get` with `expand: relations`, plus `list_comments`): acceptance criteria, linked work items and prior ATP/ATR comments.
+2. Loads the hand-authored local notes from `.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-<slug>/` when a prior session created them (Module = Epic; local-only, never an Azure DevOps mirror).
 3. Explores the relevant code in the target repo.
-4. Authors the ATP (Acceptance Test Plan), writes it to the Jira field (or the fallback comment), re-syncs, and hand-writes only the non-Jira files (`context.md`, `evidence/`).
+4. Authors the ATP (Acceptance Test Plan), writes it as a comment on the Story (`wit_work_item_comment_write`), reads it back, and hand-writes only the local files (`context.md`, `evidence/`).
 5. Executes smoke + trifuerza exploration (UI / API / DB).
 6. Files the ATR (Acceptance Test Results) and bug reports if defects show up.
-7. Transitions the ticket through the QA states.
+7. Moves the work item through the QA states with `wit_work_item_write`.
 8. Hands off to Documentation (`/test-documentation`) to document the executed test cases in the TMS and score ROI; its Candidate verdicts are what feed `/test-automation`. Documentation refines each Candidate (the sprint TC is a draft, its title re-derived to the canonical `{US_ID}: TC#: should …` form), groups them into named e2e regression flows and adds every one to the project's long-lived **Regression Test Plan (RTP)** with the `regression-candidate` label. That RTP membership, not any local report, is what `/test-automation` and `/regression-testing` read downstream, and every regular regression run records its results in an RTR linked to that RTP (the STR stays the sprint-close recap).
 
 A person confirms at the gates.
@@ -278,7 +273,7 @@ A person confirms at the gates.
 | When                                                                       | Skill                                                                |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Pre-sprint AC refinement / batch grooming of backlog Stories               | `/shift-left-testing` (Shift-Left)                                   |
-| Routine in-sprint QA on a Jira ticket (most cases)                         | `/sprint-testing` (ticket-driven)                                    |
+| Routine in-sprint QA on an Azure DevOps work item                       | `/sprint-testing` (ticket-driven)                                    |
 | Authoring new automated test for a Candidate TC                            | `/test-automation`                                                   |
 | Refactor of the boilerplate itself: KATA bases, fixtures, cli/, scripts/   | `/framework-development`                                             |
 
@@ -304,13 +299,13 @@ Visual deck: https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/user-lev
 
 The project MCP files (`.mcp.json` and its OpenCode / Codex / Pi twins) commit only LOCAL (stdio) servers: the ones that read `.env` values (the app's database and API, the Slack bot) and the keyless docs server. The set is whatever `.mcp.json` declares (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts` pins the shipped ones), and the capability each server provides is in `agentic-qa-core/references/mcp-capabilities.md` §2.
 
-A remote server whose only project-side content was an API key is the harness's business (ADR-0005; the list of moved servers and how to connect each one per host: `cli/lib/harness-level-mcps.ts`, human guide `docs/core/variables-de-entorno.html`). The **Atlassian MCP is opt-in** (setup in `agentic-qa-core/references/mcp-atlassian-optin.md`); the primary Jira tools are `/acli` and `bun run jira:sync-issues`.
+A remote server whose only project-side content was an API key is the harness's business (ADR-0005; the list of moved servers and how to connect each one per host: `cli/lib/harness-level-mcps.ts`, human guide `docs/core/variables-de-entorno.html`). The **Azure DevOps MCP** (`azure-devops`, launched through `scripts/ado-mcp.ts`) is committed in every host file and is the only tracker and TMS tool: its sign-in is its own (an interactive browser prompt, or `az login` in CI), so no token ever goes in `.env`.
 
 Tools resolve by capability, that is by tool-name suffix, so a user-level server or a claude.ai connector exposing the same tools counts. A capability nobody provides is a point-of-use STOP, not a silent fallback (`agentic-qa-core/references/mcp-capabilities.md`). The decision rule:
 
 - Context7 (capability `library-docs`) for "how to use X": official docs, current API.
 - The `web-search` capability (a harness-level server: Exa first, Tavily second) for "how to solve X": community fixes, troubleshooting.
-- `/acli` for ticket WRITES (create, transition, comment, link); `bun run jira:sync-issues get`/`jql` for detailed READS (custom fields, ACs, ATP/ATR, comments).
+- The Azure DevOps MCP for ticket WRITES (`wit_work_item_write`, `wit_work_item_comment_write`, `wit_work_item_link_write`) and detailed READS (`wit_work_item`, `wit_query` WIQL, `testplan`); results are comments, because the MCP cannot create Test Runs.
 - `/playwright-cli` for every browser interaction, ad-hoc or scripted. There is no browser MCP.
 
 `.mcp.json` sits at the repo root and is **committed**: it is secret-free and names secrets only in each server's `.env` loader `--filter`. Every MCP server that needs `.env` values starts through that loader on every host (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`; `MCP_ENV_LOADER_*` in `cli/lib/agent-compatibility-contracts.ts`). The loader reads `.env` from the project root itself, so even a desktop or Dock launch sees the values and no plaintext copy is written anywhere. Only `.mcp.local.json` (personal overrides) is gitignored.
@@ -319,9 +314,9 @@ Tools resolve by capability, that is by tool-name suffix, so a user-level server
 
 ## Env vars, by scope
 
-Every variable carries a scope in `cli/lib/variables-manifest.ts` (human guide: `docs/core/variables-de-entorno.html`). Nothing blocks install or the doctor: the code that reads a value validates it, with a named error. The list is `.env.example` (each variable documented in place, its scope in the manifest), `bun run vars:env:check` verifies them, and `bun run setup:doctor` shows every variable with its scope and which harness-level servers your user config declares. The Jira site HOST is not in `.env`: it lives in `.agents/project.yaml` -> `issue_tracker.atlassian_url`; read it with `bun run --silent jira:url`.
+Every variable carries a scope in `cli/lib/variables-manifest.ts` (human guide: `docs/core/variables-de-entorno.html`). Nothing blocks install or the doctor: the code that reads a value validates it, with a named error. The list is `.env.example` (each variable documented in place, its scope in the manifest), `bun run vars:env:check` verifies them, and `bun run setup:doctor` shows every variable with its scope and which harness-level servers your user config declares. The Azure DevOps settings are non-secret variables (`AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH`, optional `AZURE_DEVOPS_TEST_PLAN_ID`, `TMS_PROVIDER`) and `issue_tracker: azure-devops` lives in `.agents/project.yaml`.
 
-Not in `.env`: web search and Postman are MCP servers connected at harness level (a claude.ai connector, a user-scope server, the OpenCode / Codex user config, `~/.pi/agent/mcp.json` on Pi; claude.ai connectors do not exist there), and `acli` / `resend` keep their own login.
+Not in `.env`: web search and Postman are MCP servers connected at harness level (a claude.ai connector, a user-scope server, the OpenCode / Codex user config, `~/.pi/agent/mcp.json` on Pi; claude.ai connectors do not exist there), and `resend` keeps its own login. The Azure DevOps MCP signs in by itself (browser prompt, or `az login` in CI).
 
 `.env` is **gitignored**: do not commit it. `.agents/project.yaml` (committed) holds non-secret context (URLs, project key, environment names) and `.env` holds the matching secrets. `bun run setup:doctor` reports any plaintext copy an older `bun run harness:env` left behind (`bun run harness:env` retires it). Verify your config with `bun run vars:check` (0 errors when fully configured).
 
@@ -395,7 +390,7 @@ The project-level community skills (the `PROJECT_LEVEL_SKILLS` array of `cli/ins
 
 ## Next steps after the onboard
 
-**On a brand-new project** (new app under test, new Jira project) follow the 4-phase "New project path" above. This checklist alone is not enough: it covers phase 1 only.
+**On a brand-new project** (new app under test, new Azure DevOps project) follow the 4-phase "New project path" above. This checklist alone is not enough: it covers phase 1 only.
 
 **Joining an already-adapted project**: go through this checklist before your first ticket.
 
@@ -404,12 +399,12 @@ The project-level community skills (the `PROJECT_LEVEL_SKILLS` array of `cli/ins
 - [ ] Did you restart the agent session after filling `.env`?
 - [ ] Did you populate `.agents/project.yaml` (run `bun run agents:setup` if not yet)?
 - [ ] Does `bun run vars:check` exit clean (0 errors)?
-- [ ] Did you run `bun run jira:check` to verify Jira credentials?
+- [ ] Did the Azure DevOps MCP sign you in (first tool call, browser prompt) and does `core_list_projects` list your project?
 - [ ] Are the Playwright browsers installed? (`bun setup` downloads Chromium; `bun run pw:install` if that step was skipped)
-- [ ] Did you run `bun run context:hydrate` to build the `.context/PBI/` Jira cache? (gitignored and regenerable; Jira stays the source of truth)
+- [ ] Did you run a live `wit_work_item` read through the `azure-devops` MCP to prepare the local work item context? (gitignored and regenerable; Azure DevOps stays the source of truth)
 - [ ] Does the `git_strategy:` block in `.agents/project.yaml` reflect a CHOSEN strategy (`meta.strategy_source: chosen`)? If it still says `inherited`, git-flow-master offers Strategy Setup on your first git action.
 - [ ] Does engram persistent memory respond (try `mem_context` after restart)?
-- [ ] Ready for your first QA ticket: `/sprint-testing <UPEX-XXX>`
+- [ ] Ready for your first QA ticket: `/sprint-testing <work item id>`
 
 Fix any unchecked box first: the downstream skills assume a green foundation.
 

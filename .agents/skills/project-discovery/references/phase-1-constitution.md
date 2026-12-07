@@ -43,7 +43,7 @@ Figures are optional in this map: the glossary is tables. Before drawing one (sa
 | HIGH | Repository URLs | Ask user, or `gh repo view <owner/repo>` |
 | HIGH | Tech stack | Detect from `package.json` / `pyproject.toml` / `go.mod` etc. |
 | MEDIUM | Environment URLs (dev/staging/prod) | Read `.env.example`, `docker-compose.yml`, CI secrets inventory, then ask |
-| MEDIUM | Issue tracker | Ask user ("Jira / Linear / GitHub Issues?") |
+| MEDIUM | Issue tracker | Ask user ("Azure DevOps / Linear / GitHub Issues?") |
 | LOW | Team contacts | Ask only if needed to unblock access |
 
 Ask incrementally, one question at a time, instead of all five up front.
@@ -119,7 +119,7 @@ gh workflow list -R <owner/repo>
 
 ## Tools and Access
 
-- Issue tracker: <Jira / Linear / GitHub Issues> -- resolved via [ISSUE_TRACKER_TOOL]
+- Issue tracker: <Azure DevOps / Linear / GitHub Issues> -- resolved via [ISSUE_TRACKER_TOOL]
 - Project key: {{PROJECT_KEY}}
 - Database: resolved via [DB_TOOL]
 - Docs: <Confluence / Notion / GitHub Wiki>

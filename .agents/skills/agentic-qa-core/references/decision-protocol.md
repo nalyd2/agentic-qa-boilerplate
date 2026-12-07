@@ -99,7 +99,7 @@ question is already answered. Sources, nearest first:
 | 1 | This run's own record | the session's `plan.md` and `progress.md` (`./session-management.md`); in a fleet, the brief, the shared brief and every conductor reply in the mailbox |
 | 2 | Owner decision files | `.session/decisions/*.json` in the primary checkout. Read the whole file whose topic matches, not only the id you expect |
 | 3 | Test-architecture records | `.context/ADR/` (`./adr-doctrine.md`): runner, fixtures, isolation, auth-in-tests, selector contract, flake policy |
-| 4 | The ticket and its neighbours | through the synced cache, never `acli view` for content: `bun run jira:sync-issues get <KEY> --include-comments`, then the Story's `comments.md`, `acceptance-criteria.md`, `acceptance-test-plan.md`, the Epic's `module-context.md`, and the sibling Stories. A PO or Dev answer to a Shift-Left question lives in a comment, and a ruling on a sibling usually governs the whole batch |
+| 4 | The work item and its neighbours | through the MCP, read each time (there is no local mirror): `wit_work_item` action `get` (with `expand: relations`), then `list_comments`, the Epic's description, and the sibling Stories (`get_batch`). A PO or Dev answer to a Shift-Left question lives in a comment, and a ruling on a sibling usually governs the whole batch |
 | 5 | AI rulings on the SUT's tickets | read with source 4; handled by §3.1 |
 | 6 | Engram | `mem_search` with two or three keywords from the shape of the question (search is lexical: `AGENTS.md` §12): cross-session conventions and gotchas |
 | 7 | The owning skill | its `SKILL.md` and the `references/` for the stage you are in |
@@ -128,7 +128,7 @@ less. It supersedes nothing.
 When the settled answer looks wrong, that is a supersession, and it is explicit:
 
 - name the prior decision (its source and entry);
-- state the NEW evidence: an AC edited in Jira after the ruling, a behaviour the ruling did not know
+- state the NEW evidence: an AC edited in Azure DevOps after the ruling, a behaviour the ruling did not know
   about, a failed run. A different preference is not evidence;
 - get it decided under §4 or §5, by its kind;
 - record it next to the original, citing it. Append; never rewrite or delete the prior entry.
@@ -245,7 +245,7 @@ write up what it decided.
 | Scope of the decision | Where it goes |
 |---|---|
 | this session only | the session's `progress.md` entry (`./session-management.md` §7) |
-| one ticket, needed by the team or another machine | the artifact the stage already writes for that ticket: the ATP, the ATR, the QA comment. Jira is the shared record; `.session/` alone is not |
+| one ticket, needed by the team or another machine | the artifact the stage already writes for that ticket: the ATP, the ATR, the QA comment. Azure DevOps is the shared record; `.session/` alone is not |
 | a fleet task | the worker's report to the conductor, which keeps the run's decision file |
 | an owner decision batch | `.session/decisions/<topic>-<date>.json`, the file §2 source 2 reads |
 | a test-architecture decision that passes the three gates of `./adr-doctrine.md` §1 | an ADR as well (`./adr-doctrine.md`): the log says a call was made, the ADR records the invariant |

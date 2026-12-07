@@ -8,7 +8,7 @@
 |---|---|---|
 | a UI copy or i18n path | a commit touched it after `data-updated` (a label was renamed) | `git -C {{FRONTEND_REPO}} log --since=<data-updated> --oneline -- <path>` |
 | a model, enum or domain module path | a commit touched it after `data-updated` | `git -C {{BACKEND_REPO}} log --since=<data-updated> --oneline -- <path>` |
-| a story or AC that uses the term (`jira:<KEY>`) | the team writes the term with another meaning than the section gives | the synced story under `.context/PBI/` |
+| a story or AC that uses the term (`ado:<id>`) | the team writes the term with another meaning than the section gives | the synced story under `.context/PBI/` |
 | a pricing, plan or billing source | it changed (the `business-model` section is stale) | `git log` on the file named, or the source the section cites |
 
 A section with no declared sources is `unknown`, never fresh.

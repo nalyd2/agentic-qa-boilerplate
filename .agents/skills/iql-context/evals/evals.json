@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "Quick one before I write the sprint retro: why does our QA process create a Test Set for every story even when there's only one test case? Feels like ceremony. Where is that rule coming from?",
-      "expected_output": "Loads iql-context, answers from the index: Set-first, the ATS is mandatory even with one TC because ATS -> Story is the only edge that fills Jira's coverage panel (ATP -> Story and ATR -> Story are administrative). Cites the site anchor #artefactos / diagramas/gestion-de-tests and the repo doctrine agentic-qa-core/references/traceability-linking.md §3. Does not run any stage.",
+      "expected_output": "Loads iql-context, answers from the index: Set-first, the ATS is mandatory even with one TC because ATS -> Story is the only edge that fills the coverage panel (ATP -> Story and ATR -> Story are administrative). Cites the site anchor #artefactos / diagramas/gestion-de-tests and the repo doctrine agentic-qa-core/references/traceability-linking.md §3. Does not run any stage.",
       "should_trigger": true,
       "files": []
     },
@@ -24,7 +24,7 @@
     },
     {
       "id": 4,
-      "prompt": "Test PROJ-412 for me: the new bulk-export button on the orders page. I need the ATP, exploration and the ATR.",
+      "prompt": "Test 412 for me: the new bulk-export button on the orders page. I need the ATP, exploration and the ATR.",
       "expected_output": "Should NOT trigger as the handler: this is in-sprint manual QA owned by /sprint-testing. iql-context may be cited by that skill for a 'why' question but never runs a stage.",
       "should_trigger": false,
       "files": []

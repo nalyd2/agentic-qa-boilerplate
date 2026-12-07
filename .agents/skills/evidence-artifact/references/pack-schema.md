@@ -32,9 +32,9 @@ accepted, so a pack recovered with `extract` builds again unchanged.
 
 ## `ticket`
 
-`id` (`PROJ-7410`), `title`, `module`, `verdict` (`PASSED` / `FAILED` / `PENDING` / `PASSED WITH DEFERRALS`, the big stamp; one exception under "What the verdict must agree with"),
+`id` (`DEMO-7410`), `title`, `module`, `verdict` (`PASSED` / `FAILED` / `PENDING` / `PASSED WITH DEFERRALS`, the big stamp; one exception under "What the verdict must agree with"),
 optional `verdictNote` (one line under the stamp), `severity`, `priority` (chips on a bug page),
-`bugs: ["PROJ-7410 Low"]` (chips on a story page), `parent`, `parentTitle`, `case`, `assignee`, `qa`,
+`bugs: ["DEMO-7410 Low"]` (chips on a story page), `parent`, `parentTitle`, `case`, `assignee`, `qa`,
 `date`, `atp`, `atr`, and on a story `deferral` (below).
 
 ## Shift-right deferral: `ticket.deferral`
@@ -71,15 +71,15 @@ deferred case no OK covers on a ticket that is not `FAILED`, **Waiting for owner
 ```json
 "deferral": {"label": "not-fully-tested",
              "ok": {"by": "PO", "at": "2026-11-05T14:30:00Z",
-                    "pointer": "https://tracker.example.test/browse/PROJ-7420?focusedCommentId=10031",
-                    "cases": ["PROJ-7423"]}}
+                    "pointer": "https://tracker.example.test/browse/DEMO-7420?focusedCommentId=10031",
+                    "cases": ["DEMO-7423"]}}
 ```
 
 ## Cases: `tcs[]` and `bugs[]`
 
 | Key | Meaning |
 |---|---|
-| `id` | `PROJ-7421`, or a local id such as `PROJ-7411-repro`, `PROJ-7410-retest-1`; also the deep link `#PROJ-7420.PROJ-7421`. Ids are unique in the pack; a `bugs[]` id is a ticket key |
+| `id` | `DEMO-7421`, or a local id such as `DEMO-7411-repro`, `DEMO-7410-retest-1`; also the deep link `#DEMO-7420.DEMO-7421`. Ids are unique in the pack; a `bugs[]` id is a ticket key |
 | `title`, `note` | card title, required on every case (the build refuses a case without one); the note is the first thing in the viewer's side panel (the TC's result line) |
 | `status` | `tcs[]`: `PASSED` `FAILED` `DEFERRED` `BLOCKED` `NOT RUN`. `bugs[]`: `DEFECT` `OPEN` `FIXED` `RETEST PASSED` `RETEST FAILED`. Use `RETEST PASSED` (green) once QA has re-run the fix and it works, `RETEST FAILED` (red) when the fix did not hold; the header pill then reads the same instead of a plain red bug pill. One list for both: `cli/lib/evidence-page/statuses.json` |
 | `kind` | `"repro"`: the bug's reproduction, first on a bug page. `"retest"`: one retest round (`round`, `date`), right after it. Absent: a TC. `tcs[]` only |
@@ -148,13 +148,13 @@ A pack with no `round` anywhere renders with everything current.
   "rounds": [{"round": 0, "date": "2026-11-03", "build": "v2.4.0-20261103.1 / web a1b2c3d4"},
              {"round": 1, "date": "2026-11-05", "build": "v2.4.0-20261105.1 / web b2c3d4e5"}],
   "tcs": [
-    {"id": "PROJ-7430-retest-1", "kind": "retest", "round": 1, "date": "2026-11-05", "status": "PASSED",
+    {"id": "DEMO-7430-retest-1", "kind": "retest", "round": 1, "date": "2026-11-05", "status": "PASSED",
      "title": "The list keeps its rows after a late answer",
      "evidence": [
        {"type": "image", "ref": "after", "label": "After the late answer", "result": "pass"},
        {"type": "image", "ref": "bug", "label": "Actual: 81 rows", "round": 0, "result": "defect"}],
      "compare": {"left": {"image": "bug"}, "right": {"image": "after"}, "caption": "Same steps, before and after the fix"}},
-    {"id": "PROJ-7430-repro", "kind": "repro", "round": 0, "status": "FAILED", "title": "A late answer duplicates rows", "evidence": []}
+    {"id": "DEMO-7430-repro", "kind": "repro", "round": 0, "status": "FAILED", "title": "A late answer duplicates rows", "evidence": []}
   ]
 }
 ```
@@ -201,14 +201,14 @@ fractions of the image:
 {
   "schema": "evidence-pack/2.0",
   "kind": "bug",
-  "ticket": {"id": "PROJ-7410", "title": "The cart badge keeps its old count after a declined payment",
-             "module": "checkout", "verdict": "FAILED", "severity": "Minor", "priority": "Medium", "parent": "PROJ-7420", "date": "2026-11-05"},
+  "ticket": {"id": "DEMO-7410", "title": "The cart badge keeps its old count after a declined payment",
+             "module": "checkout", "verdict": "FAILED", "severity": "Minor", "priority": "Medium", "parent": "DEMO-7420", "date": "2026-11-05"},
   "env": {"Environment": "staging", "Web build": "a1b2c3d4 (run 421)"},
   "summary": "After a declined card the cart is empty, but its badge still shows three items.",
   "repro": {"steps": ["Add three items to the cart", "Pay with the always-declined test card", "Open the cart"], "frequency": "3 of 3",
             "expected": "The badge shows the cart's real count.", "actual": "The badge shows 3 while the cart is empty."},
-  "images": {"cart": {"file": ".context/PBI/epics/EPIC-PROJ-7400-checkout/stories/STORY-PROJ-7420-keep-the-cart/evidence/PROJ-7420-ac2-declined.png"}},
-  "tcs": [{"id": "PROJ-7410-repro", "kind": "repro", "title": "A declined payment leaves a stale cart badge", "status": "FAILED",
+  "images": {"cart": {"file": ".context/PBI/epics/EPIC-DEMO-7400-checkout/stories/STORY-DEMO-7420-keep-the-cart/evidence/DEMO-7420-ac2-declined.png"}},
+  "tcs": [{"id": "DEMO-7410-repro", "kind": "repro", "title": "A declined payment leaves a stale cart badge", "status": "FAILED",
            "evidence": [
              {"type": "image", "ref": "cart", "label": "Cart after the decline", "result": "defect", "coords": "px",
               "annotations": [{"n": 1, "shape": "ellipse", "cx": 896, "cy": 32, "rx": 48, "ry": 24, "tone": "defect",

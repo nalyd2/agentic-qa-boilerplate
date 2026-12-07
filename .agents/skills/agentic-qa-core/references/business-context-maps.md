@@ -6,7 +6,7 @@
 
 ## 1 · Why a map lives in a skill, not in `.context/`
 
-`.context/` holds what a script pulls from a source of truth (Jira, OpenAPI, a CI log), plus the few things this repo itself is the source of truth for. A context map is neither. An AI reads code, the database, the API contract and the infrastructure, and writes a synthesis. Two sessions would write it differently and rebuilding it costs thousands of tokens, so it is authored knowledge, and authored knowledge that must arrive unasked is a skill (`./skill-scaffold.md` §3).
+`.context/` holds what a script pulls from a source of truth (Azure DevOps, OpenAPI, a CI log), plus the few things this repo itself is the source of truth for. A context map is neither. An AI reads code, the database, the API contract and the infrastructure, and writes a synthesis. Two sessions would write it differently and rebuilding it costs thousands of tokens, so it is authored knowledge, and authored knowledge that must arrive unasked is a skill (`./skill-scaffold.md` §3).
 
 So each context map is one HTML file inside its context skill, at `references/<map>.html`. A human opens it in a browser (or in `bun run docs`, §6), and the AI reads it through `bun run context:map` (§3). There is no markdown twin and no second copy, because the twin is the one that drifts.
 
@@ -72,7 +72,7 @@ A context skill does not run workflows, but it keeps its own map honest. When a 
 4. **Apply on approval only**: re-read the section (another session may have edited it), edit that one `<section>` block, set `data-updated` to the date of the edit, add any new signal to `data-sources`, and redraw its figure only if the figure's facts changed (§7). A routine with no person to approve follows the rule in §4: the brief approves, or the proposal stays in the report.
 5. **Verify**: `bun run context:map <slug> --section <id>` prints the new text.
 
-Scope: the skill writes files under its own `references/` and nowhere else (`metadata.writes: [references/]`, gated by `scripts/lint-skills.ts` `CONTEXT-WRITES`). It does not touch Jira, another skill, `.context/` or product code. A proposed rule of judgment (not a fact) goes to `references/gotchas.md` or `## Rules` through the same approval, per `./skill-refinement-protocol.md`.
+Scope: the skill writes files under its own `references/` and nowhere else (`metadata.writes: [references/]`, gated by `scripts/lint-skills.ts` `CONTEXT-WRITES`). It does not touch Azure DevOps, another skill, `.context/` or product code. A proposed rule of judgment (not a fact) goes to `references/gotchas.md` or `## Rules` through the same approval, per `./skill-refinement-protocol.md`.
 
 ## 7 · Diagrams: capability `diagrams`
 

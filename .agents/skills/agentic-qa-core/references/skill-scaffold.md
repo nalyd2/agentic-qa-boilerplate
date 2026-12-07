@@ -49,7 +49,7 @@ The principle: `.context/` holds what a script pulls from an external source of 
 
 | Question | If yes, it goes to |
 |---|---|
-| 1. Does a script pull it from an external source of truth? (Jira, OpenAPI, a CI log) | `.context/` as a `[SYNC]` cache, recovered by that script (`bun run context:hydrate`, `bun run api:sync`) |
+| 1. Does a script pull it from an external source of truth? (Azure DevOps, OpenAPI, a CI log) | `.context/` as a `[SYNC]` cache, recovered by that script (`bun run api:sync`) |
 | 2. Is this repo itself the source of truth for it? (a decision record, an automation plan versioned with the code) | `.context/` as `[COMMIT]` |
 | 3. Otherwise: the AI synthesizes it from code, DB and contracts, or a human writes judgment about it | a context skill: the synthesis as the skill's generated map (`references/<map>.html`, `./business-context-maps.md`), the judgment in `## Rules` / `references/gotchas.md` |
 
@@ -61,7 +61,7 @@ Judgment versus fact inside a context skill: would two competent sessions write 
 | Business model, domain glossary (synthesis) | `business-domain-context`'s generated map, read through `bun run context:map business-domain-context` |
 | Architecture, NFRs, backend / frontend / infrastructure facts (synthesis) | `infra-context`'s generated map, read through `bun run context:map infra-context` |
 | The rule for reading that map ("orders are soft-deleted; a count without `deleted_at IS NULL` is wrong") | the skill's `## Rules` or `references/gotchas.md` |
-| Jira mirror | `.context/PBI/` (never hand-written) |
+| Tracker content | read through the `azure-devops` MCP each time; no local mirror |
 | A test-architecture decision | `.context/ADR/` |
 | The repo's own methodology (index + invariants) | `iql-context` (shipped upstream) |
 
@@ -69,7 +69,7 @@ A `-context` skill cites `.context/` paths and does not copy them. A context ski
 
 Ownership: SUT context skills (`billing-context`, `auth-context`, ...) are project-owned and never shipped upstream. The updater enforces it. Any `.agents/skills/<slug>-context/` other than the ones upstream owns (`iql-context`, the grandfathered workflow slug `project-context`, and the retired `sync-ai-context`, kept so the updater still removes a downstream copy) is project-local by construction, and `bun sync` never delivers, overwrites or deletes it, even if upstream ever ships a same-slug example (`isProjectLocalSkillPath` in `cli/lib/updater-core.ts`). Upstream ships `iql-context` (synced; its `references/project-overrides.md` is bootstrap-only), plus one narrow exception: the context map skills listed in `CONTEXT_MAP_SKILLS` (`cli/lib/context-maps.ts`) arrive as placeholders whose whole folder is delivered once when absent, then belongs to the project and is never overwritten or deleted.
 
-The write-scope amendment: a context skill that holds a generated map keeps it honest. When a session observes something that contradicts a section, it proposes the one-section edit (to the user, or to the conductor for a supervised worker) and applies it on approval, under its own `references/` and nowhere else. It declares that in frontmatter (`metadata.writes: [references/]`), carries the procedure in `references/refresh.md`, and `CONTEXT-WRITES` (`scripts/lint-skills.ts`) gates it. It still never runs a stage, never touches Jira and never edits another skill.
+The write-scope amendment: a context skill that holds a generated map keeps it honest. When a session observes something that contradicts a section, it proposes the one-section edit (to the user, or to the conductor for a supervised worker) and applies it on approval, under its own `references/` and nowhere else. It declares that in frontmatter (`metadata.writes: [references/]`), carries the procedure in `references/refresh.md`, and `CONTEXT-WRITES` (`scripts/lint-skills.ts`) gates it. It still never runs a stage, never touches Azure DevOps and never edits another skill.
 
 Who proposes, who creates: the context map skills already exist (delivered as placeholders). Each entry's `generator` writes its map (`project-context` modes `data` / `api` / `e2e` for the business maps, `project-discovery` for the domain and infra maps), and their dated rules accrue in the same skill through its refresh and refinement paths. For any other aspect, `project-discovery` proposes the context skills a fresh repo could carry, at its close (one line per aspect, never a file), and `project-context` mode `context-skill` creates them, always through `skill-creator`. An update appends dated rules and never rewrites one.
 

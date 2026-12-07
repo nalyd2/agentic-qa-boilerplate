@@ -78,7 +78,7 @@ Name the trunk after whatever the suite is about: a module slug when automating 
 
 ## The per-ticket loop (the unit of work)
 
-For each ticket `{KEY}` (the issue key from the TMS, for example `{{PROJECT_KEY}}-757`):
+For each ticket `{KEY}` (the Azure DevOps work item id, for example `1757`):
 
 ```bash
 # 0. Start from a clean, up-to-date trunk
@@ -232,7 +232,7 @@ After the final PR merges and CI is green on `main`, the trunk is deleted. Remot
 
 ## TC / backlog lifecycle interaction
 
-The TMS lifecycle runs per ticket, anchored to the ticket-branch PR, not to the final `trunk → main` PR. Status transitions go through `/test-documentation` and `[ISSUE_TRACKER_TOOL]` (`/acli`); this skill does not make them. Check the exact status names against `.agents/jira-workflows.json` before transitioning.
+The TMS lifecycle runs per ticket, anchored to the ticket-branch PR, not to the final `trunk → main` PR. Status transitions go through `/test-documentation` and `[ISSUE_TRACKER_TOOL]` (the Azure DevOps MCP); this skill does not make them. Check the exact state names of the work item type (`wit_work_item` action `get_type`) before transitioning.
 
 | Moment | Action |
 | --- | --- |

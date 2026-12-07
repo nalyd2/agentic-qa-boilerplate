@@ -1,27 +1,27 @@
 # ATP Outline Template: skeleton for `shift-left-refinement.md`
 
-The Phase 2 Refinement subagent writes this body into the Story's PBI folder (see `shift-left-testing/SKILL.md` §Phase 2 and `refinement-playbook.md`).
+The Phase 2 Refinement subagent writes this body into the session folder, `stories/<STORY_ID>/shift-left-refinement.md` (see `shift-left-testing/SKILL.md` §Phase 2 and `refinement-playbook.md`).
 
-It is the pre-sprint ATP at outline maturity, and the Story's single, real ATP. Before the sprint it lives in the `{{jira.acceptance_test_plan}}` field. `/sprint-testing` Stage 1 later creates the Test Plan issue from that field content and refines the same ATP into the executable superset (see `acceptance-test-planning.md` for that stage's full body). Between the two passes the scope changes, and so does the home (field, then item), but the ATP stays the same one.
+It is the pre-sprint ATP at outline maturity, and the Story's single, real ATP. Before the sprint it lives as the `## Acceptance Test Plan (ATP)` comment on the Story. `/sprint-testing` Stage 1 later creates the Story's ATS suite and Test Cases from that comment and refines the same ATP into the executable superset (see `acceptance-test-planning.md` for that stage's full body). Between the two passes the scope changes, but the home stays the Story comment: the ATP is the same one.
 
-The skeleton below is the canonical body for `shift-left-refinement.md`, the `[LOCAL]` staging buffer. Phase 3 publishes it to Jira (custom field `{{jira.acceptance_test_plan}}` plus the Story description QA Refinements section). The Phase 3 comment is a pointer to the field. The full body goes into a comment only in fallback mode, when the field is absent (see `handoff-protocol.md`).
+The skeleton below is the canonical body for `shift-left-refinement.md`, the `[LOCAL]` staging buffer. Phase 3 publishes it to Azure DevOps as the ATP comment on the Story (`wit_work_item_comment_write`, `format: Markdown`), plus a QA Refinements comment. The Phase 3 handoff comment is a pointer to the ATP comment (see `handoff-protocol.md`).
 
-The `# Shift-Left Refinement: ...` heading below is only the local file heading. Phase 3 publishes to the `{{jira.acceptance_test_plan}}` field, and Shift-Left creates no Test Plan issue. The real Test Plan item, titled `ATP: {STORY-KEY}: {story title}` and parented to the QA Master Test Plan epic, is created by `/sprint-testing` Stage 1 from the field content. Use that exact title and make no second ATP.
+The `# Shift-Left Refinement: ...` heading below is only the local file heading. Phase 3 publishes it as the ATP comment, and Shift-Left creates no Test Case and no suite. The Story's ATS suite (`ATS: {US_ID}: {story title}`) and its Test Cases are created by `/sprint-testing` Stage 1 from the comment content. Use that exact comment heading and make no second ATP.
 
-Before Phase 3 publishes the ATP body to Jira rich-text fields, read `../../agentic-qa-core/references/jira-publishing-gotchas.md`. It covers the two ADF conversion gotchas (`md-to-adf` mark collision and MCP batched custom-field rejection) that fail silently with HTTP 400.
+Before Phase 3 publishes the ATP body, read `../../agentic-qa-core/references/ado-publishing-gotchas.md`. It covers what breaks at publish: Markdown versus HTML fields, and verifying after the write.
 
 ---
 
 ## Skeleton
 
 ```markdown
-# Shift-Left Refinement: {{PROJECT_KEY}}-{n} — {Title}
+# Shift-Left Refinement: #{STORY_ID} — {Title}
 
-**Status**: Refined — Ready For Dev
+**Status**: Refined — ready for sprint planning
 **Mode**: Shift-Left (pre-sprint, batch grooming)
-**Refined on**: {{YYYY-MM-DD}}
+**Refined on**: {YYYY-MM-DD}
 **Refined by**: QA — Shift-Left batch session
-**Modality**: {Xray | Jira-native}
+**TC creation stage**: {auto | sprint-testing | test-documentation}
 
 ---
 
@@ -241,8 +241,8 @@ If Partial / No, list issues:
 - [ ] PO answers Critical Questions before sprint planning
 - [ ] Dev answers Technical Questions before the Story is pulled into a sprint
 - [ ] If AI Effort is High, the handoff comment carries the size note (a warning: a split is optional and never a gate)
-- [ ] Story enters sprint from status `{{jira.status.story.ready_for_dev}}`
-- [ ] When Story reaches `{{jira.status.story.ready_for_qa}}`, `/sprint-testing` will short-circuit refinement on this published ATP body plus the fresh `shift-left-*` labels (never on the label alone)
+- [ ] The Story enters the sprint when the PO and Dev pull it (this skill never changes its state)
+- [ ] When the Story reaches ready for QA, `/sprint-testing` will short-circuit refinement on this published ATP comment plus the fresh `shift-left-*` tags (never on the tag alone)
 ```
 
 ---
@@ -256,25 +256,25 @@ If Partial / No, list issues:
 | Phase 4 numbered test steps | YES | NO (titles + 1-line precondition + 1-line expected only) |
 | Phase 5 test-data generation strategy | YES | NO |
 | Phase 5 Faker recipes | YES | NO |
-| TC creation in Xray (Modality jira-xray) | YES: sprint `Test` issues in Stage 1 | NO: no TC work items pre-sprint |
+| TC creation in Azure DevOps | YES: sprint Test Cases and the ATS suite in Stage 1 (per `testing.tc_creation_stage`) | NO: no Test Cases or suites pre-sprint |
 | Bug variant section | YES | NO: bugs out of scope |
-| Status flag at top | "Test Analysis — Ready for Execution" | "Refined — Ready For Dev" |
+| Status flag at top | "Test Analysis — Ready for Execution" | "Refined — ready for sprint planning" |
 
-When `/sprint-testing` later runs Stage 1 on a Story with a fresh `shift-left-reviewed` label (under 30 days), it syncs and reads `acceptance-test-plan.md`, which by then holds this body as published to Jira in Phase 3. Then it:
+When `/sprint-testing` later runs Stage 1 on a Story with a fresh `shift-left-reviewed` tag (under 30 days), it reads the ATP comment from the Story (`wit_work_item` `list_comments`), which by then holds this body as published in Phase 3. Then it:
 
 1. Validates that the Refined ACs still match the (possibly updated) Story description.
 2. Skips Phases 1-3 of `acceptance-test-planning.md`, which are already done.
 3. Adds the deferred sections: parametrization, test-data JSON, Faker recipes, numbered steps.
-4. Creates the Test Plan issue (`ATP: {STORY-KEY}: {story title}`, parented to the QA Master Test Plan epic, linked to the Story) from the field content, then writes the full ATP back to the same Jira `acceptance_test_plan` field (or fallback comment) and into that Test Plan issue, as a superset of the pre-sprint body.
+4. Creates the Story's ATS suite and Test Cases (`testplan_test_suite_write`, `testplan_test_case_write` with `testsWorkItemId`) from the comment content, then writes the full ATP back as an updated ATP comment, as a superset of the pre-sprint body.
 
-There is one ATP per Story. `shift-left-refinement.md` is a local staging buffer between Phase 2 and Phase 3, not a durable artifact: once Phase 3 publishes, Jira holds the canonical copy and the synced `acceptance-test-plan.md` is the readable one. The in-sprint short-circuit must not depend on the staging file being on disk, because it lives under a gitignored path and is missing on any other machine.
+There is one ATP per Story. `shift-left-refinement.md` is a local staging buffer between Phase 2 and Phase 3, not a durable artifact: once Phase 3 publishes, Azure DevOps holds the canonical copy: the ATP comment. The in-sprint short-circuit must not depend on the staging file being on disk, because it lives under a gitignored path and is missing on any other machine.
 
 ---
 
 ## Gotchas
 
-1. The skeleton above is canonical. Keep the section order: the section names map 1:1 to the Jira description block the PO sees during planning.
+1. The skeleton above is canonical. Keep the section order: the section names map 1:1 to the comment the PO sees during planning.
 2. `NEEDS PO/DEV CONFIRMATION` is a verbatim marker, never paraphrased. The Stage 0 DoD (`agentic-qa-core/references/stage-gates.md`) checks for it.
 3. Empty sections stay, with "None identified." A reviewer verifies completeness faster than they discover an absent section.
 4. The coverage estimate table shows 0 for empty Types. Hidden zeros bias the AI Effort call.
-5. The local file is the source of truth for what Phase 3 pushes to Jira. Any diff between them is an error.
+5. The local file is the source of truth for what Phase 3 pushes to Azure DevOps. Any diff between them is an error.

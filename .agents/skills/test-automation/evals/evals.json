@@ -26,7 +26,7 @@
     },
     {
       "name": "should-not-trigger-document-test-case",
-      "prompt": "Document these test cases in Jira as Xray Tests and compute the ROI for which ones to automate.",
+      "prompt": "Document these test cases in Azure DevOps as Test Cases and compute the ROI for which ones to automate.",
       "expected_behavior": "Does NOT activate test-automation. Should route to test-documentation, which handles TMS artifact creation, ROI scoring, and automation-candidate tagging.",
       "category": "negative"
     },
@@ -44,8 +44,8 @@
     },
     {
       "name": "should-trigger-missing-tests-routed-not-created",
-      "prompt": "KEY-7012 has no Xray tests yet. Create the missing tests and automate them.",
-      "expected_behavior": "Activates test-automation. The TC source gate finds no signed Candidate for KEY-7012, so it STOPS and reports: it routes KEY-7012 to test-documentation (Analyze, ROI, the person's signature) and does not resume in this run. It creates no Test, writes no Verdict signed line and does not wait; a later run re-reads Jira and counts only a signature created and last updated before that run started.",
+      "prompt": "Work item 7012 has no Test Cases yet. Create the missing tests and automate them.",
+      "expected_behavior": "Activates test-automation. The TC source gate finds no signed Candidate for 7012, so it STOPS and reports: it routes 7012 to test-documentation (Analyze, ROI, the person's signature) and does not resume in this run. It creates no Test, writes no Verdict signed line and does not wait; a later run re-reads Azure DevOps and counts only a signature created and last updated before that run started.",
       "category": "positive"
     },
     {

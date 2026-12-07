@@ -8,7 +8,7 @@
 1. **Goal**: one sentence, the outcome the subagent must achieve.
 2. **Context docs**: files the subagent reads before acting, as absolute paths (a subagent's cwd resets between calls, so relative paths are unsafe). Write the checkout's root as `<<REPO_ROOT>>` and the primary checkout's as `<<PRIMARY_ROOT>>`: session variables defined in `.agents/README.md` §"Checkout roots", which the orchestrator resolves at dispatch time. Tracked files go under `<<REPO_ROOT>>`. Session state (`.session/**`), evidence and other durable gitignored output go under `<<PRIMARY_ROOT>>`, so a worker in a worktree never writes state that dies with it.
 3. **Project Standards (auto-resolved)**: required. The compact rules of the skills relevant to this dispatch, pulled from `.agents/skills/REGISTRY.md` (built once per session by `bun run skills:registry`). The subagent treats them as authoritative for the listed conventions and does not re-read the full SKILL.md unless told to. Include a context skill (`<aspect>-context`, `iql-context`) only when the dispatch touches its aspect. Protocol: `agentic-qa-core/references/skill-resolver.md`.
-4. **Skills to load**: skill triggers (for example `/acli`, `/xray-cli`, `/playwright-cli`) the subagent invokes before issuing tool calls. Tool syntax lives in the owning skill, and the orchestrator does not inline it.
+4. **Skills to load**: skill triggers (for example `/playwright-cli`, `/test-documentation`) the subagent invokes before issuing tool calls. Tool syntax lives in the owning skill, and the orchestrator does not inline it.
 5. **Exact instructions**: numbered steps, each naming the tool or skill action, with no room for a second reading.
 6. **Report format**: what the subagent returns, either a JSON object with named fields or a bullet list with explicit headings, with no free-form prose. A workflow-skill stage dispatch also returns the session-footer fields (`skills_loaded`, `mcps_used`, `clis_used`, `testing_levels_touched`, `screenshots_captured`) per `agentic-qa-core/references/session-footer-contract.md` §Briefing snippet, and the orchestrator unions them into one session-close footer. A dispatch that logs in, loads a state file, captures traffic (HAR, trace, network log) or dumps a database also returns two session-material fields (`.agents/instructions/agent-orchestration-detail.md` "SESSION MATERIAL IN A DISPATCH"):
    - `secrets_materialized`: `none`, or the kinds and paths written (`storage state .auth/staging-admin.json`, `trace <evidence path>`), never the values.
@@ -39,7 +39,7 @@ Project Standards (auto-resolved):
   ## Skill: <other-slug>
   ... (orchestrator pastes one block per relevant skill, max 5)
 
-Skills to load: /acli, /playwright-cli
+Skills to load: /playwright-cli
 
 Exact instructions:
   1. <step>
@@ -143,13 +143,13 @@ Stage 1: Plan agent
 Goal: Produce a feature-level test plan and an implementation plan for ticket <<ISSUE_KEY>> under .context/PBI/epics/EPIC-<<EPIC_KEY>>-<<EPIC_SLUG>>/stories/STORY-<<ISSUE_KEY>>-<<SLUG>>/.
 
 Context docs:
-  - <<REPO_ROOT>>/.context/PBI/qa-artifacts/master-test-plan.md
+  - the QA Master Test Plan Epic description (read with `wit_work_item` action `get`, id from `qa.qa_epics.master_test_plan_epic`)
   - <<REPO_ROOT>>/.context/PBI/epics/EPIC-<<EPIC_KEY>>-<<EPIC_SLUG>>/module-context.md
   - <<REPO_ROOT>>/.context/PBI/epics/EPIC-<<EPIC_KEY>>-<<EPIC_SLUG>>/test-specs/ROADMAP.md
   - <<REPO_ROOT>>/tests/components/TestFixture.ts
   - <<REPO_ROOT>>/.agents/skills/test-automation/references/planning-playbook.md
 
-Skills to load: /acli (to fetch the ticket), /xray-cli (to read existing TCs)
+Skills to load: none (the `azure-devops` MCP tools fetch the work item and read its existing Test Cases)
 
 Exact instructions:
   1. Load the ticket via [ISSUE_TRACKER_TOOL] Get Issue: <<ISSUE_KEY>>.

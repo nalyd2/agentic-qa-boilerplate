@@ -13,7 +13,7 @@ proposal, and only what it cannot resolve reaches a person.
 
 ## 1. The researcher always runs delegated
 
-The Question Research subagent never asks a person and never writes to Jira. It reads, searches and
+The Question Research subagent never asks a person and never writes to Azure DevOps. It reads, searches and
 reports. Its answers are proposals: the orchestrator applies a FOLLOWED one, sends a DECIDED one through the
 verifier (`./adversarial-verification.md` §6) and escalates the rest under `./decision-protocol.md` §5.
 

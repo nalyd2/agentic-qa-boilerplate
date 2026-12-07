@@ -2,7 +2,7 @@
 
 > Cited by: every skill marked `metadata.stage_owner: true` in its frontmatter. Reference and utility skills are exempt (they run inside a workflow session that already honors this).
 
-A chat-facing reporting contract. In every workflow skill, every session, the AI tells the human operator two things without being asked: where the screenshots are, and which tools and testing levels the session used. Neither block goes into a Jira comment, ATR body or any ticket-facing artifact. Those keep their own templates and voice, and this contract governs the terminal and chat conversation only.
+A chat-facing reporting contract. In every workflow skill, every session, the AI tells the human operator two things without being asked: where the screenshots are, and which tools and testing levels the session used. Neither block goes into a work item comment, ATR body or any ticket-facing artifact. Those keep their own templates and voice, and this contract governs the terminal and chat conversation only.
 
 The gate: before telling the user a session or flow is done, print the two blocks below. Without them the reporting is not finished.
 
@@ -23,11 +23,11 @@ Template:
 ```
 ### Screenshots (relative paths)
 Bug annotations:
-- .context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/{KEY}-BUG-{BUG-KEY}-annotated.png
+- .context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/{ID}-BUG-{BUG_ID}-annotated.png
 
 Other evidence:
-- .context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/{KEY}-ac1-{label}.png
-- .context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/{KEY}-smoke-{label}.png
+- .context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/{ID}-ac1-{label}.png
+- .context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/{ID}-smoke-{label}.png
 ```
 
 Rules:
@@ -50,16 +50,16 @@ Template:
 
 ```
 ### Session Footer — Tools & Testing Levels
-Skills loaded: sprint-testing, acli, playwright-cli, bug-screenshot-annotation
-MCPs used: dbhub, openapi
-CLIs used: acli, playwright-cli, curl, bun (jira:sync-issues, api:login)
+Skills loaded: sprint-testing, playwright-cli, bug-screenshot-annotation
+MCPs used: azure-devops, dbhub, openapi
+CLIs used: playwright-cli, curl, bun (api:login)
 Testing levels touched:
 - UI/E2E — Playwright-driven AC pass on /orders, admin + customer roles
 - Database — 5 SELECT probes verifying persistence + trigger totals
 - API — exercised via curl (POST /orders happy + 400 matrix); RLS probe VERIFIED
 - Unit — none
 - Accessibility / Performance / Security — none (out of scope for this ticket)
-Refinements proposed: 1 → .session/sprint-testing/PROJ-277/refinements.md
+Refinements proposed: 1 → .session/sprint-testing/277/refinements.md
 ```
 
 ### Framing per skill type

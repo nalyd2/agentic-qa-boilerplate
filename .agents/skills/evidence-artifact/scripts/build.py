@@ -53,7 +53,7 @@ TEMPLATES = os.path.join(HERE, "..", "templates")
 STATUSES_JSON = os.path.join(HERE, "..", "..", "..", "..", "cli", "lib", "evidence-page", "statuses.json")
 SCHEMAS = {"evidence-pack/2.0"}
 REPLACED = {"evidence-pack/1.0": "evidence-pack/1.0 was replaced by evidence-pack/2.0 (evidence-artifact skill, references/pack-schema.md); rewrite the pack in the new shape"}
-GENERIC_KEY = r"^[A-Z][A-Z0-9]+-\d+$"   # a board-less project: Xray Test keys share the project key
+GENERIC_KEY = r"^\d+$"   # the generic key shape: an Azure DevOps work item id, digits only
 KINDS = {"story", "bug"}
 with open(STATUSES_JSON) as _f:
     _ST = json.load(_f)
@@ -482,7 +482,7 @@ def cross_check(p, where, key_rx):
     """ADR-0021, judged on the current round: PASSED and FAILED only on observation, BLOCKED and DEFERRED need a reason,
     a DEFERRED reason names its follow-up key, a verdict the current cases contradict is refused, a bug retest never passes on a deferral."""
     cur = current_round(p)
-    key_in = re.compile("(?:" + key_rx.pattern.lstrip("^").rstrip("$") + ")")
+    key_in = re.compile(r"(?<![\w-])(?:" + key_rx.pattern.lstrip("^").rstrip("$") + r")(?!\w)")   # a whole key: a bare number inside a word or a longer id never counts
     live = [c for c in p["tcs"] if case_round(c, cur) >= cur]
     for c in live:
         items = [e for e in c.get("evidence", []) if (e.get("round") if e.get("round") is not None else case_round(c, cur)) >= cur]

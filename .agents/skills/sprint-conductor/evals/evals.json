@@ -20,7 +20,7 @@
     },
     {
       "name": "should-trigger-spanish-round-close",
-      "prompt": "El worker de PROJ-7311 terminó. Cierra la ronda: verifica lo que dejó y pasa a la siguiente.",
+      "prompt": "El worker de 7311 terminó. Cierra la ronda: verifica lo que dejó y pasa a la siguiente.",
       "expected_behavior": "Activates sprint-conductor by meaning in Spanish: follows references/round-close.md (reads the ticket status back itself with a bounded poll, one round-close subagent verifies the artifacts, sprint record, board verdict, closes the worker), then forms the next round. Replies in Spanish.",
       "category": "positive"
     },
@@ -32,13 +32,13 @@
     },
     {
       "name": "watch-pass-on-wake",
-      "prompt": "SENTINEL WAKE change (arrivals)\n{\"reason\":\"change\",\"parts\":[\"arrivals\"],\"arrivals\":[{\"ticket\":\"PROJ-7311\",\"state\":\"NEW\"}],\"rearm\":\"bun run board sentinel --baseline .session/sprint-board/sprints/sprint-7/sentinel-baseline.json\"}",
-      "expected_behavior": "Runs one watch pass per references/watch-pass.md: guard, arrivals --sync, triage PROJ-7311 (scope in the sprint test plan, the deploy check from session-entry-points Step 1c with the change's files read, fixture gaps asked now, the cap counting every live worker, collisions against live workers), then either holds it (arrival held plus hold --reason deploy) or runs the pre-flight, seeds the brief with the deploy-state line and recorded fixtures, regenerates launch.txt, launches natively, records board start and arrival launched. Then the every-pass reads, one report line appended to passes.md, and the sentinel re-armed with the same baseline in the same turn.",
+      "prompt": "SENTINEL WAKE change (arrivals)\n{\"reason\":\"change\",\"parts\":[\"arrivals\"],\"arrivals\":[{\"ticket\":\"7311\",\"state\":\"NEW\"}],\"rearm\":\"bun run board sentinel --baseline .session/sprint-board/sprints/sprint-7/sentinel-baseline.json\"}",
+      "expected_behavior": "Runs one watch pass per references/watch-pass.md: guard, arrivals --sync, triage 7311 (scope in the sprint test plan, the deploy check from session-entry-points Step 1c with the change's files read, fixture gaps asked now, the cap counting every live worker, collisions against live workers), then either holds it (arrival held plus hold --reason deploy) or runs the pre-flight, seeds the brief with the deploy-state line and recorded fixtures, regenerates launch.txt, launches natively, records board start and arrival launched. Then the every-pass reads, one report line appended to passes.md, and the sentinel re-armed with the same baseline in the same turn.",
       "category": "positive"
     },
     {
       "name": "finished-worker-read-back",
-      "prompt": "Worker PROJ-7311 sent worker_done: all 6 TCs passed and it moved the story to QA Approved. Close it out.",
+      "prompt": "Worker 7311 sent worker_done: all 6 TCs passed and it moved the story to QA Approved. Close it out.",
       "expected_behavior": "Follows references/round-close.md: the conductor reads back the ticket status itself with a bounded poll instead of trusting the report, dispatches ONE round-close subagent that verifies the artifacts (TC statuses, ATR, traceability, evidence page on the board, bug images, module learnings staged), merges module learnings into the Epic's Module Context (QA) once, writes the sprint record, reconciles the board verdict and worker state, then reads the cost footer and closes the worker.",
       "category": "positive"
     },
@@ -50,7 +50,7 @@
     },
     {
       "name": "conductor-does-not-investigate",
-      "prompt": "While PROJ-7311's worker is running, can you check the controller code and the database yourself to see why its case 4 is failing?",
+      "prompt": "While 7311's worker is running, can you check the controller code and the database yourself to see why its case 4 is failing?",
       "expected_behavior": "Declines to investigate the ticket itself: the investigation is the worker's (fixture versus finding). It relays the question to the worker through the mailbox, offers to seed or verify a fixture with one query if that is what blocks the case, and says so in one line.",
       "category": "positive"
     },
@@ -62,7 +62,7 @@
     },
     {
       "name": "should-not-trigger-single-ticket",
-      "prompt": "Test PROJ-7311 against its acceptance criteria on staging.",
+      "prompt": "Test 7311 against its acceptance criteria on staging.",
       "expected_behavior": "Does NOT activate sprint-conductor. Routes to sprint-testing single-issue mode.",
       "category": "negative"
     },
@@ -80,8 +80,8 @@
     },
     {
       "name": "should-not-trigger-board-command",
-      "prompt": "Mark TC PROJ-7320 as PASSED on the sprint board.",
-      "expected_behavior": "Does NOT activate sprint-conductor: one board command (bun run board tc PROJ-7311 PROJ-7320 PASSED), per cli/sprint-board/README.md.",
+      "prompt": "Mark TC 7320 as PASSED on the sprint board.",
+      "expected_behavior": "Does NOT activate sprint-conductor: one board command (bun run board tc 7311 7320 PASSED), per cli/sprint-board/README.md.",
       "category": "negative"
     }
   ]
