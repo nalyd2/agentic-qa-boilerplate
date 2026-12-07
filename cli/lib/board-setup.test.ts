@@ -1,97 +1,134 @@
-import type { Catalogs, WorkflowCatalog } from './sprint-source/config.ts';
+import type { AdoState } from './sprint-source/ado.ts';
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
-import { boardStatusPlan, defaultBoardJql, fillBoardBlock, fillBoardIfValid, readSyncedCatalog } from './board-setup.ts';
+import { boardStatusPlan, defaultBoardWiql, fillBoardBlock, fillBoardIfValid, statesByDomain, STATUS_WORK_TYPES } from './board-setup.ts';
 import { resolveBoardConfig } from './sprint-source/config.ts';
 
-const REPO = join(import.meta.dir, '..', '..');
-/** What a new project starts from: the blank template, every bucket null. */
-const TEMPLATE = await Bun.file(join(REPO, '.agents', 'project.schema.yaml')).text();
-/** The template with the two values a valid board derives from: the ticket key and the Atlassian host. */
-const IDENTIFIED = TEMPLATE
-  .replace(/^ {2}project_key: null.*$/m, '  project_key: DEMO')
-  .replace(/^ {2}atlassian_url: null.*$/m, '  atlassian_url: https://demo.atlassian.net');
+/**
+ * A blank board block, owned by this test: every bucket null, no query yet, and a comment on
+ * every line `fillBoardBlock` rewrites. It is NOT read from `.agents/project.schema.yaml`,
+ * whose values follow whatever the project filled in (a copy with `source: none` is a
+ * perfectly valid project state and says nothing about this behaviour).
+ */
+const TEMPLATE = `project:
+  project_name: Fixture Shop
+board:
+  source: auto # auto | azure-devops | none
+  tickets_file: .context/sprint/tickets.yaml # read by the none source only
+  wiql: null # WIQL ticket query for the azure-devops source
+  bug_wiql: null # null = derived from wiql
+  ticket_key_pattern: null # null = derived ^\\d+$
+  timezone: null # null = the machine's zone
+  statuses:
+    tickets:
+      not_ready: null # not in the test environment yet
+      in_test: null # QA's turn
+      tested: null # past the QA gate
+      blocked: null # e.g. [blocked]
+      dropped: null # cancelled, never counted as tested
+    bugs:
+      open: null # the defect still exists
+      fixed: null # fixed, waiting for its retest
+      resolved: null # retested and closed
+      discarded: null # not a defect after all
+    tests:
+      PASSED: [PASSED]
+      FAILED: [FAILED]
+      NOT RUN: [NOT RUN]
+      BLOCKED: [BLOCKED]
+      DEFERRED: []
+`;
+void join;
+/** The Azure DevOps project every work item call names; the block demands one. */
+const ENV = { AZURE_DEVOPS_PROJECT: 'Fixture Shop' };
 
-/** Invented statuses; this workflow has no blocked or cancelled status at all. */
-const s = (category: string, name: string): { name: string, category: string } => ({ name, category });
-const WORKFLOWS: WorkflowCatalog = {
-  story: { jira_issue_type: { name: 'Story' }, statuses: { to_do: s('new', 'To Do'), ready_for_qa: s('new', 'Ready For QA'), in_test: s('indeterminate', 'In Test'), done: s('done', 'Done') } },
-  bug: { jira_issue_type: { name: 'Bug' }, statuses: { open: s('new', 'Open'), closed: s('done', 'Closed') } },
+/** Invented states of this process: there is no blocked and no removed state at all. */
+const s = (name: string, category: string): AdoState => ({ name, category });
+const STATES: Record<'tickets' | 'bugs', AdoState[]> = {
+  tickets: [s('New', 'Proposed'), s('Ready For QA', 'InProgress'), s('In Test', 'InProgress'), s('Done', 'Completed')],
+  bugs: [s('New', 'Proposed'), s('Closed', 'Completed')],
 };
-const CATALOGS: Catalogs = { workflows: WORKFLOWS, fields: null, linkTypes: null };
 
-describe('readSyncedCatalog', () => {
-  test('a missing file, a broken one and the {} placeholder are all "not synced"', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'board-setup-'));
-    try {
-      writeFileSync(join(dir, 'empty.json'), '{}\n');
-      writeFileSync(join(dir, 'broken.json'), '{');
-      writeFileSync(join(dir, 'real.json'), JSON.stringify(WORKFLOWS));
-      expect(readSyncedCatalog(join(dir, 'missing.json'))).toBeNull();
-      expect(readSyncedCatalog(join(dir, 'broken.json'))).toBeNull();
-      expect(readSyncedCatalog(join(dir, 'empty.json'))).toBeNull();
-      expect(readSyncedCatalog<WorkflowCatalog>(join(dir, 'real.json'))).toEqual(WORKFLOWS);
-    }
-    finally { rmSync(dir, { recursive: true, force: true }); }
+describe('defaultBoardWiql', () => {
+  test('the current iteration of a project\'s stories, and nothing without a project', () => {
+    expect(defaultBoardWiql('Fixture Shop')).toBe('SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = \'Fixture Shop\' AND [System.WorkItemType] = \'User Story\' AND [System.IterationPath] = @CurrentIteration ORDER BY [System.Id]');
+    expect(defaultBoardWiql(null)).toBeNull();
+    expect(defaultBoardWiql('  ')).toBeNull();
+    // WIQL escapes a quote in a string literal by doubling it.
+    expect(defaultBoardWiql('O\'Brien')).toContain('[System.TeamProject] = \'O\'\'Brien\'');
   });
 });
 
-describe('defaultBoardJql', () => {
-  test('the sprint stories of the project key, and nothing without a key', () => {
-    expect(defaultBoardJql('DEMO')).toBe('project = DEMO AND sprint in openSprints() AND issuetype = Story');
-    expect(defaultBoardJql(null)).toBeNull();
-    expect(defaultBoardJql('  ')).toBeNull();
+describe('statesByDomain', () => {
+  test('folds the work item types onto the two domains, each state once', () => {
+    expect(STATUS_WORK_TYPES).toEqual({ tickets: ['User Story', 'Tech Story'], bugs: ['Bug'] });
+    const folded = statesByDomain({
+      'User Story': [s('New', 'Proposed'), s('Done', 'Completed')],
+      'Tech Story': [s('New', 'Proposed'), s('Ready For QA', 'InProgress')],
+      'Bug': [s('New', 'Proposed'), s('Closed', 'Completed')],
+      'Test Case': [s('Design', 'InProgress')],
+    });
+    expect(folded.tickets.map(x => x.name)).toEqual(['New', 'Done', 'Ready For QA']);
+    expect(folded.bugs.map(x => x.name)).toEqual(['New', 'Closed']);
+    // A type no domain reads is ignored, and a type the process lacks is empty, never a crash.
+    expect(statesByDomain({})).toEqual({ tickets: [], bugs: [] });
   });
 });
 
 describe('boardStatusPlan', () => {
-  test('suggests every workflow status and says a jql is still needed', () => {
-    const plan = boardStatusPlan(TEMPLATE, WORKFLOWS);
+  test('suggests every state no bucket holds and says a wiql is still needed', () => {
+    const plan = boardStatusPlan(TEMPLATE, STATES);
     expect(plan.note).toBeNull();
-    expect(plan.needsJql).toBe(true);
-    expect(plan.suggestions.map(x => `${x.domain}.${x.slug}->${x.bucket}`)).toEqual([
-      'tickets.to_do->not_ready',
-      'tickets.ready_for_qa->in_test',
-      'tickets.in_test->in_test',
-      'tickets.done->tested',
-      'bugs.open->open',
-      'bugs.closed->resolved',
+    expect(plan.needsWiql).toBe(true);
+    expect(plan.suggestions.map(x => `${x.domain}.${x.name}->${x.bucket}`)).toEqual([
+      'tickets.New->not_ready',
+      'tickets.Ready For QA->in_test',
+      'tickets.In Test->in_test',
+      'tickets.Done->tested',
+      'bugs.New->open',
+      'bugs.Closed->resolved',
     ]);
   });
 
-  test('an unsynced catalog gets the one line, not silence', () => {
+  test('states that were not read from Azure DevOps get the one line, not silence', () => {
     const plan = boardStatusPlan(TEMPLATE, null);
     expect(plan.suggestions).toEqual([]);
-    expect(plan.note).toContain('not synced yet');
-    expect(plan.note).toContain('bun run jira:sync-workflows');
+    expect(plan.note).toContain('not read from Azure DevOps');
+    expect(plan.note).toContain('AZURE_DEVOPS_PROJECT');
+    expect(plan.needsWiql).toBe(true);
   });
 
   test('a yaml with no board: block names the block and how to get it', () => {
-    const plan = boardStatusPlan('project:\n  project_key: DEMO\n', WORKFLOWS);
+    const plan = boardStatusPlan('project:\n  project_name: Fixture Shop\n', STATES);
     expect(plan.suggestions).toEqual([]);
     expect(plan.note).toContain('has no board: block');
     expect(plan.note).toContain('bun sync');
     expect(plan.note).toContain('.agents/project.schema.yaml');
   });
+
+  test('a none board buckets its own strings, so no state is suggested and no query is asked for', () => {
+    const plan = boardStatusPlan('board:\n  source: none\n  statuses:\n    tickets: {}\n    bugs: {}\n', STATES);
+    expect(plan.suggestions).toEqual([]);
+    expect(plan.note).toBeNull();
+    expect(plan.needsWiql).toBe(false);
+  });
 });
 
 describe('fillBoardBlock', () => {
-  test('writes the suggestions, [] in every bucket left null, the jql; every other line stays', () => {
-    const plan = boardStatusPlan(IDENTIFIED, WORKFLOWS);
-    const r = fillBoardBlock(IDENTIFIED, { suggestions: plan.suggestions, jql: defaultBoardJql('DEMO') });
+  test('writes the suggestions, [] in every bucket left null, the wiql; every other line stays', () => {
+    const plan = boardStatusPlan(TEMPLATE, STATES);
+    const r = fillBoardBlock(TEMPLATE, { suggestions: plan.suggestions, wiql: defaultBoardWiql('Fixture Shop') });
     expect(r.ok).toBe(true);
     if (!r.ok) { return; }
-    const board = (parseYaml(r.text) as { board: { jql: string, statuses: Record<string, Record<string, string[]>> } }).board;
-    expect(board.jql).toBe('project = DEMO AND sprint in openSprints() AND issuetype = Story');
-    expect(board.statuses.tickets).toEqual({ not_ready: ['to_do'], in_test: ['ready_for_qa', 'in_test'], tested: ['done'], blocked: [], dropped: [] });
-    expect(board.statuses.bugs).toEqual({ open: ['open'], fixed: [], resolved: ['closed'], discarded: [] });
+    const board = (parseYaml(r.text) as { board: { wiql: string, statuses: Record<string, Record<string, string[]>> } }).board;
+    expect(board.wiql).toBe('SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = \'Fixture Shop\' AND [System.WorkItemType] = \'User Story\' AND [System.IterationPath] = @CurrentIteration ORDER BY [System.Id]');
+    expect(board.statuses.tickets).toEqual({ not_ready: ['New'], in_test: ['Ready For QA', 'In Test'], tested: ['Done'], blocked: [], dropped: [] });
+    expect(board.statuses.bugs).toEqual({ open: ['New'], fixed: [], resolved: ['Closed'], discarded: [] });
     // Only the board lines changed, each keeping its comment.
-    const before = IDENTIFIED.split('\n');
+    const before = TEMPLATE.split('\n');
     const after = r.text.split('\n');
     expect(after).toHaveLength(before.length);
     const changed = after.filter((line, i) => line !== before[i]);
@@ -101,20 +138,20 @@ describe('fillBoardBlock', () => {
 });
 
 describe('fillBoardIfValid: setup never turns board:check red', () => {
-  test('with a key and a host the filled block resolves ok', () => {
-    const plan = boardStatusPlan(IDENTIFIED, WORKFLOWS);
-    const r = fillBoardIfValid(IDENTIFIED, { suggestions: plan.suggestions, jql: defaultBoardJql('DEMO') }, CATALOGS);
+  test('with a project and a query the filled block resolves ok', () => {
+    const plan = boardStatusPlan(TEMPLATE, STATES);
+    const r = fillBoardIfValid(TEMPLATE, { suggestions: plan.suggestions, wiql: defaultBoardWiql('Fixture Shop') }, ENV);
     expect(r.ok).toBe(true);
     if (!r.ok) { return; }
-    expect(resolveBoardConfig(parseYaml(r.text), CATALOGS).state).toBe('ok');
+    expect(resolveBoardConfig(parseYaml(r.text), undefined, ENV).state).toBe('ok');
   });
 
-  test('without the key and the host nothing is written, and the errors say what to fill', () => {
-    const plan = boardStatusPlan(TEMPLATE, WORKFLOWS);
-    const r = fillBoardIfValid(TEMPLATE, { suggestions: plan.suggestions, jql: null }, CATALOGS);
+  test('without the query and the project nothing is written, and the errors say what to fill', () => {
+    const plan = boardStatusPlan(TEMPLATE, STATES);
+    const r = fillBoardIfValid(TEMPLATE, { suggestions: plan.suggestions, wiql: null }, {});
     expect(r.ok).toBe(false);
     if (r.ok) { return; }
-    expect(r.errors.join('\n')).toContain('board.jql');
-    expect(r.errors.join('\n')).toContain('atlassian_url');
+    expect(r.errors.join('\n')).toContain('board.wiql');
+    expect(r.errors.join('\n')).toContain('AZURE_DEVOPS_PROJECT');
   });
 });

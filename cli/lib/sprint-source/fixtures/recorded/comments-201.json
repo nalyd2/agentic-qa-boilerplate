@@ -1,0 +1,20 @@
+{
+  "totalCount": 3,
+  "comments": [
+    {
+      "id": 1,
+      "text": "<div>Outcome: FAILED</div>",
+      "createdDate": "2026-01-08T10:00:00Z"
+    },
+    {
+      "id": 2,
+      "text": "<div>talking about the case, no result</div>",
+      "createdDate": "2026-01-13T10:00:00Z"
+    },
+    {
+      "id": 3,
+      "text": "<div><b>Outcome:</b> PASSED</div><div>Run: 2026-01-12 build 4411</div>",
+      "createdDate": "2026-01-12T10:00:00Z"
+    }
+  ]
+}

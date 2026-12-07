@@ -270,7 +270,7 @@ describe('who spoke', () => {
     ['sweep', ['add', '--question', 'defer?']],
     ['sweep', ['consume', 'swb-x']],
     ['sweep', ['close', 'sw-x', '--why', 'x']],
-    ['deferral-ok', [TK, '--cases', 'TC-1', '--pointer', 'https://example.atlassian.net/browse/DEMO-1']],
+    ['deferral-ok', [TK, '--cases', 'TC-1', '--pointer', 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-1']],
   ];
   const EVERY_COMMAND: [string, string[]][] = [
     ['sweep', ['list']],
@@ -724,7 +724,7 @@ describe('tc DEFERRED', () => {
 
 describe('deferral-ok', () => {
   const REASON = 'QA decision 2026-10-16: only the payment provider produces this data';
-  const COMMENT = 'https://example.atlassian.net/browse/DEMO-999991?focusedCommentId=10001';
+  const COMMENT = 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-999991?focusedCommentId=10001';
   const RULE = 'sprint-testing/references/shift-right-deferral.md §3';
   const defer = (tc: string, ticket = TK) => ok('tc', ticket, tc, 'DEFERRED', '--reason', REASON, '--by', 'worker');
   const record = (...extra: string[]) => run('deferral-ok', TK, ...extra);

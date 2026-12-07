@@ -19,7 +19,7 @@ the page (owner)                    -> events.ndjson    verdicts, questions, hol
                      fold() -> lanes, metrics, next steps -> the page
 ```
 
-`sync` reads through `cli/lib/sprint-source/`: `jira-xray`, `jira-native` or `none` (a
+`sync` reads through `cli/lib/sprint-source/`: `azure-devops` (the Azure DevOps MCP server) or `none` (a
 `tickets.yaml` the owner edits), as `board.source` says. Every gate on the page reads the status
 **bucket** from `board.statuses` (`not_ready`, `in_test`, `tested`, `blocked`, `dropped`; bugs
 `open`, `fixed`, `resolved`, `discarded`), never the status text, so a tracker with other status
@@ -31,8 +31,8 @@ Progress lines are enough. The CLI adds what the tracker does not hold.
 
 Data lives in `.session/sprint-board/` (gitignored, resolved through
 `git rev-parse --git-common-dir`, so a worktree writes to the main checkout). A worker's Live
-Progress is read from `.session/sprint-testing/[sprint-<n>/]<KEY>/test-session-memory.md`, its
-images from the ticket's `.context/PBI/epics/<epic>/stories/STORY-<KEY>-<slug>/evidence/`.
+Progress is read from `.session/sprint-testing/[sprint-<n>/]<id>/test-session-memory.md`, its
+images from the ticket's `.context/PBI/epics/<epic>/stories/STORY-<id>-<slug>/evidence/`.
 
 ## Try it with the demo sprint
 
@@ -59,7 +59,7 @@ The page's Tour button runs a scripted demo sprint in the browser with no data a
 
 Shortcuts in `package.json`: `bun run board:up` (serve, open the browser, `sync --discover` every 10 min)
 and `bun run board <command>` for everything below. Ticket ids follow `board.ticket_key_pattern`
-(`PROJ-7123` below).
+(`7123` below).
 
 ```
 B() { bun cli/sprint-board/index.ts "$@"; }   # a function, not B="...": zsh does not word-split $B
@@ -69,7 +69,7 @@ $B new --sprint 23 [--started <iso>] [--stp <key>] [--goal "..."] [--qa "<name>"
                                             start a board, make it CURRENT. People come from board.people,
                                             the env from testing.default_env, the QA from the person with role qa
                                             (--reuse on an existing board only makes it CURRENT, rewrites nothing)
-$B sync [--discover] [--ticket PROJ-1,PROJ-2] [--lock-wait <s>] [--source none --tickets <file>]
+$B sync [--discover] [--ticket 1,2] [--lock-wait <s>] [--source none --tickets <file>]
                                             read the tracker; --discover adds every sprint row whose QA owner is the
                                             board's QA. --source/--tickets read another source for one run.
                                             Refused on a closed board; one sync at a time (source.json.lock): a CLI sync
@@ -84,61 +84,61 @@ $B archive                                  freeze archive/<slug>.html + state.j
 $B sprints | use sprint-22                  list boards / switch CURRENT
 
 # scope and people
-$B add PROJ-1,PROJ-2 [--out-of-scope]       $B remove PROJ-1 <why>
+$B add 1,2 [--out-of-scope]       $B remove 1 <why>
 $B sprint --person "Dana Dev=Product,en,Dana;D. Dev"   name=role,lang,aliases
 
 # what a worker (or the conductor for it) reports
-$B start PROJ-7340 [--worker w-340]        running; a second start after a verdict opens attempt n+1
-$B worker PROJ-7340 --stage execute         plan | execute | report | close
-$B tc PROJ-7340 PROJ-7320 PASSED            a TC status; DEFERRED needs --by, and --reason "QA decision <date>: <external cause>"
+$B start 7340 [--worker w-340]        running; a second start after a verdict opens attempt n+1
+$B worker 7340 --stage execute         plan | execute | report | close
+$B tc 7340 7320 PASSED            a TC status; DEFERRED needs --by, and --reason "QA decision <date>: <external cause>"
                                             or --approval "<who>, <where>" (who agreed on that case, not the owner's OK
                                             for the Story to move), only once the unblock preflight says DEFER
                                             (sprint-testing/references/preflight-gate.md)
-$B bug PROJ-7340 PROJ-7410 --title "..." --severity Medium [--evidence-embedded]   reminds you to embed a screenshot
-$B evidence PROJ-7340 <image> --caption "..." [--tc PROJ-7320] [--outcome passed|failed|blocked]
-$B evidence-artifact PROJ-7340 https://claude.ai/artifact/<id> --by worker|conductor [--bug PROJ-7410] [--title "..."]
+$B bug 7340 7410 --title "..." --severity Medium [--evidence-embedded]   reminds you to embed a screenshot
+$B evidence 7340 <image> --caption "..." [--tc 7320] [--outcome passed|failed|blocked]
+$B evidence-artifact 7340 https://claude.ai/artifact/<id> --by worker|conductor [--bug 7410] [--title "..."]
                                             the published evidence page of the ticket (a claude.ai artifact by
                                             default, `bun run evidence`), or with --bug of one bug; the newest per
                                             ticket or bug wins, history kept
-$B fixture PROJ-7340 "store 42 has no orders in 7 days" [--module checkout]   reusable test data found
-$B verdict PROJ-7340 FAILED --note "5/7, bug PROJ-7410" --by worker
+$B fixture 7340 "store 42 has no orders in 7 days" [--module checkout]   reusable test data found
+$B verdict 7340 FAILED --note "5/7, bug 7410" --by worker
                                             PASSED WITH DEFERRALS is one quoted verdict, ruled like PASSED
-$B deferral-ok <KEY> --cases TC-1,TC-2 --pointer "<p>" --by conductor|worker [--at <iso>]
+$B deferral-ok <id> --cases TC-1,TC-2 --pointer "<p>" --by conductor|worker [--at <iso>]
                                             records that this writer OBSERVED an owner OK on DEFERRED cases of the
                                             ticket; it sets the lane only. <p>: the Story comment's URL read back from
                                             the tracker (preferred), board:<need-id> of a question on that ticket the
                                             owner answered on the page (that proves the answer did not come through the
                                             CLI, not who typed it), or "owner OK given in session, <YYYY-MM-DD HH:MM>"
                                             (see Deferred cases)
-$B hold PROJ-7330 --reason deploy "sync worker not on staging" [--on Tom]   / unhold
-$B needs-you PROJ-7340 "Defer case b or fix AC5?" --option "a: ..." --option "b: ..." --by worker
-$B needs-you PROJ-7340 "Defer TC-3?" --blocked "TC-3 cannot run" --why "the worker is not on staging"
+$B hold 7330 --reason deploy "sync worker not on staging" [--on Tom]   / unhold
+$B needs-you 7340 "Defer case b or fix AC5?" --option "a: ..." --option "b: ..." --by worker
+$B needs-you 7340 "Defer TC-3?" --blocked "TC-3 cannot run" --why "the worker is not on staging"
     --option "a: wait for the deploy | cost: 1 day, Tom redeploys" --option "b: recreate on staging | cost: 20 min, one DB write restored after"
     --recommend a --decider Dana --by conductor   the structured decision card (every card flag optional)
 
 # owner side
-$B answer PROJ-7340 "b, Dana approved" --id need-x --by conductor   an agent records an answer given outside the page,
+$B answer 7340 "b, Dana approved" --id need-x --by conductor   an agent records an answer given outside the page,
                                             under its own name (the owner answers on the page); --id must be an
                                             unanswered question on that ticket, which stays open for the owner (see
                                             Authors). With no text it prints the answers and by whom
-$B resolve PROJ-7340 [--id need-x] --by conductor   close a question; --id is required when the ticket has more than one
-$B wait PROJ-7390 --on Lee --what "..."     / unwait PROJ-7390 --on Lee --by conductor
-$B ask --to Dana --ticket PROJ-7340 --kind decision --file draft.txt --by conductor [--attach img] [--one-way|--two-way]
+$B resolve 7340 [--id need-x] --by conductor   close a question; --id is required when the ticket has more than one
+$B wait 7390 --on Lee --what "..."     / unwait 7390 --on Lee --by conductor
+$B ask --to Dana --ticket 7340 --kind decision --file draft.txt --by conductor [--attach img] [--one-way|--two-way]
                                             a message for the owner to send (see Asks)
 $B ask-state <ask-id> <state> --by conductor|sentinel|worker [--expect <state>] [--reply "..."] [--reply-at <iso>]
            [--link <url>] [--error "..."]   record a move an agent saw; the owner moves an ask on the page
-$B accept-risk PROJ-7390 --by "Dana, Slack 10-08"   clears "shipped at risk"
-$B log [PROJ-1] "text" | release "label" --at <iso> --ref <sha>
+$B accept-risk 7390 --by "Dana, Slack 10-08"   clears "shipped at risk"
+$B log [1] "text" | release "label" --at <iso> --ref <sha>
 $B fixtures [--module checkout] [--json]    recorded test data, newest first, for the next seeds
 
 # the inbox: owner <-> Claude, outside any ticket
-$B say "Create board 23?" --option "Yes" --option "No" [--ticket PROJ-1] [--reply <msg-id>] [--ask]   Claude writes
+$B say "Create board 23?" --option "Yes" --option "No" [--ticket 1] [--reply <msg-id>] [--ask]   Claude writes
 $B inbox [--all]                            what the owner wrote that Claude has not answered (all open boards)
 $B listen [--since <iso|id>]                one line per owner action, live; run it under Monitor.
                                             --since replays what the owner did after that point first
 
 # the Decision dock: small questions the owner answers on the page in one batch (see Decision dock)
-$B sweep add --question "..." --by conductor|sentinel [--ticket PROJ-1] [--header Scope] [--context "..."]
+$B sweep add --question "..." --by conductor|sentinel [--ticket 1] [--header Scope] [--context "..."]
            [--option "label | description"] [--recommend a] [--multi] [--no-free-text]
            [--media "<image> | caption"] [--path <text>] [--link "title | <url>"] [--at <iso>]
                                             --option 2 to 4 times, or none for a free-text question; refused on a
@@ -160,7 +160,7 @@ $B sentinel [--baseline <file>] [--every 10] [--hours 9-18] [--days 1-5] [--stop
 $B arrivals [--sync] [--lock-wait <s>] [--json]   tickets that reached the test environment (bucket in_test) and
                                             still need a conductor decision, plus UNTRACKED sprint tickets in test that
                                             are not on the board
-$B arrival PROJ-1 launched|held|skipped "why" --by conductor   record that decision (held comes back as RECHECK
+$B arrival 1 launched|held|skipped "why" --by conductor   record that decision (held comes back as RECHECK
                                             every pass)
 $B watch-pass ["note"]                      record a pass that did not run arrivals --sync
 $B watcher register <name> --pid <n> [--match=<text>]   a background process the board flags when it stops running
@@ -174,7 +174,7 @@ ticket must already be on the board, and a person (`--to`, `--on`, `--decider`)
 must resolve to exactly one name, or the command stops and says why. A time (`--at`, `--started`,
 `--closed`) is stored as ISO and an unparseable one is refused. Boolean flags (`--ask`, `--all`,
 `--json`, `--sync`, `--reuse`, ...) never take the next word, so `say --ask "text"` keeps its text.
-A test case id is a tracker key (`PROJ-7320`) or a file's own id (`DEMO-7101-T1`, `TC-7012`).
+A test case id is a tracker key (`7320`) or a file's own id (`DEMO-7101-T1`, `TC-7012`).
 
 ## Authors
 
@@ -339,7 +339,7 @@ Every bug of the sprint, from two sources, with what was searched printed under 
    found, never shown as open.
 2. **The sprint's own bug rows**, created inside the sprint (start to close, or now), when the
    source returns them: `sync --discover` reads them (the `none` source: every row under `bugs:` of
-   `tickets.yaml`; the jira sources: `board.bug_jql`, else `board.jql` with its issuetype clause
+   `tickets.yaml`; the azure-devops source: `board.bug_wiql`, else `board.wiql` with its work item type clause
    swapped for the bug types, printed by `board:check`). Until a discover read, or when no bug query
    can be derived, this part reads "not checked", never zero. A bug row in a status no bug bucket
    lists (or not of a bug type) is left out and never counted as open: `sync` prints it, the store
@@ -395,7 +395,7 @@ Decision dock, worker names, fixtures, local paths, screenshots or captions. The
 holds an ask's text, reply or failure, an inbox message's text, dock text that the board does not also
 publish from another source, a local path, or a worker name of three or more characters as a whole value (the tripwire; the allowlist is the guarantee). Every
 tracker value reaches the page escaped; a link becomes an anchor only when it is https, and
-`--stp-url` must be https on the tracker host (`issue_tracker.atlassian_url`) or an evidence host.
+`--stp-url` must be https on the tracker host (the Azure DevOps organization, `AZURE_DEVOPS_ORG`) or an evidence host.
 
 Counting rules:
 
@@ -570,7 +570,7 @@ and option label copied in:
 
 ```json
 { "batch": "swb-...", "sentAt": "<iso>", "consumed": false,
-  "answers": [ { "item": "sw-...", "kind": "sweep", "ticket": "PROJ-7340", "question": "Defer TC-3 or hold?",
+  "answers": [ { "item": "sw-...", "kind": "sweep", "ticket": "7340", "question": "Defer TC-3 or hold?",
                  "askedBy": "conductor", "choice": ["a"], "labels": ["Defer TC-3"], "text": null,
                  "tookRecommended": true } ],
   "skipped": ["sw-..."], "results": { "sw-...": "written" } }
@@ -599,10 +599,10 @@ does with each arrival lives in the conductor's doctrine, not here.
 
 The same `--discover` read also lists the sprint's tickets in test that are NOT on the board (QA
 owner blank or another QA). `arrivals` prints them as
-`UNTRACKED PROJ-n <status> QA:<name|blank> <title>`, after a line with the denominator ("2 of 41
+`UNTRACKED <id> <status> QA:<name|blank> <title>`, after a line with the denominator ("2 of 41
 sprint rows"); no extra tracker call is made. Without any `--discover` on the board it says "not
 checked" instead of "0". A sprint row in a status `board.statuses` does not list is printed as
-`UNCLASSIFIED PROJ-n <status>` (add the status to a bucket) and never counted in test; the discover
+`UNCLASSIFIED <id> <status>` (add the status to a bucket) and never counted in test; the discover
 read does not fail for it. Each run filters that list again against the board as it is now, so a
 ticket `add`ed after the discover drops out (the count line says how many). Why the list exists:
 `.agents/skills/sprint-testing/references/sprint-board.md` §Sentinel.

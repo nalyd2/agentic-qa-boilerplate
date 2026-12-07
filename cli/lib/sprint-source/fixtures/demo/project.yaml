@@ -18,8 +18,8 @@ git_strategy:
 board:
   source: none
   tickets_file: cli/lib/sprint-source/fixtures/demo/tickets.yaml
-  jql: null
-  ticket_key_pattern: null
+  wiql: null
+  ticket_key_pattern: ^DEMO-\d+$
   timezone: UTC
   statuses:
     tickets:

@@ -1,85 +1,101 @@
 /**
  * @fileoverview Filling the `board:` block of `.agents/project.yaml` from setup:
  * the suggested status buckets, `[]` for every bucket left empty, and
- * `board.jql`. Shared by `bun run agents:setup` and the installer, so both
- * write the block the same way.
+ * `board.wiql`. Shared by `bun run agents:setup` and the installer, so both write
+ * the block the same way.
  *
- * ALL OR NOTHING. Writing any bucket moves the block from "unconfigured" (an
- * INFO line, `board:check` exits 0) to validated, and a validated block also
- * demands `board.jql`, a ticket key and the Atlassian host. So the filled text
- * is resolved with the same `resolveBoardConfig` `board:check` runs, and is
- * written only when it resolves `ok`: setup never turns a green `board:check`
- * red. Every line is rewritten in place; comments and every other byte stay.
+ * ALL OR NOTHING. Writing any bucket moves the block from "unconfigured" (an INFO
+ * line, `board:check` exits 0) to validated, and a validated block also demands
+ * `board.wiql` and the Azure DevOps project (`AZURE_DEVOPS_PROJECT`). So the
+ * filled text is resolved with the same `resolveBoardConfig` `board:check` runs,
+ * and is written only when it resolves `ok`: setup never turns a green
+ * `board:check` red. Every line is rewritten in place; comments and every other
+ * byte stay.
+ *
+ * The states a suggestion is made from are read LIVE from Azure DevOps
+ * (`wit_work_item` action `get_type`, `readStates` in `./sprint-source/ado.ts`):
+ * no catalog file is synced any more, so with no Azure DevOps connection there is
+ * nothing to suggest and the person fills `board.statuses` by hand.
  */
 
-import type { Catalogs, FieldCatalog, LinkTypeCatalog, WorkflowCatalog } from './sprint-source/config.ts';
-import type { StatusSuggestion } from './sprint-source/suggest-statuses.ts';
+import type { AdoState } from './sprint-source/ado.ts';
+import type { StatusDomain, StatusSuggestion } from './sprint-source/suggest-statuses.ts';
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
 
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-
-import { FIELDS_CATALOG, LINK_TYPES_CATALOG, resolveBoardConfig, WORKFLOWS_CATALOG } from './sprint-source/config.ts';
+import { BUG_WORK_TYPES, PROJECT_YAML, resolveBoardConfig } from './sprint-source/config.ts';
 import { applyStatusSuggestions, currentBuckets, suggestStatusBuckets } from './sprint-source/suggest-statuses.ts';
 
 /**
- * A catalog file, or null when it is missing, does not parse, or is the empty
- * `{}` placeholder the installer writes before any sync: none of those can
- * say which statuses a workflow has.
+ * The work item types each domain's states come from: the story types the board
+ * lists, and the stock bug type every Azure DevOps process has (the same list
+ * `board.bug_wiql` selects).
  */
-export function readSyncedCatalog<T extends object>(path: string): T | null {
-  if (!existsSync(path)) { return null; }
-  try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown;
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).length === 0) { return null; }
-    return parsed as T;
-  }
-  catch { return null; }
-}
+export const STATUS_WORK_TYPES: Readonly<Record<StatusDomain, readonly string[]>> = {
+  tickets: ['User Story', 'Tech Story'],
+  bugs: BUG_WORK_TYPES,
+};
 
-/** The three Jira catalogs of a checkout, each null until a sync filled it. */
-export function loadSyncedCatalogs(repoRoot: string): Catalogs {
-  return {
-    workflows: readSyncedCatalog<WorkflowCatalog>(join(repoRoot, WORKFLOWS_CATALOG)),
-    fields: readSyncedCatalog<FieldCatalog>(join(repoRoot, FIELDS_CATALOG)),
-    linkTypes: readSyncedCatalog<LinkTypeCatalog>(join(repoRoot, LINK_TYPES_CATALOG)),
+/**
+ * `readStates`' per-work-item-type result folded onto the two domains
+ * `board.statuses` buckets. A state two work item types share is listed once, in
+ * the order the types are declared; a type no domain reads is ignored.
+ */
+export function statesByDomain(byType: Record<string, readonly AdoState[]>): Record<StatusDomain, AdoState[]> {
+  const read = (domain: StatusDomain): AdoState[] => {
+    const seen = new Set<string>();
+    const out: AdoState[] = [];
+    for (const workItemType of STATUS_WORK_TYPES[domain]) {
+      for (const state of byType[workItemType] ?? []) {
+        if (seen.has(state.name)) { continue; }
+        seen.add(state.name);
+        out.push({ name: state.name, category: state.category });
+      }
+    }
+    return out;
   };
+  return { tickets: read('tickets'), bugs: read('bugs') };
 }
 
-/** The sprint's stories of a project: the default `board.jql`. Null without a key, never `project = null`. */
-export function defaultBoardJql(projectKey: string | null | undefined): string | null {
-  const key = (projectKey ?? '').trim();
-  return key === '' ? null : `project = ${key} AND sprint in openSprints() AND issuetype = Story`;
+/**
+ * The sprint's stories of a project: the default `board.wiql`. Null without a
+ * project, never `[System.TeamProject] = ''`; a quote in the name is doubled, as
+ * WIQL requires.
+ */
+export function defaultBoardWiql(projectName: string | null | undefined): string | null {
+  const name = (projectName ?? '').trim();
+  if (name === '') { return null; }
+  return `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = '${name.replace(/'/g, '\'\'')}' AND [System.WorkItemType] = 'User Story' AND [System.IterationPath] = @CurrentIteration ORDER BY [System.Id]`;
 }
 
 export interface BoardStatusPlan {
   suggestions: StatusSuggestion[]
   /** One line saying why there is nothing to suggest; null when there is no reason to say anything. */
   note: string | null
-  /** `board.jql` is still null on a Jira source, so a filled block needs one. */
-  needsJql: boolean
+  /** `board.wiql` is still null on a tracker board, so a filled block needs one. */
+  needsWiql: boolean
 }
 
 /**
- * The statuses no bucket lists yet, each with a suggested bucket, or the one
- * line that says why there is nothing to suggest. A `none` source buckets the
- * strings of its own tickets file, so it gets no suggestion.
+ * The states no bucket lists yet, each with a suggested bucket, or the one line
+ * that says why there is nothing to suggest. `null` states means they were not
+ * read from Azure DevOps. A `none` source buckets the strings of its own tickets
+ * file, so it gets no suggestion.
  */
-export function boardStatusPlan(rawText: string, workflows: WorkflowCatalog | null): BoardStatusPlan {
+export function boardStatusPlan(rawText: string, states: Record<StatusDomain, readonly AdoState[]> | null): BoardStatusPlan {
   let root: unknown;
   try { root = parseYaml(rawText); }
-  catch { return { suggestions: [], note: null, needsJql: false }; }
-  const board = (root as { board?: { source?: unknown, jql?: unknown } } | null)?.board;
+  catch { return { suggestions: [], note: null, needsWiql: false }; }
+  const board = (root as { board?: { source?: unknown, wiql?: unknown } } | null)?.board;
   if (board === undefined || board === null) {
-    return { suggestions: [], note: 'board.statuses: .agents/project.yaml has no board: block, so no bucket can be suggested. `bun sync` inserts it, or copy it from .agents/project.schema.yaml.', needsJql: false };
+    return { suggestions: [], note: 'board.statuses: .agents/project.yaml has no board: block, so no bucket can be suggested. `bun sync` inserts it, or copy it from .agents/project.schema.yaml.', needsWiql: false };
   }
-  if (board.source === 'none') { return { suggestions: [], note: null, needsJql: false }; }
-  const needsJql = board.jql === null || board.jql === undefined || String(board.jql).trim() === '';
-  if (workflows === null) {
-    return { suggestions: [], note: `board.statuses: ${WORKFLOWS_CATALOG} is not synced yet, so no bucket can be suggested. Run \`bun run jira:sync-workflows\`, then \`bun run agents:setup\` again.`, needsJql };
+  if (board.source === 'none') { return { suggestions: [], note: null, needsWiql: false }; }
+  const needsWiql = board.wiql === null || board.wiql === undefined || String(board.wiql).trim() === '';
+  if (states === null) {
+    return { suggestions: [], note: 'board.statuses: the work item states were not read from Azure DevOps (AZURE_DEVOPS_ORG / AZURE_DEVOPS_PROJECT, or the sign-in, is missing), so no bucket can be suggested. Fill board.statuses by hand, then `bun run board:check`.', needsWiql };
   }
-  return { suggestions: suggestStatusBuckets(workflows, currentBuckets(root)), note: null, needsJql };
+  return { suggestions: suggestStatusBuckets(states, currentBuckets(root)), note: null, needsWiql };
 }
 
 export type FillResult = { ok: true, text: string } | { ok: false, errors: string[] };
@@ -109,11 +125,11 @@ function replaceNull(line: string, value: string): string | null {
 }
 
 /**
- * The accepted suggestions written, every ticket and bug bucket still `null`
- * set to `[]`, and `board.jql` set when it was null and a query is given.
+ * The accepted suggestions written, every ticket and bug bucket still `null` set
+ * to `[]`, and `board.wiql` set when it was null and a query is given.
  * Pure text in, text out; validation is `fillBoardIfValid`.
  */
-export function fillBoardBlock(text: string, opts: { suggestions: readonly StatusSuggestion[], jql: string | null }): FillResult {
+export function fillBoardBlock(text: string, opts: { suggestions: readonly StatusSuggestion[], wiql: string | null }): FillResult {
   let out = text;
   if (opts.suggestions.length > 0) {
     const applied = applyStatusSuggestions(out, opts.suggestions);
@@ -135,24 +151,34 @@ export function fillBoardBlock(text: string, opts: { suggestions: readonly Statu
       if (next !== null) { lines[i] = next; }
     }
   }
-  if (opts.jql !== null && opts.jql.trim() !== '') {
-    const j = childLine(lines, board, 'jql');
-    if (j >= 0) {
-      const next = replaceNull(lines[j], stringifyYaml(opts.jql.trim()).trim());
-      if (next !== null) { lines[j] = next; }
+  if (opts.wiql !== null && opts.wiql.trim() !== '') {
+    const w = childLine(lines, board, 'wiql');
+    if (w >= 0) {
+      // A double-quoted single line: WIQL is long enough that the yaml writer would fold it
+      // across lines, and a folded scalar cannot be spliced into one line here.
+      const next = replaceNull(lines[w], JSON.stringify(opts.wiql.trim()));
+      if (next !== null) { lines[w] = next; }
     }
   }
   return { ok: true, text: lines.join('\n') };
 }
 
-/** `fillBoardBlock`, kept only when the result is a block `board:check` accepts. */
-export function fillBoardIfValid(text: string, opts: { suggestions: readonly StatusSuggestion[], jql: string | null }, catalogs: Catalogs): FillResult {
+/**
+ * `fillBoardBlock`, kept only when the result is a block `board:check` accepts.
+ * `env` is the environment the block is validated against (the Azure DevOps
+ * project it demands), so a caller can resolve against a snapshot of `.env`.
+ */
+export function fillBoardIfValid(
+  text: string,
+  opts: { suggestions: readonly StatusSuggestion[], wiql: string | null },
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): FillResult {
   const filled = fillBoardBlock(text, opts);
   if (!filled.ok) { return filled; }
   let root: unknown;
   try { root = parseYaml(filled.text); }
   catch (err) { return { ok: false, errors: [`.agents/project.yaml would not parse: ${(err as Error).message}`] }; }
-  const result = resolveBoardConfig(root, catalogs);
+  const result = resolveBoardConfig(root, PROJECT_YAML, env);
   if (result.state === 'ok') { return filled; }
   return { ok: false, errors: result.state === 'invalid' ? result.errors : [result.reason] };
 }

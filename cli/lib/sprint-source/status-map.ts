@@ -85,8 +85,8 @@ export function classifyBug(map: StatusMap, item: string, raw: string): BugBucke
 }
 
 /**
- * `null` = the source holds no status for this test (a Test nobody ran, an
- * Xray test with no run yet). That is the one value that needs no mapping:
+ * `null` = the source holds no status for this test (a Test Case nobody ran, one
+ * with no result comment yet). That is the one value that needs no mapping:
  * it is NOT RUN by definition, and `rawStatus: null` keeps it visible.
  */
 export function classifyTest(map: StatusMap, item: string, raw: string | null): TestStatus {

@@ -1,0 +1,19 @@
+[
+  {
+    "id": 4,
+    "name": "Sprint 7 acceptance",
+    "suiteType": "staticTestSuite"
+  },
+  {
+    "id": 5,
+    "name": "102 : Cart keeps items after sign-in",
+    "suiteType": "requirementTestSuite",
+    "requirementId": 102
+  },
+  {
+    "id": 6,
+    "name": "999 : Not on the board",
+    "suiteType": "requirementTestSuite",
+    "requirementId": 999
+  }
+]

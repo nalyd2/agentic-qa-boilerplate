@@ -18,7 +18,7 @@ const tracker: TrackerSnapshot = {
   syncedAt: '2026-10-05T00:00:00Z',
   searched: { tickets: 1, tcs: 2, bugs: 1 },
   tickets: { 'DEMO-1': { title: 'Upload lock', status: 'Ready for QA', module: 'files', tcs: [{ id: 'TC-1', status: 'FAILED', name: 'Lock holds' }, { id: 'TC-2', status: 'PASSED' }] } },
-  bugs: { 'DEMO-7090': { title: '[Bug] Reset undoes the lock', status: 'Prioritized', dev: 'Dana Dev', link: 'https://example.atlassian.net/browse/DEMO-7090' } },
+  bugs: { 'DEMO-7090': { title: '[Bug] Reset undoes the lock', status: 'Prioritized', dev: 'Dana Dev', link: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090' } },
   discover: { at: '2026-10-05T00:00:00Z', sprintRows: 12, untracked: [], bugs: [] },
 };
 const state = fold({ sprint, tracker, now: '2026-10-05T12:00:00Z', events: [
@@ -35,7 +35,7 @@ describe('views render', () => {
   test('Bugs view: tiles, the bug row with tracker link, blocked ticket, evidence link and the denominator', () => {
     const html = viewBugs(ctx());
     expect(html).toContain('data-copy-bugs');
-    expect(html).toContain('href="https://example.atlassian.net/browse/DEMO-7090"');
+    expect(html).toContain('href="https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090"');
     expect(html).toContain('still blocked');
     expect(html).toContain('href="https://claude.ai/artifact/bug90"');
     expect(html).toContain('1 linked on this board');
@@ -106,17 +106,17 @@ describe('the sprint report', () => {
   const rc: TrackerSnapshot = {
     ...tracker,
     tickets: {
-      'DEMO-1': { title: 'Upload lock', sprint: S, status: 'QA Approved', priority: 'Critical', link: 'https://example.atlassian.net/browse/DEMO-1', tcs: [{ id: 'TC-1', status: 'PASSED', name: 'Lock holds' }, { id: 'TC-2', status: 'DEFERRED' }] },
+      'DEMO-1': { title: 'Upload lock', sprint: S, status: 'QA Approved', priority: 'Critical', link: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-1', tcs: [{ id: 'TC-1', status: 'PASSED', name: 'Lock holds' }, { id: 'TC-2', status: 'DEFERRED' }] },
       'DEMO-2': { title: hostile, sprint: S, status: 'In Progress', priority: hostile, link: 'javascript:alert(1)', tcs: [] },
     },
-    bugs: { 'DEMO-7090': { title: '[Bug] Reset undoes the lock', status: 'QA Approved', priority: 'Medium', sprint: S, dev: 'Dana Dev', link: 'https://example.atlassian.net/browse/DEMO-7090' } },
+    bugs: { 'DEMO-7090': { title: '[Bug] Reset undoes the lock', status: 'QA Approved', priority: 'Medium', sprint: S, dev: 'Dana Dev', link: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090' } },
   };
   const full = fold({ sprint: { ...sprint, closedAt: '2026-10-05T00:00:00Z' }, tracker: rc, now: '2026-10-05T12:00:00Z', events: [
     ev('2026-10-02T00:00:00Z', 'bug.link', 'DEMO-1', { bug: 'DEMO-7090', severity: 'Low' }),
     ev('2026-10-02T03:00:00Z', 'evidence.artifact', 'DEMO-1', { url: 'https://claude.ai/artifact/tk1' }),
     { ...ev('2026-10-02T04:00:00Z', 'deferral.ok', 'DEMO-1', { cases: ['TC-2'], pointer: 'owner OK given in session, 2026-10-02 04:00Z' }), by: 'worker' },
   ] });
-  const rs = toReportState(full, { stpUrl: 'https://example.atlassian.net/d/_dX#stp', stpHosts: ['example.atlassian.net'] });
+  const rs = toReportState(full, { stpUrl: 'https://dev.azure.com/d/_dX#stp', stpHosts: ['dev.azure.com'] });
   const rctx = ctxOf(rs, { filter: '', canWrite: false, img: () => null, sprints: [], archives: [] });
 
   test('Report view: header verdict, four KPI tiles, panels, tables and the STP footer link', () => {
@@ -135,8 +135,8 @@ describe('the sprint report', () => {
     expect(html).toContain('Deferred cases');
     expect(html).toContain('Never reached the test environment');
     expect(html).toContain('href="https://claude.ai/artifact/tk1"');
-    expect(html).toContain('href="https://example.atlassian.net/browse/DEMO-1"');
-    expect(html).toContain('href="https://example.atlassian.net/d/_dX#stp"');
+    expect(html).toContain('href="https://dev.azure.com/example/demo/_workitems/edit/DEMO-1"');
+    expect(html).toContain('href="https://dev.azure.com/d/_dX#stp"');
   });
 
   test('tracker text never becomes markup: titles escaped, priority class clamped, a non-https link is no anchor', () => {
@@ -168,7 +168,7 @@ describe('the sprint report', () => {
 });
 
 describe('deferred cases on the page', () => {
-  const REF = 'https://example.atlassian.net/browse/DEMO-1';
+  const REF = 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-1';
   const page = (opts: { label?: string, covered?: boolean, hostUnverified?: boolean, type?: string } = {}) => {
     const s = fold({ sprint, now: '2026-10-05T12:00:00Z', deferralLabel: opts.label, events: [
       ev('2026-10-02T00:00:00Z', 'meta', 'DEMO-1', { type: opts.type ?? 'Story' }),

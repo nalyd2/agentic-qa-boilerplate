@@ -1,30 +1,30 @@
 /**
- * @fileoverview Suggested `board.statuses` buckets for the workflow statuses no
+ * @fileoverview Suggested `board.statuses` buckets for the work item states no
  * bucket lists yet (ADR-0019 follow-up), read by `bun run agents:setup`.
  *
- * The Jira status category (`new` / `indeterminate` / `done`, mirrored in
- * `.agents/jira-workflows.json`) cannot tell "ready for QA" from "ready for dev"
- * (both `new`), so the slug decides inside a category. A suggestion is only a
- * default the person confirms: a slug already in a bucket is never moved, and
+ * The Azure DevOps state category (`Proposed` / `InProgress` / `Resolved` /
+ * `Completed` / `Removed`, read with `wit_work_item get_type`) cannot tell
+ * "ready for QA" from "ready for dev" (both `InProgress` in a custom process),
+ * so the name decides inside a category. A suggestion is only a default the
+ * person confirms: a state already in a bucket is never moved, and
  * `board:check` still validates the result.
  *
- * `applyStatusSuggestions` writes the accepted slugs into the flow lists of
+ * `applyStatusSuggestions` writes the accepted states into the flow lists of
  * `board.statuses.<domain>.<bucket>` by rewriting those lines only: a `null`
  * bucket (how the template ships) becomes a list, an existing list is appended
  * to, and every comment and every other line stays byte for byte.
  */
 
-import type { WorkflowCatalog } from './config.ts';
+import type { AdoState } from './ado.ts';
 import type { BugBucket, TicketBucket } from './types.ts';
-
-import { BUG_WORK_TYPES, TICKET_WORK_TYPES } from './config.ts';
 
 export type StatusDomain = 'tickets' | 'bugs';
 
 export interface StatusSuggestion {
   domain: StatusDomain
+  /** The identifier the config lists: the work item state name. */
   slug: string
-  /** The display name in the catalog. */
+  /** The display name; the same as `slug` for Azure DevOps. */
   name: string
   category: string | null
   bucket: TicketBucket | BugBucket
@@ -33,37 +33,37 @@ export interface StatusSuggestion {
 /** What the yaml holds now: `null` = the bucket is not filled yet. */
 export type CurrentBuckets = Record<StatusDomain, Record<string, readonly string[] | null>>;
 
-const CANCELLED_TICKET = /abort|cancel|reject|duplicat|won_?t|obsolete|invalid/;
-const CANCELLED_BUG = /abort|cancel|reject|duplicat|cannot_reproduce|not_reproducible|won_?t|not_a_bug|invalid|enhancement|obsolete/;
-const IN_TEST = /(?:^|_)(?:ready_for_(?:qa|test(?:ing)?)|in_(?:qa|test(?:ing)?)|testing|qa_in_progress|under_test)(?:$|_)/;
-const AWAITING_RETEST = /ready_for_(?:qa|test|retest)|retest|in_test|in_qa|fixed|verif/;
+const CANCELLED_TICKET = /abort|cancel|reject|duplicat|won'?t|obsolete|invalid|remov/i;
+const CANCELLED_BUG = /abort|cancel|reject|duplicat|cannot reproduce|not reproducible|won'?t|not a bug|invalid|enhancement|obsolete|remov/i;
+const IN_TEST = /(?:ready for (?:qa|test(?:ing)?)|in (?:qa|test(?:ing)?)|testing|qa in progress|under test)/i;
+const AWAITING_RETEST = /ready for (?:qa|test|retest)|retest|in test|in qa|fixed|verif/i;
 
-export function suggestTicketBucket(slug: string, category: string | null): TicketBucket {
-  if (/block/.test(slug)) { return 'blocked'; }
-  if (category === 'done') { return CANCELLED_TICKET.test(slug) ? 'dropped' : 'tested'; }
-  if (/shift_left/.test(slug)) { return 'not_ready'; }
-  return IN_TEST.test(slug) ? 'in_test' : 'not_ready';
+export function suggestTicketBucket(name: string, category: string | null): TicketBucket {
+  if (/block/i.test(name)) { return 'blocked'; }
+  if (category === 'Removed') { return 'dropped'; }
+  if (category === 'Completed') { return CANCELLED_TICKET.test(name) ? 'dropped' : 'tested'; }
+  if (category === 'Resolved') { return 'in_test'; }
+  if (/shift left/i.test(name)) { return 'not_ready'; }
+  return IN_TEST.test(name) ? 'in_test' : 'not_ready';
 }
 
-export function suggestBugBucket(slug: string, category: string | null): BugBucket {
-  if (category === 'done') { return CANCELLED_BUG.test(slug) ? 'discarded' : 'resolved'; }
-  return AWAITING_RETEST.test(slug) ? 'fixed' : 'open';
+export function suggestBugBucket(name: string, category: string | null): BugBucket {
+  if (category === 'Removed') { return 'discarded'; }
+  if (category === 'Completed') { return CANCELLED_BUG.test(name) ? 'discarded' : 'resolved'; }
+  if (category === 'Resolved') { return 'fixed'; }
+  return AWAITING_RETEST.test(name) ? 'fixed' : 'open';
 }
 
-/** Every workflow status of each domain's work types that no bucket lists yet, with a suggested bucket. */
-export function suggestStatusBuckets(catalog: WorkflowCatalog, current: CurrentBuckets): StatusSuggestion[] {
+/** Every state of each domain's work types that no bucket lists yet, with a suggested bucket. */
+export function suggestStatusBuckets(states: Record<StatusDomain, readonly AdoState[]>, current: CurrentBuckets): StatusSuggestion[] {
   const out: StatusSuggestion[] = [];
-  const domains: Array<[StatusDomain, readonly string[]]> = [['tickets', TICKET_WORK_TYPES], ['bugs', BUG_WORK_TYPES]];
-  for (const [domain, workTypes] of domains) {
+  for (const domain of ['tickets', 'bugs'] as const) {
     const listed = new Set(Object.values(current[domain] ?? {}).flatMap(ids => ids ?? []));
     const seen = new Set<string>();
-    for (const workType of workTypes) {
-      for (const [slug, status] of Object.entries(catalog[workType]?.statuses ?? {})) {
-        if (listed.has(slug) || seen.has(slug)) { continue; }
-        seen.add(slug);
-        const category = status.category ?? null;
-        out.push({ domain, slug, name: status.name ?? slug, category, bucket: domain === 'tickets' ? suggestTicketBucket(slug, category) : suggestBugBucket(slug, category) });
-      }
+    for (const state of states[domain]) {
+      if (listed.has(state.name) || seen.has(state.name)) { continue; }
+      seen.add(state.name);
+      out.push({ domain, slug: state.name, name: state.name, category: state.category, bucket: domain === 'tickets' ? suggestTicketBucket(state.name, state.category) : suggestBugBucket(state.name, state.category) });
     }
   }
   return out;

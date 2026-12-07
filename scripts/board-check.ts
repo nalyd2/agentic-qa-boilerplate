@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * board-check.ts — validate the `board:` block of `.agents/project.yaml`
- * against the Jira catalogs, and optionally take a snapshot (ADR-0019).
+ * against its own rules, and optionally take a snapshot (ADR-0019).
  *
  *   bun run board:check               validate only; no network (part of repo:check)
  *   bun run board:check --snapshot    run the configured source, print the snapshot JSON
@@ -14,11 +14,12 @@
  *     adopted the board is not failing anything.
  *   - An invalid block prints every error with its key path and exits 1.
  *   - A valid block prints the resolved values, each derived one with the key it
- *     was read from, and every workflow status no bucket lists yet as a WARN.
+ *     was read from, and every work item state no bucket lists yet is left to
+ *     `bun run agents:setup`, which reads the states from Azure DevOps.
  *   - `--snapshot` / `--demo` print the snapshot JSON on stdout and nothing else;
  *     an unmapped status there exits 1 with the item and the key to fill.
- *   - Validation never touches the network; `--snapshot` on a Jira source does,
- *     reading credentials by name only.
+ *   - Validation never touches the network; `--snapshot` on the azure-devops
+ *     source does, through the Azure DevOps MCP server, which owns the sign-in.
  */
 
 import type { BoardConfigResult } from '../cli/lib/sprint-source/index.ts';
@@ -76,7 +77,7 @@ async function main(): Promise<number> {
   const repoRoot = process.cwd();
   const demo = argv.has('--demo');
   const result = demo
-    ? resolveBoardConfig(parseYaml(readFileSync(join(repoRoot, DEMO_PROJECT), 'utf8')), { workflows: null, fields: null }, DEMO_PROJECT)
+    ? resolveBoardConfig(parseYaml(readFileSync(join(repoRoot, DEMO_PROJECT), 'utf8')), DEMO_PROJECT, process.env)
     : loadBoardConfig(repoRoot);
 
   if (!snapshotMode) { return report(result, repoRoot); }

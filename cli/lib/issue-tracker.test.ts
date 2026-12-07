@@ -1,18 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 
-import { describeIssueTracker, issueTrackerOf, parseGhAuthStatus, readIssueTrackerValue, resolveIssueTracker, validateIssueTrackerAnswer } from './issue-tracker.ts';
+import { describeIssueTracker, ISSUE_TRACKERS, issueTrackerOf, parseGhAuthStatus, readIssueTrackerValue, resolveIssueTracker, validateIssueTrackerAnswer } from './issue-tracker.ts';
 
 describe('resolveIssueTracker', () => {
   test.each([
-    [null, 'jira'],
-    [undefined, 'jira'],
-    ['', 'jira'],
-    ['   ', 'jira'],
-    ['jira', 'jira'],
-    ['Jira', 'jira'],
-    ['JIRA', 'jira'],
-    ['Jira Cloud', 'jira'],
-    ['Atlassian Jira (company-managed)', 'jira'],
+    [null, 'azure-devops'],
+    [undefined, 'azure-devops'],
+    ['', 'azure-devops'],
+    ['   ', 'azure-devops'],
+    ['azure-devops', 'azure-devops'],
+    ['Azure DevOps', 'azure-devops'],
+    ['AZURE_DEVOPS', 'azure-devops'],
     ['github', 'github'],
     ['GitHub', 'github'],
     [' GITHUB ', 'github'],
@@ -22,35 +20,41 @@ describe('resolveIssueTracker', () => {
     expect(resolveIssueTracker(raw)).toBe(expected);
   });
 
-  test('a non-string value keeps the Jira path', () => {
-    expect(resolveIssueTracker(42)).toBe('jira');
-    expect(resolveIssueTracker(true)).toBe('jira');
-    expect(resolveIssueTracker({ github: true })).toBe('jira');
+  test('a non-string value is not a tracker: it resolves to none and is flagged, never to a tracker nobody chose', () => {
+    expect(describeIssueTracker(42)).toEqual({ tracker: 'none', raw: '42', recognized: false });
+    expect(describeIssueTracker(true)).toEqual({ tracker: 'none', raw: 'true', recognized: false });
+    expect(describeIssueTracker({ github: true })).toEqual({ tracker: 'none', raw: '{"github":true}', recognized: false });
+    expect(resolveIssueTracker(42)).toBe('none');
   });
 
-  test('text outside the enum keeps the Jira path and is flagged as unrecognized', () => {
-    expect(describeIssueTracker('GitHub Issues')).toEqual({ tracker: 'jira', raw: 'GitHub Issues', recognized: false });
-    expect(describeIssueTracker('Linear')).toEqual({ tracker: 'jira', raw: 'Linear', recognized: false });
-    expect(describeIssueTracker('Jira')).toEqual({ tracker: 'jira', raw: 'Jira', recognized: true });
-    expect(describeIssueTracker(null)).toEqual({ tracker: 'jira', raw: null, recognized: true });
+  test('text outside the enum never falls back to a tracker: it resolves to none and is flagged as unrecognized', () => {
+    expect(describeIssueTracker('GitHub Issues')).toEqual({ tracker: 'none', raw: 'GitHub Issues', recognized: false });
+    expect(describeIssueTracker('Linear')).toEqual({ tracker: 'none', raw: 'Linear', recognized: false });
+    expect(describeIssueTracker('Azure DevOps')).toEqual({ tracker: 'azure-devops', raw: 'Azure DevOps', recognized: true });
+    expect(describeIssueTracker(null)).toEqual({ tracker: 'azure-devops', raw: null, recognized: true });
+  });
+
+  test('the removed jira value is unrecognized, not silently kept', () => {
+    for (const raw of ['jira', 'Jira', 'Jira Cloud', 'Atlassian Jira (company-managed)']) {
+      expect(describeIssueTracker(raw)).toEqual({ tracker: 'none', raw, recognized: false });
+    }
+    expect(ISSUE_TRACKERS).toEqual(['azure-devops', 'github', 'none']);
+    expect((ISSUE_TRACKERS as readonly string[]).includes('jira')).toBe(false);
   });
 });
 
 describe('validateIssueTrackerAnswer', () => {
-  test('the enum, any case, is written lower-case', () => {
+  test('the enum, any case or spelling, is written as its lower-case id', () => {
     expect(validateIssueTrackerAnswer(' GitHub ')).toEqual({ ok: true, value: 'github' });
-    expect(validateIssueTrackerAnswer('JIRA')).toEqual({ ok: true, value: 'jira' });
+    expect(validateIssueTrackerAnswer('Azure DevOps')).toEqual({ ok: true, value: 'azure-devops' });
     expect(validateIssueTrackerAnswer('none')).toEqual({ ok: true, value: 'none' });
   });
 
-  test('older text naming Jira is kept, with a warning', () => {
-    expect(validateIssueTrackerAnswer('Jira Cloud')).toMatchObject({ ok: true, value: 'Jira Cloud', warning: expect.stringContaining('resolves to jira') });
-  });
-
-  test('other text is kept, as the resolver keeps it on Jira, with a warning naming the enum; nothing is refused', () => {
-    expect(validateIssueTrackerAnswer('Linear')).toMatchObject({ ok: true, value: 'Linear', warning: expect.stringContaining('not one of jira | github | none') });
-    expect(validateIssueTrackerAnswer('GitHub Issues')).toMatchObject({ ok: true, value: 'GitHub Issues' });
-    expect(validateIssueTrackerAnswer('  ').ok).toBe(false);
+  test('text outside the enum is refused with the enum named, never written', () => {
+    expect(validateIssueTrackerAnswer('Linear')).toEqual({ ok: false, error: '"Linear" is not one of azure-devops | github | none.' });
+    expect(validateIssueTrackerAnswer('Jira Cloud')).toEqual({ ok: false, error: '"Jira Cloud" is not one of azure-devops | github | none.' });
+    expect(validateIssueTrackerAnswer('GitHub Issues').ok).toBe(false);
+    expect(validateIssueTrackerAnswer('  ')).toEqual({ ok: false, error: 'Cannot be empty.' });
   });
 });
 
@@ -60,7 +64,7 @@ describe('readIssueTrackerValue', () => {
   test('reads the leaf of the issue_tracker block only', () => {
     expect(readIssueTrackerValue(yaml('  issue_tracker: github'))).toBe('github');
     expect(readIssueTrackerValue(yaml('  issue_tracker: \'GitHub\' # picked by bun setup'))).toBe('GitHub');
-    expect(readIssueTrackerValue(yaml('  issue_tracker: "Jira Cloud"'))).toBe('Jira Cloud');
+    expect(readIssueTrackerValue(yaml('  issue_tracker: "Azure DevOps"'))).toBe('Azure DevOps');
   });
 
   test('null, ~, empty and a missing block read as null', () => {
@@ -73,7 +77,8 @@ describe('readIssueTrackerValue', () => {
 
   test('issueTrackerOf resolves what it reads', () => {
     expect(issueTrackerOf(yaml('  issue_tracker: none')).tracker).toBe('none');
-    expect(issueTrackerOf(yaml('  issue_tracker: null')).tracker).toBe('jira');
+    expect(issueTrackerOf(yaml('  issue_tracker: null')).tracker).toBe('azure-devops');
+    expect(issueTrackerOf(yaml('  issue_tracker: jira'))).toEqual({ tracker: 'none', raw: 'jira', recognized: false });
   });
 });
 

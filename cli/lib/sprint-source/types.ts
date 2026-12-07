@@ -3,15 +3,15 @@
  *
  * A `Source` turns a tracker (or a hand-edited `tickets.yaml`) into a
  * `SourceSnapshot`. The board, the Merge Line and the evidence page consume
- * the snapshot and never the tracker, so swapping Jira+Xray for Jira-native or
- * for no tracker at all changes one adapter and nothing downstream.
+ * the snapshot and never the tracker, so swapping Azure DevOps for no tracker at
+ * all changes one adapter and nothing downstream.
  *
  * The bucket and status names below are a contract: later modules fold on
  * them. Renaming one is a superseding ADR, not a refactor.
  */
 
-/** The three implementations (D14). `auto` in the config resolves to one of the first two. */
-export const SOURCE_KINDS = ['jira-xray', 'jira-native', 'none'] as const;
+/** The two implementations. `auto` in the config resolves to one of them. */
+export const SOURCE_KINDS = ['azure-devops', 'none'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 /** Where a ticket stands for QA. Every ticket status sits in exactly one. */
@@ -63,7 +63,7 @@ interface WorkItem {
   title: string
   /** Display status, as the source shows it. */
   status: string
-  /** The identifier the config buckets by: a workflow slug (Jira) or the file's own string (`none`). */
+  /** The identifier the config buckets by: the work item state name (Azure DevOps) or the file's own string (`none`). */
   statusKey: string
   priority: string | null
   type: string | null
@@ -130,8 +130,8 @@ export interface SourceSnapshot {
     untracked: UntrackedRow[]
     /**
      * The sprint's own bug rows (the Bugs view's second source), whatever they link to.
-     * Absent when the source has no bug query (a jira source whose `board.jql` yields no
-     * `board.bug_jql`): the view then says "not checked", never zero.
+     * Absent when the source has no bug query (an azure-devops source whose `board.wiql` yields no
+     * `board.bug_wiql`): the view then says "not checked", never zero.
      */
     bugs?: Bug[]
     /** Bug rows in a status no bug bucket lists, or not of a bug work type: named, never counted (not in `bugs`). */

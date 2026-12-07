@@ -871,7 +871,7 @@ describe('sprint bugs (the Bugs view rule)', () => {
       'DEMO-2': { title: 'Feature two', status: 'QA Approved', module: 'returns', tcs: [{ id: 'TC-2', status: 'PASSED' }] },
     },
     bugs: {
-      'DEMO-7090': { title: '[Bug] Open and blocking', status: 'Prioritized', priority: 'High', dev: 'Dana Dev', module: 'files', createdAt: '2026-10-02T00:00:00Z', link: 'https://example.atlassian.net/browse/DEMO-7090' },
+      'DEMO-7090': { title: '[Bug] Open and blocking', status: 'Prioritized', priority: 'High', dev: 'Dana Dev', module: 'files', createdAt: '2026-10-02T00:00:00Z', link: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090' },
       'DEMO-7091': { title: 'Linked to a passed ticket', status: 'Backlog', priority: 'Low', dev: 'Tom Ops', createdAt: '2026-10-03T00:00:00Z' },
       'DEMO-7092': { title: 'Fixed and verified', status: 'QA Approved', priority: 'Medium', createdAt: '2026-10-02T00:00:00Z', updatedAt: '2026-10-04T00:00:00Z' },
     },
@@ -922,7 +922,7 @@ describe('sprint bugs (the Bugs view rule)', () => {
     expect(b90.severity).toBe('Critical');
     expect(b90.priority).toBe('High');
     expect(b90.dev).toBe('Dana Dev');
-    expect(b90.link).toBe('https://example.atlassian.net/browse/DEMO-7090');
+    expect(b90.link).toBe('https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090');
     expect(s.bugs?.find(b => b.id === 'DEMO-7093')?.platform).toBe('web');
     // a linked bug with no module in tracker takes its ticket's module
     expect(s.bugs?.find(b => b.id === 'DEMO-7091')?.module).toBe('returns');
@@ -978,8 +978,8 @@ describe('sprint bugs (the Bugs view rule)', () => {
     expect(lines[0]).toBe('Sprint 1 bugs: 5 found, 1 still blocking a ticket, 2 open not blocking, 2 resolved');
     expect(lines.indexOf('Resolved (2)')).toBeLessThan(lines.indexOf('Still blocking (1)'));
     expect(lines.indexOf('Still blocking (1)')).toBeLessThan(lines.indexOf('Open, not blocking (2)'));
-    expect(plain).toContain('• DEMO-7090 Open and blocking, Critical, Dana Dev, files, blocks DEMO-1 https://example.atlassian.net/browse/DEMO-7090');
-    expect(html).toContain('<li><a href="https://example.atlassian.net/browse/DEMO-7090">DEMO-7090</a> Open and blocking, Critical, Dana Dev, files, blocks DEMO-1</li>');
+    expect(plain).toContain('• DEMO-7090 Open and blocking, Critical, Dana Dev, files, blocks DEMO-1 https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090');
+    expect(html).toContain('<li><a href="https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090">DEMO-7090</a> Open and blocking, Critical, Dana Dev, files, blocks DEMO-1</li>');
     expect(plain).not.toMatch(/[“”"—–]/);
   });
 
@@ -1038,7 +1038,7 @@ describe('report snapshot', () => {
     syncedAt: '2026-10-05T00:00:00Z',
     searched: { tickets: 6, tcs: 5, bugs: 2 },
     tickets: {
-      'DEMO-1': { sprint: S, status: 'QA Approved', priority: 'Critical', title: 'Signed off', link: 'https://example.atlassian.net/browse/DEMO-1', tcs: tcs('PASSED', 'PASSED', 'DEFERRED') },
+      'DEMO-1': { sprint: S, status: 'QA Approved', priority: 'Critical', title: 'Signed off', link: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-1', tcs: tcs('PASSED', 'PASSED', 'DEFERRED') },
       'DEMO-2': { sprint: S, status: 'Ready for QA', priority: 'High', tcs: tcs('PASSED') },
       'DEMO-3': { sprint: S, status: 'In Progress', priority: 'Medium', tcs: [] },
       'DEMO-4': { sprint: S, status: 'Done', priority: 'High', tcs: [] },
@@ -1046,7 +1046,7 @@ describe('report snapshot', () => {
       'DEMO-6': { sprint: S, status: 'QA Approved', type: 'Bug', priority: 'High', tcs: tcs('PASSED') },
     },
     bugs: {
-      'DEMO-7090': { title: 'tracker says Medium', priority: 'Medium', status: 'Backlog', sprint: 'Sprint 2', link: 'https://example.atlassian.net/browse/DEMO-7090' },
+      'DEMO-7090': { title: 'tracker says Medium', priority: 'Medium', status: 'Backlog', sprint: 'Sprint 2', link: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-7090' },
       'DEMO-7091': { title: 'No tracker priority', status: 'QA Approved', sprint: S },
     },
     discover: { at: '2026-10-05T00:00:00Z', sprintRows: 6, untracked: [], bugs: [{ id: 'DEMO-6', status: 'QA Approved', priority: 'High', createdAt: '2026-10-02T00:00:00Z' }] },
@@ -1066,17 +1066,17 @@ describe('report snapshot', () => {
     ev('2026-10-03T00:00:00Z', 'tracker', 'DEMO-1', {}),
     { ...ev('2026-10-03T00:00:00Z', 'deferral.ok', 'DEMO-1', { cases: ['TC-3'], pointer: 'owner OK given in session, 2026-10-03 00:00Z' }), by: 'worker' },
   ] });
-  const HOSTS = ['example.atlassian.net'];
-  const rs = toReportState(full, { stpUrl: 'https://example.atlassian.net/d/_dX#stp', stpHosts: HOSTS });
+  const HOSTS = ['dev.azure.com'];
+  const rs = toReportState(full, { stpUrl: 'https://dev.azure.com/d/_dX#stp', stpHosts: HOSTS });
   const r = rs.report!;
 
   test('built by allowlist: no drafts, inbox, waits, needs, holds, worker names, fixtures, paths or captions', () => {
     const json = JSON.stringify(rs);
     for (const secret of ['private words', 'private inbox words', 'secret wait', 'secret question', 'secret hold', 'w-secret-handle', 'secret fixture', 'secret caption', '.session/']) { expect(json).not.toContain(secret); }
     expect(rs.mode).toBe('report');
-    expect(rs.tickets.find(t => t.id === 'DEMO-1')?.link).toBe('https://example.atlassian.net/browse/DEMO-1');
+    expect(rs.tickets.find(t => t.id === 'DEMO-1')?.link).toBe('https://dev.azure.com/example/demo/_workitems/edit/DEMO-1');
     expect(rs.tickets.find(t => t.id === 'DEMO-1')?.evidenceArtifact?.url).toBe('https://claude.ai/artifact/tk1');
-    expect(r.stpUrl).toBe('https://example.atlassian.net/d/_dX#stp');
+    expect(r.stpUrl).toBe('https://dev.azure.com/d/_dX#stp');
   });
 
   test('tickets: only this sprint counts; tested needs a TC; signed off needs tracker past the gate', () => {
@@ -1110,9 +1110,9 @@ describe('report snapshot', () => {
   });
 
   test('--stp-url: https on the tracker host (issue_tracker.atlassian_url), anything else stops', () => {
-    expect(stpUrl('https://example.atlassian.net/browse/DEMO-7#y', HOSTS)).toBe('https://example.atlassian.net/browse/DEMO-7#y');
-    for (const bad of ['javascript:alert(1)', 'http://example.atlassian.net/browse/DEMO-7', 'https://evil.example/d/x', 'true']) { expect(() => stpUrl(bad, HOSTS)).toThrow(); }
-    expect(() => stpUrl('https://example.atlassian.net/browse/DEMO-7', [])).toThrow();
+    expect(stpUrl('https://dev.azure.com/example/demo/_workitems/edit/DEMO-7#y', HOSTS)).toBe('https://dev.azure.com/example/demo/_workitems/edit/DEMO-7#y');
+    for (const bad of ['javascript:alert(1)', 'http://dev.azure.com/_workitems/edit/DEMO-7', 'https://evil.example/d/x', 'true']) { expect(() => stpUrl(bad, HOSTS)).toThrow(); }
+    expect(() => stpUrl('https://dev.azure.com/example/demo/_workitems/edit/DEMO-7', [])).toThrow();
     expect(toReportState(full, { stpUrl: 'javascript:alert(1)', stpHosts: HOSTS }).report!.stpUrl).toBeUndefined();
   });
 
@@ -1133,7 +1133,7 @@ describe('shift-right deferral: DEFERRED never reads plain Passed without a reco
   const day = (d: number) => `2026-10-0${d}T10:00:00Z`;
   const tc = (d: number, id: string, status: string) => ev(day(d), 'tc', K, { tc: id, status, reason: 'QA decision: external' });
   const verdict = (d: number, v = 'PASSED') => ev(day(d), 'verdict', K, { verdict: v });
-  const okFor = (d: number, cases: string[], by = 'worker') => ({ ...ev(day(d), 'deferral.ok', K, { cases, pointer: 'https://example.atlassian.net/browse/DEMO-1' }), by });
+  const okFor = (d: number, cases: string[], by = 'worker') => ({ ...ev(day(d), 'deferral.ok', K, { cases, pointer: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-1' }), by });
   const base = [tc(1, 'TC-1', 'PASSED'), tc(1, 'TC-2', 'DEFERRED'), tc(1, 'TC-3', 'DEFERRED')];
   const state = (events: BoardEvent[], extra: { type?: string, status?: string, label?: string, tcs?: { id: string, status: 'PASSED' | 'DEFERRED' }[] } = {}) => fold({
     sprint,
@@ -1283,15 +1283,15 @@ describe('shift-right deferral: DEFERRED never reads plain Passed without a reco
   });
 
   test('a URL pointer names the ticket in its path and, when the board knows the tracker link, sits on its host', () => {
-    const host = 'https://example.atlassian.net';
-    const linked = fold({ sprint, now: NOW, events: base, tracker: tracker({ [K]: { status: 'Ready for QA', link: `${host}/browse/${K}`, tcs: [] } }) });
+    const host = 'https://dev.azure.com';
+    const linked = fold({ sprint, now: NOW, events: base, tracker: tracker({ [K]: { status: 'Ready for QA', link: `${host}/_workitems/edit/${K}`, tcs: [] } }) });
     const record = (url: string, s: ReturnType<typeof state>) => deferralOkRecord(s.tickets[0], { cases: ['TC-2'], pointer: url, at: NOW });
-    for (const url of [`${host}/browse/${K}?focusedCommentId=10001`, `${host}/browse/${K}`]) { expect(record(url, linked)).toEqual({ cases: ['TC-2'], pointer: url }); }
-    for (const url of [host, `${host}/browse/${K}0`, `${host}/browse/X${K}`, `${host}/jira/board?selectedIssue=${K}`, 'https://demo-1.example.com/c/2']) { expect(cite(url)).toThrow(`does not name ${K}`); }
-    for (const url of [`https://evil.example/browse/${K}`, `https://example.atlassian.net@evil.example/browse/${K}`]) {
-      expect(cite(url, linked)).toThrow(`the tracker link of ${K} is on example.atlassian.net`);
+    for (const url of [`${host}/_workitems/edit/${K}?focusedCommentId=10001`, `${host}/_workitems/edit/${K}`]) { expect(record(url, linked)).toEqual({ cases: ['TC-2'], pointer: url }); }
+    for (const url of [host, `${host}/_workitems/edit/${K}0`, `${host}/_workitems/edit/X${K}`, `${host}/_boards/board?selectedIssue=${K}`, 'https://demo-1.example.com/c/2']) { expect(cite(url)).toThrow(`does not name ${K}`); }
+    for (const url of [`https://evil.example/_workitems/edit/${K}`, `https://dev.azure.com@evil.example/_workitems/edit/${K}`]) {
+      expect(cite(url, linked)).toThrow(`the tracker link of ${K} is on dev.azure.com`);
     }
-    const unlinked = `https://other.example/browse/${K}`;
+    const unlinked = `https://other.example/_workitems/edit/${K}`;
     expect(record(unlinked, state(base))).toEqual({ cases: ['TC-2'], pointer: unlinked, hostUnverified: true });
     const garbled = fold({ sprint, now: NOW, events: base, tracker: tracker({ [K]: { status: 'Ready for QA', link: 'not a url', tcs: [] } }) });
     expect(record(unlinked, garbled)).toEqual({ cases: ['TC-2'], pointer: unlinked, hostUnverified: true });

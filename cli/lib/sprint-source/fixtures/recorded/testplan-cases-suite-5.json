@@ -1,0 +1,23 @@
+[
+  {
+    "workItem": {
+      "id": 202,
+      "name": "Cart survives sign-in"
+    },
+    "pointAssignments": [
+      {
+        "configurationName": "Windows 11",
+        "tester": {
+          "displayName": "Rowan QA"
+        }
+      }
+    ]
+  },
+  {
+    "workItem": {
+      "id": 203,
+      "name": "Guest cart merges on sign-in"
+    },
+    "pointAssignments": []
+  }
+]

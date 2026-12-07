@@ -4,7 +4,7 @@ import type { Sprint, TrackerBug, TrackerSnapshot, TrackerTicket, UntrackedTicke
  * Read-only refresh from the tracker into source.json (this is its only writer).
  * The tracker owns: title, dev, QA, priority, type, status (and its bucket), sprint, module, the TC
  * list and each TC's status, and every bug linked to a tracked ticket. The read goes through
- * `cli/lib/sprint-source/` (ADR-0019): jira-xray, jira-native or a `tickets.yaml` (`none`).
+ * `cli/lib/sprint-source/` (ADR-0019): azure-devops (the Azure DevOps MCP server) or a `tickets.yaml` (`none`).
  * `--discover` also lists the sprint rows that are not on the board (same read).
  * Every run reports how many rows it searched. A failed read writes nothing: the last good
  * source.json stays.
@@ -44,7 +44,7 @@ export function boardConfig(opts: Pick<SyncOptions, 'config' | 'source' | 'ticke
     // SPRINT_BOARD_PROJECT_YAML: read another project.yaml (the demo, the tests) instead of this checkout's.
     const alt = process.env.SPRINT_BOARD_PROJECT_YAML;
     const r = alt
-      ? resolveBoardConfig(parseYaml(readFileSync(resolve(process.cwd(), alt), 'utf8')), { workflows: null, fields: null, linkTypes: null }, alt)
+      ? resolveBoardConfig(parseYaml(readFileSync(resolve(process.cwd(), alt), 'utf8')), alt)
       : loadBoardConfig(CODE_ROOT);
     if (r.state === 'unconfigured') { throw new Error(`the board: block is not configured (${r.reason}). Fill it in .agents/project.yaml, then run bun run board:check`); }
     if (r.state === 'invalid') { throw new Error(`the board: block is invalid:\n  ${r.errors.join('\n  ')}\nRun bun run board:check`); }

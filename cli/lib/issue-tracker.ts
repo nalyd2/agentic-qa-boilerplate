@@ -1,8 +1,8 @@
 // Shared file: byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate. Node built-ins only: cli/preflight.ts imports it before `bun install`.
 
-export type IssueTracker = 'jira' | 'github' | 'none';
+export type IssueTracker = 'azure-devops' | 'github' | 'none';
 
-export const ISSUE_TRACKERS: readonly IssueTracker[] = ['jira', 'github', 'none'];
+export const ISSUE_TRACKERS: readonly IssueTracker[] = ['azure-devops', 'github', 'none'];
 
 export interface IssueTrackerReading {
   tracker: IssueTracker
@@ -10,27 +10,37 @@ export interface IssueTrackerReading {
   recognized: boolean
 }
 
+const AZURE_DEVOPS_SPELLINGS = /^azure[-_ ]?devops$/;
+
+/**
+ * An unset value is the default tracker (`azure-devops`). Text outside the enum is NEVER guessed
+ * into a tracker: it resolves to `none` with `recognized: false`, so a caller can name it and
+ * no tracker work runs against a tracker nobody chose (the removed `jira` value lands here too).
+ */
 export function describeIssueTracker(raw: unknown): IssueTrackerReading {
-  if (typeof raw !== 'string' || raw.trim() === '') {
-    return { tracker: 'jira', raw: null, recognized: true };
+  if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) {
+    return { tracker: 'azure-devops', raw: null, recognized: true };
+  }
+  if (typeof raw !== 'string') {
+    return { tracker: 'none', raw: typeof raw === 'object' ? JSON.stringify(raw) : String(raw), recognized: false };
   }
   const value = raw.trim().toLowerCase();
+  if (AZURE_DEVOPS_SPELLINGS.test(value)) { return { tracker: 'azure-devops', raw, recognized: true }; }
   if (value === 'github') { return { tracker: 'github', raw, recognized: true }; }
   if (value === 'none') { return { tracker: 'none', raw, recognized: true }; }
-  // Every value written before the enum existed ran the Jira path, so unknown text keeps it.
-  return { tracker: 'jira', raw, recognized: value.includes('jira') };
+  return { tracker: 'none', raw, recognized: false };
 }
 
 export function resolveIssueTracker(raw: unknown): IssueTracker {
   return describeIssueTracker(raw).tracker;
 }
 
-export function validateIssueTrackerAnswer(raw: string): { ok: boolean, value?: string, error?: string, warning?: string } {
+export function validateIssueTrackerAnswer(raw: string): { ok: boolean, value?: string, error?: string } {
   const trimmed = raw.trim();
   if (!trimmed) { return { ok: false, error: 'Cannot be empty.' }; }
-  if ((ISSUE_TRACKERS as readonly string[]).includes(trimmed.toLowerCase())) { return { ok: true, value: trimmed.toLowerCase() }; }
-  const named = describeIssueTracker(trimmed).recognized ? '' : ` It is not one of ${ISSUE_TRACKERS.join(' | ')}.`;
-  return { ok: true, value: trimmed, warning: `"${trimmed}" resolves to jira; writing jira states it plainly.${named}` };
+  const reading = describeIssueTracker(trimmed);
+  if (!reading.recognized) { return { ok: false, error: `"${trimmed}" is not one of ${ISSUE_TRACKERS.join(' | ')}.` }; }
+  return { ok: true, value: reading.tracker };
 }
 
 export function readIssueTrackerValue(yamlText: string): string | null {

@@ -4,7 +4,7 @@
  * With no tracker that file IS the system of record, so it lives at a
  * versioned path (`board.tickets_file`, default `.context/sprint/tickets.yaml`).
  * Its statuses are its own strings and go through `board.statuses` exactly as
- * a Jira slug does: a string no bucket lists fails the snapshot.
+ * an Azure DevOps state does: a string no bucket lists fails the snapshot.
  *
  * Shape (every field but `title` and `status` optional):
  *

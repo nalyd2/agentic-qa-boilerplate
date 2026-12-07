@@ -40,7 +40,7 @@ export function makeDemo(now = Date.now()): Demo {
     ({ id, name, status, updatedAt: new Date(now - hoursAgo * H).toISOString() });
   const tracker: TrackerSnapshot = {
     v: SCHEMA,
-    source: 'jira-xray',
+    source: 'azure-devops',
     syncedAt: new Date(now - 0.2 * H).toISOString(),
     searched: { tickets: 10, tcs: 36, bugs: 2 },
     tickets: {
@@ -68,7 +68,7 @@ export function makeDemo(now = Date.now()): Demo {
     ev(start + 21 * H, 'verdict', 'DEMO-7908', 'DEMO-7908 FAILED. 1 of 3 failed, bug DEMO-7990', { verdict: 'FAILED', note: '1 of 3 failed, bug DEMO-7990' }),
     ev(start + 26 * H, 'worker', 'DEMO-7909', 'DEMO-7909 worker started', { state: 'running', stage: 'plan' }),
     ev(start + 28 * H, 'tc', 'DEMO-7909', 'TC-7071 DEFERRED', { tc: 'TC-7071', status: 'DEFERRED', reason: 'QA decision (demo): only a second store produces this line' }),
-    { ...ev(start + 29 * H, 'deferral.ok', 'DEMO-7909', 'DEMO-7909: worker observed an owner OK for TC-7071', { cases: ['TC-7071'], pointer: 'https://example.atlassian.net/browse/DEMO-7909?focusedCommentId=10001' }), by: 'worker' },
+    { ...ev(start + 29 * H, 'deferral.ok', 'DEMO-7909', 'DEMO-7909: worker observed an owner OK for TC-7071', { cases: ['TC-7071'], pointer: 'https://dev.azure.com/example/demo/_workitems/edit/DEMO-7909?focusedCommentId=10001' }), by: 'worker' },
     ev(start + 30 * H, 'verdict', 'DEMO-7909', 'DEMO-7909 PASSED WITH DEFERRALS', { verdict: 'PASSED WITH DEFERRALS' }),
     ev(now - 12 * H, 'tc', 'DEMO-7910', 'TC-7081 DEFERRED', { tc: 'TC-7081', status: 'DEFERRED', reason: 'QA decision (demo): only the payment provider issues an expired card' }),
     ev(now - 11 * H, 'verdict', 'DEMO-7910', 'DEMO-7910 BLOCKED. Waiting for owner OK', { verdict: 'BLOCKED', note: 'waiting for owner OK on TC-7081' }),

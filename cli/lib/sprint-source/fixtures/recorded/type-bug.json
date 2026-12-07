@@ -1,0 +1,21 @@
+{
+  "name": "Bug",
+  "states": [
+    {
+      "name": "New",
+      "category": "Proposed"
+    },
+    {
+      "name": "Active",
+      "category": "InProgress"
+    },
+    {
+      "name": "Resolved",
+      "category": "Resolved"
+    },
+    {
+      "name": "Closed",
+      "category": "Completed"
+    }
+  ]
+}

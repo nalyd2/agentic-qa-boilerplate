@@ -1,0 +1,56 @@
+[
+  {
+    "id": 301,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "Bug",
+      "System.State": "Active",
+      "System.Title": "Discount shows twice",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 1
+    }
+  },
+  {
+    "id": 400,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "Task",
+      "System.State": "New",
+      "System.Title": "Update the copy",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 2
+    }
+  },
+  {
+    "id": 302,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "Bug",
+      "System.State": "Resolved",
+      "System.Title": "Cart badge off by one",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 2
+    }
+  }
+]

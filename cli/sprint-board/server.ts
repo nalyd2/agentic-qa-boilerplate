@@ -247,7 +247,7 @@ export async function serve(opts: { port: number, open: boolean, syncMinutes: nu
           if (p === '/api/answer') {
             const id = String(body.ticket ?? '').toUpperCase();
             const text = String(body.text ?? '').trim().slice(0, 1500);
-            if (!/^[A-Z][A-Z0-9]*-\d+$/.test(id) || !text) { return json({ error: 'ticket and text required' }, 400); }
+            if (!/^(?:\d+|[A-Z][A-Z0-9]*-\d+)$/.test(id) || !text) { return json({ error: 'ticket and text required' }, 400); }
             const t = buildState(slug).tickets.find(x => x.id === id);
             if (!t?.needs.some(n => !n.synthetic && awaitsOwner(n))) { return json({ error: `${id} has no open question to answer` }, 400); }
             const needId = needTarget(t.needs, 'page', id, body.needId ? String(body.needId) : undefined);

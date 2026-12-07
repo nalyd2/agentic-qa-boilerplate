@@ -21,7 +21,7 @@ const DEMO = join(import.meta.dir, 'fixtures', 'demo');
 const DEMO_NOW = new Date('2026-01-14T16:00:00Z');
 
 function demoConfig(): BoardConfig {
-  const result = resolveBoardConfig(parseYaml(readFileSync(join(DEMO, 'project.yaml'), 'utf8')), { workflows: null, fields: null });
+  const result = resolveBoardConfig(parseYaml(readFileSync(join(DEMO, 'project.yaml'), 'utf8')), undefined, {});
   if (result.state !== 'ok') { throw new Error(`demo config: ${JSON.stringify(result)}`); }
   return result.config;
 }

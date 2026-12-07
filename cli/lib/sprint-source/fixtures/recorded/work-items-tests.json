@@ -1,0 +1,26 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": 201,
+      "fields": {
+        "System.Title": "Valid code lowers the total",
+        "System.ChangedDate": "2026-01-10T08:00:00Z"
+      }
+    },
+    {
+      "id": 202,
+      "fields": {
+        "System.Title": "Cart survives sign-in",
+        "System.ChangedDate": "2026-01-11T08:00:00Z"
+      }
+    },
+    {
+      "id": 203,
+      "fields": {
+        "System.Title": "Guest cart merges on sign-in",
+        "System.ChangedDate": "2026-01-12T08:00:00Z"
+      }
+    }
+  ]
+}

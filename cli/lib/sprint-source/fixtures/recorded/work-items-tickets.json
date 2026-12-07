@@ -1,0 +1,85 @@
+[
+  {
+    "id": 101,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "User Story",
+      "System.State": "Resolved",
+      "System.Title": "Checkout applies a discount code",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 1,
+      "Custom.QAOwner": {
+        "displayName": "Rowan QA",
+        "uniqueName": "rowan@example.test"
+      }
+    },
+    "relations": [
+      {
+        "rel": "Microsoft.VSTS.Common.TestedBy-Forward",
+        "url": "https://dev.azure.com/acme-org/0f1d6a5e-0000-4000-8000-000000000001/_apis/wit/workItems/201",
+        "attributes": {
+          "name": "Microsoft.VSTS.Common.TestedBy-Forward"
+        }
+      },
+      {
+        "rel": "System.LinkTypes.Related",
+        "url": "https://dev.azure.com/acme-org/0f1d6a5e-0000-4000-8000-000000000001/_apis/wit/workItems/301",
+        "attributes": {
+          "name": "System.LinkTypes.Related"
+        }
+      },
+      {
+        "rel": "System.LinkTypes.Related",
+        "url": "https://dev.azure.com/acme-org/0f1d6a5e-0000-4000-8000-000000000001/_apis/wit/workItems/400",
+        "attributes": {
+          "name": "System.LinkTypes.Related"
+        }
+      },
+      {
+        "rel": "System.LinkTypes.Hierarchy-Reverse",
+        "url": "https://dev.azure.com/acme-org/0f1d6a5e-0000-4000-8000-000000000001/_apis/wit/workItems/900",
+        "attributes": {
+          "name": "System.LinkTypes.Hierarchy-Reverse"
+        }
+      }
+    ]
+  },
+  {
+    "id": 102,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "User Story",
+      "System.State": "Active",
+      "System.Title": "Cart keeps items after sign-in",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 2,
+      "Custom.QAOwner": {
+        "displayName": "Rowan QA",
+        "uniqueName": "rowan@example.test"
+      }
+    },
+    "relations": [
+      {
+        "rel": "Microsoft.VSTS.Common.TestedBy-Forward",
+        "url": "https://dev.azure.com/acme-org/0f1d6a5e-0000-4000-8000-000000000001/_apis/wit/workItems/202",
+        "attributes": {
+          "name": "Microsoft.VSTS.Common.TestedBy-Forward"
+        }
+      }
+    ]
+  }
+]

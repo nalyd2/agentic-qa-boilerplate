@@ -167,7 +167,7 @@ export interface TrackerTicket {
   priority?: string
   type?: string
   status?: string
-  /** What `board.statuses` buckets by: a workflow slug (Jira) or the file's own string (`none`). */
+  /** What `board.statuses` buckets by: the work item state name (Azure DevOps) or the file's own string (`none`). */
   statusKey?: string
   bucket?: TicketBucket
   sprint?: string
@@ -467,7 +467,7 @@ export const isTestedBucket = (b?: string) => b === 'tested';
 export const EVIDENCE_VERDICTS_ON_BOARD: readonly Verdict[] = EVIDENCE_VERDICTS;
 
 /** What the page calls the tracker in labels. */
-export const trackerName = (source?: SourceKind): string => (source === 'none' ? 'tickets.yaml' : source ? 'Jira' : 'Tracker');
+export const trackerName = (source?: SourceKind): string => (source === 'none' ? 'tickets.yaml' : source ? 'Azure DevOps' : 'Tracker');
 const QUIET_MS = 20 * 60_000;
 
 export function oneOf<T extends readonly string[]>(set: T, value: string, field: string): T[number] {
@@ -1300,7 +1300,7 @@ const DAY_MS = 86_400_000;
  *      tracker, whatever sprint the tracker files it under; or
  *   2. it is one of the sprint's own bug rows (`discover.bugs`, read by `sync --discover`) whose
  *      created time falls inside the sprint (start to close, or now). Before a discover read, or
- *      on a jira source with no bug query (`board.bug_jql` neither set nor derivable),
+ *      on an azure-devops source with no bug query (`board.bug_wiql` neither set nor derivable),
  *      `search.bugRows` stays null and the view says "not checked".
  * A bug filed into another sprint (or none) and never linked here is not found: the view says so
  * with the denominators in `search`. Blocking = still open and filed against a ticket that is in QA
@@ -1787,7 +1787,7 @@ export function stpUrl(raw: string, hosts: readonly string[]): string {
   let u: URL;
   try { u = new URL(String(raw ?? '').trim()); }
   catch { throw new Error(`--stp-url "${raw}" is not a URL. Expected the sprint test plan's link, https://${hosts[0] ?? '<tracker host>'}/...`); }
-  if (u.protocol !== 'https:' || !hosts.includes(u.hostname)) { throw new Error(`--stp-url "${raw}" must be an https link on ${hosts.join(' or ') || 'the tracker host (issue_tracker.atlassian_url)'}`); }
+  if (u.protocol !== 'https:' || !hosts.includes(u.hostname)) { throw new Error(`--stp-url "${raw}" must be an https link on ${hosts.join(' or ') || 'the tracker host (https://dev.azure.com/<AZURE_DEVOPS_ORG>)'}`); }
   return u.href;
 }
 const safeStp = (raw: string | undefined, hosts: readonly string[]) => {

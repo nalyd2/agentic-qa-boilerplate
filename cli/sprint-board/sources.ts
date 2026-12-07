@@ -1,8 +1,8 @@
 import type { BoardState, LiveLine, LiveTicket } from './model.ts';
 /**
  * What the workers already write, read where it lies (never copied):
- *   .session/sprint-testing/[sprint-<n>/]<KEY>/test-session-memory.md   ## Live Progress
- *   .context/PBI/epics/<epic>/stories/STORY-<KEY>-<slug>/evidence/*.png|jpg
+ *   .session/sprint-testing/[sprint-<n>/]<id>/test-session-memory.md   ## Live Progress
+ *   .context/PBI/epics/<epic>/stories/STORY-<id>-<slug>/evidence/*.png|jpg
  * A worker that never calls the board still shows movement through these.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -52,7 +52,7 @@ function folders(): NonNullable<typeof folderCache> {
   return folderCache;
 }
 
-/** The ticket's PBI story folder (`STORY-<KEY>-<slug>`), where its `evidence/` lives. */
+/** The ticket's PBI story folder (`STORY-<id>-<slug>`), where its `evidence/` lives. */
 export function storyFolder(id: string): string | undefined {
   const prefix = `STORY-${id.toUpperCase()}-`;
   return folders().stories.find(s => s.name.toUpperCase().startsWith(prefix))?.path;

@@ -1,0 +1,46 @@
+[
+  {
+    "id": 103,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "User Story",
+      "System.State": "Closed",
+      "System.Title": "Receipt email lists the items",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 2,
+      "Custom.QAOwner": {
+        "displayName": "Rowan QA",
+        "uniqueName": "rowan@example.test"
+      }
+    }
+  },
+  {
+    "id": 104,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "User Story",
+      "System.State": "Parked",
+      "System.Title": "Gift wrap option",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.AssignedTo": {
+        "displayName": "Avery Dev",
+        "uniqueName": "avery@example.test"
+      },
+      "System.ChangedDate": "2026-01-14T10:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z",
+      "Microsoft.VSTS.Common.Priority": 2,
+      "Custom.QAOwner": {
+        "displayName": "Quinn QA",
+        "uniqueName": "quinn@example.test"
+      }
+    }
+  }
+]

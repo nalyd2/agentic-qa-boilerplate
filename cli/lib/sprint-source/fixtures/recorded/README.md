@@ -1,23 +1,24 @@
-# Recorded responses
+# Recorded Azure DevOps MCP responses (SYNTHETIC)
 
-Hand-written replays of the Jira REST (`POST /rest/api/3/search/jql`) and Xray
-Cloud GraphQL (`getTestRuns`, `getTestPlan`) responses the Jira sources read,
-trimmed to the fields they use. No live call produced them: `xray-test-runs.json`
-and `xray-test-plan.json` follow the published GraphQL schema shape, not a
-captured payload. Keys (`ACME-*`), ids and names are invented.
+These files are **synthetic**: they were written by hand to the shape the Azure DevOps MCP tools
+(`wit_query`, `wit_work_item`, `testplan`) return, not recorded from a live organization. Every id,
+name and date is invented (the project is "Acme Store", the organization "acme-org"). `ado.test.ts`
+replays them through an injected tool caller, so no test starts the MCP server or opens a socket.
 
-The graph they describe: `ACME-1` is covered through its ATS `ACME-31` (plus one
-direct Test link) and executed in its ATR `ACME-41`; a feature Test Set `ACME-35`
-is linked by `Relates` and must not be walked; one run of `ACME-11` sits in an
-unrelated execution (`1099`) and must be ignored. `ACME-2` reaches `ACME-14`
-through its Test Plan `ACME-51` and re-plans `ACME-13` in a newer re-test
-execution `ACME-43`.
+| File | Tool call it stands for |
+|---|---|
+| `wiql-sprint.json` | `wit_query` `wiql` of the sprint's ticket query: 101, 102, 103 |
+| `wiql-bugs.json` | `wit_query` `wiql` of the sprint's bug query: 301, 302 |
+| `work-items-tickets.json` | `wit_work_item` `get_batch` with `expand: relations` for 101, 102 (a bare array) |
+| `work-items-tickets-with-103.json` | the same for 101, 102, 103 (`{ count, value }` wrapper) |
+| `work-items-untracked.json` | `get_batch` with fields for the sprint rows the board does not track: 103, 104 |
+| `work-items-tests.json` | `get_batch` with fields for the Test Cases 201, 202, 203 |
+| `work-items-candidates.json` | `get_batch` with fields for the items 101 links to plus a bug the board asked for: 301, 400, 302 |
+| `work-items-bugs.json` | `get_batch` with fields for the sprint's bug rows |
+| `testplan-plans.json` / `testplan-suites.json` / `testplan-cases-suite-5.json` | `testplan` `list_plans` / `list_suites` / `list_cases` (suite 5 is requirement-based on 102) |
+| `comments-<id>.json` | `wit_work_item` `list_comments` of a Test Case; the `Outcome:` line is the structured result `test:sync` writes |
+| `type-user-story.json` / `type-bug.json` | `wit_work_item` `get_type`: the states and their categories |
 
-`workflows.json`, `fields.json` and `link-types.json` are minimal stand-ins for
-`.agents/jira-workflows.json`, `.agents/jira-fields.json` and
-`.agents/jira-link-types.json`.
-
-`jira-search-sprint-bugs.json` answers the sprint's bug query (`board.bug_jql`, derived from
-`board.jql`): `ACME-21` (also linked to `ACME-1`), `ACME-7022` (created in the sprint, linked to
-nothing), `ACME-7024` (a `-0500` offset time that is the next day in UTC) and `ACME-7023` in a `Triage` status the catalog does not know, which must be named and
-left out, never counted as open.
+The comment wrapper (`comments`), the list wrappers (`value`) and the relation urls follow the Azure DevOps
+REST resources the server wraps. If a live probe shows another shape, change the fixture and `ado.ts`'s
+tolerant readers together.
