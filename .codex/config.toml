@@ -131,3 +131,27 @@ args = [
   "--tools",
   "dynamic",
 ]
+
+# Azure DevOps (official @azure-devops/mcp, pinned in scripts/ado-mcp.ts). The
+# launcher turns the two non-secret values below into the server's positional
+# organization argument and `--authentication` flag. No token is read or stored
+# here: the server signs in itself (browser on first use, or an `az login` session).
+[mcp_servers.azure-devops]
+command = "bun"
+enabled = true
+startup_timeout_sec = 30
+args = [
+  "x",
+  "-p",
+  "varlock@1.20.0",
+  "varlock",
+  "run",
+  "--no-redact-stdout",
+  "--inject",
+  "vars",
+  "--filter",
+  "AZURE_DEVOPS_ORG,AZURE_DEVOPS_AUTH",
+  "--",
+  "bun",
+  "scripts/ado-mcp.ts",
+]

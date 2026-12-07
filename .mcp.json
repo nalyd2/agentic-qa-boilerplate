@@ -72,6 +72,24 @@
         "--tools",
         "dynamic"
       ]
+    },
+    "azure-devops": {
+      "command": "bun",
+      "args": [
+        "x",
+        "-p",
+        "varlock@1.20.0",
+        "varlock",
+        "run",
+        "--no-redact-stdout",
+        "--inject",
+        "vars",
+        "--filter",
+        "AZURE_DEVOPS_ORG,AZURE_DEVOPS_AUTH",
+        "--",
+        "bun",
+        "scripts/ado-mcp.ts"
+      ]
     }
   }
 }

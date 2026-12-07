@@ -409,8 +409,8 @@ export const PATH_PREREQUISITES: Record<string, PathPrerequisite> = {
     gate: 'bun test cli/lib/agents-schema.test.ts',
   },
   '.github/workflows/regression.yml': {
-    requiredBy: 'the CI write-back to Xray: the synced `bun xray import` guard refuses every JUnit testcase without a `test_key`, so a kept workflow that still runs `bun xray import junit` stops writing results on every run with the write-back on, while CI stays green (the step is `continue-on-error`). Port upstream\'s XrayImport job: upload each test job\'s `reports/atc_results.json` and `reports/test-outcomes.json` as `*-atc-results` artifacts, build the body with `bun run xray:payload`, import it as Xray JSON, and make sure every `@atc` id is an existing Test key before the first run',
-    gate: 'grep -q \'xray:payload\' .github/workflows/regression.yml',
+    requiredBy: 'the CI write-back to Azure DevOps: results are recorded through the Azure DevOps MCP server by `bun run test:sync` (tests/utils/adoSync.ts), signed in with the `azcli` method over an OIDC `az login`, so a kept workflow that still runs the retired JUnit import stops writing results on every run with the write-back on, while CI stays green (the step is `continue-on-error`). Port upstream\'s AdoSync job: upload each test job\'s `reports/atc_results.json` and `reports/test-outcomes.json` as `*-atc-results` artifacts, sign in with `azure/login` (no token or PAT is stored), run `bun run test:sync <atc_results.json>`, and make sure every `@atc` id is an existing Azure DevOps Test Case work item id before the first run',
+    gate: 'grep -q \'test:sync\' .github/workflows/regression.yml',
   },
   'scripts/api-login.ts': {
     requiredBy: 'the 10-line entry that wires `scripts/lib/api-login-core.ts` (synced generic CLI) to `scripts/api-login.project.ts` (the project auth adapter); a kept pre-split copy never imports either, so agentic CLI improvements land inert until the project ports its own auth flow into the adapter and takes upstream\'s entry',
@@ -534,7 +534,7 @@ const ARBITER_TIMEOUT_MS = 120_000;
  * Why it runs every sync: the upstream-sha marker records "upstream seen", not
  * "project resolved". Live finding: run 1 printed the BLOCKING row for a kept
  * `.github/workflows/regression.yml` and stamped its marker; run 2, with the
- * same failing `grep -q 'xray:payload'`, printed no row at all, and the only
+ * same failing `grep -q 'test:sync'`, printed no row at all, and the only
  * pointer to a release prerequisite was gone (see `detectProtectedDrift`).
  */
 export function prerequisiteArbiterPasses(prerequisite: PathPrerequisite, cwd: string): boolean {
@@ -1903,7 +1903,7 @@ export function collectParityFindings(input: ParityInput): ParityFinding[] {
     findings.push({
       surface: 'components',
       path: '.context/PBI/',
-      evidence: `${input.pbiCache.tracked} tracked path(s) still in git (Jira cache, gitignored by design); an ignore rule does not untrack what is already in the index; run the recipe${specsClause}; migration recipe saved to ${input.pbiCache.recipePath}`,
+      evidence: `${input.pbiCache.tracked} tracked path(s) still in git (tracker cache, gitignored by design); an ignore rule does not untrack what is already in the index; run the recipe${specsClause}; migration recipe saved to ${input.pbiCache.recipePath}`,
       suggested: 'decide',
       blocking: false,
     });

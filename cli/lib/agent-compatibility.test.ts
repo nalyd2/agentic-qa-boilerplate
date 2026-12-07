@@ -248,7 +248,7 @@ function codexPayload(sessionId: string, prompt: string): string {
 // ---------------------------------------------------------------------------
 
 /** The set this boilerplate ships (and the strict per-host shapes cover). */
-const BOILERPLATE_IDS = ['context7', 'slack-aurora', 'dbhub', 'openapi'];
+const BOILERPLATE_IDS = ['context7', 'slack-aurora', 'dbhub', 'openapi', 'azure-devops'];
 /**
  * A downstream set: no `dbhub`, no `slack-aurora`, plus servers the contract
  * has no shape for (`tavily` and `postman` left the shipped set with ADR-0005,
@@ -263,6 +263,7 @@ const SLACK_VARS = ['SLACK_MCP_XOXP_TOKEN', 'SLACK_MCP_REACTION_TOOL'];
 const DBHUB_VARS = ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'];
 const OPENAPI_VARS = ['API_BASE_URL', 'OPENAPI_SPEC_PATH'];
 const SUPABASE_VARS = ['SUPABASE_ACCESS_TOKEN'];
+const AZURE_DEVOPS_VARS = ['AZURE_DEVOPS_ORG', 'AZURE_DEVOPS_AUTH'];
 function loader(names: string[]): string[] {
   return mcpEnvLoaderArgs(names);
 }
@@ -313,6 +314,10 @@ const MCP_SERVERS: Record<string, unknown> = {
   'openapi': {
     command: 'bun',
     args: [...loader(OPENAPI_VARS), 'bun', 'x', '-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],
+  },
+  'azure-devops': {
+    command: 'bun',
+    args: [...loader(AZURE_DEVOPS_VARS), 'bun', 'scripts/ado-mcp.ts'],
   },
   'postman': {
     type: 'http',
@@ -376,6 +381,11 @@ const OPENCODE_SERVERS: Record<string, string> = {
       "command": ["bun", ${loaderLiteral(OPENAPI_VARS)}, "-y", "@ivotoby/openapi-mcp-server@1.16.1", "--tools", "dynamic"],
       "enabled": true,
     },`,
+  'azure-devops': `    "azure-devops": {
+      "type": "local",
+      "command": ["bun", ${loader(AZURE_DEVOPS_VARS).map(arg => JSON.stringify(arg)).join(', ')}, "bun", "scripts/ado-mcp.ts"],
+      "enabled": true,
+    },`,
   'postman': `    "postman": {
       "type": "remote",
       "url": "https://mcp.postman.com/mcp",
@@ -431,6 +441,12 @@ command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = [${loaderLiteral(OPENAPI_VARS)}, "-y", "@ivotoby/openapi-mcp-server@1.16.1", "--tools", "dynamic"]
+`,
+  'azure-devops': `[mcp_servers.azure-devops]
+command = "bun"
+enabled = true
+startup_timeout_sec = 30
+args = [${loader(AZURE_DEVOPS_VARS).map(arg => JSON.stringify(arg)).join(', ')}, "bun", "scripts/ado-mcp.ts"]
 `,
   'postman': `[mcp_servers.postman]
 url = "https://mcp.postman.com/mcp"
@@ -575,7 +591,7 @@ describe('agent identity', () => {
     const run = runEmitter({
       home: claudeHome('agentic-qa-boilerplate-7', 'derived'),
       env: CLAUDE_ENV,
-      input: claudePayload('sprint-testing UPEX-123 please plan the QA'),
+      input: claudePayload('sprint-testing 12345 please plan the QA'),
     });
 
     expect(run.exitCode).toBe(0);
@@ -584,16 +600,16 @@ describe('agent identity', () => {
     expect(output.additionalContext).not.toContain('OUTPUT CONTRACT');
     // The prompt that sets the title already reports it: the session takes the name with this prompt.
     expect(output.additionalContext).toContain(
-      `${HOOK_IDENTITY_MARKER} worktree=${resolveWorktree({}, REPO_ROOT)} session=UPEX-123-sprint-testing harness=claude-code`,
+      `${HOOK_IDENTITY_MARKER} worktree=${resolveWorktree({}, REPO_ROOT)} session=12345-sprint-testing harness=claude-code`,
     );
-    expect(output.sessionTitle).toBe('UPEX-123-sprint-testing');
+    expect(output.sessionTitle).toBe('12345-sprint-testing');
   });
 
   test('a user-set session name is never renamed and is used verbatim', () => {
     const run = runEmitter({
       home: claudeHome('release-audit', 'user'),
       env: CLAUDE_ENV,
-      input: claudePayload('sprint-testing UPEX-123 please plan the QA'),
+      input: claudePayload('sprint-testing 12345 please plan the QA'),
     });
 
     const output = hookSpecificOutput(run.stdout);
@@ -716,15 +732,15 @@ describe('agent identity', () => {
 
   test('an explicit --name hint in the prompt wins over the workflow shape', () => {
     expect(proposeSessionTitle({
-      prompt: 'test-automation UPEX-9 --name "fleet worker 2"',
+      prompt: 'test-automation 9001 --name "fleet worker 2"',
       identity: { nameSource: 'derived' },
     })).toBe('fleet worker 2');
     expect(proposeSessionTitle({
-      prompt: 'test-automation UPEX-9',
+      prompt: 'test-automation 9001',
       identity: { nameSource: 'none' },
-    })).toBe('UPEX-9-test-automation');
+    })).toBe('9001-test-automation');
     expect(proposeSessionTitle({
-      prompt: 'test-automation UPEX-9',
+      prompt: 'test-automation 9001',
       identity: { nameSource: 'unknown' },
     })).toBe('');
   });
@@ -785,7 +801,7 @@ describe('agent identity', () => {
     expect(proposeSessionTitle({ prompt: `/sprint-testing ${label} fleet worker.`, identity: { nameSource: 'none' }, handle: WORKER_HANDLE }))
       .toBe(`${label}--${WORKER_HANDLE}`);
     // No token: today's rules, and no handle on the other shapes.
-    expect(proposeSessionTitle({ prompt: 'test-automation UPEX-9', identity: { nameSource: 'none' }, handle: WORKER_HANDLE })).toBe('UPEX-9-test-automation');
+    expect(proposeSessionTitle({ prompt: 'test-automation 9001', identity: { nameSource: 'none' }, handle: WORKER_HANDLE })).toBe('9001-test-automation');
     expect(proposeSessionTitle({ prompt: 'what does this repo do?', identity: { nameSource: 'none' }, handle: WORKER_HANDLE })).toBe('');
     // A human-set name stays; the composed name is not re-emitted once set.
     expect(proposeSessionTitle({ prompt: WORKER_PROMPT, identity: { nameSource: 'user', sessionName: 'mine' }, handle: WORKER_HANDLE })).toBe('');
@@ -1418,8 +1434,21 @@ describe('MCP semantic parity', () => {
     }
   });
 
-  test('accepts the six boilerplate servers across all harnesses', () => {
+  test('accepts the five boilerplate servers across all harnesses', () => {
+    expect(BOILERPLATE_IDS).toHaveLength(5);
     expect(validateMcpParity(contractFixture())).toEqual([]);
+  });
+
+  test('azure-devops is a known server on every host, starts the launcher and reads only the two non-secret names', () => {
+    expect(KNOWN_MCP_IDS).toContain('azure-devops');
+    expect(KNOWN_MCP_IDS).toHaveLength(5);
+    for (const host of ['claude', 'opencode', 'codex', 'pi'] as const) {
+      const expected = EXPECTED_MCP[host]['azure-devops'];
+      expect(expected.args).toEqual(['scripts/ado-mcp.ts']);
+      expect(expected.dependsOn).toEqual(['AZURE_DEVOPS_AUTH', 'AZURE_DEVOPS_ORG']);
+    }
+    expect(mcpEnvLoaderArgs(AZURE_DEVOPS_VARS).join(' ')).toContain('--filter AZURE_DEVOPS_ORG,AZURE_DEVOPS_AUTH');
+    expect(mcpEnvLoaderArgs(AZURE_DEVOPS_VARS).join(' ')).not.toMatch(/TOKEN|PAT|SECRET/);
   });
 
   test('the real repository declares the same servers on every host', () => {

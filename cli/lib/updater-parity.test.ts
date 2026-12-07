@@ -262,8 +262,8 @@ describe('section-level evidence', () => {
     // comparing a narrower key set and reporting nothing to do.
     expect(structuralEvidence('.agents/project.yaml', 'project:\n  : : :\n', 'project:\n  name: null\n'))
       .toContain('does not parse');
-    // `.agents/jira-required.yaml` deliberately stays on the 2-level walk.
-    expect(structuralEvidence('.agents/jira-required.yaml', 'required:\n  a: 1\n', 'required:\n  a: 1\n  b: 2\n'))
+    // `.agents/methodology-manifest.yaml` deliberately stays on the 2-level walk.
+    expect(structuralEvidence('.agents/methodology-manifest.yaml', 'required:\n  a: 1\n', 'required:\n  a: 1\n  b: 2\n'))
       .toBe('informational: upstream added 1 key: "required.b"; merge = add the new keys, values are project identity and never compared');
     expect(structuralEvidence('x.md', '## A\n\nmine\n', '## A\n\ntheirs\n')).toBeNull();
     expect(structuralEvidence('x.md', '## A\n', '## A\n\n## B\n')).toBe('informational: upstream added 1 heading: "B"; merge = add the new headings, values are project identity and never compared');
@@ -1299,20 +1299,20 @@ describe('rows the diff-based table could not see before', () => {
     const upstream = temporaryRoot();
     write(root, '.agents/project.yaml', 'project:\n  project_name: acme\ngit_strategy:\n  strategy: solo-main\n  meta:\n    strategy_source: chosen\n');
     write(upstream, '.agents/project.yaml', 'project:\n  project_name: null\ngit_strategy:\n  strategy: solo-main\n  meta:\n    strategy_source: inherited\n');
-    write(root, '.agents/jira-required.yaml', 'required:\n  severity:\n    type: option\n');
-    write(upstream, '.agents/jira-required.yaml', 'required:\n  severity:\n    type: option\n  priority:\n    type: option\n');
+    write(root, '.agents/methodology-manifest.yaml', 'required:\n  severity:\n    type: option\n');
+    write(upstream, '.agents/methodology-manifest.yaml', 'required:\n  severity:\n    type: option\n  priority:\n    type: option\n');
     const findings = collectParityFindings({
       ...base(root, upstream),
-      drift: [{ path: '.agents/project.yaml', reason: 'identity', structural: true }, { path: '.agents/jira-required.yaml', reason: 'manifest', structural: true }],
+      drift: [{ path: '.agents/project.yaml', reason: 'identity', structural: true }, { path: '.agents/methodology-manifest.yaml', reason: 'manifest', structural: true }],
     });
     // project.yaml differs only in values (and the git stamp is `chosen`): nothing at all.
     expect(findings.filter(f => f.path === '.agents/project.yaml')).toEqual([]);
-    const jira = findings.find(f => f.path === '.agents/jira-required.yaml')!;
-    expect(jira.surface).toBe('instructions');
-    expect(jira.suggested).toBe('merge');
-    expect(jira.blocking).toBe(false);
-    expect(jira.evidence).toBe('informational: upstream added 1 key: "required.priority"; merge = add the new keys, values are project identity and never compared; manifest');
-    expect(jira.diff).toContain('+  priority:');
+    const manifest = findings.find(f => f.path === '.agents/methodology-manifest.yaml')!;
+    expect(manifest.surface).toBe('instructions');
+    expect(manifest.suggested).toBe('merge');
+    expect(manifest.blocking).toBe(false);
+    expect(manifest.evidence).toBe('informational: upstream added 1 key: "required.priority"; merge = add the new keys, values are project identity and never compared; manifest');
+    expect(manifest.diff).toContain('+  priority:');
   });
 
   test('a drifted file without key structure (a husky hook) reads its hunks; the row is never blocking', () => {
@@ -1448,7 +1448,7 @@ describe('a git-tracked .context/PBI/ cache is one row on Componentes', () => {
     // The ignore clause is the row's whole value: the ladder was already at full
     // parity with upstream while 370 paths stayed tracked, so "fix .gitignore" is
     // a detour the row must close off.
-    expect(findings[0].evidence).toBe('370 tracked path(s) still in git (Jira cache, gitignored by design); an ignore rule does not untrack what is already in the index; run the recipe; migration recipe saved to .agents/prompts/pbi-cache-migration.md');
+    expect(findings[0].evidence).toBe('370 tracked path(s) still in git (tracker cache, gitignored by design); an ignore rule does not untrack what is already in the index; run the recipe; migration recipe saved to .agents/prompts/pbi-cache-migration.md');
     expect(renderParityReport(findings, META).surfaces.find(s => s.surface === 'components')?.cell).toBe('1 hallazgo: .context/PBI/');
     // Nothing tracked: no row.
     expect(collectParityFindings({ root, upstreamDir: temporaryRoot(), drift: [], compatErrors: [], archivedSkills: [], archivedSkillsDir: join(root, 'x'), heldBack: [], envNewKeys: [], pbiCache: null })).toEqual([]);
@@ -1513,16 +1513,16 @@ describe('a kept file whose hunk gates another file of the same release', () => 
     // and the kept workflow's write-back fails silently behind continue-on-error.
     const root = temporaryRoot();
     const upstream = temporaryRoot();
-    write(root, '.github/workflows/regression.yml', 'jobs:\n  XrayImport:\n    steps:\n      - run: bun xray import junit test-results/junit.xml\n');
-    write(upstream, '.github/workflows/regression.yml', 'jobs:\n  XrayImport:\n    steps:\n      - run: bun run xray:payload\n');
+    write(root, '.github/workflows/regression.yml', 'jobs:\n  OldImport:\n    steps:\n      - run: bun run import-junit test-results/junit.xml\n');
+    write(upstream, '.github/workflows/regression.yml', 'jobs:\n  AdoSync:\n    steps:\n      - run: bun run test:sync ado-artifacts/e2e/atc_results.json\n');
     const findings = collectParityFindings({
       ...base(root, upstream),
       drift: [{ path: '.github/workflows/regression.yml', reason: 'CI suite adapted (secrets, envs, jobs)' }],
     });
     expect(findings).toHaveLength(1);
     expect(findings[0].blocking).toBe(true);
-    expect(findings[0].evidence).toContain('XrayImport');
-    expect(findings[0].evidence).toContain('`bun run xray:payload`');
+    expect(findings[0].evidence).toContain('AdoSync');
+    expect(findings[0].evidence).toContain('`bun run test:sync <atc_results.json>`');
     const gate = prerequisiteFor('.github/workflows/regression.yml')!.gate;
     // The arbiter is a command, and it fails on the kept copy and passes on upstream's.
     expect(spawnSync('sh', ['-c', gate], { cwd: root }).status).not.toBe(0);
@@ -1540,11 +1540,11 @@ describe('a kept file whose hunk gates another file of the same release', () => 
 describe('a BLOCKING row stays while its arbiter fails, whatever its marker says', () => {
   // Live finding: run 1 printed the kept `.github/workflows/regression.yml` as
   // BLOCKING and stamped its upstream-sha marker; run 2, with nothing changed
-  // and `grep -q 'xray:payload'` still failing, printed no row for it at all.
+  // and `grep -q 'test:sync'` still failing, printed no row for it at all.
   // The marker records "upstream seen", never "project resolved".
   const FILE = '.github/workflows/regression.yml';
-  const KEPT = 'jobs:\n  Project:\n    steps:\n      - run: bun xray import junit test-results/junit.xml\n';
-  const UPSTREAM = 'jobs:\n  XrayImport:\n    steps:\n      - run: bun run xray:payload\n';
+  const KEPT = 'jobs:\n  Project:\n    steps:\n      - run: bun run import-junit test-results/junit.xml\n';
+  const UPSTREAM = 'jobs:\n  AdoSync:\n    steps:\n      - run: bun run test:sync ado-artifacts/e2e/atc_results.json\n';
   const watch: ProtectedWatchEntry[] = [{ path: FILE, reason: 'CI suite adapted (secrets, envs, jobs)' }];
   const arbiterFails = (root: string) => (entry: ProtectedWatchEntry): boolean => {
     const prerequisite = prerequisiteFor(entry.path);
@@ -1586,7 +1586,7 @@ describe('a BLOCKING row stays while its arbiter fails, whatever its marker says
 
     // The project ports the hunk and keeps its own job: it still differs from
     // upstream, but the arbiter passes, so the row is gone.
-    write(root, FILE, `${KEPT}  XrayImport:\n    steps:\n      - run: bun run xray:payload\n`);
+    write(root, FILE, `${KEPT}  AdoSync:\n    steps:\n      - run: bun run test:sync ado-artifacts/e2e/atc_results.json\n`);
     expect(syncRun(root, upstream)).toEqual([]);
   });
 
@@ -1649,15 +1649,15 @@ describe('evidence a reader can act on without opening the diff', () => {
 
   test('a truncated additions list still names every new top-level object', () => {
     // Live finding (Bunkai): one of the "+3 more" on a CI workflow row was a
-    // 99-line `jobs.XrayImport`, so a 180-line change read as six lines.
+    // 99-line `jobs.AdoSync`, so a 180-line change read as six lines.
     const project = 'name: regression\non:\n  push: {}\njobs:\n  Smoke:\n    runs-on: ubuntu-latest\n';
-    const upstream = 'name: regression\non:\n  push: {}\nconcurrency:\n  group: ci\n  cancel-in-progress: true\nenv:\n  TZ: UTC\njobs:\n  Smoke:\n    runs-on: ubuntu-latest\n  XrayImport:\n    runs-on: ubuntu-latest\n';
+    const upstream = 'name: regression\non:\n  push: {}\nconcurrency:\n  group: ci\n  cancel-in-progress: true\nenv:\n  TZ: UTC\njobs:\n  Smoke:\n    runs-on: ubuntu-latest\n  AdoSync:\n    runs-on: ubuntu-latest\n';
     const evidence = describeWatchedFile('.github/workflows/regression.yml', project, upstream, '--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n');
-    expect(evidence).toBe('upstream added 6 keys: "concurrency", "env", "jobs.XrayImport" (new objects), "concurrency.group", "concurrency.cancel-in-progress", "env.TZ"; nothing project-only; 1 hunk (+1/-1)');
+    expect(evidence).toBe('upstream added 6 keys: "concurrency", "env", "jobs.AdoSync" (new objects), "concurrency.group", "concurrency.cancel-in-progress", "env.TZ"; nothing project-only; 1 hunk (+1/-1)');
     // With more scalars than the list shows, the containers still survive the truncation.
-    const many = 'name: regression\non:\n  push: {}\nconcurrency:\n  group: ci\n  cancel-in-progress: true\n  a: 1\n  b: 2\njobs:\n  Smoke:\n    runs-on: ubuntu-latest\n  XrayImport:\n    runs-on: ubuntu-latest\n';
+    const many = 'name: regression\non:\n  push: {}\nconcurrency:\n  group: ci\n  cancel-in-progress: true\n  a: 1\n  b: 2\njobs:\n  Smoke:\n    runs-on: ubuntu-latest\n  AdoSync:\n    runs-on: ubuntu-latest\n';
     const truncated = describeWatchedFile('.github/workflows/regression.yml', project, many, '');
-    expect(truncated).toContain('"concurrency", "jobs.XrayImport" (new objects)');
+    expect(truncated).toContain('"concurrency", "jobs.AdoSync" (new objects)');
     expect(truncated).toContain('+1 more');
     // Three additions or fewer are all named anyway: no marker, no noise.
     expect(describeWatchedFile('.mcp.json', '{"mcpServers":{"a":{}}}', '{"mcpServers":{"a":{},"b":{}}}', '')).toContain('upstream added 1 key: "mcpServers.b";');
@@ -1823,12 +1823,12 @@ describe('an appended script whose target file is absent', () => {
   }
 
   test('the targets of a script are the files bun, node or tsx execute, never a script name, a built-in or a binary', () => {
-    expect(scriptFileTargets('bun tests/utils/xrayResults.ts')).toEqual(['tests/utils/xrayResults.ts']);
-    expect(scriptFileTargets('bun --no-env-file scripts/launch.ts --warn bun tests/utils/jiraSync.ts')).toEqual(['scripts/launch.ts', 'tests/utils/jiraSync.ts']);
+    expect(scriptFileTargets('bun tests/utils/adoSync.ts')).toEqual(['tests/utils/adoSync.ts']);
+    expect(scriptFileTargets('bun --no-env-file scripts/launch.ts --warn bun tests/utils/adoSync.ts')).toEqual(['scripts/launch.ts', 'tests/utils/adoSync.ts']);
     expect(scriptFileTargets('bun run cli/sprint-board/index.ts serve --open')).toEqual(['cli/sprint-board/index.ts']);
     expect(scriptFileTargets('bun cli/preflight.ts --for setup --gate && bun cli/install.ts')).toEqual(['cli/preflight.ts', 'cli/install.ts']);
     expect(scriptFileTargets('node ./scripts/x.mjs')).toEqual(['scripts/x.mjs']);
-    for (const none of ['bun run lint:check && bun run types:check', 'bun test', 'bunx playwright test', 'bun xray import', 'tsc --noEmit', 'eslint .']) {
+    for (const none of ['bun run lint:check && bun run types:check', 'bun test', 'bunx playwright test', 'bun run test:sync', 'tsc --noEmit', 'eslint .']) {
       expect(scriptFileTargets(none)).toEqual([]);
     }
   });
@@ -1838,15 +1838,15 @@ describe('an appended script whose target file is absent', () => {
     const upstream = temporaryRoot();
     write(root, 'cli/sprint-board/index.ts', 'board\n');
     const appended = [
-      { file: 'package.json', section: 'scripts', key: 'xray:payload', value: 'bun tests/utils/xrayResults.ts' },
+      { file: 'package.json', section: 'scripts', key: 'test:sync', value: 'bun tests/utils/adoSync.ts' },
       { file: 'package.json', section: 'scripts', key: 'board', value: 'bun run cli/sprint-board/index.ts' },
       { file: 'package.json', section: 'devDependencies', key: 'x.ts', value: 'bun missing.ts' },
     ];
     const findings = collectParityFindings({ ...base(root, upstream), packageJsonAppended: appended }).filter(f => f.blocking);
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ surface: 'package', path: 'package.json', blocking: true });
-    expect(findings[0].evidence).toContain('scripts.xray:payload');
-    expect(findings[0].evidence).toContain('`tests/utils/xrayResults.ts`');
+    expect(findings[0].evidence).toContain('scripts.test:sync');
+    expect(findings[0].evidence).toContain('`tests/utils/adoSync.ts`');
     expect(findings[0].evidence).toContain('Module not found');
     expect(strictVerdict(true, findings).exitCode).toBe(1);
   });
@@ -1854,8 +1854,8 @@ describe('an appended script whose target file is absent', () => {
   test('on a dry-run, a target upstream ships is one the real run delivers: no row', () => {
     const root = temporaryRoot();
     const upstream = temporaryRoot();
-    write(upstream, 'tests/utils/xrayResults.ts', 'payload\n');
-    const appended = [{ file: 'package.json', section: 'scripts', key: 'xray:payload', value: 'bun tests/utils/xrayResults.ts' }];
+    write(upstream, 'tests/utils/adoSync.ts', 'payload\n');
+    const appended = [{ file: 'package.json', section: 'scripts', key: 'test:sync', value: 'bun tests/utils/adoSync.ts' }];
     expect(collectParityFindings({ ...base(root, upstream), packageJsonAppended: appended, dryRun: true })).toEqual([]);
     expect(collectParityFindings({ ...base(root, upstream), packageJsonAppended: appended })).toHaveLength(1);
   });
@@ -1901,9 +1901,9 @@ describe('an appended script whose target file is absent', () => {
       ...base(root, temporaryRoot()),
       boilerplateCopiesRemoved: ['cli/a.test.ts', 'cli/b.test.ts'],
       boilerplateCleanupBackup: join(root, '.backups', 'update-x'),
-      boilerplateCopiesKept: [{ path: 'cli/c.test.ts', reason: 'edited' }, { path: 'scripts/sync-jira-issues.test.ts', reason: 'protected' }],
+      boilerplateCopiesKept: [{ path: 'cli/c.test.ts', reason: 'edited' }, { path: 'scripts/sync-example.test.ts', reason: 'protected' }],
     });
-    expect(findings.map(f => f.path)).toEqual(['2 boilerplate-only files', 'cli/c.test.ts', 'scripts/sync-jira-issues.test.ts']);
+    expect(findings.map(f => f.path)).toEqual(['2 boilerplate-only files', 'cli/c.test.ts', 'scripts/sync-example.test.ts']);
     expect(findings.every(f => !f.blocking && f.suggested === 'keep project')).toBe(true);
     expect(findings[0].evidence).toContain('.backups/update-x');
     expect(findings[1].evidence).toContain('bun test cli/c.test.ts');

@@ -80,6 +80,26 @@
       ],
       "exposure": "deferred",
       "description": "API schema: discover endpoints and read their shapes; execute requests with curl"
+    },
+    "azure-devops": {
+      "command": "bun",
+      "args": [
+        "x",
+        "-p",
+        "varlock@1.20.0",
+        "varlock",
+        "run",
+        "--no-redact-stdout",
+        "--inject",
+        "vars",
+        "--filter",
+        "AZURE_DEVOPS_ORG,AZURE_DEVOPS_AUTH",
+        "--",
+        "bun",
+        "scripts/ado-mcp.ts"
+      ],
+      "exposure": "deferred",
+      "description": "Azure DevOps: read user stories and work items, manage test plans and test cases, record results on test cases"
     }
   }
 }

@@ -136,6 +136,29 @@
         "dynamic"
       ],
       "enabled": true
+    },
+    // Azure DevOps (official @azure-devops/mcp, pinned in scripts/ado-mcp.ts). The org and
+    // the sign-in method are non-secret .env values; sign-in itself (browser or `az login`)
+    // is handled by the server, so no token lives in this file or in .env.
+    "azure-devops": {
+      "type": "local",
+      "command": [
+        "bun",
+        "x",
+        "-p",
+        "varlock@1.20.0",
+        "varlock",
+        "run",
+        "--no-redact-stdout",
+        "--inject",
+        "vars",
+        "--filter",
+        "AZURE_DEVOPS_ORG,AZURE_DEVOPS_AUTH",
+        "--",
+        "bun",
+        "scripts/ado-mcp.ts"
+      ],
+      "enabled": true
     }
   },
 
@@ -203,7 +226,6 @@
 
       "playwright *": "allow",
       "allure *": "allow",
-      "acli *": "allow",
 
       "rm -rf *": "deny",
       "wget *": "deny",

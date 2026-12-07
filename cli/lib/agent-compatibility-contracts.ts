@@ -47,6 +47,7 @@ export const KNOWN_MCP_IDS = [
   'slack-aurora',
   'dbhub',
   'openapi',
+  'azure-devops',
 ] as const;
 
 /**
@@ -118,7 +119,7 @@ export const MCP_ENV_LOADER_HEAD = ['x', '-p', 'varlock@1.20.0', 'varlock', 'run
 export function mcpEnvLoaderArgs(names: readonly string[]): string[] {
   return [...MCP_ENV_LOADER_HEAD, names.join(','), '--'];
 }
-// LINT.ThenChange(.agents/instructions/agent-critical-rules.md, .agents/instructions/agent-harnesses.md, .agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md, docs/core/variables-de-entorno.html)
+// LINT.ThenChange(.agents/instructions/agent-critical-rules.md, .agents/instructions/agent-harnesses.md, .agents/skills/agentic-qa-core/references/ado-mcp-integration.md, docs/core/variables-de-entorno.html)
 
 /**
  * The loader Codex used before the filter existed: every `.env` value, no
@@ -293,6 +294,17 @@ const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
     args: ['x', '-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],
     envLoader: true,
     dependsOn: ['API_BASE_URL', 'OPENAPI_SPEC_PATH'],
+  }),
+  // The official Azure DevOps MCP. It takes the organization as a POSITIONAL argument, which a
+  // host config cannot interpolate from `.env`, so every host starts `scripts/ado-mcp.ts`, which
+  // builds the real command (package pin, `--authentication`, `-d` domains). Both names are
+  // non-secret: sign-in is the server's own (browser or `az login`), never a stored token.
+  'azure-devops': server({
+    transport: 'stdio',
+    command: 'bun',
+    args: ['scripts/ado-mcp.ts'],
+    envLoader: true,
+    dependsOn: ['AZURE_DEVOPS_AUTH', 'AZURE_DEVOPS_ORG'],
   }),
 };
 

@@ -277,6 +277,8 @@ describe('installer Codex lifecycle', () => {
     // of prompting. No remote server's key appears: those run at harness level.
     const expected = [
       'API_BASE_URL',
+      'AZURE_DEVOPS_AUTH',
+      'AZURE_DEVOPS_ORG',
       'DBHUB_DATABASE',
       'DBHUB_HOST',
       'DBHUB_PASSWORD',
