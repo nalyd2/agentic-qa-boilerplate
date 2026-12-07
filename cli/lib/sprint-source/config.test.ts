@@ -1,4 +1,5 @@
-import type { BoardConfigResult } from './config.ts';
+import type { BoardConfigResult, Catalogs } from './config.ts';
+import { SOURCE_KINDS } from './types.ts';
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -73,11 +74,13 @@ describe('board config: derived values come from their existing homes', () => {
     expect(config.ticketKeyPattern.test('UPEX-101')).toBe(false);
   });
 
-  test('auto follows issue_tracker: none and github read the tickets file, anything else reads Azure DevOps', () => {
+  test('auto follows issue_tracker: none and github read the tickets file, azure-devops and jira read their tracker', () => {
     expect(sourceFromIssueTracker('azure-devops')).toBe('azure-devops');
     expect(sourceFromIssueTracker(null)).toBe('azure-devops');
     expect(sourceFromIssueTracker('none')).toBe('none');
     expect(sourceFromIssueTracker(' GitHub ')).toBe('none');
+    expect(sourceFromIssueTracker('jira')).toBe('jira-native');
+    expect(sourceFromIssueTracker('jira', 'bun xray')).toBe('jira-xray');
   });
 
   test('an explicit pattern overrides the default', () => {
@@ -172,12 +175,12 @@ describe('board config: every error names its key path', () => {
 
   test('bad timezone, evidence host with a scheme, duplicate person, unknown source', () => {
     const errors = invalid(resolve(project({
-      source: 'jira-xray',
+      source: 'linear',
       timezone: 'Mars/Olympus',
       evidence: { allowed_hosts: ['https://claude.ai'] },
       people: [{ name: 'Rowan QA' }, { name: 'Rowan QA' }],
     })));
-    expect(errors).toContain('board.source: expected auto | azure-devops | none');
+    expect(errors).toContain(`board.source: expected auto | ${SOURCE_KINDS.join(' | ')}`);
     expect(errors).toContain('board.timezone: "Mars/Olympus" is not an IANA time zone (e.g. America/New_York)');
     expect(errors.some(e => e.includes('must be a bare host name'))).toBe(true);
     expect(errors).toContain('board.people[1].name: "Rowan QA" is listed twice');
@@ -213,6 +216,94 @@ describe('board config: the sprint\'s bug query', () => {
     const orWiql = ok(resolve(project({ wiql: 'SELECT [System.Id] FROM WorkItems WHERE ([System.State] = \'New\' OR [System.State] = \'Active\') AND [System.WorkItemType] = \'User Story\'' })));
     expect(orWiql.config.bugWiql).toBeNull();
     expect(orWiql.warnings.some(w => w.startsWith('board.bug_wiql: board.wiql has an OR / NOT'))).toBe(true);
+  });
+});
+
+describe('board config: one block, two trackers (the selection is configuration)', () => {
+  const CATALOGS: Catalogs = {
+    workflows: {
+      story: { jira_issue_type: { name: 'Story' }, statuses: { to_do: { name: 'To Do' }, in_test: { name: 'In Test' }, done: { name: 'Done' }, aborted: { name: 'Aborted' } } },
+      bug: { jira_issue_type: { name: 'Bug' }, statuses: { open: { name: 'Open' }, closed: { name: 'Closed' }, rejected: { name: 'Rejected' } } },
+    },
+    fields: { test_status: { id: 'customfield_1', options: { passed: '1', failed: '2' } } },
+    linkTypes: { test: { name: 'Test' } },
+  };
+  const JQL = 'project = ACME AND sprint in openSprints() AND issuetype = Story';
+
+  /** A filled jira project yaml; `board`/`tracker` overrides merge into the block and the tracker. */
+  function jiraProject(board: Record<string, unknown> = {}, tracker: Record<string, unknown> = {}, tmsCli: unknown = 'acli'): Record<string, unknown> {
+    return {
+      project: { project_name: 'Acme Store', project_key: 'ACME' },
+      issue_tracker: { issue_tracker: 'jira', atlassian_url: 'https://acme.atlassian.net', ...tracker },
+      testing: { default_env: 'staging', tms_cli: tmsCli },
+      git_strategy: { branches: { production: 'main' }, policy: { require_pr_reviews: 2 } },
+      board: {
+        source: 'auto',
+        jql: JQL,
+        statuses: {
+          tickets: { not_ready: ['to_do'], in_test: ['in_test'], tested: ['done'], blocked: [], dropped: ['aborted'] },
+          bugs: { open: ['open'], fixed: [], resolved: ['closed'], discarded: ['rejected'] },
+        },
+        ...board,
+      },
+    };
+  }
+  const resolveJira = (root: Record<string, unknown>): BoardConfigResult => resolveBoardConfig(root, CATALOGS);
+
+  test('issue_tracker: jira resolves to the jira adapter, from its own homes', () => {
+    const result = resolveBoardConfig(jiraProject(), CATALOGS);
+    const { config, derived } = ok(result);
+    expect(config.source).toBe('jira-native');
+    expect(config.jiraHost).toBe('https://acme.atlassian.net');
+    expect(config.jql).toBe(JQL);
+    expect(config.projectKey).toBe('ACME');
+    expect(config.ticketKeyPattern.source).toBe('^ACME-\\d+$');
+    expect(config.bugJql).toBe('project = ACME AND sprint in openSprints() AND issuetype in ("Bug")');
+    expect(config.catalogs.workflows).toBe(CATALOGS.workflows);
+    expect(config.statuses.tests['NOT RUN']).toEqual(['TODO', 'EXECUTING', 'ABORTED', 'n_r']);
+    const from = Object.fromEntries(derived.map(d => [d.key, d.from]));
+    expect(from['board.source']).toBe('issue_tracker.issue_tracker (board.source: auto)');
+    expect(from.jiraHost).toBe('issue_tracker.atlassian_url');
+    expect(from['board.ticket_key_pattern']).toBe('project.project_key');
+    expect(from['board.bug_jql']).toBe('board.jql');
+  });
+
+  test('testing.tms_cli picks the Jira modality, and an explicit source overrides the tracker', () => {
+    expect(ok(resolveJira(jiraProject({}, {}, 'bun xray'))).config.source).toBe('jira-xray');
+    expect(ok(resolveJira(jiraProject({}, {}, null))).config.source).toBe('jira-native');
+    const adoRoot = jiraProject({ source: 'jira-xray' }, {}, 'acli');
+    expect(ok(resolveJira(adoRoot)).config.source).toBe('jira-xray');
+  });
+
+  test('a tracker that is neither jira nor azure-devops fails by name, never silently', () => {
+    const errors = invalid(resolveBoardConfig(jiraProject({}, { issue_tracker: 'linear' }), CATALOGS));
+    expect(errors).toContain('issue_tracker.issue_tracker: "linear" is not a supported tracker (expected jira | azure-devops | github | none)');
+  });
+
+  test('a key only the other provider reads is named against the resolved source', () => {
+    const underAdo = invalid(resolve(project({ jql: 'project = ACME' })));
+    expect(underAdo.some(e => e.startsWith('board.jql: unknown key for the azure-devops source'))).toBe(true);
+    const underJira = invalid(resolveBoardConfig(jiraProject({ wiql: STORY_WIQL, qa_owner_field: 'Custom.QAOwner' }), CATALOGS));
+    expect(underJira).toContain('board.wiql: unknown key for the jira-native source (expected one of: source, tickets_file, jql, bug_jql, ticket_key_pattern, timezone, statuses, people, evidence, brand)');
+    expect(underJira).toContain('board.qa_owner_field: unknown key for the jira-native source (expected one of: source, tickets_file, jql, bug_jql, ticket_key_pattern, timezone, statuses, people, evidence, brand)');
+  });
+
+  test('a jira board with no query, no site or no workflow catalog says what is missing', () => {
+    const noQuery = resolveBoardConfig(jiraProject({ jql: null }), CATALOGS);
+    expect(noQuery.state).toBe('unconfigured');
+    if (noQuery.state === 'unconfigured') { expect(noQuery.reason).toContain('board.jql'); }
+    const noSite = resolveBoardConfig(jiraProject({}, { atlassian_url: null }), CATALOGS);
+    expect(noSite.state).toBe('unconfigured');
+    if (noSite.state === 'unconfigured') { expect(noSite.reason).toContain('issue_tracker.atlassian_url'); }
+    expect(invalid(resolveBoardConfig(jiraProject(), { workflows: null, fields: null }))).toContain('.agents/jira-workflows.json is missing: the jira-native source names statuses by its workflow slugs (run `bun run jira:sync-workflows`)');
+  });
+
+  test('a status slug no catalog declares is an error, and no ticket key pattern without a project key', () => {
+    const foreignSlug = invalid(resolveJira(jiraProject({ statuses: { tickets: { not_ready: ['open'], in_test: [], tested: [], blocked: [], dropped: [] }, bugs: { open: ['open'], fixed: [], resolved: [], discarded: [] } } })));
+    expect(foreignSlug).toContain('board.statuses.tickets.not_ready: "open" is not a status of the story / tech_story work types in .agents/jira-workflows.json');
+    const noProjectKey = jiraProject();
+    (noProjectKey.project as Record<string, unknown>).project_key = null;
+    expect(invalid(resolveJira(noProjectKey))).toContain('board.ticket_key_pattern: null and project.project_key is unset; fill one of them');
   });
 });
 

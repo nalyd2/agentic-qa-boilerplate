@@ -68,11 +68,23 @@ teardown('Global Teardown: report ATC coverage', () => {
     );
   }
   else {
-    // Say it out loud: a silent no-op hid that results never reached Azure DevOps.
+    // Say it out loud: a silent no-op hid that results never reached the tracker.
     console.log(
-      '\n[SKIP] TMS sync is OFF — these results were NOT written back to Azure DevOps. Set AUTO_SYNC=true to enable it, then run `bun run test:sync` after the suite.',
+      '\n[SKIP] TMS sync is OFF — these results were NOT written back to any tracker. Set AUTO_SYNC=true to enable it, then run `bun run test:sync` after the suite.',
     );
-    if (config.tms.provider === 'azure-devops') {
+    // Name only the variables of the SELECTED provider: the others are not
+    // misconfigured, they are simply not this project's tracker.
+    if (config.tms.provider === 'xray') {
+      console.log(
+        '       Then set XRAY_CLIENT_ID and XRAY_CLIENT_SECRET (Xray Cloud -> API keys), and STP_EXECUTION_KEY to the RTR (the Test Execution for this regression run, linked to the RTP) or, at sprint close, to the STR; otherwise a new Execution is minted per run (set RTP_KEY so it is at least plan-linked).',
+      );
+    }
+    else if (config.tms.provider === 'jira') {
+      console.log(
+        '       Then set ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN, and issue_tracker.atlassian_url in .agents/project.yaml. Results land on each Test issue: the status field from .agents/jira-fields.json (`test_status`), or JIRA_TEST_STATUS_FIELD to override it.',
+      );
+    }
+    else if (config.tms.provider === 'azure-devops') {
       console.log(
         '       Then set AZURE_DEVOPS_ORG (the organization name in dev.azure.com/<org>), AZURE_DEVOPS_PROJECT, and AZURE_DEVOPS_AUTH to interactive (default) or azcli; AZURE_DEVOPS_TEST_PLAN_ID is optional and only names the regression Test Plan. The sign-in belongs to the Azure DevOps MCP server, so there is no token to paste here.',
       );

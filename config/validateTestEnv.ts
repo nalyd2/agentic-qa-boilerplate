@@ -4,8 +4,10 @@
  * PROJECT-OWNED. Validates the SHAPE of the runtime configuration, never the
  * presence of a project credential:
  * - `TEST_ENV` names an environment this project declares (here)
- * - Azure DevOps MCP settings (org, project, auth method), only when `AUTO_SYNC=true` (synced core:
- *   `validateTmsEnvironment` in `config/variables.core.ts`)
+ * - the SELECTED tracker's settings, only when `AUTO_SYNC=true` (synced core:
+ *   `validateTmsEnvironment` in `config/variables.core.ts`). One provider at a
+ *   time: selecting `azure-devops` never asks for an `XRAY_*` / `ATLASSIAN_*`
+ *   value, and selecting `xray` or `jira` never asks for an `AZURE_DEVOPS_*` one.
  *
  * The test-user pair (`LOCAL_USER_*`, `STAGING_USER_*`) is deliberately NOT
  * checked here any more. Those variables are project-under-test examples the
@@ -22,9 +24,11 @@
  *   - Standalone: bun run config/validateTestEnv.ts  (bun run test:env:check)
  */
 
-// Imported from the synced core rather than through `@variables` so this module
-// keeps working standalone without pulling in the whole config graph.
-import { validateTmsEnvironment } from './variables.core';
+// The Atlassian host is resolved, not read from the environment: it lives in
+// `.agents/project.yaml` -> `issue_tracker.atlassian_url`. Imported from the
+// synced core rather than through `@variables` so this module keeps working
+// standalone without pulling in the whole config graph.
+import { resolvedAtlassianUrlForValidation, validateTmsEnvironment } from './variables.core';
 
 /**
  * The environments this project declares. Keep in step with `Environment` and
@@ -38,6 +42,16 @@ export interface EnvVarsToValidate {
   TEST_ENV: string
   AUTO_SYNC: string
   TMS_PROVIDER?: string
+  XRAY_CLIENT_ID?: string
+  XRAY_CLIENT_SECRET?: string
+  /**
+   * The Atlassian site HOST. Despite the name, callers must NOT source this
+   * from `process.env` — it is resolved from `.agents/project.yaml`. The field
+   * keeps the historical name so the shape stays stable for existing callers.
+   */
+  ATLASSIAN_URL?: string
+  ATLASSIAN_EMAIL?: string
+  ATLASSIAN_API_TOKEN?: string
   AZURE_DEVOPS_ORG?: string
   AZURE_DEVOPS_PROJECT?: string
   AZURE_DEVOPS_AUTH?: string
@@ -71,7 +85,14 @@ if (import.meta.main) {
   const vars: EnvVarsToValidate = {
     TEST_ENV: process.env.TEST_ENV || 'local',
     AUTO_SYNC: process.env.AUTO_SYNC || 'false',
-    TMS_PROVIDER: process.env.TMS_PROVIDER || 'azure-devops',
+    TMS_PROVIDER: process.env.TMS_PROVIDER || 'none',
+    XRAY_CLIENT_ID: process.env.XRAY_CLIENT_ID,
+    XRAY_CLIENT_SECRET: process.env.XRAY_CLIENT_SECRET,
+    // Resolved, not read: the host lives in .agents/project.yaml and only falls
+    // back to the env var for a repo that has not been set up yet.
+    ATLASSIAN_URL: resolvedAtlassianUrlForValidation(),
+    ATLASSIAN_EMAIL: process.env.ATLASSIAN_EMAIL,
+    ATLASSIAN_API_TOKEN: process.env.ATLASSIAN_API_TOKEN,
     AZURE_DEVOPS_ORG: process.env.AZURE_DEVOPS_ORG,
     AZURE_DEVOPS_PROJECT: process.env.AZURE_DEVOPS_PROJECT,
     AZURE_DEVOPS_AUTH: process.env.AZURE_DEVOPS_AUTH,

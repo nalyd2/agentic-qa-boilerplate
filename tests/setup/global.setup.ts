@@ -37,9 +37,9 @@ setup('Global Setup: prepare environment', async () => {
 const AZURE_DEVOPS_AUTH_METHODS = ['interactive', 'azcli'];
 
 /**
- * The Azure DevOps MCP settings `AUTO_SYNC=true` needs. Nothing here checks a
- * credential: sign-in is the MCP server's own (interactive browser locally,
- * `az login` in CI), so there is no token to read or paste.
+ * The settings `AUTO_SYNC=true` needs for the SELECTED tracker, and only that
+ * one: a project that picks Azure DevOps is never told an `XRAY_*` value is
+ * missing, and one that picks Xray is never told an `AZURE_DEVOPS_*` one is.
  *
  * The same rules live in `validateTmsEnvironment` (`config/variables.core`),
  * which this project runs through `bun run test:env:check`; a test-side import
@@ -47,18 +47,41 @@ const AZURE_DEVOPS_AUTH_METHODS = ['interactive', 'azcli'];
  * variable names they share.
  */
 function validateTmsConfig(): void {
-  if (!config.tms.autoSync || config.tms.provider !== 'azure-devops') {
+  if (!config.tms.autoSync) {
     return;
   }
 
-  const { org, project, auth } = config.tms.azureDevOps;
-  const problems = [
-    ...(org ? [] : ['AZURE_DEVOPS_ORG is not set (the organization name in dev.azure.com/<org>)']),
-    ...(project ? [] : ['AZURE_DEVOPS_PROJECT is not set (the Azure DevOps project name)']),
-    ...(AZURE_DEVOPS_AUTH_METHODS.includes(auth)
-      ? []
-      : [`AZURE_DEVOPS_AUTH is "${auth}", not one of ${AZURE_DEVOPS_AUTH_METHODS.join(' | ')} (token-based methods are not supported: sign-in belongs to the MCP server)`]),
-  ];
+  const { provider } = config.tms;
+  const problems: string[] = [];
+  let remedy: string;
+
+  if (provider === 'xray') {
+    const { clientId, clientSecret } = config.tms.xray;
+    if (!clientId) { problems.push('XRAY_CLIENT_ID is not set (Xray Cloud -> API keys)'); }
+    if (!clientSecret) { problems.push('XRAY_CLIENT_SECRET is not set (Xray Cloud -> API keys)'); }
+    remedy = 'Add the missing values as repository Secrets and reference them in the workflow env block.';
+  }
+  else if (provider === 'jira') {
+    const { url, user, apiToken } = config.tms.jira;
+    if (!url) {
+      problems.push('the Atlassian host is not set (issue_tracker.atlassian_url in .agents/project.yaml, `bun run agents:setup`)');
+    }
+    if (!user) { problems.push('ATLASSIAN_EMAIL is not set'); }
+    if (!apiToken) { problems.push('ATLASSIAN_API_TOKEN is not set'); }
+    remedy = 'Add the missing secrets to the workflow env block and set the host in .agents/project.yaml.';
+  }
+  else if (provider === 'azure-devops') {
+    const { org, project, auth } = config.tms.azureDevOps;
+    if (!org) { problems.push('AZURE_DEVOPS_ORG is not set (the organization name in dev.azure.com/<org>)'); }
+    if (!project) { problems.push('AZURE_DEVOPS_PROJECT is not set (the Azure DevOps project name)'); }
+    if (!(AZURE_DEVOPS_AUTH_METHODS as readonly string[]).includes(auth)) {
+      problems.push(`AZURE_DEVOPS_AUTH is "${auth}", not one of ${AZURE_DEVOPS_AUTH_METHODS.join(' | ')} (token-based methods are not supported: sign-in belongs to the MCP server)`);
+    }
+    remedy = 'Add the missing values as repository variables or Secrets and reference them in the workflow env block. The sign-in itself belongs to the MCP server: AZURE_DEVOPS_AUTH=azcli needs an `az login` step before the test run.';
+  }
+  else {
+    return;
+  }
 
   if (problems.length === 0) {
     return;
@@ -66,16 +89,13 @@ function validateTmsConfig(): void {
 
   if (env.isCI) {
     console.error(
-      '[ERROR] AUTO_SYNC=true in CI but the Azure DevOps MCP configuration is incomplete: '
-      + `${problems.join('; ')}. `
-      + 'Add the missing values as repository variables or Secrets and reference them '
-      + 'in the workflow env block. The sign-in itself belongs to the MCP server: '
-      + 'AZURE_DEVOPS_AUTH=azcli needs an `az login` step before the test run.',
+      `[ERROR] AUTO_SYNC=true in CI but the ${provider} configuration is incomplete: `
+      + `${problems.join('; ')}. ${remedy}`,
     );
     process.exitCode = 1;
     return;
   }
 
-  console.warn(`[WARN] Azure DevOps MCP configuration incomplete: ${problems.join('; ')}`);
-  console.warn('   TMS sync will be skipped during test execution. No token is stored in this repo: the MCP server signs in.');
+  console.warn(`[WARN] ${provider} configuration incomplete: ${problems.join('; ')}`);
+  console.warn('   TMS sync will be skipped during test execution.');
 }

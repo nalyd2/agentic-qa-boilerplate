@@ -75,8 +75,8 @@ const GENERATED_BANNER_LINE = `# ${CORE_SCHEMA_FILE} - GENERATED from ${SCHEMA_S
 
 /**
  * Optional settings `.env.example` documents as COMMENTED lines and that the
- * runtime reads with a default (`config/variables.core.ts`).
- * They are not in `VAR_MANIFEST` because the
+ * runtime reads with a default (`config/variables.core.ts`,
+ * `scripts/sync-jira-issues.ts`). They are not in `VAR_MANIFEST` because the
  * installer never collects or pushes them, but the schema MUST declare them:
  * varlock treats an undeclared key found in `.env` as implicitly sensitive,
  * and an undeclared key with an EMPTY value as a validation failure
@@ -100,11 +100,16 @@ export const RUNTIME_KNOBS: readonly RuntimeKnob[] = [
   { name: 'SCREENSHOT_ON_FAILURE', type: 'boolean', default: 'true', docs: 'Capture a screenshot when a test fails (playwright.config).' },
   { name: 'VIDEO_ON_FAILURE', type: 'boolean', default: 'true', docs: 'Record video when a test fails; CI only (playwright.config).' },
   { name: 'ALLURE_RESULTS_DIR', default: './allure-results', docs: 'Where Allure raw results are written (playwright.config).' },
-  // --- TMS operational params (Azure DevOps through the MCP server), NOT credentials ---
-  { name: 'TMS_PROVIDER', type: 'enum(azure-devops, none)', default: 'azure-devops', docs: 'Which TMS the results write-back targets (tests/utils/adoSync.ts). none disables the write-back.' },
+  // --- TMS / Jira operational params, NOT credentials ---
+  { name: 'TMS_PROVIDER', type: 'enum(xray, jira, azure-devops, none)', default: 'none', docs: 'Which tracker the results write-back targets: the restored Xray/Jira stack (tests/utils/jiraSync.ts) or Azure DevOps through its MCP server (tests/utils/adoSync.ts). none disables the write-back. Only the selected provider\'s variables are validated.' },
+  { name: 'JIRA_PROJECT_KEY', docs: 'Default project key for bun run jira:sync-issues; falls back to .agents/project.yaml.' },
+  { name: 'JIRA_SYNC_OUTPUT', docs: 'Output directory for synced issues (default .context/PBI).' },
+  { name: 'JIRA_SYNC_SPRINTS', docs: 'Default sprint selector for pull --sprint (active | current | closed | >=N | 7,8,10).' },
+  { name: 'JIRA_SYNC_TYPES', docs: 'Default csv of optional coverable work-type slugs added to pull (improvement,tech-story,tech-debt).' },
+  { name: 'JIRA_TEST_STATUS_FIELD', docs: 'Jira-Direct TMS provider override for the run-status custom field; empty = resolve from .agents/jira-fields.json.' },
   // --- Set by the CI runner, never by a human ---
   { name: 'CI', type: 'boolean', docs: 'Set by GitHub Actions. Read as env.isCI (global.setup, KataReporter).' },
-  { name: 'BUILD_ID', docs: 'Set by GitHub Actions. Read as env.buildId (adoSync).' },
+  { name: 'BUILD_ID', docs: 'Set by GitHub Actions. Read as env.buildId (jiraSync, adoSync).' },
 ];
 
 // ----------------------------------------------------------------------------
@@ -139,19 +144,6 @@ export const RETIRED_KEYS: readonly RetiredKey[] = [
   { name: 'POSTMAN_API_KEY', since: '2026-09-24', reason: 'the Postman MCP runs at harness level now; nothing in the repo reads it.' },
   { name: 'RESEND_API_KEY', since: '2026-09-24', reason: 'the resend CLI logs in on its own (resend login); nothing in the repo reads it.' },
   { name: 'API_TOKEN', since: '2026-09-24', reason: 'legacy; bun run api:login writes the curl token to .auth/tokens.env.' },
-  { name: 'ATLASSIAN_EMAIL', since: '2026-12-05', reason: 'Jira was replaced by Azure DevOps through its MCP server, which signs in on its own; nothing in the repo reads it.' },
-  { name: 'ATLASSIAN_API_TOKEN', since: '2026-12-05', reason: 'Jira was replaced by Azure DevOps through its MCP server, which signs in on its own; no API token is kept anywhere.' },
-  { name: 'ATLASSIAN_URL', since: '2026-12-05', reason: 'Jira was replaced by Azure DevOps (AZURE_DEVOPS_ORG); nothing in the repo reads it.' },
-  { name: 'XRAY_CLIENT_ID', since: '2026-12-05', reason: 'Xray was replaced by Azure DevOps Test Plans through the MCP server; nothing in the repo reads it.' },
-  { name: 'XRAY_CLIENT_SECRET', since: '2026-12-05', reason: 'Xray was replaced by Azure DevOps Test Plans through the MCP server; no API secret is kept anywhere.' },
-  { name: 'XRAY_PROJECT_KEY', since: '2026-12-05', reason: 'Xray was replaced by Azure DevOps (AZURE_DEVOPS_PROJECT); nothing in the repo reads it.' },
-  { name: 'STP_EXECUTION_KEY', since: '2026-12-05', reason: 'Test Executions were an Xray concept; results are now recorded on the Test Case work item.' },
-  { name: 'RTP_KEY', since: '2026-12-05', reason: 'Test Plans are now an Azure DevOps Test Plan (AZURE_DEVOPS_TEST_PLAN_ID); nothing in the repo reads it.' },
-  { name: 'JIRA_PROJECT_KEY', since: '2026-12-05', reason: 'the Jira sync scripts were removed; use AZURE_DEVOPS_PROJECT.' },
-  { name: 'JIRA_SYNC_OUTPUT', since: '2026-12-05', reason: 'the Jira sync scripts were removed; nothing in the repo reads it.' },
-  { name: 'JIRA_SYNC_SPRINTS', since: '2026-12-05', reason: 'the Jira sync scripts were removed; nothing in the repo reads it.' },
-  { name: 'JIRA_SYNC_TYPES', since: '2026-12-05', reason: 'the Jira sync scripts were removed; nothing in the repo reads it.' },
-  { name: 'JIRA_TEST_STATUS_FIELD', since: '2026-12-05', reason: 'the Jira-Direct TMS provider was removed; nothing in the repo reads it.' },
 ];
 
 /** An ACTIVE assignment line (`KEY=` or `export KEY=`); a commented line is inert and stays. */

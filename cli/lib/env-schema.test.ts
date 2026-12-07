@@ -41,7 +41,7 @@ import {
   seedProjectSchema,
   writeCoreSchema,
 } from './env-schema.ts';
-import { envFileVars, VAR_MANIFEST } from './variables-manifest.ts';
+import { envFileVars, gateIsOn, VAR_MANIFEST } from './variables-manifest.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..');
 
@@ -95,7 +95,15 @@ describe('generateCoreSchema', () => {
     for (const s of envFileVars()) { expect(declared.filter(k => k === s.name)).toHaveLength(1); }
     for (const k of RUNTIME_KNOBS) { expect(declared.filter(x => x === k.name)).toHaveLength(1); }
     for (const k of RETIRED_KEYS) { expect(declared).not.toContain(k.name); }
-    for (const name of ['ATLASSIAN_EMAIL', 'XRAY_CLIENT_ID', 'JIRA_PROJECT_KEY']) { expect(RETIRED_KEYS.map(k => k.name)).toContain(name); }
+    // The restored Jira/Xray stack is DECLARED again, never retired: the tracker
+    // is a selection, so both providers' variables must exist in one schema.
+    for (const name of ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET', 'XRAY_PROJECT_KEY', 'STP_EXECUTION_KEY', 'RTP_KEY', 'ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN']) {
+      expect(declared.filter(k => k === name)).toHaveLength(1);
+      expect(RETIRED_KEYS.map(k => k.name)).not.toContain(name);
+    }
+    // The one Atlassian var anchored to .agents/project.yaml: never a .env item.
+    expect(declared).not.toContain('ATLASSIAN_URL');
+    expect(RETIRED_KEYS.map(k => k.name)).not.toContain('ATLASSIAN_URL');
     for (const name of ['AZURE_DEVOPS_ORG', 'AZURE_DEVOPS_PROJECT', 'AZURE_DEVOPS_AUTH', 'AZURE_DEVOPS_TEST_PLAN_ID', 'TMS_PROVIDER']) { expect(declared.filter(k => k === name)).toHaveLength(1); }
     expect(declared).toHaveLength(envFileVars().length + RUNTIME_KNOBS.length);
   });
@@ -146,6 +154,58 @@ describe('generateCoreSchema', () => {
     // env's test-user credentials. A build with no optional integration configured must still validate.
     const unconditional = envFileVars().filter(s => schemaRequiredDecorator(s) === '@required').map(s => s.name);
     expect(unconditional).toEqual(['TEST_ENV']);
+  });
+});
+
+describe('the tracker selection: one provider at a time (S3)', () => {
+  const specOf = (name: string): VarSpec => {
+    const found = VAR_MANIFEST.find(s => s.name === name);
+    if (found === undefined) { throw new Error(`'${name}' is not in VAR_MANIFEST`); }
+    return found;
+  };
+  const askedFor = (provider: string): string[] => VAR_MANIFEST
+    .filter(s => s.featureGate !== undefined && s.featureGate.startsWith('tms-')
+      && gateIsOn(s, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: provider } }))
+    .map(s => s.name)
+    .sort();
+
+  const OWNED_BY: Record<string, string[]> = {
+    xray: ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET', 'XRAY_PROJECT_KEY', 'STP_EXECUTION_KEY', 'RTP_KEY'],
+    jira: ['ATLASSIAN_URL', 'ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN'],
+    'azure-devops': ['AZURE_DEVOPS_ORG', 'AZURE_DEVOPS_PROJECT', 'AZURE_DEVOPS_AUTH', 'AZURE_DEVOPS_TEST_PLAN_ID'],
+  };
+
+  test('each provider asks for its own variables and for no other provider\'s', () => {
+    for (const [provider, names] of Object.entries(OWNED_BY)) {
+      expect(askedFor(provider)).toEqual([...names].sort());
+    }
+  });
+
+  test('selecting a provider leaves every other provider\'s gate shut', () => {
+    for (const [provider, names] of Object.entries(OWNED_BY)) {
+      const asked = askedFor(provider);
+      const foreign = Object.entries(OWNED_BY).filter(([other]) => other !== provider).flatMap(([, n]) => n);
+      for (const name of foreign) {
+        expect(asked).not.toContain(name);
+        expect(gateIsOn(specOf(name), { env: { AUTO_SYNC: 'true', TMS_PROVIDER: provider } })).toBe(false);
+      }
+      for (const name of names) {
+        expect(gateIsOn(specOf(name), { env: { AUTO_SYNC: 'true', TMS_PROVIDER: provider } })).toBe(true);
+      }
+    }
+  });
+
+  test('AUTO_SYNC=false asks for nothing, whatever is selected', () => {
+    for (const provider of Object.keys(OWNED_BY)) {
+      expect(VAR_MANIFEST.filter(s => gateIsOn(s, { env: { AUTO_SYNC: 'false', TMS_PROVIDER: provider } })).map(s => s.name).filter(n => n.startsWith('XRAY_') || n.startsWith('ATLASSIAN_') || n.startsWith('AZURE_DEVOPS_')
+        || n === 'STP_EXECUTION_KEY' || n === 'RTP_KEY')).toEqual([]);
+    }
+  });
+
+  test('TMS_PROVIDER=none, and any value the selection does not declare, asks for nothing', () => {
+    expect(askedFor('none')).toEqual([]);
+    expect(askedFor('ado')).toEqual([]);
+    expect(askedFor('')).toEqual([]);
   });
 });
 

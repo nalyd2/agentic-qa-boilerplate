@@ -1,0 +1,1000 @@
+# .agents/jira-required.yaml
+#
+# Custom fields the methodology requires to be present in your Jira workspace.
+# Compare your Jira against this manifest with `bun run jira:check`.
+#
+# Each entry's KEY is the canonical slug — the value the methodology expects to
+# resolve via {{jira.<slug>}}. Your Jira's field name must slugify to this key
+# (lowercase, underscores, no emojis/accents — see `bun run jira:sync-fields`
+# for the exact transform).
+#
+# When adding a new skill that needs a new custom field, add an entry here AND
+# instruct users (via README) to create the field in their Jira.
+#
+# Sections:
+#   required  — methodology fails without these. `bun run jira:check` exits 1
+#               if any are missing or mismatched.
+#   optional  — enhance the workflow but won't break it if missing. Reported as
+#               INFO by `bun run jira:check`; never affects exit code.
+#   unmapped  — fields the methodology references semantically but that have no
+#               concrete Jira field yet. Skills mention them as literal markers
+#               (e.g. `customfield_ATR`) with TODO comments. Reported as INFO.
+#
+# Fallback (`fallback:` key, per field):
+#   Some custom fields may not exist in every Jira instance. For any field a
+#   skill WRITES, declare a `fallback:` so the skill never blocks when the field
+#   is absent — it writes the content to the fallback target instead.
+#     fallback: { target: comment, label: "Acceptance Test Plan (ATP)" }
+#   target — `comment` (default; posts a structured Jira comment headed `## <label>`)
+#            or `description` (appends to the issue description).
+#   label  — the human heading used in the comment/description block.
+#   Contract: scripts/sync-jira-issues.ts emits a pointer stub for an unresolved
+#   field's dedicated .md; skills then read the fallback (comments.md/description).
+#   Fields with NO `fallback:` are PO/planning-owned (mockup,
+#   weblink) — skills read them, never author them, so no fallback is needed.
+
+required:
+  # ---- Story / User-story fields (consumed by scripts/sync-jira-issues.ts) ----
+  acceptance_criteria:
+    name: ✅ Acceptance Criteria (Gherkin)
+    type: string
+    fallback: { target: comment, label: Acceptance Criteria }
+    description: Gherkin-formatted acceptance criteria attached to user stories.
+    used_by: [sync-jira-issues]
+
+  acceptance_test_results:
+    name: 🧪 Acceptance Test Results (ATR)
+    type: string
+    fallback: { target: comment, label: Acceptance Test Results (ATR) }
+    description: |
+      Stores the QA test report (ATR) on the Story (Modality jira-native). Authored in-session
+      and written to this field; when the field is absent it falls back to a `## Acceptance Test
+      Results (ATR)` Jira comment. Modality jira-xray teams use a separate Test Execution issue.
+    used_by: [sprint-testing, test-documentation]
+
+  business_rules_specification:
+    name: 🚩Business Rules Specification
+    type: string
+    fallback: { target: comment, label: Business Rules Specification }
+    description: 'Business rules tied to a user story, separate from acceptance criteria.'
+    used_by: [sync-jira-issues]
+
+  scope:
+    name: Scope ⛳
+    type: string
+    fallback: { target: comment, label: Scope }
+    description: In-scope items only — what the story IS expected to deliver. Exclusions live in the separate `out_of_scope` field.
+    used_by: [sync-jira-issues]
+
+  out_of_scope:
+    name: 🏴 Out Of Scope
+    type: string
+    fallback: { target: comment, label: Out Of Scope }
+    description: Explicit exclusions from the story scope — what this story is NOT going to deliver. Complementary to `scope`.
+    used_by: [sync-jira-issues]
+
+  mockup:
+    name: Mockup 🎴
+    type: string
+    description: Link or embed of the design mockup for the story.
+    used_by: [sync-jira-issues]
+
+  workflow:
+    name: 🧬WORKFLOW
+    type: string
+    fallback: { target: comment, label: Workflow }
+    description: User journey / workflow narrative for the story.
+    used_by: [sync-jira-issues]
+
+  ai_effort:
+    name: AI Effort
+    type: option
+    fallback: { target: comment, label: AI Effort }
+    options: [low, medium, high]
+    description: |
+      Categorical effort of the whole work item in an agentic workflow, implementing AND verifying it
+      (never a time or token estimate). Set by QA in shift-left, before the sprint. `high` triggers the
+      split checklist in shift-left-testing.
+    used_by: [sync-jira-issues, shift-left-testing]
+
+  development_token_usage:
+    name: Development Token Usage (K)
+    type: number
+    fallback: { target: comment, label: Development Token Usage (K) }
+    description: |
+      DTU. Thousands of tokens (input plus output, cache reads apart) the agents spent
+      implementing the item: measured, never estimated, and optional (empty is valid).
+      Written by the dev agent or a human when the item moves to Ready For QA; cumulative
+      across fix loops (read, add the cycle delta, never overwrite).
+    used_by: [sync-jira-issues]
+
+  quality_token_usage:
+    name: Quality Token Usage (K)
+    type: number
+    fallback: { target: comment, label: Quality Token Usage (K) }
+    description: |
+      QTU. Thousands of tokens the agents spent verifying the item (exploration, test design,
+      execution, retests): measured, never estimated, and optional (empty is valid).
+      Written by the QA agent or a human when the item is approved; cumulative across retests
+      (read, add the cycle delta, never overwrite).
+    used_by: [sync-jira-issues, sprint-testing]
+
+  weblink:
+    name: Weblink (URL) 🌍️
+    type: string
+    description: External reference URL attached to the story.
+    used_by: [sync-jira-issues]
+
+  # ---- Epic + Story planning fields (Dev/QA) — referenced by scripts/sync-jira-issues.ts
+  # SLUG_MAPPING and materialized as per-field .md files. Shared with the dev boilerplate
+  # so a single Jira workspace serves both repos; absent fields degrade to a sync stub. ----
+  feature_test_plan:
+    name: 🧪 Feature Test Plan (QA)
+    type: string
+    fallback: { target: comment, label: Feature Test Plan (QA) }
+    description: |
+      Epic-level QA test plan (strategy + coverage approach for the whole feature/epic).
+      Authored by sprint-testing/feature-test-planning. ITEM-FIRST: the home of the FTP body
+      is the `FTP: {EPIC-KEY}: {feature}` Test Plan item (parent: QA Master Test Plan), which
+      syncs to `.context/PBI/test-plans/FTP-<KEY>-<slug>.md`. THIS FIELD IS THE FALLBACK ONLY,
+      for an instance without the Test Plan work type; when used, it syncs to
+      `.context/PBI/epics/EPIC-<KEY>-<slug>/feature-test-plan.md`.
+    used_by: [sprint-testing, sync-jira-issues]
+
+  feature_implementation_plan:
+    name: Feature Implementation Plan (Dev)🛠️
+    type: string
+    fallback: { target: comment, label: Feature Implementation Plan (Dev) }
+    description: |
+      Epic-level technical implementation plan (Dev side). Cross-repo field shared with the
+      dev boilerplate; the QA sync materializes it as `feature-implementation-plan.md` when present.
+    used_by: [sync-jira-issues]
+
+  spec_implementation_plan:
+    name: Spec Implementation Plan (Dev)🛠️
+    type: string
+    fallback: { target: comment, label: Spec Implementation Plan (Dev) }
+    description: |
+      Story-level technical implementation plan (Dev side). Cross-repo field shared with the
+      dev boilerplate; the QA sync materializes it as `implementation-plan.md` when present.
+    used_by: [sync-jira-issues]
+
+  # ---- Bug / Defect fields (consumed by scripts/sync-jira-issues.ts + sprint-testing reporting) ----
+  actual_result:
+    name: 🐞 Actual Result (Comportamiento)
+    type: string
+    fallback: { target: comment, label: Actual Result }
+    description: Observed behavior captured during bug repro.
+    used_by: [sync-jira-issues, sprint-testing]
+
+  expected_result:
+    name: ✅ Expected Result (Output)
+    type: string
+    fallback: { target: comment, label: Expected Result }
+    description: 'Expected behavior per acceptance criteria, contrasted against the bug.'
+    used_by: [sync-jira-issues, sprint-testing]
+
+  error_type:
+    name: Error Type
+    type: option
+    fallback: { target: comment, label: Error Type }
+    options: [content, crash, data, functional, integration, performance, security, visual]
+    description: Bug taxonomy by error category.
+    used_by: [sync-jira-issues, sprint-testing]
+
+  severity:
+    name: Severity 🚩
+    type: option
+    fallback: { target: comment, label: Severity }
+    options: [critica, mayor, menor, moderada, trivial]
+    description: Bug severity classification (impact-based).
+    used_by: [sync-jira-issues, sprint-testing]
+
+  test_environment:
+    name: Test Environment 📦️
+    type: option
+    fallback: { target: comment, label: Test Environment }
+    options: [dev, production, qa, staging, uat]
+    description: Environment where the bug was reproduced or where the test ran.
+    used_by: [sync-jira-issues, sprint-testing]
+
+  root_cause:
+    name: Root Cause🐞
+    type: option
+    fallback: { target: comment, label: Root Cause }
+    options:
+      - code_error
+      - configuration_error
+      - data_error
+      - infrastructure_error
+      - integration_error
+      - requirement_error
+      - third_party_error
+      - working_as_designed
+    description: 'Post-mortem cause classification, set after the fix.'
+    used_by: [sync-jira-issues, sprint-testing]
+
+  workaround:
+    name: 🚩 Workaround
+    type: string
+    fallback: { target: comment, label: Workaround }
+    description: Temporary mitigation steps to unblock users until the fix ships.
+    used_by: [sync-jira-issues, sprint-testing]
+
+  evidence:
+    name: 🧫EVIDENCE
+    type: string
+    fallback: { target: comment, label: Evidence }
+    description: 'Bug evidence: screenshots, traces, logs, repro recordings.'
+    used_by: [sync-jira-issues, sprint-testing]
+
+  fix:
+    name: Fix
+    type: option
+    fallback: { target: comment, label: Fix }
+    options: [bugfix, hotfix]
+    description: Type of fix applied (bugfix vs urgent hotfix).
+    used_by: [sync-jira-issues, sprint-testing]
+
+  # ---- Cross-work-type QA ownership (consumed by every work-type skill) ----
+  qa_assignee:
+    name: QA Assignee
+    type: user
+    fallback: { target: comment, label: QA Assignee }
+    description: |
+      Record of the QA who followed and answers for a work item, distinct from `reporter`
+      (who raised it is not who retests it). Filled during shift-left, kept for the item's
+      whole life; the dev reads it to know who to assign when the item reaches Ready For QA.
+      Set on every work-type issue (story / tech_story / tech_debt / bug / defect /
+      improvement) to the authenticated session user when empty; NEVER overwrite an
+      existing owner except on an explicit, justified handover. Doctrine:
+      agentic-qa-core/references/defect-management-doctrine.md (Part 2).
+    used_by:
+      [sprint-testing, test-documentation, test-automation, regression-testing, shift-left-testing]
+
+  # ---- TMS Modality jira-native fields (no Xray) ----
+  acceptance_test_plan:
+    name: 🧪 Acceptance Test Plan (ATP)
+    type: string
+    fallback: { target: comment, label: Acceptance Test Plan (ATP) }
+    description: |
+      Stores the QA Acceptance Test Plan body on the Story itself (Modality jira-native).
+      Authored in-session and written to this field; when the field is absent it falls back to
+      a `## Acceptance Test Plan (ATP)` Jira comment. Modality jira-xray teams use a separate
+      Test Plan issue and may not need this field.
+    used_by: [sprint-testing, test-documentation]
+
+  test_status:
+    name: Test Status🧪
+    type: option
+    fallback: { target: comment, label: Test Status }
+    options: [blocked, failed, n_r, passed]
+    description: Per-Test issue execution status (Jira-native TMS).
+    used_by: [test-documentation]
+
+optional:
+  # Fields that enhance the workflow but won't break it if missing.
+  to_be_automated:
+    name: To Be Automated (QA)🧪
+    type: option
+    fallback: { target: comment, label: To Be Automated }
+    options: [yes, no]
+    description: Whether the Test should be automated (ROI verdict from test-documentation).
+    used_by: [test-documentation]
+
+# Special markers — fields the methodology expects to exist semantically but
+# that haven't been mapped to a real Jira custom field yet. The check command
+# treats these as informational (not errors). When a real field is configured,
+# move the entry to `required:` above and update the corresponding skill files
+# to use {{jira.<slug>}} instead of the literal customfield_X marker.
+unmapped:
+# (No unmapped slugs at this time. See README §5.3 for the unmapped pattern
+# — declare a slug here when the methodology expects a field semantically but
+# no real Jira field exists yet, then promote it to `required:` once configured.)
+
+# Issue-link types the QA methodology needs for traceability between work items
+# (Story↔Test coverage, Story↔Defect causality, Story-blocked gates). Slug-based
+# so workspaces with custom link-type names can override. Resolved per workspace
+# by `bun run jira:sync-link-types` → `.agents/jira-link-types.json`.
+#
+# NEVER hardcode link-type names ("Test", "Blocks", "Problem/Incident") in skill
+# content. Always resolve via {{jira.link_types.<slug>}}, .outward, .inward,
+# .fallback. Creation doctrine + the acli --out/--in inversion gotcha live in
+# agentic-qa-core/references/traceability-linking.md.
+#
+# NOTE: membership of the Story's ATS is a `test` issuelink (ATS is tested by TC) in
+# BOTH modalities; Modality jira-xray also writes the Xray-internal membership via
+# /xray-cli. Plan / Execution membership stays Xray-internal only. Canon:
+# agentic-qa-core/references/traceability-linking.md §9.
+link_types:
+  required:
+    test:
+      name: Test
+      outward: tests
+      inward: is tested by
+      description: |
+        Coverage edge — a Story is tested by a Test / Test Plan / Test Execution
+        artifact. The canonical Story↔test-artifact traceability link.
+      fallback: relates
+      used_by:
+        - sprint-testing
+        - test-documentation
+        - regression-testing
+
+    problem_incident:
+      name: Problem/Incident
+      outward: causes
+      inward: is caused by
+      description: |
+        Causal edge — a Story causes a Bug/Defect found during QA. The workspace
+        link type is named "Problem/Incident"; semantics are causes / is caused by.
+      fallback: relates
+      used_by:
+        - sprint-testing
+        - regression-testing
+
+    blocks:
+      name: Blocks
+      outward: blocks
+      inward: is blocked by
+      description: |
+        Blocking edge — an open Bug/Defect/Story/Tech Story/Tech Debt blocks a
+        Story. Created when the defect_reported → blocked QA gate fires.
+      fallback: blocking
+      used_by:
+        - sprint-testing
+        - regression-testing
+
+  optional:
+    relates:
+      name: Relates
+      outward: relates to
+      inward: relates to
+      description: |
+        Symmetric, informational link. Degradation target when a directional type
+        is absent — consumers MUST flag the fallback (direction is lost).
+      fallback: null
+      used_by: [sprint-testing, test-documentation]
+
+    defect:
+      name: Defect
+      outward: created
+      inward: created by
+      description: Alt to problem_incident — a Story created a Defect (Defect link variant).
+      fallback: problem_incident
+      used_by: [sprint-testing]
+
+    test_design:
+      name: Test Design
+      outward: designs
+      inward: is designed by
+      description: Xray refinement — Test Plan-level design coverage link.
+      fallback: test
+      used_by: [test-documentation, xray-cli]
+
+    test_execute:
+      name: Test Execute
+      outward: executes
+      inward: is executed by
+      description: Xray refinement — Test Execution coverage link.
+      fallback: test
+      used_by: [test-documentation, xray-cli, sprint-testing]
+
+    test_automation:
+      name: Test Automation
+      outward: automation test for
+      inward: is automated by
+      description: Links a manual Test to its automation.
+      fallback: relates
+      used_by: []
+
+    blocking:
+      name: Blocking
+      outward: blocks
+      inward: is blocked by
+      description: Alias of Blocks on instances that define both (separate id); fallback for blocks.
+      fallback: blocks
+      used_by: [sprint-testing]
+
+    xray_defect:
+      name: Xray Defect
+      outward: created
+      inward: created by
+      description: Xray-managed defect creation link.
+      fallback: defect
+      used_by: [xray-cli, sprint-testing]
+
+# Issue types (`work_types`) plus the canonical statuses + transitions the
+# methodology requires per work type. Validated by `bun run jira:check` against
+# the catalog at `.agents/jira-workflows.json`. Status / transition slugs are
+# agnostic — the literal Jira name lives in `jira-workflows.json`, resolved
+# per workspace by `bun run jira:sync-workflows` (interactive on first run,
+# idempotent after). Status categories are not declared here — they're
+# discovered by the sync.
+work_types:
+  story:
+    jira_issue_type: Story
+    description: User story / feature work item
+    sync: default
+    coverable: true
+    content: split
+    required_statuses:
+      backlog: { description: Initial state for a freshly created story }
+      shift_left_qa: { description: Story under early QA review (shift-left quality check) }
+      ready_for_dev:
+        { description: Refined by shift-left QA and ready to be picked up by a developer }
+      in_progress: { description: Developer actively working }
+      in_review: { description: Pull request open / code review }
+      ready_for_qa: { description: Deployed and ready for QA to test }
+      in_test: { description: QA actively testing }
+      blocked:
+        description: QA blocked release due to open defect; dev resumes via fix_defect transition
+
+      qa_approved: { description: QA passed; story is verified (terminal QA verdict) }
+      ready_for_release: { description: QA-approved and queued for the next release window }
+      deployed_to_production: { description: Released to production (terminal success state) }
+      aborted: { description: Story cancelled / will not be delivered (terminal) }
+    required_transitions:
+      # ---- Forward path ----
+      analyze:
+        from: backlog
+        to: shift_left_qa
+        description: QA pulls a backlog item for early shift-left review
+
+      refined:
+        from: shift_left_qa
+        to: ready_for_dev
+        description: Shift-left QA refinement done; ready for dev pickup
+      start_working:
+        { from: ready_for_dev, to: in_progress, description: Developer picks up the story }
+      pull_request: { from: in_progress, to: in_review, description: PR opened }
+      pushed:
+        { from: in_progress, to: ready_for_qa, description: 'Skip review, push directly to QA' }
+      deployed: { from: in_review, to: ready_for_qa, description: 'PR merged & deployed to QA env' }
+      start_testing: { from: ready_for_qa, to: in_test, description: QA begins testing }
+      qa_sign_off:
+        from: in_test
+        to: qa_approved
+        description: "QA approves the story (the canonical 'Tested' transition)"
+
+      include_in_release:
+        from: qa_approved
+        to: ready_for_release
+        description: Story queued for the next release window
+
+      released:
+        from: ready_for_release
+        to: deployed_to_production
+        description: Released to production
+
+      # ---- Defect / Blocked flow (formal FAILED gate) ----
+      defect_reported:
+        from: in_test
+        to: blocked
+        description: 'QA blocks release due to open defect (formal FAILED gate; only available when {{QA_FORMAL_BLOCKED_GATE}}=true and substrate exposes the `blocked` status)'
+
+      fix_defect:
+        from: blocked
+        to: in_progress
+        description: Dev resumes work to fix the blocking defect
+
+      back_from_blocked:
+        from: blocked
+        to: in_test
+        description: 'QA un-blocks without dev rework (e.g. invalid defect, retest after external fix)'
+
+      # ---- Back / rework transitions ----
+      back_from_in_test:
+        from: in_test
+        to: ready_for_qa
+        description: 'QA returns the story to the queue (e.g. wrong build, environment issue)'
+
+      back_from_qa_approved:
+        from: qa_approved
+        to: in_test
+        description: Re-open QA after sign-off (e.g. regression discovered)
+
+      back_from_in_progress:
+        { from: in_progress, to: ready_for_dev, description: Dev returns story to ready_for_dev }
+      back_from_shift_left_qa:
+        from: shift_left_qa
+        to: backlog
+        description: Shift-left QA cannot proceed — return to backlog
+
+      # ---- Terminal / abort ----
+      aborted: { from: any, to: aborted, description: Cancel the story (global transition) }
+      recover:
+        from: aborted
+        to: ready_for_dev
+        description: Restore an aborted story back to ready_for_dev
+
+    used_by: [acli, sprint-testing, test-documentation, project-discovery]
+
+  bug:
+    jira_issue_type: Bug
+    description: Defect / bug work item
+    sync: default
+    coverable: true
+    content: single
+    local_dir: bugs
+    required_statuses:
+      open: { description: Newly reported bug awaiting triage }
+      in_progress: { description: Developer actively fixing }
+      in_review: { description: Pull request open }
+      ready_for_qa: { description: Fix deployed; bug ready to retest }
+      closed: { description: "Bug verified fixed (canonical 'verified' terminal)" }
+      deferred: { description: Bug accepted but postponed; resumable via resume_fix }
+      cannot_reproduce: { description: Bug closed because the team cannot reproduce (terminal) }
+      duplicated: { description: Bug closed as duplicate of another (terminal) }
+      rejected: { description: Bug rejected as Working As Designed / WAD (terminal) }
+      enhancement: { description: Reclassified as enhancement / feature request (terminal) }
+      aborted: { description: Bug abandoned without fix (terminal) }
+    required_transitions:
+      # ---- Triage from open ----
+      start_fixing:
+        { from: open, to: in_progress, description: Developer starts working on the bug }
+      is_cnr: { from: open, to: cannot_reproduce, description: Cannot reproduce — close (terminal) }
+      defer: { from: open, to: deferred, description: Postpone the fix }
+      is_duplicated: { from: open, to: duplicated, description: Bug is a duplicate of another }
+      is_wad: { from: open, to: rejected, description: Working as designed — reject the bug }
+      is_not_a_bug:
+        { from: open, to: enhancement, description: Reclassify as enhancement / feature request }
+      # ---- Forward / fix path ----
+      pull_request: { from: in_progress, to: in_review, description: PR opened }
+      hard_pushed:
+        { from: in_progress, to: ready_for_qa, description: 'Skip review, push directly to QA' }
+      fixed_and_deployed:
+        from: in_review
+        to: ready_for_qa
+        description: 'PR merged & deployed; bug ready to retest'
+
+      retest_passed:
+        from: ready_for_qa
+        to: closed
+        description: "QA verifies the fix (the canonical 'Tested / VERIFIED' transition for bugs)"
+
+      # ---- Re-open / regression ----
+      re_open:
+        from: any
+        to: open
+        description: Re-open a closed bug (global transition — accepts any source state)
+
+      back:
+        from: closed
+        to: ready_for_qa
+        description: Re-test required after close (regression caught after sign-off)
+
+      resume_fix: { from: deferred, to: in_progress, description: Resume work on a deferred bug }
+      # ---- Abort ----
+      aborted: { from: any, to: aborted, description: Abandon the bug (global transition) }
+    used_by: [acli, sprint-testing]
+
+  test_case:
+    jira_issue_type: Test
+    description: Test case (TC) work item
+    sync: never
+    local_dir: tests
+    required_statuses:
+      draft: { description: 'Just created, not yet designed' }
+      in_design: { description: Test scenario being authored }
+      ready: { description: Designed and ready to run / consider for automation }
+      in_review: { description: Under automation review (ROI evaluation) }
+      candidate: { description: Approved as automation candidate }
+      in_automation: { description: Being automated }
+      pull_request: { description: Automation PR open for review }
+      automated: { description: Merged automated test (terminal success) }
+      manual: { description: Terminal manual-only verdict }
+      deprecated: { description: TC retired (terminal); recoverable via recover transition }
+    required_transitions:
+      # ---- Forward path ----
+      start_design: { from: draft, to: in_design, description: Begin designing the TC }
+      ready_to_run: { from: in_design, to: ready, description: TC designed and ready }
+      automation_review_from_ready:
+        { from: ready, to: in_review, description: Move a Ready TC into ROI review }
+      automation_review_from_draft:
+        from: draft
+        to: in_review
+        description: Move a Draft TC into ROI review (skip in_design)
+
+      automation_review_from_manual:
+        { from: manual, to: in_review, description: Re-evaluate a Manual TC for automation }
+      approve_to_automate:
+        { from: in_review, to: candidate, description: Reviewer approves automation }
+      start_automation:
+        { from: candidate, to: in_automation, description: Engineer starts automating }
+      create_pr: { from: in_automation, to: pull_request, description: Open the automation PR }
+      merged:
+        from: pull_request
+        to: automated
+        description: Automation PR merged (terminal success)
+
+      automated_from_manual:
+        from: manual
+        to: automated
+        description: Manual TC eventually automated (skips PR step)
+
+      # ---- Manual-verdict paths ----
+      for_manual: { from: ready, to: manual, description: Mark a Ready TC as manual-only (low ROI) }
+      manual_execution_from_candidate:
+        from: candidate
+        to: manual
+        description: Send a Candidate back to Manual after re-evaluation
+
+      manual_execution_from_automated:
+        from: automated
+        to: manual
+        description: Demote an Automated TC to Manual (e.g. flaky)
+
+      for_automation: { from: manual, to: candidate, description: Promote a Manual TC to Candidate }
+      fix:
+        from: automated
+        to: pull_request
+        description: Fix a failing automated TC (open a new PR)
+
+      # ---- Back / rework ----
+      back_from_in_design: { from: in_design, to: draft, description: Rework the design }
+      back_from_ready: { from: ready, to: in_design, description: Send Ready TC back to design }
+      back_from_in_review:
+        { from: in_review, to: ready, description: ROI rejected — leave as Ready }
+      back_from_candidate: { from: candidate, to: in_review, description: Rescind candidate status }
+      back_from_in_automation:
+        { from: in_automation, to: candidate, description: Pause automation work }
+      back_from_pull_request:
+        from: pull_request
+        to: in_automation
+        description: PR rejected — return to in_automation
+
+      # ---- Deprecate ----
+      deprecated: { from: any, to: deprecated, description: Retire the TC (global transition) }
+      recover: { from: deprecated, to: draft, description: Restore a deprecated TC back to draft }
+    used_by: [test-documentation, test-automation]
+
+  # ---- Registry-only types (coverage sync). Workflows (statuses/transitions) are
+  # resolved by `bun run jira:sync-workflows` per workspace when these types exist;
+  # the keys below drive `sync-jira-issues.ts` coverage routing. ----
+  epic:
+    jira_issue_type: Epic
+    description: Epic / feature container (holds child stories)
+    sync: default
+    container: true
+    content: split
+    local_dir: epics
+    required_statuses:
+      backlog: { description: Newly created epic awaiting planning }
+      planning: { description: Epic being planned / scoped (default landing state after creation) }
+      in_progress: { description: Epic actively in development }
+      done: { description: Epic completed (terminal success) }
+      aborted: { description: Epic cancelled (terminal) }
+    required_transitions:
+      plan: { from: backlog, to: planning, description: Move a backlog epic into planning }
+      ready_to_work:
+        { from: planning, to: in_progress, description: 'Planning done, epic work begins' }
+      complete: { from: in_progress, to: done, description: Epic finished }
+      aborted: { from: any, to: aborted, description: Cancel the epic (global transition) }
+
+  defect:
+    jira_issue_type: Defect
+    description: Defect found during QA of a coverable issue (story / bug / etc.)
+    sync: discovery
+    coverable: true
+    content: single
+    local_dir: defects
+    defect_link_types: [problem_incident, blocks, blocking, defect, xray_defect]
+    required_statuses:
+      open: { description: Newly reported defect awaiting triage }
+      in_progress: { description: Developer actively fixing }
+      in_review: { description: Pull request open }
+      ready_for_qa: { description: Fix deployed; defect ready to retest }
+      closed: { description: Defect verified fixed (terminal) }
+      deferred: { description: Defect accepted but postponed; resumable via resume_fix }
+      cannot_reproduce: { description: Defect closed because the team cannot reproduce (terminal) }
+      duplicated: { description: Defect closed as duplicate of another (terminal) }
+      rejected: { description: Defect rejected as Working As Designed / WAD (terminal) }
+      enhancement: { description: Reclassified as enhancement / feature request (terminal) }
+      aborted: { description: Defect abandoned without fix (terminal) }
+    required_transitions:
+      start_fixing:
+        { from: open, to: in_progress, description: Developer starts working on the defect }
+      is_cnr: { from: open, to: cannot_reproduce, description: Cannot reproduce — close (terminal) }
+      defer: { from: open, to: deferred, description: Postpone the fix }
+      is_duplicated: { from: open, to: duplicated, description: Defect is a duplicate of another }
+      is_wad: { from: open, to: rejected, description: Working as designed — reject the defect }
+      is_not_a_bug:
+        { from: open, to: enhancement, description: Reclassify as enhancement / feature request }
+      pull_request: { from: in_progress, to: in_review, description: PR opened }
+      hard_pushed:
+        { from: in_progress, to: ready_for_qa, description: 'Skip review, push directly to QA' }
+      fixed_and_deployed:
+        from: in_review
+        to: ready_for_qa
+        description: PR merged and deployed; defect ready to retest
+
+      retest_passed:
+        from: ready_for_qa
+        to: closed
+        description: QA verifies the fix (canonical Tested transition for defects)
+
+      re_open:
+        from: any
+        to: open
+        description: Re-open a closed defect (global transition — accepts any source state)
+
+      back:
+        from: closed
+        to: ready_for_qa
+        description: Re-test required after close (regression caught after sign-off)
+
+      resume_fix: { from: deferred, to: in_progress, description: Resume work on a deferred defect }
+      aborted: { from: any, to: aborted, description: Abandon the defect (global transition) }
+
+  improvement:
+    jira_issue_type: Improvement
+    description: Improvement / enhancement work item
+    sync: optional
+    recommended: true
+    coverable: true
+    content: single
+    local_dir: improvements
+    required_statuses:
+      open: { description: Newly reported improvement awaiting triage }
+      in_progress: { description: Developer actively working }
+      in_review: { description: Pull request open }
+      ready_for_qa: { description: Change deployed; ready to verify }
+      closed: { description: Improvement verified delivered (terminal) }
+      deferred: { description: Improvement accepted but postponed; resumable via resume_fix }
+      cannot_reproduce:
+        { description: Closed because the team cannot reproduce the need (terminal) }
+      duplicated: { description: Closed as duplicate of another (terminal) }
+      rejected: { description: Rejected as Working As Designed / WAD (terminal) }
+      enhancement: { description: Reclassified as enhancement / feature request (terminal) }
+      aborted: { description: Abandoned without delivery (terminal) }
+    required_transitions:
+      start_fixing:
+        { from: open, to: in_progress, description: Developer starts working on the improvement }
+      is_cnr: { from: open, to: cannot_reproduce, description: Cannot reproduce — close (terminal) }
+      defer: { from: open, to: deferred, description: Postpone the work }
+      is_duplicated:
+        { from: open, to: duplicated, description: Improvement is a duplicate of another }
+      is_wad: { from: open, to: rejected, description: Working as designed — reject }
+      is_not_a_bug:
+        { from: open, to: enhancement, description: Reclassify as enhancement / feature request }
+      pull_request: { from: in_progress, to: in_review, description: PR opened }
+      hard_pushed:
+        { from: in_progress, to: ready_for_qa, description: 'Skip review, push directly to QA' }
+      fixed_and_deployed:
+        from: in_review
+        to: ready_for_qa
+        description: PR merged and deployed; improvement ready to verify
+
+      retest_passed:
+        from: ready_for_qa
+        to: closed
+        description: QA verifies the change (canonical Tested transition)
+
+      re_open:
+        from: any
+        to: open
+        description: Re-open a closed improvement (global transition — accepts any source state)
+
+      back:
+        from: closed
+        to: ready_for_qa
+        description: Re-test required after close (regression caught after sign-off)
+
+      resume_fix:
+        { from: deferred, to: in_progress, description: Resume work on a deferred improvement }
+      aborted: { from: any, to: aborted, description: Abandon the improvement (global transition) }
+
+  tech_story:
+    jira_issue_type: Tech Story
+    description: Technical story (same coverage shape as a user story)
+    sync: optional
+    recommended: true
+    coverable: true
+    content: auto
+    local_dir: tech-stories
+    required_statuses:
+      to_do: { description: Newly created tech story awaiting pickup }
+      in_progress: { description: Developer actively working }
+      in_review: { description: Pull request open / under review }
+      blocked: { description: Work blocked; resumable via recover_from_blocked }
+      fixed: { description: Fix landed (reworkable via back_from_fixed) }
+      completed: { description: Work completed (terminal success) }
+      automated: { description: Verified / test-finished (terminal success) }
+      aborted: { description: Cancelled (terminal); recoverable via recovered }
+    required_transitions:
+      start_working:
+        { from: to_do, to: in_progress, description: Developer picks up the tech story }
+      ready: { from: in_progress, to: in_review, description: Work ready for review }
+      fix: { from: in_review, to: fixed, description: Apply fix from review }
+      complete: { from: in_review, to: completed, description: Mark work completed }
+      test_finished: { from: in_review, to: automated, description: Testing finished / automated }
+      blocked: { from: in_progress, to: blocked, description: Block the work }
+      recover_from_blocked: { from: blocked, to: in_progress, description: Unblock and resume }
+      renew: { from: in_progress, to: to_do, description: Return work to To Do }
+      abort: { from: in_progress, to: aborted, description: Cancel the work }
+      recover_from_in_review:
+        { from: in_review, to: in_progress, description: Send review back to in progress }
+      back_from_completed:
+        { from: completed, to: in_review, description: Re-open completed work for review }
+      back_from_fixed: { from: fixed, to: in_review, description: Re-open fixed work for review }
+      back_from_automated:
+        { from: automated, to: in_review, description: Re-open automated work for review }
+      recovered: { from: aborted, to: to_do, description: Restore an aborted item back to To Do }
+
+  tech_debt:
+    jira_issue_type: Tech Debt
+    description: Technical debt work item (coverable like a story)
+    sync: optional
+    recommended: true
+    coverable: true
+    content: auto
+    local_dir: tech-debts
+    required_statuses:
+      to_do: { description: Newly created tech debt item awaiting pickup }
+      in_progress: { description: Developer actively working }
+      in_review: { description: Pull request open / under review }
+      blocked: { description: Work blocked; resumable via recover_from_blocked }
+      fixed: { description: Fix landed (reworkable via back_from_fixed) }
+      completed: { description: Work completed (terminal success) }
+      automated: { description: Verified / test-finished (terminal success) }
+      aborted: { description: Cancelled (terminal); recoverable via recovered }
+    required_transitions:
+      start_working:
+        { from: to_do, to: in_progress, description: Developer picks up the tech debt item }
+      ready: { from: in_progress, to: in_review, description: Work ready for review }
+      fix: { from: in_review, to: fixed, description: Apply fix from review }
+      complete: { from: in_review, to: completed, description: Mark work completed }
+      test_finished: { from: in_review, to: automated, description: Testing finished / automated }
+      blocked: { from: in_progress, to: blocked, description: Block the work }
+      recover_from_blocked: { from: blocked, to: in_progress, description: Unblock and resume }
+      renew: { from: in_progress, to: to_do, description: Return work to To Do }
+      abort: { from: in_progress, to: aborted, description: Cancel the work }
+      recover_from_in_review:
+        { from: in_review, to: in_progress, description: Send review back to in progress }
+      back_from_completed:
+        { from: completed, to: in_review, description: Re-open completed work for review }
+      back_from_fixed: { from: fixed, to: in_review, description: Re-open fixed work for review }
+      back_from_automated:
+        { from: automated, to: in_review, description: Re-open automated work for review }
+      recovered: { from: aborted, to: to_do, description: Restore an aborted item back to To Do }
+
+  test_plan:
+    jira_issue_type: Test Plan
+    description: |
+      Xray Test Plan — holds the ATP body in its description (role atp). Altitude guard
+      (sync-jira-issues): only a Plan titled `ATP:*` syncs as a Story's acceptance-test-plan.md;
+      `FTP:*` / `STP:*` / `RTP:*` Plans are higher ladder altitudes and are skipped with an info line.
+      No `MTP:*` guard: the Master Test Plan is an Epic, never a Test Plan (defect-management
+      doctrine Part 4), so no Plan can legitimately carry that prefix. Unprefixed titles keep
+      the legacy behavior (any linked Plan counts). Higher altitudes still MATERIALIZE — the
+      QA-process-epic sweep writes them to test-plans/ as FTP-/STP-/RTP-/ATP-<KEY>-<slug>.md
+      (non-conforming titles fall back to TESTPLAN-).
+    sync: discovery
+    role: atp
+    content: description
+    local_dir: test-plans
+    # Lifecycle: the ATP / STP / FTP / RTP all ride this workflow. Moved by
+    # /sprint-testing (ATP: Planning -> Reporting; STP: Session Start -> sprint close),
+    # /sprint-testing feature-test-planning (FTP) and /test-documentation (RTP, which
+    # stops at `ready` — it is long-lived and never completed). Doctrine:
+    # agentic-qa-core/references/artifact-lifecycle.md
+    required_statuses:
+      planning: { description: 'Plan created, body not yet designed (Create lands here)' }
+      ready: { description: Plan designed and ready to execute against }
+      completed: { description: Plan closed out after its results are in (terminal) }
+    required_transitions:
+      designed: { from: planning, to: ready, description: Plan body authored and scope agreed }
+      complete: { from: ready, to: completed, description: Plan closed out once results are in }
+
+  test_execution:
+    jira_issue_type: Test Execution
+    description: |
+      Xray Test Execution — holds the ATR body in its description (role atr). Altitude guard
+      (sync-jira-issues): only an Execution titled `ATR:*` / `ReTest:*` syncs as a Story's
+      acceptance-test-results.md; `STR:*` / `RTR:*` / `FTR:*` Executions are skipped with an
+      info line (`FTR` stays in the skip list for pre-migration data). Unprefixed titles keep
+      the legacy behavior (any linked Execution counts). Higher
+      altitudes still MATERIALIZE — the QA-process-epic sweep writes them to test-executions/
+      as STR-/RTR-/ATR-<KEY>-<slug>.md (non-conforming titles fall back to TESTEXEC-).
+    sync: discovery
+    role: atr
+    content: description
+    local_dir: test-executions
+    # Lifecycle: the ATR, the STR and the RTR all ride this workflow. Moved by /sprint-testing
+    # Reporting (ATR), by whoever closes the sprint (STR — /sprint-testing batch close or
+    # /regression-testing) and by /regression-testing after each verdict (RTR: one per
+    # verdict, closed once the GO / CAUTION / NO-GO comment is posted).
+    # Doctrine: agentic-qa-core/references/artifact-lifecycle.md
+    required_statuses:
+      active: { description: 'Execution open, runs still being recorded (Create lands here)' }
+      close: { description: Execution closed after every run status is recorded (terminal) }
+    required_transitions:
+      complete:
+        { from: active, to: close, description: All run statuses recorded — close the Execution }
+
+  re_test_execution:
+    jira_issue_type: Re-Test Execution
+    description: |
+      Xray Re-Test Execution (subtask) — retest ATR (role atr, same altitude guard as
+      test_execution). Files as RETEST-<KEY>-<slug>.md when titled `ReTest:*`, else RETESTEXEC-.
+    sync: discovery
+    role: atr
+    content: description
+    local_dir: test-executions
+    # Lifecycle: moved by /sprint-testing bug retest, once the repro Test's run is
+    # recorded PASSED/FAILED. Optional in practice — a project with no Re-Test Execution
+    # work type records the retest in a plain Test Execution instead.
+    # Doctrine: agentic-qa-core/references/artifact-lifecycle.md
+    required_statuses:
+      active: { description: 'Retest open, repro run not yet recorded (Create lands here)' }
+      close: { description: Retest closed after the repro run is recorded (terminal) }
+    required_transitions:
+      complete:
+        { from: active, to: close, description: Repro run recorded — close the Re-Test Execution }
+
+  test_set:
+    jira_issue_type: Test Set
+    description: |
+      Xray Test Set — grouping of tests. A Set titled `ATS:*` linked to a coverable issue feeds
+      cascade rung 1 of sync-jira-issues: its member Tests (the TC→ATS Jira links, required in
+      both modalities, unioned with the Xray GraphQL membership when credentials allow)
+      materialize under that issue's test-cases/.
+      Feature-level `TS:*` Sets stay ignored by the cascade.
+      `sync: discovery` — reachable by an explicit `get <KEY>` / `jql`, and swept from the QA
+      Test Artifacts epic, but never by a plain type sweep. Declaration and behavior agree: a
+      `sync: never` type is refused by the sync, so this one is declared `discovery`.
+    sync: discovery
+    local_dir: test-sets
+    # Lifecycle: /sprint-testing Reporting leaves the Story's ATS at designing on purpose,
+    # as the hand-off marker to Stage 4; /test-documentation closes it after the ROI
+    # verdict, when the fields its close demands are known. A feature-level `TS:*` Set stays `designing` for the life of
+    # the feature and closes only with its Epic.
+    # Doctrine: agentic-qa-core/references/artifact-lifecycle.md
+    required_statuses:
+      designing: { description: Set still accepting members (Create lands here) }
+      close: { description: Membership final — Set closed (terminal) }
+    required_transitions:
+      done: { from: designing, to: close, description: Membership final — close the Set }
+
+  precondition:
+    jira_issue_type: Precondition
+    description: |
+      Xray Precondition — reusable test prerequisite. `sync: discovery` — reachable by an
+      explicit `get <KEY>` / `jql`, and swept from the QA Test Artifacts epic, but never by a
+      plain type sweep. Declared `discovery` because the sync refuses to write a `sync: never` type.
+    sync: discovery
+    local_dir: preconditions
+    # Lifecycle: none. The Precondition workflow exposes `create` and NOTHING else, so a
+    # Precondition lives and dies `active` — that is correct, not a missing transition.
+    # Doctrine: agentic-qa-core/references/artifact-lifecycle.md
+    required_statuses:
+      active: { description: Precondition in use (Create lands here; the only status) }
+
+  subtask:
+    # `A | B | C` = ordered alternatives; the first one the project actually has
+    # wins. The subtask level is named differently per instance: Jira's default is
+    # "Sub-task", some instances call it "Task", a Spanish-localized instance
+    # calls it "Subtarea". Declaring a single name made every other spelling a
+    # silent skip in jira:sync-workflows — which is exactly why this work_type was
+    # missing from the catalog while being declared right here. Add your own
+    # spelling to the list if your instance uses another.
+    # Consumed by /shift-left-testing for the per-Story "[QA] Shift-Left Review"
+    # tracking subtask (find-or-create; skip with a warning when the project has
+    # no subtask-level type at all).
+    jira_issue_type: Sub-task | Task | Subtarea
+    description: Generic subtask under a Story — tracking-only, never synced as its own folder
+    sync: never
+    # Lifecycle: moved by /shift-left-testing — Phase 1 creates the `[QA] Shift-Left Review`
+    # subtask, the handoff closes it after the exhaustive session annotations are posted on
+    # it. Optional in practice: a project with no subtask-level type skips both steps with a
+    # warning. NOTE the status NAMES here are `ACTIVE` / `Close`, not `In Progress` / `Done`.
+    # Doctrine: agentic-qa-core/references/artifact-lifecycle.md
+    required_statuses:
+      active: { description: 'Subtask open, QA working it (Create lands here)' }
+      close: { description: Subtask closed at hand-off (terminal) }
+    required_transitions:
+      complete:
+        { from: active, to: close, description: Annotations posted — close the tracking subtask }
+      reactive:
+        { from: close, to: active, description: Re-open a closed tracking subtask (refresh run) }

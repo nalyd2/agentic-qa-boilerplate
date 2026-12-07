@@ -51,6 +51,9 @@ This table is the trigger router, not the inventory: tiers, kinds, flags and ful
 | `test-documentation` | `/test-documentation` | Stage 4: TMS docs and ROI scoring. Produces Candidate, Manual or Deferred verdicts. |
 | `test-automation` | `/test-automation` | Stage 5: Plan, Code, Review on KATA + Playwright + TypeScript. |
 | `regression-testing` | `/regression-testing` | Stage 6: regression / smoke / sanity via CI/CD. Classifies failures. Emits GO / CAUTION / NO-GO. |
+| `jira-administration` | `jira-administration`, "sync Jira components", "Jira instance migration" | Isolated Components and instance-migration modes, each sealed behind read-first analysis and explicit approval. Selected only when the project's `issue_tracker` is jira. |
+| `xray-cli` | `/xray-cli` | Xray Cloud test management. Selected only when `TMS_PROVIDER` is xray. |
+| `acli` | `/acli` | Atlassian CLI. Resolves `[ISSUE_TRACKER_TOOL]` and `[TMS_TOOL]` for the jira-native modality. |
 | `playwright-cli` | `/playwright-cli` | Browser CLI: screenshots, tracing, video, session mgmt, request mocking. *(community: installed at PROJECT level by `cli/install.ts`; not committed in repo)* |
 | `dbhub` | `/dbhub` | DBHub workflow for `[DB_TOOL]`: discover the schema with `search_objects`, then run the query with `execute_sql`. Pairs with the committed DBHub MCP. *(community: installed at PROJECT level by `cli/install.ts`; not committed in repo)* |
 | `playwright-best-practices` | `/playwright-best-practices` | Reference skill: flaky-test fixes, POM, accessibility (axe-core), auth/OAuth, fixtures, tags (`@smoke`/`@critical`), perf budgets, i18n, component testing. Auto-loads alongside `/test-automation`. *(community: installed at PROJECT level by `cli/install.ts`; not committed in repo)* |

@@ -3,15 +3,15 @@
  *
  * A `Source` turns a tracker (or a hand-edited `tickets.yaml`) into a
  * `SourceSnapshot`. The board, the Merge Line and the evidence page consume
- * the snapshot and never the tracker, so swapping Azure DevOps for no tracker at
- * all changes one adapter and nothing downstream.
+ * the snapshot and never the tracker, so selecting Jira+Xray, Jira-native,
+ * Azure DevOps or no tracker at all changes one adapter and nothing downstream.
  *
  * The bucket and status names below are a contract: later modules fold on
  * them. Renaming one is a superseding ADR, not a refactor.
  */
 
-/** The two implementations. `auto` in the config resolves to one of them. */
-export const SOURCE_KINDS = ['azure-devops', 'none'] as const;
+/** The four implementations, one per selectable provider. `auto` in the config resolves to one of them. */
+export const SOURCE_KINDS = ['jira-xray', 'jira-native', 'azure-devops', 'none'] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 /** Where a ticket stands for QA. Every ticket status sits in exactly one. */
@@ -63,7 +63,7 @@ interface WorkItem {
   title: string
   /** Display status, as the source shows it. */
   status: string
-  /** The identifier the config buckets by: the work item state name (Azure DevOps) or the file's own string (`none`). */
+  /** The identifier the config buckets by: the work item state name (Azure DevOps), the workflow slug (Jira) or the file's own string (`none`). */
   statusKey: string
   priority: string | null
   type: string | null

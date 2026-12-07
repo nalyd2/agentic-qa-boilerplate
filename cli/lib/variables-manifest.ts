@@ -24,7 +24,8 @@
  * validate it and where:
  *   - `core`     the framework needs it. Validated at import with a default
  *                (TEST_ENV) or, behind a `featureGate`, by the code path that
- *                turns the feature on (Azure DevOps sync, portal publish).
+ *                turns the feature on (the selected tracker's sync, portal
+ *                publish).
  *   - `tooling`  a tool that can get its credential elsewhere (a harness-level
  *                MCP, a CLI login, a CI-only notifier). Never a blocker.
  *   - `project`  the application under test: its login, its database, its API.
@@ -57,11 +58,22 @@ export type VarDestination = 'local' | 'github';
  *
  * - `env-file` (the default) — the value lives in `.env`. True for every var
  *   with a `local` destination, which is almost all of them.
+ * - `atlassian-instance` — resolved by `cli/lib/atlassian-instance.ts` from
+ *   `.agents/project.yaml` -> `issue_tracker.atlassian_url`.
  *
- * The slot is kept so a future non-`.env` source can be declared without
- * touching the consumers that already branch on it.
+ * The second case exists because `ATLASSIAN_URL` is deliberately NOT a local
+ * variable: while it sat in `.env`, a stale copy in the process environment
+ * shadowed the corrected file (both `bun`'s autoload and varlock skip a var
+ * that is already set), and `jira:sync-issues` silently rebuilt the PBI
+ * cache from a dead Jira site with exit code 0. The host is project identity,
+ * so it is anchored to a versioned file that shows up in a diff.
+ *
+ * The NAME keeps a `github` destination because a CI step or third-party action
+ * may still want the variable in its environment. Its value is pushed there FROM
+ * the yaml, so the two cannot drift. The repo's own test runtime does not rely on
+ * that: `config/variables.core.ts` resolves the host through the same resolver.
  */
-export type VarValueSource = 'env-file';
+export type VarValueSource = 'env-file' | 'atlassian-instance';
 
 /**
  * Who owns the need for a variable (ADR-0005). See the file header for the
@@ -75,13 +87,19 @@ export type VarScope = 'core' | 'tooling' | 'project';
  * turns a missing one into a WARNING only while the gate is on.
  *
  *   - `auto-sync`      `AUTO_SYNC=true` (results write-back).
+ *   - `tms-xray`       `AUTO_SYNC=true` AND `TMS_PROVIDER=xray`.
+ *   - `tms-jira`       `AUTO_SYNC=true` AND `TMS_PROVIDER=jira`.
  *   - `tms-ado`        `AUTO_SYNC=true` AND `TMS_PROVIDER=azure-devops`.
  *   - `portal-url`     `PORTAL_URL` is set (private report hosting, CI-only).
+ *
+ * The three tracker gates are the SELECTION as the doctor sees it: one provider
+ * is on at a time, so a project that picks one is never warned about another's
+ * variables (S3).
  */
-export type VarFeatureGate = 'auto-sync' | 'tms-ado' | 'portal-url';
+export type VarFeatureGate = 'auto-sync' | 'tms-xray' | 'tms-jira' | 'tms-ado' | 'portal-url';
 
 export const VAR_SCOPES: readonly VarScope[] = ['core', 'tooling', 'project'];
-export const VAR_FEATURE_GATES: readonly VarFeatureGate[] = ['auto-sync', 'tms-ado', 'portal-url'];
+export const VAR_FEATURE_GATES: readonly VarFeatureGate[] = ['auto-sync', 'tms-xray', 'tms-jira', 'tms-ado', 'portal-url'];
 
 /**
  * A conditional-required clause: the var is required only when another env var
@@ -100,9 +118,10 @@ export interface VarRequiredIfEnv {
  * setup have to collect this?" (a critical credential: yes). The schema's
  * `@required` answers "must `varlock load` refuse to run without it?", which is
  * the contract `config/validateTestEnv.ts` enforces today: `TEST_ENV`, plus the
- * test-user credentials of the ACTIVE environment, nothing else. A build with
- * no optional integration configured must still validate. When
- * `schema.required` is absent the schema falls back to `required`.
+ * test-user credentials of the ACTIVE environment, nothing else. CI never holds
+ * an Atlassian token or an Azure DevOps selection, so marking either `@required`
+ * would fail every build. When `schema.required` is absent the schema falls back
+ * to `required`.
  *
  *   - `required`  override for the schema only (same shape as `required`).
  *   - `type`      an env-spec type expression, e.g. `email`, `url`, `port`,
@@ -267,7 +286,146 @@ export const VAR_MANIFEST: VarSpec[] = [
     note: 'Staging test user password (project-under-test example: rename or delete when adapting). Read by config.testUser, which fails by name when empty. CI secret in the suite workflows.',
   },
 
-  // --- Azure DevOps (TMS, optional) ---
+  // --- Xray (TMS, optional: TMS_PROVIDER=xray) ---
+  // Core-gated: `tests/utils/jiraSync.ts` and the Xray CLI need these in the
+  // process and cannot get them anywhere else. Already point-of-use:
+  // `global.setup` validates them only when AUTO_SYNC=true && TMS_PROVIDER=xray.
+  {
+    name: 'XRAY_CLIENT_ID',
+    destinations: ['local', 'github'],
+    secret: true,
+    scope: 'core',
+    featureGate: 'tms-xray',
+    usedBy: 'tests/utils/jiraSync (write-back); cli/xray (auth, REST); sync-jira-issues enrich',
+    required: false,
+    critical: false,
+    obtainHint: 'Xray Cloud → API keys (only if your project uses Xray as its tracker).',
+    note: 'Xray Cloud client id. Referenced by regression.yml §env; optional (needed only when AUTO_SYNC && TMS_PROVIDER=xray).',
+    schema: { docs: 'https://docs.getxray.app/display/XRAYCLOUD/Global+Settings%3A+API+Keys' },
+  },
+  {
+    name: 'XRAY_CLIENT_SECRET',
+    destinations: ['local', 'github'],
+    secret: true,
+    scope: 'core',
+    featureGate: 'tms-xray',
+    usedBy: 'tests/utils/jiraSync (write-back); cli/xray (auth, REST); sync-jira-issues enrich',
+    required: false,
+    critical: false,
+    obtainHint: 'Xray Cloud → API keys (only if your project uses Xray as its tracker).',
+    note: 'Xray Cloud client secret. Referenced by regression.yml §env; optional (needed only when AUTO_SYNC && TMS_PROVIDER=xray). Sensitive.',
+  },
+  {
+    name: 'XRAY_PROJECT_KEY',
+    destinations: ['local', 'github'],
+    secret: false,
+    scope: 'core',
+    featureGate: 'tms-xray',
+    usedBy: 'config.tms.xray.projectKey (tests/utils/jiraSync, cli/xray)',
+    required: false,
+    critical: false,
+    obtainHint: 'your Xray project key (only if your project uses Xray as its tracker).',
+    note: 'Xray project key. Optional operational param.',
+  },
+  {
+    name: 'STP_EXECUTION_KEY',
+    destinations: ['local', 'github'],
+    secret: false,
+    scope: 'core',
+    featureGate: 'tms-xray',
+    usedBy: 'config.tms.stpExecutionKey (tests/utils/jiraSync); regression.yml execution_key fallback',
+    required: false,
+    critical: false,
+    obtainHint: 'key of the Test Execution this run imports into: the RTR (created by /regression-testing per run, linked to the RTP) by default, the sprint-close STR at sprint close. Both hang off the "QA Test Artifacts" epic. NEVER the key of a Plan (RTP or STP).',
+    // Without it, an import mints a NEW Test Execution on every run. Xray's
+    // import API cannot set a parent (`info` is `additionalProperties: false`),
+    // so that item is orphaned: no QA-process epic, outside the ladder. Pointing
+    // at an already-parented Execution is the only way results land where the
+    // artifact ladder expects them. CI refuses to import without it rather than
+    // industrialising the orphan.
+    //
+    // The NAME predates the RTR and is kept so downstream secrets keep working;
+    // the semantics moved: the value is the RTR by default and the STR only at
+    // sprint close. The regression workflow's `execution_key` dispatch input
+    // overrides this secret per run, so the secret is really the fallback for a
+    // scheduled run. A Test Plan derives its status from its Executions and is
+    // never written into, so handing this a Plan key is a mistake the sync
+    // detects and refuses. Xray-only: Modality jira-native has no Test Executions.
+    note: 'The Test Execution this run imports into: the RTR by default, the sprint-close STR at sprint close (never a Plan key). Overridden per dispatch by execution_key; referenced by regression.yml; Xray-only, optional.',
+  },
+  {
+    name: 'RTP_KEY',
+    destinations: ['local'],
+    secret: false,
+    scope: 'core',
+    featureGate: 'tms-xray',
+    usedBy: 'config.tms.rtpKey (tests/utils/jiraSync fallback only)',
+    required: false,
+    critical: false,
+    obtainHint: 'key of the RTP (Test Plan titled "RTP: <PROJECT>: Regression Test Plan"): only if you run bun run test:sync locally without an execution key.',
+    // Read by the in-process Xray fallback ONLY (tests/utils/jiraSync.ts). When
+    // no execution key is set and the sync has to mint an Execution, this key
+    // goes into `info.testPlanKey` so the orphan is at least linked to the RTP.
+    // No workflow reads it: CI gets a pre-created RTR from /regression-testing
+    // through the `execution_key` input, so the fallback never fires there.
+    note: 'Optional RTP key so the in-process Xray fallback links the Execution it mints to the plan. Local-only; no workflow reads it.',
+  },
+
+  // --- Atlassian (TMS_PROVIDER=jira, and every jira:* script) ---
+  // ATLASSIAN_URL is the ONE var that is not a `.env` entry. It is a public
+  // hostname, not a secret, and it is project IDENTITY — so it is anchored to
+  // `.agents/project.yaml` (versioned, shows up in a diff) instead of a local
+  // file a stale process value can shadow in silence. See `VarValueSource`.
+  //
+  // It keeps a `github` destination so a CI step that wants the variable can be
+  // fed from the yaml rather than a hand-maintained secret. The repo's own test
+  // runtime does not need it: `config/variables.core.ts` resolves the host
+  // directly.
+  //
+  // The three are CORE and gated on the jira selection: `scripts/sync-jira-*.ts`,
+  // `scripts/check-jira-setup.ts`, the Xray CLI and the Jira-Direct TMS provider
+  // read them from the process over REST and cannot get them anywhere else.
+  // `acli auth login` keeps its own session and does not replace them.
+  {
+    name: 'ATLASSIAN_URL',
+    destinations: ['github'],
+    valueSource: 'atlassian-instance',
+    secret: false,
+    scope: 'core',
+    featureGate: 'tms-jira',
+    usedBy: 'cli/lib/atlassian-instance (every jira:* script, acli --site, the Jira-Direct TMS provider); config.tms.jira.url',
+    required: true,
+    critical: true,
+    note: 'Atlassian site URL. SOURCE OF TRUTH is .agents/project.yaml -> issue_tracker.atlassian_url, NOT .env — prompted at install and written there. Read it with `bun run --silent jira:url`.',
+  },
+  {
+    name: 'ATLASSIAN_EMAIL',
+    destinations: ['local', 'github'],
+    secret: false,
+    scope: 'core',
+    featureGate: 'tms-jira',
+    usedBy: 'scripts/sync-jira-*, scripts/check-jira-setup, cli/xray (REST); config.tms.jira.user',
+    required: true,
+    critical: true,
+    note: 'Atlassian account email. Offered at day-0; needed once TMS_PROVIDER=jira (scripts, Xray CLI and the Jira-Direct TMS provider read it over REST). Never a blocker: a missing one is a doctor warning.',
+    // Day-0 required for the installer, NOT for the runtime: CI validates a
+    // build without any Atlassian credential (see `VarSchemaHints`).
+    schema: { required: false, type: 'email', docs: 'https://id.atlassian.com/manage-profile/security/api-tokens' },
+  },
+  {
+    name: 'ATLASSIAN_API_TOKEN',
+    destinations: ['local', 'github'],
+    secret: true,
+    scope: 'core',
+    featureGate: 'tms-jira',
+    usedBy: 'scripts/sync-jira-*, scripts/check-jira-setup, cli/xray (REST); config.tms.jira.apiToken',
+    required: true,
+    critical: true,
+    note: 'Atlassian API token. Offered at day-0; needed once TMS_PROVIDER=jira (scripts, Xray CLI and the Jira-Direct TMS provider read it over REST). Never a blocker: a missing one is a doctor warning. Sensitive.',
+    schema: { required: false, docs: 'https://id.atlassian.com/manage-profile/security/api-tokens' },
+  },
+
+  // --- Azure DevOps (TMS, optional: TMS_PROVIDER=azure-devops) ---
   // NON-SECRET identity only. The Azure DevOps MCP server owns sign-in
   // (interactive browser or `az login`), so no token or password is declared
   // for it anywhere in this manifest: `scripts/ado-mcp.ts` turns these names
@@ -330,10 +488,10 @@ export const VAR_MANIFEST: VarSpec[] = [
     destinations: ['github'],
     secret: false,
     scope: 'core',
-    usedBy: 'config.tms.autoSync (tests/utils/adoSync, global.teardown); validateTestEnv; regression.yml',
+    usedBy: 'config.tms.autoSync (tests/utils/jiraSync, tests/utils/adoSync, global.teardown); validateTestEnv; regression.yml',
     required: false,
     critical: false,
-    obtainHint: 'CI flag — set to "true" in GitHub secrets only if you auto-sync results to Azure DevOps from CI.',
+    obtainHint: 'CI flag — set to "true" in GitHub secrets only if you auto-sync results to the tracker selected by TMS_PROVIDER.',
     note: 'CI operational flag (default false). Referenced by regression.yml §env. GitHub-only.',
     schema: { type: 'boolean', default: 'false' },
   },
@@ -629,6 +787,10 @@ export function gateIsOn(spec: VarSpec, ctx: GateContext): boolean {
   switch (spec.featureGate) {
     case undefined: return true;
     case 'auto-sync': return on('AUTO_SYNC');
+    case 'tms-xray': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? '').trim() === 'xray';
+    case 'tms-jira': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? '').trim() === 'jira';
+    // The absent-value fallback stays azure-devops: it is the pre-selection
+    // behaviour, pinned by cli/doctor.test.ts.
     case 'tms-ado': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? 'azure-devops').trim() === 'azure-devops';
     case 'portal-url': return (ctx.env.PORTAL_URL ?? '').trim().length > 0;
   }

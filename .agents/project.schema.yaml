@@ -34,6 +34,16 @@ database:
 
 issue_tracker:
   issue_tracker: null # TODO: Issue tracking tool: azure-devops (the Azure DevOps MCP server) | github | none
+  # SOURCE OF TRUTH for the Atlassian instance, needed only when the Jira/Xray provider is the
+  # selected one (TMS_PROVIDER=xray | jira). Every jira:sync-* script resolves the host from HERE
+  # first and uses .env's ATLASSIAN_URL only as a fallback (see cli/lib/atlassian-instance.ts).
+  # Inverse of project_key, on purpose: the host is project identity, not a per-developer override,
+  # and it is the value that goes stale after a site migration — a stale host silently overwrites
+  # .context/PBI/ and the .agents/*.json catalogs with another site's content. ATLASSIAN_URL is NOT
+  # a .env variable (.agents/instructions/agent-project-variables.md): if a stale copy is loose in
+  # the environment, the yaml wins and the scripts print a warning naming both values.
+  # null = this project does not use the Jira/Xray provider; nothing Jira-shaped runs.
+  atlassian_url: null # TODO: Atlassian site base URL (e.g. https://company.atlassian.net)
   # The Azure DevOps organization and project are NOT stored here: they live in .env as
   # AZURE_DEVOPS_ORG and AZURE_DEVOPS_PROJECT (non-secret names), read by the MCP launcher
   # (scripts/ado-mcp.ts), `bun run test:sync` and the sprint board. Nothing in this repo is
