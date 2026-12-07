@@ -26,6 +26,12 @@ export interface AtcOptions {
   sensitive?: boolean
 }
 
+/**
+ * Marks a method as an Acceptance Test Case and records its outcome for the TMS sync.
+ *
+ * `testId` is the Azure DevOps Test Case work item id, digits only: `@atc('12345')`.
+ * A Jira-style key such as `PROJ-101` is not an id here.
+ */
 export function atc(testId: string, options: AtcOptions = {}) {
   // eslint-disable-next-line ts/no-explicit-any -- Required for decorator flexibility with strict mode
   return function <T extends (...args: any[]) => Promise<any>>(
@@ -61,8 +67,9 @@ export function atc(testId: string, options: AtcOptions = {}) {
           allure.severity(options.severity);
         }
 
-        if (config.tms.jira.url !== '') {
-          allure.link(`${config.tms.jira.url}/browse/${testId}`, testId, 'tms');
+        const { org, project } = config.tms.azureDevOps;
+        if (org !== '' && project !== '') {
+          allure.link(`https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(project)}/_workitems/edit/${testId}`, testId, 'tms');
         }
       }
       catch {

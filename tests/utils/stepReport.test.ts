@@ -94,12 +94,12 @@ test('titles', async () => {
 });
 
 test('defect still failing', () => {
-  knownDefect('BUG-1', 'totals are wrong');
+  knownDefect('10101', 'totals are wrong');
   throw new Error('totals differ');
 });
 
 test('defect fixed', () => {
-  knownDefect('BUG-2');
+  knownDefect('10102');
 });
 
 test('attachments', async () => {
@@ -231,13 +231,13 @@ describe('what the decorators and knownDefect() write into the Allure results', 
   test('knownDefect() puts the bug key in the result while the test still fails', () => {
     const result = byName('defect still failing');
     expect(result.status).toBe('passed');
-    expect(keyOf(result)).toBe('BUG-1');
+    expect(keyOf(result)).toBe('10101');
   });
 
   test('knownDefect() keeps the key when the defect is fixed', () => {
     const result = byName('defect fixed');
     expect(result.status).toBe('failed');
-    expect(keyOf(result)).toBe('BUG-2');
+    expect(keyOf(result)).toBe('10102');
   });
 
   test('request and response attachments carry no secret', () => {

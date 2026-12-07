@@ -168,10 +168,7 @@ async function main(): Promise<number> {
       // template, not the maintainer's filled yaml. The provenance reset is
       // the fallback for a template tagged before the schema existed.
       const seeded = await seedProjectYamlFromSchema(projectDir);
-      await rewriteProjectYaml(projectDir, {
-        projectName,
-        projectKey: args.projectKey,
-      });
+      await rewriteProjectYaml(projectDir, { projectName });
       if (!seeded) { await resetGitStrategyMeta(projectDir); }
       // Same decoupling for the project-owned instruction overlay: the
       // boilerplate's own agent-project.md never travels, the generic stub does.

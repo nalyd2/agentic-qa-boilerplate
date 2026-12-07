@@ -15,7 +15,7 @@ That single command:
 1. Downloads `upex-galaxy/agentic-qa-boilerplate` (latest `main`) as a tarball.
 2. Extracts into `./my-app/` (no git history).
 3. Rewrites `package.json` name + `.agents/project.yaml` `project.project_name`
-   (and `project.project_key` when `--project-key` is passed).
+   (the Azure DevOps organization and project names are asked by `bun setup`).
 4. Initializes a fresh repository on `main` and creates the initial commit.
 5. Runs `bun install`.
 6. Hands off to the boilerplate's installer (`bun setup`), which runs its
@@ -87,7 +87,7 @@ The view renders these sections:
 3. **Will configure** — MCP servers (with the `.env` keys each one reads),
    files written or updated, and authentication services.
 4. **Phases** — the phases of `bun setup` in the order they run (preflight,
-   team, install, project, credentials, Jira, GitHub, verify, done), each
+   team, install, project, credentials, tracker, GitHub, verify, done), each
    step tagged `[asks]` or `[automatic]`, then the ways to run it (`--headless`,
    `--ui`, `--non-interactive`, ...).
 5. **Will NOT install** — services and CLIs you handle yourself, each with a
@@ -126,8 +126,9 @@ A ready-to-use QA project wired for:
   `.pi/mcp.json`;
   `bun setup` records the harnesses you select and, if you accept its
   offer, deletes the other harnesses' files.
-- **Allure + Xray reporting** — pre-wired Allure reporter and `bun xray` CLI
-  for syncing automated runs back to your test management system.
+- **Allure + Azure DevOps reporting** — pre-wired Allure reporter and `bun run test:sync`,
+  which records automated runs on the Azure DevOps Test Case work items through the
+  Azure DevOps MCP server (no token or PAT is stored).
 
 ## Flags
 
@@ -137,7 +138,6 @@ A ready-to-use QA project wired for:
 | `--here`                       | off                                  | Bootstrap into the current directory; or, if already inside a bootstrapped project, skip download and run setup only. |
 | `--template <ref>`             | `main`                               | Branch / tag / SHA of the template repo to download.                                                                  |
 | `--template-repo <owner/repo>` | `upex-galaxy/agentic-qa-boilerplate` | Override the upstream repository (useful for forks).                                                                  |
-| `--project-key <KEY>`          | (prompted)                           | Jira project key (e.g. `UPEX`). Optional — leave blank to fill in later.                                              |
 | `--no-install`                 | off                                  | Skip `bun install`.                                                                                                   |
 | `--no-setup`                   | off                                  | Skip `bun setup` — only download + git init.                                                                      |
 | `--no-git`                     | off                                  | Skip `git init` + initial commit.                                                                                     |
@@ -152,9 +152,6 @@ A ready-to-use QA project wired for:
 ```bash
 # Standard scaffold
 bunx create-agentic-qa my-app
-
-# Scaffold with the Jira project key pre-filled
-bunx create-agentic-qa my-app --project-key ACME
 
 # Bootstrap into the current directory (or resume setup inside an existing clone)
 bunx create-agentic-qa --here

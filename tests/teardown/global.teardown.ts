@@ -68,20 +68,17 @@ teardown('Global Teardown: report ATC coverage', () => {
     );
   }
   else {
-    // Say it out loud: a silent no-op hid that results never reached Jira.
+    // Say it out loud: a silent no-op hid that results never reached Azure DevOps.
     console.log(
-      '\n[SKIP] TMS sync is OFF — these results were NOT written back to the TMS. Set AUTO_SYNC=true to enable it, then run `bun run test:sync` after the suite.',
+      '\n[SKIP] TMS sync is OFF — these results were NOT written back to Azure DevOps. Set AUTO_SYNC=true to enable it, then run `bun run test:sync` after the suite.',
     );
-    // Name the variable that applies: the jira-native modality has no Test Executions, so an execution key is wrong for it.
-    if (config.tms.provider === 'xray') {
+    if (config.tms.provider === 'azure-devops') {
       console.log(
-        '       Then set STP_EXECUTION_KEY to the RTR (the Test Execution for this regression run, linked to the RTP) or, at sprint close, to the STR; otherwise a new Execution is minted per run (set RTP_KEY so it is at least plan-linked).',
+        '       Then set AZURE_DEVOPS_ORG (the organization name in dev.azure.com/<org>), AZURE_DEVOPS_PROJECT, and AZURE_DEVOPS_AUTH to interactive (default) or azcli; AZURE_DEVOPS_TEST_PLAN_ID is optional and only names the regression Test Plan. The sign-in belongs to the Azure DevOps MCP server, so there is no token to paste here.',
       );
     }
-    else if (config.tms.provider === 'jira') {
-      console.log(
-        '       Results then land on each Test issue: the status field from .agents/jira-fields.json (`test_status`), or JIRA_TEST_STATUS_FIELD to override it.',
-      );
+    else {
+      console.log('       TMS_PROVIDER=none: no tracker is configured to receive these results.');
     }
   }
 

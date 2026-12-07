@@ -14,8 +14,8 @@
  *
  * Facts a script can extract are never the AI's word: every ATC id is looked
  * up in `kata-manifest.json`, whose method, file and line overwrite whatever
- * the JSON says. Traceability (ATC -> Jira Test -> Story) is read from the
- * synced `.context/PBI/` cache on disk, never from Jira.
+ * the JSON says. Traceability (ATC -> Azure DevOps Test Case -> Story) is read from the
+ * exported `.context/PBI/` cache on disk, never from Azure DevOps.
  *
  * The JSON contract carries `schemaVersion`. This script is synced to every
  * consumer, so it refuses a version it does not know, by name, instead of
@@ -158,7 +158,7 @@ interface TraceRow {
   testSummary: string | null
   testStatus: string | null
   url: string | null
-  /** Jira key of the Story (or other coverable) whose folder holds the Test. */
+  /** Azure DevOps work item id of the Story (or other coverable) whose folder holds the Test. */
   coverable: string | null
   coverablePath: string | null
 }
@@ -217,7 +217,7 @@ interface Labels {
   noFindings: string
   noTrace: string
   notInCache: string
-  colJiraTest: string
+  colTestCase: string
   colStatus: string
   colCoverable: string
   kindAtcNoNegative: string
@@ -278,9 +278,9 @@ const EN: Labels = {
   location: 'Where',
   noSetup: 'No shared setup: every test builds its own data.',
   noFindings: 'Nothing to report.',
-  noTrace: 'No synced Jira cache on this machine (.context/PBI/). Run bun run context:hydrate to see ATC to Story links.',
+  noTrace: 'No exported Azure DevOps cache on this machine (.context/PBI/). Export the work items there to see ATC to Story links.',
   notInCache: 'not in the synced cache',
-  colJiraTest: 'Jira Test',
+  colTestCase: 'Azure DevOps Test Case',
   colStatus: 'Status',
   colCoverable: 'Covers',
   kindAtcNoNegative: 'ATC without a negative assertion',
@@ -341,9 +341,9 @@ const ES: Labels = {
   location: 'Dónde',
   noSetup: 'Sin preparación compartida: cada test arma sus propios datos.',
   noFindings: 'Nada que reportar.',
-  noTrace: 'No hay caché sincronizada de Jira en esta máquina (.context/PBI/). Corré bun run context:hydrate para ver los vínculos ATC a Story.',
+  noTrace: 'No hay caché exportada de Azure DevOps en esta máquina (.context/PBI/). Exportá los work items ahí para ver los vínculos ATC a Story.',
   notInCache: 'no está en la caché sincronizada',
-  colJiraTest: 'Test en Jira',
+  colTestCase: 'Test Case en Azure DevOps',
   colStatus: 'Estado',
   colCoverable: 'Cubre',
   kindAtcNoNegative: 'ATC sin aserción negativa',
@@ -360,7 +360,7 @@ const BUILTIN_LABELS: Record<string, Labels> = { en: EN, es: ES };
 
 const GLOSSARY: Record<string, GlossaryEntry[]> = {
   en: [
-    { term: 'ATC', definition: 'Acceptance Test Case: one complete, atomic mini-flow (an action plus the checks that prove it worked), tagged with a Jira Test id.' },
+    { term: 'ATC', definition: 'Acceptance Test Case: one complete, atomic mini-flow (an action plus the checks that prove it worked), tagged with an Azure DevOps Test Case work item id.' },
     { term: 'Fixture', definition: 'What a test receives ready to use: { api } for HTTP only, { ui } for the browser only, { test } for both.' },
     { term: 'Steps', definition: 'A reusable chain of ATCs used as a precondition, so a test does not repeat the same setup flow.' },
     { term: 'KATA layer', definition: 'The four levels the test code is built on: shared context, API/UI helpers, the per-module components that hold the ATCs, and the fixtures that hand them to tests.' },
@@ -369,7 +369,7 @@ const GLOSSARY: Record<string, GlossaryEntry[]> = {
     { term: 'EP / BVA', definition: 'Equivalence Partitioning picks one value per class of inputs that behave the same; Boundary Value Analysis tests the edges of a range, where bugs cluster.' },
   ],
   es: [
-    { term: 'ATC', definition: 'Acceptance Test Case: un mini-flujo completo y atómico (una acción más las verificaciones que prueban que funcionó), etiquetado con el id de un Test de Jira.' },
+    { term: 'ATC', definition: 'Acceptance Test Case: un mini-flujo completo y atómico (una acción más las verificaciones que prueban que funcionó), etiquetado con el id de un Test Case de Azure DevOps.' },
     { term: 'Fixture', definition: 'Lo que el test recibe listo para usar: { api } solo HTTP, { ui } solo navegador, { test } ambos.' },
     { term: 'Steps', definition: 'Una cadena reutilizable de ATCs que sirve de precondición, para que un test no repita el mismo flujo de preparación.' },
     { term: 'Capa KATA', definition: 'Los cuatro niveles sobre los que se arma el código de test: contexto compartido, helpers de API y UI, los componentes por módulo que contienen los ATCs, y los fixtures que se los entregan a los tests.' },
@@ -454,7 +454,7 @@ const THEME_TOKENS: { light: Record<string, string>, dark: Record<string, string
 // ============================================================================
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
-const ATC_ID = /^[A-Z][A-Z0-9]*-\d+$/;
+const ATC_ID = /^\d+$/;
 const LANG = /^[a-z]{2,3}(?:-[A-Z0-9]{2,8})*$/i;
 
 type Json = Record<string, unknown>;
@@ -732,7 +732,7 @@ const COVERABLE_PREFIXES = new Set(['STORY', 'BUG', 'IMPROVEMENT', 'TECHSTORY', 
 /**
  * Maps each ATC id to the synced Test `.md` of the same key and the coverable
  * folder that holds it, by walking `.context/PBI/`. Null when the cache does
- * not exist on this machine (a cold clone or someone without Jira access).
+ * not exist on this machine (a cold clone or someone without Azure DevOps access).
  */
 function loadTraceability(pbiRoot: string, atcIds: string[]): TraceRow[] | null {
   if (!existsSync(pbiRoot)) { return null; }
@@ -1054,7 +1054,7 @@ function renderTraceability(page: PreparedPage): string {
       </tr>`;
   }).join('');
   return section('traceability', labels.traceability, `<div class="scroll-x"><table>
-    <thead><tr><th>ATC</th><th>${escapeHtml(labels.colJiraTest)}</th><th>${escapeHtml(labels.colStatus)}</th><th>${escapeHtml(labels.colCoverable)}</th></tr></thead>
+    <thead><tr><th>ATC</th><th>${escapeHtml(labels.colTestCase)}</th><th>${escapeHtml(labels.colStatus)}</th><th>${escapeHtml(labels.colCoverable)}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`);
 }
 

@@ -114,16 +114,13 @@ describe('rewriteProjectYaml', () => {
     expect(readYaml()).not.toContain('project_name: null');
   });
 
-  test('writes project_key only when one is provided', async () => {
+  test('never writes project_key: no tracker key is asked at scaffold time', async () => {
     await rewriteProjectYaml(dir, { projectName: 'my-app' });
     expect(readYaml()).toContain('  project_key: null');
-
-    await rewriteProjectYaml(dir, { projectName: 'my-app', projectKey: 'ACME' });
-    expect(readYaml()).toContain('  project_key: ACME');
   });
 
   test('leaves unrelated fields untouched', async () => {
-    await rewriteProjectYaml(dir, { projectName: 'my-app', projectKey: 'ACME' });
+    await rewriteProjectYaml(dir, { projectName: 'my-app' });
     expect(readYaml()).toContain('  other: keep-me');
   });
 
@@ -324,9 +321,9 @@ describe('pruneBootstrapExcludes', () => {
       'cli/lib/ui/page.ts',
       'cli/lib/fixtures/instruction-router-eval.json',
       'cli/lib/sprint-source/fixtures/demo/project.yaml',
-      'tests/utils/xrayResults.test.ts',
-      '.agents/skills/acli/scripts/md-to-adf.test.ts',
-      '.agents/skills/acli/scripts/md-to-adf.ts',
+      'tests/utils/adoSync.test.ts',
+      '.agents/skills/sprint-testing/scripts/render.test.ts',
+      '.agents/skills/sprint-testing/scripts/render.ts',
     ];
     for (const f of files) {
       mkdirSync(join(dir, f, '..'), { recursive: true });
@@ -340,8 +337,8 @@ describe('pruneBootstrapExcludes', () => {
       'cli/lib/ui/page.ts',
       'cli/lib/fixtures/instruction-router-eval.json',
       'cli/lib/sprint-source/fixtures/demo/project.yaml',
-      'tests/utils/xrayResults.test.ts',
-      '.agents/skills/acli/scripts/md-to-adf.ts',
+      'tests/utils/adoSync.test.ts',
+      '.agents/skills/sprint-testing/scripts/render.ts',
     ]);
   });
 
@@ -387,16 +384,6 @@ describe('pruneBootstrapExcludes', () => {
     expect(existsSync(join(dir, '.context', 'ADR', 'ADR-NNNN-template.md'))).toBe(true);
     expect(existsSync(join(dir, '.context', 'ADR', 'ADR-0001-pbi-is-a-cache.md'))).toBe(false);
     expect(existsSync(join(dir, '.context', 'ADR', 'ADR-0002-one-atp.md'))).toBe(false);
-  });
-
-  // The site-specific link-type ids travel no more than the field and workflow catalogs.
-  test('removes the source site\'s Jira link-type catalog', async () => {
-    mkdirSync(join(dir, '.agents'), { recursive: true });
-    writeFileSync(join(dir, '.agents', 'jira-link-types.json'), '{"blocks":{"id":"1"}}');
-
-    await pruneBootstrapExcludes(dir);
-
-    expect(existsSync(join(dir, '.agents', 'jira-link-types.json'))).toBe(false);
   });
 
   // The Index linked every pruned decision, and docs:check refused the first push.

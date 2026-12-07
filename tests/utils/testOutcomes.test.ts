@@ -76,7 +76,7 @@ describe('classifyAttempt: one row per measured shape', () => {
   });
 
   it('test.fail failing is a known defect, passing is an unexpected pass', () => {
-    const marked = { expectedStatus: 'failed' as const, annotations: [{ type: 'fail', description: 'Blocked by BK-9' }] };
+    const marked = { expectedStatus: 'failed' as const, annotations: [{ type: 'fail', description: 'Blocked by 209' }] };
     expect(classifyAttempt(input({ ...marked, attempts: [{ status: 'failed', durationMs: 1 }] })))
       .toEqual({ outcome: 'known-defect', cause: 'expected-failure' });
     expect(classifyAttempt(input({ ...marked, attempts: [{ status: 'passed', durationMs: 1 }] })))
@@ -112,12 +112,18 @@ describe('testStatusOf: the doctrine mapping', () => {
 
 describe('knownDefectKey: every marker the repo uses', () => {
   it('reads the known-defect annotation first', () => {
-    expect(knownDefectKey({ annotations: [{ type: 'known-defect', description: 'BK-1' }], tags: ['@blocked:BK-2'] })).toBe('BK-1');
+    expect(knownDefectKey({ annotations: [{ type: 'known-defect', description: '201' }], tags: ['@blocked:202'] })).toBe('201');
   });
 
   it('reads the @blocked tag and the test.fail description', () => {
-    expect(knownDefectKey({ annotations: [{ type: 'fail' }], tags: ['@blocked:BK-77'] })).toBe('BK-77');
-    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Blocked by BK-999' }], tags: [] })).toBe('BK-999');
+    expect(knownDefectKey({ annotations: [{ type: 'fail' }], tags: ['@blocked:2077'] })).toBe('2077');
+    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Blocked by 20999' }], tags: [] })).toBe('20999');
+  });
+
+  it('S6: a defect key is an Azure DevOps work item id (digits only); a Jira-style key mints nothing', () => {
+    expect(knownDefectKey({ annotations: [{ type: 'known-defect', description: '12345' }], tags: [] })).toBe('12345');
+    expect(knownDefectKey({ annotations: [{ type: 'known-defect', description: 'PROJ-123' }], tags: ['@blocked:PROJ-124'] })).toBeNull();
+    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Blocked by PROJ-125' }], tags: [] })).toBeNull();
   });
 
   it('returns null when no marker names a key', () => {
@@ -173,19 +179,19 @@ describe('buildOutcomeRecords', () => {
   });
 
   it('opens an action item for an unexpected pass and for a keyless expected failure', () => {
-    const up = one({ expectedStatus: 'failed', tags: ['@blocked:BK-5'], annotations: [{ type: 'fail' }] });
-    expect(up).toMatchObject({ class: 'unexpected-pass', knownDefect: 'BK-5', actionItem: 'unexpected-pass', testStatus: 'PASSED' });
+    const up = one({ expectedStatus: 'failed', tags: ['@blocked:205'], annotations: [{ type: 'fail' }] });
+    expect(up).toMatchObject({ class: 'unexpected-pass', knownDefect: '205', actionItem: 'unexpected-pass', testStatus: 'PASSED' });
 
     const keyless = one({ expectedStatus: 'failed', annotations: [{ type: 'fail' }], attempts: [{ status: 'failed', durationMs: 1 }] });
     expect(keyless).toMatchObject({ class: 'known-defect', knownDefect: null, actionItem: 'known-defect-without-key' });
 
-    const keyed = one({ expectedStatus: 'failed', annotations: [{ type: 'fail', description: 'Blocked by BK-6' }], attempts: [{ status: 'failed', durationMs: 1 }] });
-    expect(keyed).toMatchObject({ class: 'known-defect', knownDefect: 'BK-6', actionItem: null });
+    const keyed = one({ expectedStatus: 'failed', annotations: [{ type: 'fail', description: 'Blocked by 206' }], attempts: [{ status: 'failed', durationMs: 1 }] });
+    expect(keyed).toMatchObject({ class: 'known-defect', knownDefect: '206', actionItem: null });
   });
 
   it('collects the @atc ids from annotations, deduplicated', () => {
-    const r = one({ annotations: [{ type: 'atc', description: 'BK-T1' }, { type: 'atc', description: 'BK-T1' }, { type: 'atc', description: 'BK-T2' }] });
-    expect(r.atcIds).toEqual(['BK-T1', 'BK-T2']);
+    const r = one({ annotations: [{ type: 'atc', description: '10101' }, { type: 'atc', description: '10101' }, { type: 'atc', description: '10102' }] });
+    expect(r.atcIds).toEqual(['10101', '10102']);
   });
 
   it('keeps the skip reason only on skipped records', () => {
@@ -208,7 +214,7 @@ describe('fix round: the reviewer probes (VERIFY M1, M2, S4, N10)', () => {
   it('M1: a test.fail test that times out is failed / timeout, never a reproduced known defect', () => {
     const r = one({
       expectedStatus: 'failed',
-      annotations: [{ type: 'known-defect', description: 'BK-997' }, { type: 'fail', description: 'Blocked by BK-997' }],
+      annotations: [{ type: 'known-defect', description: '20997' }, { type: 'fail', description: 'Blocked by 20997' }],
       attempts: [{ status: 'timedOut', durationMs: 60000 }, { status: 'timedOut', durationMs: 60000 }],
     });
     expect(r).toMatchObject({ class: 'failed', cause: 'timeout', testStatus: 'FAILED', knownDefect: null, actionItem: null });
@@ -224,14 +230,14 @@ describe('fix round: the reviewer probes (VERIFY M1, M2, S4, N10)', () => {
     }
   });
 
-  it('M2: a key is read only from a whole marker value or the "Blocked by <KEY>" form', () => {
-    expect(knownDefectKey({ annotations: [{ type: 'known-defect', description: 'see UTF-8' }], tags: ['@blocked:BK-1 and more'] })).toBeNull();
-    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Blocked by BK-12: parser drops the BOM' }], tags: [] })).toBe('BK-12');
-    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Fails until BK-12 ships' }], tags: [] })).toBeNull();
+  it('M2: a key is read only from a whole marker value or the "Blocked by <work item id>" form', () => {
+    expect(knownDefectKey({ annotations: [{ type: 'known-defect', description: 'see UTF-8' }], tags: ['@blocked:201 and more'] })).toBeNull();
+    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Blocked by 2012: parser drops the BOM' }], tags: [] })).toBe('2012');
+    expect(knownDefectKey({ annotations: [{ type: 'fail', description: 'Fails until 2012 ships' }], tags: [] })).toBeNull();
   });
 
   it('S4: a setup project failing only through an unexpected pass marks its dependents dependency-failed', () => {
-    const setup = input({ project: 'setup', expectedStatus: 'failed', tags: ['@blocked:BK-3'], annotations: [{ type: 'fail' }] });
+    const setup = input({ project: 'setup', expectedStatus: 'failed', tags: ['@blocked:203'], annotations: [{ type: 'fail' }] });
     const dependent = input({ project: 'e2e', attempts: [] });
     const [, d] = buildOutcomeRecords([setup, dependent], { e2e: ['setup'] });
     expect(d).toMatchObject({ class: 'failed', cause: 'dependency-failed', testStatus: 'BLOCKED', rootTestId: setup.id });
@@ -246,7 +252,7 @@ describe('fix round: the reviewer probes (VERIFY M1, M2, S4, N10)', () => {
   });
 
   it('N10: a test.fail test that passed first and failed on retry is flaky', () => {
-    const r = one({ expectedStatus: 'failed', tags: ['@blocked:BK-4'], annotations: [{ type: 'fail' }], attempts: [{ status: 'passed', durationMs: 1 }, { status: 'failed', durationMs: 1 }] });
+    const r = one({ expectedStatus: 'failed', tags: ['@blocked:204'], annotations: [{ type: 'fail' }], attempts: [{ status: 'passed', durationMs: 1 }, { status: 'failed', durationMs: 1 }] });
     expect(r).toMatchObject({ class: 'known-defect', flaky: true });
     expect(one({ attempts: [{ status: 'passed', durationMs: 1 }] }).flaky).toBe(false);
   });
@@ -263,7 +269,7 @@ describe('outcomeHeadline: the headline cannot read green over a hidden failure'
   it('names known defects and skips on a green run', () => {
     const s = summarizeOutcomes(records([
       {},
-      { expectedStatus: 'failed', annotations: [{ type: 'fail', description: 'Blocked by BK-1' }], attempts: [{ status: 'failed', durationMs: 1 }] },
+      { expectedStatus: 'failed', annotations: [{ type: 'fail', description: 'Blocked by 201' }], attempts: [{ status: 'failed', durationMs: 1 }] },
       { expectedStatus: 'skipped', annotations: [{ type: 'skip' }], attempts: [{ status: 'skipped', durationMs: 0 }] },
     ]));
     expect(outcomeHeadline(s)).toEqual({ ok: true, text: 'PASSED WITH 1 KNOWN DEFECT, 1 SKIPPED' });
@@ -282,7 +288,7 @@ describe('outcomeHeadline: the headline cannot read green over a hidden failure'
   });
 
   it('fails on an unexpected pass, a keyless expected failure, a not-run test or an interrupted run', () => {
-    const up = summarizeOutcomes(records([{ expectedStatus: 'failed', tags: ['@blocked:BK-1'], annotations: [{ type: 'fail' }] }]));
+    const up = summarizeOutcomes(records([{ expectedStatus: 'failed', tags: ['@blocked:201'], annotations: [{ type: 'fail' }] }]));
     expect(outcomeHeadline(up)).toEqual({ ok: false, text: 'EXECUTION FAILED: 1 UNEXPECTED PASS' });
 
     const keyless = summarizeOutcomes(records([{ expectedStatus: 'failed', annotations: [{ type: 'fail' }], attempts: [{ status: 'failed', durationMs: 1 }] }]));
@@ -311,17 +317,17 @@ describe('action items and the step summary', () => {
       root,
       input({ title: 'dep a', project: 'e2e', attempts: [] }),
       input({ title: 'dep b', project: 'e2e', attempts: [] }),
-      input({ title: 'fixed already', expectedStatus: 'failed', tags: ['@blocked:BK-3'], annotations: [{ type: 'fail' }] }),
+      input({ title: 'fixed already', expectedStatus: 'failed', tags: ['@blocked:203'], annotations: [{ type: 'fail' }] }),
     ], { e2e: ['ui-setup'] });
     const lines = actionItemLines(recs);
-    expect(lines).toContain('UNEXPECTED PASS: fixed already [e2e] (expected failure for BK-3): retest the defect, then remove the expected-failure marker');
+    expect(lines).toContain('UNEXPECTED PASS: fixed already [e2e] (expected failure for 203): retest the defect, then remove the expected-failure marker');
     expect(lines).toContain('SETUP FAILED: auth setup [ui-setup] took down 2 tests (counted FAILED here, BLOCKED on the board: not observed)');
   });
 
   it('renders counts and action items without error text', () => {
     const recs = buildOutcomeRecords([
       input({ attempts: [{ status: 'failed', durationMs: 1, error: 'secret-ish detail' }] }),
-      input({ expectedStatus: 'failed', tags: ['@blocked:BK-3'], annotations: [{ type: 'fail' }] }),
+      input({ expectedStatus: 'failed', tags: ['@blocked:203'], annotations: [{ type: 'fail' }] }),
     ]);
     const md = stepSummaryMarkdown(summarizeOutcomes(recs), recs);
     expect(md).toContain('**NOT OK: EXECUTION FAILED: 1 FAILED, 1 UNEXPECTED PASS**');

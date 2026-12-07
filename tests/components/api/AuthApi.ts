@@ -19,7 +19,7 @@ export class AuthApi extends ApiBase {
     return [response, body];
   }
 
-  @atc('PROJ-101')
+  @atc('10101')
   async authenticateSuccessfully(
     credentials: LoginPayload,
   ): Promise<[APIResponse, TokenResponse, LoginPayload]> {
@@ -43,7 +43,7 @@ export class AuthApi extends ApiBase {
     return [response, body, sentPayload];
   }
 
-  @atc('PROJ-102')
+  @atc('10102')
   async loginWithInvalidCredentials(
     credentials: LoginPayload,
   ): Promise<[APIResponse, AuthErrorResponse, LoginPayload]> {

@@ -15,7 +15,7 @@ export class ExampleApi extends ApiBase {
     super(options);
   }
 
-  @atc('PROJ-121')
+  @atc('10121')
   async createResourceSuccessfully(
     payload: CreateExampleRequest,
   ): Promise<[APIResponse, CreateExampleResponse, CreateExampleRequest]> {
@@ -35,7 +35,7 @@ export class ExampleApi extends ApiBase {
     return [response, body, sentPayload];
   }
 
-  @atc('PROJ-122')
+  @atc('10122')
   async createResourceWithInvalidData(
     payload: CreateExampleRequest,
   ): Promise<[APIResponse, Record<string, unknown>, CreateExampleRequest]> {

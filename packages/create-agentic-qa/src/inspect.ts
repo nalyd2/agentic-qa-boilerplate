@@ -95,7 +95,9 @@ export async function runInspect(): Promise<void> {
   process.stdout.write(`${bold('Authentication')}\n`);
   for (const a of manifest.willConfigure.auth) {
     process.stdout.write(`   • ${cyan(a.service)}  ${dim(`— ${a.method}`)}\n`);
-    process.stdout.write(`     ${dim(`Reads env: ${a.credsFrom.join(', ')}`)}\n`);
+    if (a.credsFrom.length > 0) {
+      process.stdout.write(`     ${dim(`Reads env: ${a.credsFrom.join(', ')}`)}\n`);
+    }
   }
   tui.breathe();
 

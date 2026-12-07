@@ -10,23 +10,23 @@ import {
   loadPbiTree,
   parseHeaderField,
   parseIssueTitle,
-  parseJiraKeyField,
   parseSyncedName,
   parseTestMarkdown,
+  parseWorkItemField,
   statusTone,
 } from './tests-map.ts';
 
 // ============================================================================
-// FIXTURE BUILDERS — synthetic markdown in the exact shape generateTestMarkdown
-// (sync-jira-issues.ts) writes. Deliberately NOT the live BK cache, which
-// changes on every hydrate.
+// FIXTURE BUILDERS — synthetic markdown in the shape of a work item
+// exporter for Azure DevOps. Deliberately NOT a live cache,
+// which changes on every refresh.
 // ============================================================================
 
 function testMd(over: { key?: string, summary?: string, status?: string, components?: string } = {}): string {
   return [
     `# TEST: ${over.summary ?? 'TC1: should log in'}`,
     '',
-    `**Jira Key:** [${over.key ?? 'PROJ-10'}](https://example.atlassian.net/browse/${over.key ?? 'PROJ-10'})`,
+    `**Work Item:** [${over.key ?? '7010'}](https://dev.azure.com/org/project/_workitems/edit/${over.key ?? '7010'})`,
     `**Status:** ${over.status ?? 'AUTOMATED'}`,
     `**Components:** ${over.components ?? 'None'}`,
     '',
@@ -43,7 +43,7 @@ function issueMd(title: string, key: string, status: string): string {
   return [
     `# ${title}`,
     '',
-    `**Jira Key:** [${key}](https://example.atlassian.net/browse/${key})`,
+    `**Work Item:** [${key}](https://dev.azure.com/org/project/_workitems/edit/${key})`,
     `**Status:** ${status}`,
     '',
   ].join('\n');
@@ -63,26 +63,31 @@ describe('parseHeaderField', () => {
   });
 });
 
-describe('parseJiraKeyField', () => {
+describe('parseWorkItemField', () => {
   test('splits key and url out of the markdown link', () => {
-    const { key, url } = parseJiraKeyField('**Jira Key:** [BK-6](https://x.net/browse/BK-6)');
-    expect(key).toBe('BK-6');
-    expect(url).toBe('https://x.net/browse/BK-6');
+    const { key, url } = parseWorkItemField('**Work Item:** [7006](https://x.net/browse/7006)');
+    expect(key).toBe('7006');
+    expect(url).toBe('https://x.net/browse/7006');
   });
 
   test('tolerates a bare key with no link', () => {
-    expect(parseJiraKeyField('**Jira Key:** BK-6')).toEqual({ key: 'BK-6', url: null });
+    expect(parseWorkItemField('**Work Item:** 7006')).toEqual({ key: '7006', url: null });
   });
 });
 
 describe('parseSyncedName', () => {
-  test('splits prefix, dashed Jira key, and slug', () => {
-    expect(parseSyncedName('EPIC-BK-1-tenancy-identity'))
-      .toEqual({ prefix: 'EPIC', key: 'BK-1', slug: 'tenancy-identity' });
+  test('splits prefix, numeric work item id, and slug', () => {
+    expect(parseSyncedName('EPIC-7001-tenancy-identity'))
+      .toEqual({ prefix: 'EPIC', key: '7001', slug: 'tenancy-identity' });
   });
 
   test('handles a name with no slug', () => {
-    expect(parseSyncedName('TEST-PROJ-250')).toEqual({ prefix: 'TEST', key: 'PROJ-250', slug: '' });
+    expect(parseSyncedName('TEST-10250')).toEqual({ prefix: 'TEST', key: '10250', slug: '' });
+  });
+
+  test('S6: a Jira-style key is not a work item id', () => {
+    expect(parseSyncedName('TEST-PROJ-250-x')).toBeNull();
+    expect(parseSyncedName('EPIC-BK-1')).toBeNull();
   });
 
   test('rejects the _orphans bucket and other non-synced names', () => {
@@ -98,8 +103,8 @@ describe('parseIssueTitle', () => {
   });
 
   test('strips only the first prefix from a TEST heading with inner colons', () => {
-    // Lazy match: "TEST: " goes, "BK-6: TC1: ..." stays — that IS the summary.
-    expect(parseIssueTitle('# TEST: BK-6: TC1: should switch\n')).toBe('BK-6: TC1: should switch');
+    // Lazy match: "TEST: " goes, "7006: TC1: ..." stays — that IS the summary.
+    expect(parseIssueTitle('# TEST: 7006: TC1: should switch\n')).toBe('7006: TC1: should switch');
   });
 
   test('leaves a story heading with no prefix untouched', () => {
@@ -109,23 +114,23 @@ describe('parseIssueTitle', () => {
 
 describe('parseTestMarkdown', () => {
   test('parses the full generated header', () => {
-    const parsed = parseTestMarkdown(testMd({ key: 'BK-250', status: 'AUTOMATED', components: 'Tenancy & Identity, Billing' }), 'TEST-BK-250-x.md');
-    expect(parsed.key).toBe('BK-250');
+    const parsed = parseTestMarkdown(testMd({ key: '10250', status: 'AUTOMATED', components: 'Tenancy & Identity, Billing' }), 'TEST-10250-x.md');
+    expect(parsed.key).toBe('10250');
     expect(parsed.summary).toBe('TC1: should log in');
     expect(parsed.status).toBe('AUTOMATED');
     expect(parsed.components).toEqual(['Tenancy & Identity', 'Billing']);
-    expect(parsed.url).toContain('/browse/BK-250');
+    expect(parsed.url).toContain('/_workitems/edit/10250');
   });
 
   test('"None" components normalize to an empty list', () => {
-    expect(parseTestMarkdown(testMd({ components: 'None' }), 'TEST-PROJ-10-a.md').components).toEqual([]);
+    expect(parseTestMarkdown(testMd({ components: 'None' }), 'TEST-7010-a.md').components).toEqual([]);
   });
 
   test('falls back to the filename key and Unknown status on a degenerate file', () => {
-    const parsed = parseTestMarkdown('just prose, no headers', 'TEST-BK-999-mystery.md');
-    expect(parsed.key).toBe('BK-999');
+    const parsed = parseTestMarkdown('just prose, no headers', 'TEST-10999-mystery.md');
+    expect(parsed.key).toBe('10999');
     expect(parsed.status).toBe('Unknown');
-    expect(parsed.summary).toBe('TEST-BK-999-mystery');
+    expect(parsed.summary).toBe('TEST-10999-mystery');
     expect(parsed.components).toEqual([]);
   });
 });
@@ -145,31 +150,31 @@ describe('statusTone', () => {
 
 function buildSyntheticTree(): string {
   const root = mkdtempSync(join(tmpdir(), 'tests-map-'));
-  const epicA = join(root, 'epics', 'EPIC-PROJ-1-checkout');
-  const covered = join(epicA, 'stories', 'STORY-PROJ-2-pay-with-card');
-  const uncovered = join(epicA, 'stories', 'STORY-PROJ-3-refund');
-  const epicB = join(root, 'epics', 'EPIC-PROJ-4-search'); // stories, zero tests
-  const bare = join(epicB, 'stories', 'STORY-PROJ-5-filter');
-  const epicC = join(root, 'epics', 'EPIC-PROJ-6-empty-shell'); // no stories
+  const epicA = join(root, 'epics', 'EPIC-7001-checkout');
+  const covered = join(epicA, 'stories', 'STORY-7002-pay-with-card');
+  const uncovered = join(epicA, 'stories', 'STORY-7003-refund');
+  const epicB = join(root, 'epics', 'EPIC-7004-search'); // stories, zero tests
+  const bare = join(epicB, 'stories', 'STORY-7005-filter');
+  const epicC = join(root, 'epics', 'EPIC-7006-empty-shell'); // no stories
 
   mkdirSync(join(covered, 'test-cases'), { recursive: true });
   mkdirSync(uncovered, { recursive: true });
   mkdirSync(bare, { recursive: true });
   mkdirSync(join(epicC, 'stories'), { recursive: true });
   mkdirSync(join(root, 'epics', '_orphans', 'tests'), { recursive: true });
-  mkdirSync(join(root, 'bugs', 'BUG-PROJ-50-broken-total', 'test-cases'), { recursive: true });
+  mkdirSync(join(root, 'bugs', 'BUG-7050-broken-total', 'test-cases'), { recursive: true });
 
-  writeFileSync(join(epicA, 'epic.md'), issueMd('EPIC: Checkout', 'PROJ-1', 'In Progress'));
-  writeFileSync(join(covered, 'story.md'), issueMd('Pay with card', 'PROJ-2', 'Done'));
-  writeFileSync(join(covered, 'test-cases', 'TEST-PROJ-10-happy-path.md'), testMd({ key: 'PROJ-10', components: 'Checkout' }));
-  writeFileSync(join(covered, 'test-cases', 'TEST-PROJ-11-declined.md'), testMd({ key: 'PROJ-11', status: 'Draft' }));
-  writeFileSync(join(uncovered, 'story.md'), issueMd('Refund', 'PROJ-3', 'Ready For QA'));
-  writeFileSync(join(epicB, 'epic.md'), issueMd('EPIC: Search', 'PROJ-4', 'Planning'));
-  writeFileSync(join(bare, 'story.md'), issueMd('Filter', 'PROJ-5', 'Backlog'));
-  writeFileSync(join(epicC, 'epic.md'), issueMd('EPIC: Empty Shell', 'PROJ-6', 'Planning'));
-  writeFileSync(join(root, 'epics', '_orphans', 'tests', 'TEST-PROJ-40-loose.md'), testMd({ key: 'PROJ-40', status: 'DEPRECATED' }));
-  writeFileSync(join(root, 'bugs', 'BUG-PROJ-50-broken-total', 'bug.md'), issueMd('Broken total', 'PROJ-50', 'Closed'));
-  writeFileSync(join(root, 'bugs', 'BUG-PROJ-50-broken-total', 'test-cases', 'TEST-PROJ-51-regression.md'), testMd({ key: 'PROJ-51', components: 'Checkout' }));
+  writeFileSync(join(epicA, 'epic.md'), issueMd('EPIC: Checkout', '7001', 'In Progress'));
+  writeFileSync(join(covered, 'story.md'), issueMd('Pay with card', '7002', 'Done'));
+  writeFileSync(join(covered, 'test-cases', 'TEST-7010-happy-path.md'), testMd({ key: '7010', components: 'Checkout' }));
+  writeFileSync(join(covered, 'test-cases', 'TEST-7011-declined.md'), testMd({ key: '7011', status: 'Draft' }));
+  writeFileSync(join(uncovered, 'story.md'), issueMd('Refund', '7003', 'Ready For QA'));
+  writeFileSync(join(epicB, 'epic.md'), issueMd('EPIC: Search', '7004', 'Planning'));
+  writeFileSync(join(bare, 'story.md'), issueMd('Filter', '7005', 'Backlog'));
+  writeFileSync(join(epicC, 'epic.md'), issueMd('EPIC: Empty Shell', '7006', 'Planning'));
+  writeFileSync(join(root, 'epics', '_orphans', 'tests', 'TEST-7040-loose.md'), testMd({ key: '7040', status: 'DEPRECATED' }));
+  writeFileSync(join(root, 'bugs', 'BUG-7050-broken-total', 'bug.md'), issueMd('Broken total', '7050', 'Closed'));
+  writeFileSync(join(root, 'bugs', 'BUG-7050-broken-total', 'test-cases', 'TEST-7051-regression.md'), testMd({ key: '7051', components: 'Checkout' }));
 
   return root;
 }
@@ -181,38 +186,38 @@ describe('loadPbiTree + computeGaps', () => {
   const gaps = computeGaps(model);
 
   test('materializes the Epic -> Story -> Test hierarchy', () => {
-    expect(model.epics.map(e => e.key)).toEqual(['PROJ-1', 'PROJ-4', 'PROJ-6']);
+    expect(model.epics.map(e => e.key)).toEqual(['7001', '7004', '7006']);
     const checkout = model.epics[0];
     expect(checkout.title).toBe('Checkout');
     expect(checkout.stories).toHaveLength(2);
-    expect(checkout.stories[0].tests.map(t => t.key)).toEqual(['PROJ-10', 'PROJ-11']);
+    expect(checkout.stories[0].tests.map(t => t.key)).toEqual(['7010', '7011']);
   });
 
   test('collects orphans and bug-covered tests separately', () => {
-    expect(model.orphanTests.map(t => t.key)).toEqual(['PROJ-40']);
+    expect(model.orphanTests.map(t => t.key)).toEqual(['7040']);
     expect(model.otherCoverables).toEqual([
-      expect.objectContaining({ kind: 'bugs', key: 'PROJ-50', title: 'Broken total' }),
+      expect.objectContaining({ kind: 'bugs', key: '7050', title: 'Broken total' }),
     ]);
   });
 
   test('records the repo-relative path of each test file', () => {
-    expect(model.orphanTests[0].relPath).toBe(join('epics', '_orphans', 'tests', 'TEST-PROJ-40-loose.md'));
+    expect(model.orphanTests[0].relPath).toBe(join('epics', '_orphans', 'tests', 'TEST-7040-loose.md'));
   });
 
   test('flags the story with no test-cases', () => {
-    expect(gaps.storiesWithoutTests.map(g => g.story.key)).toEqual(['PROJ-3', 'PROJ-5']);
+    expect(gaps.storiesWithoutTests.map(g => g.story.key)).toEqual(['7003', '7005']);
   });
 
   test('flags the epic whose stories have zero tests, not the covered one', () => {
-    expect(gaps.epicsWithoutTests.map(e => e.key)).toEqual(['PROJ-4']);
+    expect(gaps.epicsWithoutTests.map(e => e.key)).toEqual(['7004']);
   });
 
   test('flags the epic with no stories at all', () => {
-    expect(gaps.epicsWithoutStories.map(e => e.key)).toEqual(['PROJ-6']);
+    expect(gaps.epicsWithoutStories.map(e => e.key)).toEqual(['7006']);
   });
 
   test('counts component-less tests across stories, bugs and orphans', () => {
-    expect(gaps.testsWithoutComponent.map(t => t.key).sort()).toEqual(['PROJ-11', 'PROJ-40']);
+    expect(gaps.testsWithoutComponent.map(t => t.key).sort()).toEqual(['7011', '7040']);
   });
 
   test('groupByComponent pins the unassigned bucket first', () => {
@@ -221,7 +226,7 @@ describe('loadPbiTree + computeGaps', () => {
       ...model.orphanTests,
     ]);
     expect([...groups.keys()][0]).toBe('(no component)');
-    expect(groups.get('Checkout')?.map(t => t.key)).toEqual(['PROJ-10']);
+    expect(groups.get('Checkout')?.map(t => t.key)).toEqual(['7010']);
   });
 
   rmSync(root, { recursive: true, force: true });

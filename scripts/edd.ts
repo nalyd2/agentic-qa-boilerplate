@@ -748,12 +748,14 @@ function readyState(pr: PullRequestEvent, repo: string, loaded: LoadedContract):
     botReview = last && last.state !== 'CHANGES_REQUESTED' && !botOpen ? 'clean' : 'dirty';
   }
   const title = pr.title ?? '';
-  const key = pr.head.ref.match(/[A-Z][A-Z0-9]+-\d+/)?.[0] ?? null;
+  // An Azure DevOps work item id leads a branch segment (`feat/12345-add-login`); the PR body links it as `AB#12345` or by its URL
+  const key = pr.head.ref.match(/(?:^|\/)(\d+)(?=-|_|$)/)?.[1] ?? null;
+  const body = pr.body ?? '';
   const state: ReadyState = {
     threads_open: open === null ? null : open.length,
     bot_review: botReview,
     assignee: Array.isArray(pr.assignees) && pr.assignees.length > 0,
-    tracker_link: key === null || (pr.body ?? '').includes(key),
+    tracker_link: key === null || body.includes(`#${key}`) || body.includes(`_workitems/edit/${key}`),
     title_ok: CONVENTIONAL.test(title) && title.length < 70,
   };
   return state;

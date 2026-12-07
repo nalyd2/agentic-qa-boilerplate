@@ -33,8 +33,8 @@ function manifest(): ManifestLike {
         name: 'AuthApi',
         relativePath: 'tests/components/api/AuthApi.ts',
         atcs: [
-          { id: 'PROJ-101', method: 'authenticateSuccessfully', line: 73 },
-          { id: 'PROJ-102', method: 'loginWithInvalidCredentials', line: 112 },
+          { id: '10101', method: 'authenticateSuccessfully', line: 73 },
+          { id: '10102', method: 'loginWithInvalidCredentials', line: 112 },
         ],
       }],
       ui: [],
@@ -61,7 +61,7 @@ function model(over: Partial<BreakdownModel> = {}): BreakdownModel {
         setup: ['clear-token'],
         atcs: [
           {
-            id: 'PROJ-101',
+            id: '10101',
             // Wrong on purpose: the manifest must win.
             method: 'inventedName',
             actions: ['POST credentials to the login endpoint', 'GET /auth/me to confirm the session'],
@@ -152,6 +152,15 @@ describe('validateModel', () => {
     expect(errors).toContain('tests[1].assertions[0].line');
   });
 
+  test('S6: an ATC id is an Azure DevOps Test Case work item id; a Jira-style key is refused', () => {
+    const bad = raw() as { tests: Array<{ atcs: Array<Record<string, unknown>> }> };
+    bad.tests[0].atcs[0].id = 'PROJ-101';
+    const errors = validateModel(bad).errors.join('\n');
+    expect(errors).toContain('tests[0].atcs[0].id');
+    bad.tests[0].atcs[0].id = '12345';
+    expect(validateModel(bad).errors).toEqual([]);
+  });
+
   test('rejects a scope slug that would escape the report directory', () => {
     const errors = validateModel(raw({ scope: { slug: '../../etc', title: 't', input: 'i' } })).errors.join('\n');
     expect(errors).toContain('scope.slug');
@@ -179,7 +188,7 @@ describe('applyManifest', () => {
 
   test('flags an ATC id the manifest does not know', () => {
     const m = model();
-    m.tests[0].atcs[0].id = 'PROJ-999';
+    m.tests[0].atcs[0].id = '10999';
     const { model: out } = applyManifest(m, manifest());
     expect(out.tests[0].atcs[0].inManifest).toBe(false);
   });
@@ -192,7 +201,7 @@ describe('applyManifest', () => {
 describe('computeFindings', () => {
   test('derives the mechanical findings and keeps the supplied ones', () => {
     const m = model();
-    m.tests[0].atcs[0].id = 'PROJ-999';
+    m.tests[0].atcs[0].id = '10999';
     m.tests[0].atcs[0].assertions[1].soft = true;
     const prepared = applyManifest(m, manifest()).model;
     const kinds = computeFindings(prepared).map(f => f.kind).sort();
@@ -226,28 +235,28 @@ describe('computeFindings', () => {
 
 describe('loadTraceability', () => {
   test('returns null when the PBI cache is absent', () => {
-    expect(loadTraceability(join(tmpdir(), 'explain-render-no-pbi'), ['PROJ-101'])).toBeNull();
+    expect(loadTraceability(join(tmpdir(), 'explain-render-no-pbi'), ['10101'])).toBeNull();
   });
 
   test('maps an ATC id to its synced Test and the Story that holds it', () => {
     const root = mkdtempSync(join(tmpdir(), 'explain-render-pbi-'));
     try {
-      const cases = join(root, 'epics', 'EPIC-PROJ-1-auth', 'stories', 'STORY-PROJ-5-login', 'test-cases');
+      const cases = join(root, 'epics', 'EPIC-7001-auth', 'stories', 'STORY-7005-login', 'test-cases');
       mkdirSync(cases, { recursive: true });
-      writeFileSync(join(cases, 'TEST-PROJ-101-valid-login.md'), [
+      writeFileSync(join(cases, 'TEST-10101-valid-login.md'), [
         '# TEST: Valid login',
         '',
-        '**Jira Key:** [PROJ-101](https://example.atlassian.net/browse/PROJ-101)',
+        '**Work Item:** [10101](https://dev.azure.com/org/project/_workitems/edit/10101)',
         '**Status:** AUTOMATED',
         '',
       ].join('\n'));
-      const rows = loadTraceability(root, ['PROJ-101', 'PROJ-102']);
+      const rows = loadTraceability(root, ['10101', '10102']);
       expect(rows).not.toBeNull();
-      const hit = rows!.find(r => r.atc === 'PROJ-101');
+      const hit = rows!.find(r => r.atc === '10101');
       expect(hit?.testSummary).toBe('Valid login');
-      expect(hit?.coverable).toBe('PROJ-5');
-      expect(hit?.url).toBe('https://example.atlassian.net/browse/PROJ-101');
-      expect(rows!.find(r => r.atc === 'PROJ-102')?.testSummary).toBeNull();
+      expect(hit?.coverable).toBe('7005');
+      expect(hit?.url).toBe('https://dev.azure.com/org/project/_workitems/edit/10101');
+      expect(rows!.find(r => r.atc === '10102')?.testSummary).toBeNull();
     }
     finally {
       rmSync(root, { recursive: true, force: true });
@@ -306,8 +315,8 @@ describe('renderHtml', () => {
     expect(html).not.toContain('@import');
   });
 
-  test('a Jira link in the traceability table is navigation, not a load', () => {
-    const trace = [{ atc: 'PROJ-101', testKey: 'PROJ-101', testSummary: 'Valid login', testStatus: 'AUTOMATED', url: 'https://example.atlassian.net/browse/PROJ-101', coverable: 'PROJ-5', coverablePath: 'epics/x' }];
+  test('an Azure DevOps link in the traceability table is navigation, not a load', () => {
+    const trace = [{ atc: '10101', testKey: '10101', testSummary: 'Valid login', testStatus: 'AUTOMATED', url: 'https://dev.azure.com/org/project/_workitems/edit/10101', coverable: '7005', coverablePath: 'epics/x' }];
     const html = renderHtml(page({}, trace).page);
     const urls = html.match(/https?:\/\/[^"'\s<]+/g) ?? [];
     expect(urls.length).toBeGreaterThan(0);
@@ -356,7 +365,7 @@ describe('renderMarkdown', () => {
   test('keeps the PR-description use: summary table with counts per test', () => {
     const md = renderMarkdown(page().page);
     expect(md).toContain('| UPEX-100: should be able to re-authenticate |');
-    expect(md).toContain('PROJ-101');
+    expect(md).toContain('10101');
     expect(md).toMatch(/\|\s*3\s*\|/);
   });
 });

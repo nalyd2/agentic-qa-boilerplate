@@ -39,7 +39,7 @@ export class ExamplePage extends UiBase {
     await this.page.goto('/example');
   }
 
-  @atc('PROJ-131')
+  @atc('10131')
   async submitFormWithValidData(data: ExampleFormData) {
     await this.goto();
 
@@ -51,7 +51,7 @@ export class ExamplePage extends UiBase {
     await expect(this.page).toHaveURL(/.*dashboard.*/);
   }
 
-  @atc('PROJ-132')
+  @atc('10132')
   async submitFormWithInvalidEmail(email: string, password: string) {
     await this.goto();
 

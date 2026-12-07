@@ -115,8 +115,8 @@ export interface OutcomesDocument {
   records: OutcomeRecord[]
 }
 
-const DEFECT_KEY = /^[A-Z][A-Z0-9]+-\d+$/;
-const BLOCKED_BY = /^Blocked by ([A-Z][A-Z0-9]+-\d+)(?![\w-])/;
+const DEFECT_KEY = /^\d+$/;
+const BLOCKED_BY = /^Blocked by (\d+)(?![\w-])/;
 const FAILED_STATUSES: ReadonlySet<PlaywrightStatus> = new Set(['failed', 'timedOut']);
 const MAX_ERROR_LEN = 300;
 
@@ -409,7 +409,7 @@ export function actionItemLines(records: readonly OutcomeRecord[]): string[] {
       lines.push(`UNEXPECTED PASS: ${named(r)}${defect}: retest the defect, then remove the expected-failure marker`);
     }
     else if (r.actionItem === 'known-defect-without-key') {
-      lines.push(`EXPECTED FAILURE WITHOUT A DEFECT KEY: ${named(r)}: call knownDefect('{BUG-KEY}') (tests/utils/knownDefect.ts) or tag it @blocked:{BUG-KEY}`);
+      lines.push(`EXPECTED FAILURE WITHOUT A DEFECT KEY: ${named(r)}: call knownDefect('{BUG-ID}') (tests/utils/knownDefect.ts) or tag it @blocked:{BUG-ID} ({BUG-ID} is the Azure DevOps bug work item id)`);
     }
   }
 

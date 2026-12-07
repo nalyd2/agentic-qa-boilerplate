@@ -8,7 +8,6 @@ export interface Args {
   here: boolean
   template: string
   templateRepo: string
-  projectKey?: string
   noInstall: boolean
   noSetup: boolean
   noGit: boolean
@@ -76,9 +75,6 @@ export function parseArgs(argv: readonly string[]): Args {
       case '--template-repo':
         out.templateRepo = requireValue(argv, ++i, '--template-repo');
         break;
-      case '--project-key':
-        out.projectKey = requireValue(argv, ++i, '--project-key');
-        break;
       default:
         if (arg.startsWith('--')) {
           throw new CliError('USAGE', `Unknown flag: ${arg}`);
@@ -129,7 +125,6 @@ export function printHelp(): void {
     ['--here', 'Bootstrap into the current directory, or run setup if already bootstrapped.'],
     ['--template <ref>', 'Branch/tag/SHA of the template (default: main).'],
     ['--template-repo <owner/repo>', 'Override template upstream (default: upex-galaxy/agentic-qa-boilerplate).'],
-    ['--project-key <KEY>', 'Jira project key (optional; prompted if omitted).'],
     ['--no-install', 'Skip "bun install".'],
     ['--no-setup', 'Skip "bun setup".'],
     ['--no-git', 'Skip git init + initial commit.'],
@@ -146,7 +141,6 @@ export function printHelp(): void {
 
   process.stdout.write(`\n${pc.bold('Examples:\n')}`);
   process.stdout.write(`  ${pc.cyan('bunx create-agentic-qa my-app')}\n`);
-  process.stdout.write(`  ${pc.cyan('bunx create-agentic-qa my-app --project-key ACME')}\n`);
   process.stdout.write(`  ${pc.cyan('bunx create-agentic-qa --here')}\n`);
   process.stdout.write(`  ${pc.cyan('bunx create-agentic-qa fork --template-repo my-fork/agentic-qa-boilerplate')}\n`);
   process.stdout.write('\n');

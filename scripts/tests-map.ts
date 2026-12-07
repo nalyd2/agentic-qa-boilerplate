@@ -5,13 +5,13 @@
  * TESTS MAP - Visualize the synced test corpus as a single HTML page
  * ============================================================================
  *
- * Reads the `.context/PBI/` tree that `scripts/sync-jira-issues.ts` produces
- * (Jira stays the source of truth; the tree is a read-only cache) and writes
+ * Reads a `.context/PBI/` tree of exported Azure DevOps work items (Azure
+ * DevOps stays the source of truth; the tree is a read-only cache) and writes
  * one self-contained HTML file so a QA lead can see coverage AND gaps at a
  * glance: Epic -> Story -> Test, plus the orphan pile and a component rollup.
  *
- * Disk-only by design: no Jira calls, runnable offline, instant. Re-run
- * `bun run context:hydrate` first if the cache is stale.
+ * Disk-only by design: no Azure DevOps calls, runnable offline, instant. Refresh
+ * the cache first if it is stale.
  *
  * USAGE:
  *   bun scripts/tests-map.ts [options]
@@ -85,7 +85,7 @@ interface GapReport {
 }
 
 // ============================================================================
-// LOGGING (same pattern as sync-jira-issues.ts, trimmed to what this needs)
+// LOGGING (trimmed to what this needs)
 // ============================================================================
 
 const colors = {
@@ -120,11 +120,11 @@ function parseHeaderField(content: string, label: string): string | null {
 }
 
 /**
- * The Jira Key header is a markdown link — `**Jira Key:** [KEY](url)` — so it
- * carries both the key and the browse URL. Returns whichever parts exist.
+ * The Work Item header is a markdown link — `**Work Item:** [12345](url)` — so it
+ * carries both the Azure DevOps work item id and its URL. Returns whichever parts exist.
  */
-function parseJiraKeyField(content: string): { key: string | null, url: string | null } {
-  const raw = parseHeaderField(content, 'Jira Key');
+function parseWorkItemField(content: string): { key: string | null, url: string | null } {
+  const raw = parseHeaderField(content, 'Work Item');
   if (!raw) { return { key: null, url: null }; }
   const link = raw.match(/\[([^\]]+)\]\(([^)]+)\)/);
   if (link) { return { key: link[1], url: link[2] }; }
@@ -132,14 +132,13 @@ function parseJiraKeyField(content: string): { key: string | null, url: string |
 }
 
 /**
- * Splits a synced folder/file name like `EPIC-BK-1-tenancy-identity` or
- * `TEST-BK-250-some-slug` into its prefix + Jira key. Returns null for names
- * that do not follow the convention (`_orphans`, `templates`, loose files).
- * The Jira key itself contains a dash, which is why the regex anchors on
- * `<PROJECT>-<number>` rather than splitting on the first dash.
+ * Splits a synced folder/file name like `EPIC-12000-tenancy-identity` or
+ * `TEST-10250-some-slug` into its prefix + Azure DevOps work item id (digits
+ * only). Returns null for names that do not follow the convention (`_orphans`,
+ * `templates`, loose files).
  */
 function parseSyncedName(name: string): { prefix: string, key: string, slug: string } | null {
-  const match = name.match(/^([A-Z]+)-([A-Z][A-Z0-9]*-\d+)(?:-(.*))?$/);
+  const match = name.match(/^([A-Z]+)-(\d+)(?:-(.*))?$/);
   if (!match) { return null; }
   return { prefix: match[1], key: match[2], slug: match[3] ?? '' };
 }
@@ -154,12 +153,12 @@ function parseIssueTitle(content: string): string | null {
 
 /**
  * Parses one Test `.md` as written by `generateTestMarkdown` in
- * sync-jira-issues.ts. Tolerant of missing fields: hand-synced or older files
+ * the work item exporter. Tolerant of missing fields: hand-synced or older files
  * fall back to the filename for the key and `Unknown` for the status, so one
  * malformed file never sinks the whole map.
  */
 function parseTestMarkdown(content: string, filename: string): Omit<TestCaseEntry, 'relPath'> {
-  const { key, url } = parseJiraKeyField(content);
+  const { key, url } = parseWorkItemField(content);
   const fromName = parseSyncedName(filename.replace(/\.md$/, ''));
   const componentsRaw = parseHeaderField(content, 'Components');
   const components = componentsRaw && componentsRaw !== 'None'
@@ -205,7 +204,7 @@ function readTestFolder(dir: string, root: string): TestCaseEntry[] {
 
 /**
  * Loads the whole PBI cache into memory. Returns null when the tree is absent
- * or has never been hydrated — the caller decides how loudly to say so.
+ * or has never been filled — the caller decides how loudly to say so.
  */
 function loadPbiTree(pbiRoot: string): PbiModel | null {
   const epicsDir = join(pbiRoot, 'epics');
@@ -216,7 +215,7 @@ function loadPbiTree(pbiRoot: string): PbiModel | null {
     const parsed = parseSyncedName(folder);
     const epicMd = join(epicDir, 'epic.md');
     const content = existsSync(epicMd) ? readFileSync(epicMd, 'utf-8') : '';
-    const { key, url } = parseJiraKeyField(content);
+    const { key, url } = parseWorkItemField(content);
 
     const stories: StoryEntry[] = listDirs(join(epicDir, 'stories'))
       .filter(name => parseSyncedName(name)?.prefix === 'STORY')
@@ -224,7 +223,7 @@ function loadPbiTree(pbiRoot: string): PbiModel | null {
         const storyDir = join(epicDir, 'stories', storyFolder);
         const storyMd = join(storyDir, 'story.md');
         const storyContent = existsSync(storyMd) ? readFileSync(storyMd, 'utf-8') : '';
-        const storyKey = parseJiraKeyField(storyContent);
+        const storyKey = parseWorkItemField(storyContent);
         return {
           key: storyKey.key ?? parseSyncedName(storyFolder)?.key ?? storyFolder,
           title: parseIssueTitle(storyContent) ?? storyFolder,
@@ -268,7 +267,7 @@ function loadPbiTree(pbiRoot: string): PbiModel | null {
         kind,
         key: parsed.key,
         title: parseIssueTitle(content) ?? folder,
-        url: parseJiraKeyField(content).url,
+        url: parseWorkItemField(content).url,
         tests,
       });
     }
@@ -345,7 +344,7 @@ function escapeHtml(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-/** Maps free-form Jira statuses onto a small visual palette without hardcoding a workflow. */
+/** Maps free-form Azure DevOps states onto a small visual palette without hardcoding a workflow. */
 function statusTone(status: string): 'good' | 'bad' | 'warn' | 'neutral' {
   const s = status.toUpperCase();
   if (['AUTOMATED', 'READY', 'PASSED', 'DONE'].includes(s)) { return 'good'; }
@@ -567,7 +566,7 @@ function renderHtml(model: PbiModel, gaps: GapReport): string {
 </head>
 <body>
 <h1>Test Map</h1>
-<p class="dim">Generated ${generated} from <code>.context/PBI/</code> (read-only cache of Jira — refresh with <code>bun run context:hydrate</code>).</p>
+<p class="dim">Generated ${generated} from <code>.context/PBI/</code> (read-only cache of Azure DevOps work items).</p>
 <div class="totals">
   <div><strong>${model.epics.length}</strong> epics</div>
   <div><strong>${storyCount}</strong> stories</div>
@@ -590,7 +589,7 @@ ${renderStatusView(model)}
 const USAGE = `
 Usage: bun scripts/tests-map.ts [options]
 
-Reads .context/PBI/ (already synced from Jira) and writes a self-contained
+Reads .context/PBI/ (already exported from Azure DevOps) and writes a self-contained
 HTML test map. No network calls.
 
 Options:
@@ -631,13 +630,13 @@ function main(): void {
   const roots = checkoutRoots(process.cwd());
   if (roots?.linked === true) {
     log.warn(`Linked worktree: this map reads THIS checkout's .context/PBI/, not the primary's (${roots.primaryRoot}).`);
-    log.info('Run `bun run context:hydrate` here first, or run this command in the primary checkout.');
+    log.info('Export the work items into .context/PBI/ here first, or run this command in the primary checkout.');
   }
   const model = loadPbiTree(pbiRoot);
   if (!model) {
-    // Cold clone or never-hydrated cache: not an error, just nothing to map.
+    // Cold clone or never-filled cache: not an error, just nothing to map.
     log.warn('.context/PBI/ is empty or absent — nothing to map.');
-    log.info('Run `bun run context:hydrate` first, then re-run this command.');
+    log.info('Export the Azure DevOps work items into .context/PBI/ first, then re-run this command.');
     return;
   }
 
@@ -680,9 +679,9 @@ export {
   loadPbiTree,
   parseHeaderField,
   parseIssueTitle,
-  parseJiraKeyField,
   parseSyncedName,
   parseTestMarkdown,
+  parseWorkItemField,
   renderHtml,
   statusTone,
 };
@@ -690,7 +689,7 @@ export {
 export type { EpicEntry, GapReport, PbiModel, StoryEntry, TestCaseEntry };
 
 // Guarded so the pure helpers above can be imported by tests without running
-// the generator. Same convention as scripts/sync-jira-issues.ts.
+// the generator. Same convention as the other scripts.
 if (import.meta.main) {
   main();
 }

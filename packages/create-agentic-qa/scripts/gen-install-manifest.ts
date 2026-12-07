@@ -145,20 +145,17 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
     { step: 'Link the skills', what: 'Repairs the agent contract: the .claude/skills alias onto .agents/skills/ and the CLAUDE.md shim.', probes: ['compatibilityStep('] },
   ],
   project: [
-    { step: 'Project identity', what: 'Project name, key, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).', probes: ['projectPhase(', 'agents-setup.ts'], prompts: ['project-identity', 'project-envs', 'project-default-env'] },
+    { step: 'Project identity', what: 'Project name, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).', probes: ['projectPhase(', 'agents-setup.ts'], prompts: ['project-identity', 'project-envs', 'project-default-env'] },
   ],
   creds: [
     { step: 'Retired keys', what: 'Offers to remove the .env keys this version no longer reads.', probes: ['cleanRetiredEnvKeys('], prompts: ['retired-keys'] },
     { step: 'Secrets provider', what: 'Where secret values live: .env (default) or 1Password, which writes the committed .env.provider.schema with references only.', probes: ['secretsProviderStep('], prompts: ['secrets-provider', 'op-vault', 'op-auth'] },
     { step: 'MCP variables', what: 'Checks the variables each project MCP server reads and asks for the ones the installer manages. A value already set in your shell is copied into .env only when you say yes; an unattended run copies none and lists the names.', probes: ['configureMcps('], prompts: ['var-*', 'mcp-shell-*'] },
-    { step: 'Day-0 credentials', what: 'The Atlassian email and API token (and the other core variables) the skills use today; the rest is added when needed.', probes: ['configureDayZeroCredentials('], prompts: ['day0'] },
+    { step: 'Day-0 credentials', what: 'The Azure DevOps organization and project names (not secrets: the MCP server signs in on its own) and the other core variables the skills use today; the rest is added when needed.', probes: ['configureDayZeroCredentials('], prompts: ['day0'] },
     { step: 'API login', what: 'Optional bun run api:login, offered only when the test user and API_BASE_URL exist and the API answers.', probes: ['optionalApiBootstrap(', '\'api:login\''], prompts: ['api-login'] },
   ],
   jira: [
-    { step: 'acli session', what: 'Signs the Atlassian CLI in with the .env email and token; a rejected token is asked again.', probes: ['acliAuthStep('], prompts: ['token-retry-*'] },
-    { step: 'Jira catalogs', what: 'Custom fields, workflows and link types, from your own Jira (workflow pickers through jira:sync-workflows --plan-json / --answers) or from the UPEX reference catalog; writes .agents/jira-*.json.', probes: ['jiraCatalogsStep(', '\'jira:sync-fields\'', '\'jira:sync-workflows\'', '\'jira:sync-link-types\'', '\'--plan-json\'', '\'--answers\''], prompts: ['jira-catalogs', 'wf-*'] },
-    { step: 'Sprint Board statuses', what: 'Right after the catalogs: offers the suggested board.statuses buckets once, then board.jql (default from the project key); written only when bun run board:check would accept the block.', probes: ['boardStatusesStep('], prompts: ['board-statuses', 'board-jql'] },
-    { step: 'Jira check', what: 'bun run jira:check validates the Jira setup manifest against the synced catalogs.', probes: ['jiraCheckStep(', '\'jira:check\''] },
+    { step: 'Azure DevOps MCP readiness', what: 'Reports whether the azure-devops MCP server has what it needs (organization name, a valid sign-in method). Nothing is authenticated or stored: the server opens your browser the first time a skill uses it, or reuses `az login`.', probes: ['adoReadinessStep('] },
   ],
   github: [
     { step: 'GitHub repository', what: 'Optional: creates the remote with gh (account, visibility, name) and pushes the first commit, after the background downloads finish.', probes: ['setupGithubRemote('], prompts: ['gh-create', 'gh-account', 'gh-visibility', 'gh-name'] },
@@ -246,14 +243,6 @@ function prerequisites(mcpsWithKeys: string[]): PrerequisiteSpec[] {
       purpose: 'Chromium and the dependencies use about 1.1 GB. Below 400 MB free bun setup does not start; below 1.2 GB it warns.',
       installHint: 'https://bun.sh/docs',
       preflight: ['disk'],
-    },
-    {
-      name: 'acli (Atlassian CLI)',
-      required: false,
-      purpose: 'The Jira phase signs in and syncs catalogs with it; without it the Jira phase is skipped.',
-      installHint: 'https://developer.atlassian.com/cloud/acli/guides/install-acli/',
-      binaryName: 'acli',
-      preflight: ['acli', 'net-atlassian'],
     },
     {
       name: 'engram >= 3.0',
@@ -748,24 +737,12 @@ export function buildManifest(sources: Sources): object {
         { path: '.template/installer.state.json', what: 'Installer idempotency state (gitignored). Tracks which steps completed.' },
       ],
       auth: [
-        // `credsFrom` lists ENV vars only. The Atlassian site host is not one:
-        // it lives in `.agents/project.yaml` -> `issue_tracker.atlassian_url`
-        // and is read via `bun run jira:url`. Listing it here would tell users
-        // to put it in `.env`, which is what this repo just stopped doing.
+        // `credsFrom` lists ENV vars only, and only secrets: the Azure DevOps MCP server
+        // signs in by itself, so no credential variable exists to list.
         {
-          service: 'acli (Atlassian CLI)',
-          method: 'Signed in by the Jira phase with the .env email and token — credentials stored in ~/.config/acli/. Site host from .agents/project.yaml (bun run jira:url --slug), not from the environment.',
-          credsFrom: ['ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN'],
-        },
-        {
-          service: 'Jira via the opt-in Atlassian MCP (HTTP basic auth)',
-          method: 'Not configured by bun setup: acli stays the default Jira path. When enabled, env vars are read at MCP startup; the site host is pasted into the config (an MCP config cannot run a command); print it with bun run jira:url.',
-          credsFrom: ['ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN'],
-        },
-        {
-          service: 'Xray Cloud (bun xray)',
-          method: 'Not configured by bun setup: credentials are read when a bun xray command runs. Only needed when the project uses Xray as its TMS.',
-          credsFrom: ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET'],
+          service: 'Azure DevOps via its MCP server (@azure-devops/mcp)',
+          method: 'Not configured by bun setup beyond the organization and project names. The server signs in on its own: your browser opens the first time a skill uses it (AZURE_DEVOPS_AUTH=interactive), or it reuses an active `az login` (azcli). No token or PAT is read, stored or accepted.',
+          credsFrom: [],
         },
       ],
     },

@@ -43,13 +43,6 @@
       "installHint": "https://bun.sh/docs"
     },
     {
-      "name": "acli (Atlassian CLI)",
-      "required": false,
-      "purpose": "The Jira phase signs in and syncs catalogs with it; without it the Jira phase is skipped.",
-      "installHint": "https://developer.atlassian.com/cloud/acli/guides/install-acli/",
-      "binaryName": "acli"
-    },
-    {
       "name": "engram >= 3.0",
       "required": false,
       "purpose": "Cross-session memory for the agents; without it the memory step is skipped.",
@@ -265,19 +258,9 @@
     ],
     "auth": [
       {
-        "service": "acli (Atlassian CLI)",
-        "method": "Signed in by the Jira phase with the .env email and token — credentials stored in ~/.config/acli/. Site host from .agents/project.yaml (bun run jira:url --slug), not from the environment.",
-        "credsFrom": ["ATLASSIAN_EMAIL", "ATLASSIAN_API_TOKEN"]
-      },
-      {
-        "service": "Jira via the opt-in Atlassian MCP (HTTP basic auth)",
-        "method": "Not configured by bun setup: acli stays the default Jira path. When enabled, env vars are read at MCP startup; the site host is pasted into the config (an MCP config cannot run a command); print it with bun run jira:url.",
-        "credsFrom": ["ATLASSIAN_EMAIL", "ATLASSIAN_API_TOKEN"]
-      },
-      {
-        "service": "Xray Cloud (bun xray)",
-        "method": "Not configured by bun setup: credentials are read when a bun xray command runs. Only needed when the project uses Xray as its TMS.",
-        "credsFrom": ["XRAY_CLIENT_ID", "XRAY_CLIENT_SECRET"]
+        "service": "Azure DevOps via its MCP server (@azure-devops/mcp)",
+        "method": "Not configured by bun setup beyond the organization and project names. The server signs in on its own: your browser opens the first time a skill uses it (AZURE_DEVOPS_AUTH=interactive), or it reuses an active `az login` (azcli). No token or PAT is read, stored or accepted.",
+        "credsFrom": []
       }
     ]
   },
@@ -379,7 +362,7 @@
       "steps": [
         {
           "step": "Project identity",
-          "what": "Project name, key, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).",
+          "what": "Project name, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).",
           "interactive": true,
           "prompts": ["project-identity", "project-envs", "project-default-env"]
         }
@@ -410,7 +393,7 @@
         },
         {
           "step": "Day-0 credentials",
-          "what": "The Atlassian email and API token (and the other core variables) the skills use today; the rest is added when needed.",
+          "what": "The Azure DevOps organization and project names (not secrets: the MCP server signs in on its own) and the other core variables the skills use today; the rest is added when needed.",
           "interactive": true,
           "prompts": ["day0"]
         },
@@ -428,26 +411,8 @@
       "hint": "session and catalogs",
       "steps": [
         {
-          "step": "acli session",
-          "what": "Signs the Atlassian CLI in with the .env email and token; a rejected token is asked again.",
-          "interactive": true,
-          "prompts": ["token-retry-*"]
-        },
-        {
-          "step": "Jira catalogs",
-          "what": "Custom fields, workflows and link types, from your own Jira (workflow pickers through jira:sync-workflows --plan-json / --answers) or from the UPEX reference catalog; writes .agents/jira-*.json.",
-          "interactive": true,
-          "prompts": ["jira-catalogs", "wf-*"]
-        },
-        {
-          "step": "Sprint Board statuses",
-          "what": "Right after the catalogs: offers the suggested board.statuses buckets once, then board.jql (default from the project key); written only when bun run board:check would accept the block.",
-          "interactive": true,
-          "prompts": ["board-statuses", "board-jql"]
-        },
-        {
-          "step": "Jira check",
-          "what": "bun run jira:check validates the Jira setup manifest against the synced catalogs.",
+          "step": "Azure DevOps MCP readiness",
+          "what": "Reports whether the azure-devops MCP server has what it needs (organization name, a valid sign-in method). Nothing is authenticated or stored: the server opens your browser the first time a skill uses it, or reuses `az login`.",
           "interactive": false
         }
       ]
@@ -532,11 +497,6 @@
     "project-identity",
     "project-envs",
     "project-default-env",
-    "token-retry-*",
-    "wf-*",
-    "jira-catalogs",
-    "board-statuses",
-    "board-jql",
     "engram-incompatible",
     "engram-plugin"
   ],
@@ -609,11 +569,6 @@
       "name": "rg",
       "reason": "Must be installed manually. Run: brew install ripgrep   # or: apt install ripgrep · winget install BurntSushi.ripgrep.MSVC",
       "installHint": "https://github.com/BurntSushi/ripgrep#installation"
-    },
-    {
-      "name": "acli",
-      "reason": "Must be installed manually using your OS package manager.",
-      "installHint": "https://developer.atlassian.com/cloud/acli/guides/install-acli/"
     },
     {
       "name": "playwright-cli",

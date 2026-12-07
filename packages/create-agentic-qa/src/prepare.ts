@@ -61,7 +61,6 @@ export async function rewritePackageJson(projectDir: string, projectName: string
  *
  * Updates supported:
  *   - project.project_name (always set if found)
- *   - project.project_key  (only if projectKey provided)
  *
  * Field names must match `.agents/project.yaml` exactly. A miss is reported,
  * never swallowed: this function used to target a field called `name`, which
@@ -70,7 +69,6 @@ export async function rewritePackageJson(projectDir: string, projectName: string
  */
 export async function rewriteProjectYaml(projectDir: string, opts: {
   projectName: string
-  projectKey?: string
 }): Promise<void> {
   const yamlPath = join(projectDir, '.agents', 'project.yaml');
   if (!existsSync(yamlPath)) {
@@ -86,7 +84,6 @@ export async function rewriteProjectYaml(projectDir: string, opts: {
 
   for (const [field, value] of [
     ['project_name', opts.projectName],
-    ...(opts.projectKey ? [['project_key', opts.projectKey]] : []),
   ] as Array<[string, string]>) {
     const next = replaceYamlField(content, field, value);
     if (next === null) { missed.push(field); }
@@ -437,15 +434,6 @@ export const TEMPLATE_EXCLUDES = [
   // regression-testing skill (references/github-pages-setup.md).
   '.github/workflows/pages.yml',
   '.github/workflows/pages-squash.yml',
-  // Jira catalogs are cached from the boilerplate's source workspace and must
-  // not travel to a new project (otherwise `jira:sync-fields` errors with
-  // "already populated" on first install).
-  '.agents/jira-fields.json',
-  '.agents/jira-workflows.json',
-  // Same reason: the link-type ids are the source site's (`exists_in_workspace`
-  // is THAT workspace's answer). The installer writes the `{}` placeholder and
-  // `jira:sync-link-types` fills it from the project's own site.
-  '.agents/jira-link-types.json',
   // The maintainers' evidence signer: a project gets its own user's key from bun run edd signers.
   '.agents/edd/allowed_signers',
   // The boilerplate's own worker and audit reports. Framework documentation

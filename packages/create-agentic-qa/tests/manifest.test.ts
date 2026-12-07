@@ -43,8 +43,8 @@ describe('installer manifest', () => {
   });
 
   test('a step whose code is gone fails the build', () => {
-    const msg = buildError(s => ({ install: s.install.replaceAll('\'jira:sync-link-types\'', '\'jira:sync-other\'') }));
-    expect(msg).toContain('jira:sync-link-types');
+    const msg = buildError(s => ({ install: s.install.replaceAll('\'api:login\'', '\'api:other\'') }));
+    expect(msg).toContain('api:login');
   });
 
   test('a new prompt no step declares fails the build', () => {
@@ -58,7 +58,13 @@ describe('installer manifest', () => {
   });
 
   test('a new blocking preflight check no prerequisite names fails the build', () => {
-    const msg = buildError(s => ({ preflight: s.preflight.replace('const [npm, gh, pw, siteR]', 'checks.push({ id: \'ram\', group: L.machine, label: \'RAM\', value: \'-\', state: \'block\', neededBy: \'install\' });\n  const [npm, gh, pw, siteR]') }));
+    const msg = buildError((s) => {
+      const injected = s.preflight.replace('const [npm, gh, pw]', 'checks.push({ id: \'ram\', group: L.machine, label: \'RAM\', value: \'-\', state: \'block\', neededBy: \'install\' });\n  const [npm, gh, pw, siteR]');
+      // A mutation whose anchor moved is a silent no-op, and the assertion below would then prove
+      // nothing: fail loudly here instead of passing on an uninjected source.
+      if (injected === s.preflight) { throw new Error('the preflight destructuring anchor moved: update this mutation'); }
+      return { preflight: injected };
+    });
     expect(msg).toContain('preflight check "ram"');
   });
 });
