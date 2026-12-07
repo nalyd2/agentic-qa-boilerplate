@@ -77,7 +77,7 @@ function cleanEnv(env: Record<string, string | undefined>): Record<string, strin
   return out;
 }
 
-/** @internal Connects to any stdio command; exported so tests can use a fake server. */
+/** @internal */
 export async function connectStdio(
   launch: AdoMcpCommand,
   env: Record<string, string | undefined>,
@@ -122,7 +122,7 @@ export async function connectStdio(
  * Starts the Azure DevOps MCP server through the launcher and connects to it.
  * Rejects with the launcher's own message (e.g. "AZURE_DEVOPS_ORG is not set") when the env is incomplete.
  */
-export function connectAdoMcp(options: ConnectAdoMcpOptions = {}): Promise<AdoMcpSession> {
+export async function connectAdoMcp(options: ConnectAdoMcpOptions = {}): Promise<AdoMcpSession> {
   const env = options.env ?? process.env;
   return connectStdio({ command: 'bun', args: [LAUNCHER] }, env, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 }

@@ -36,7 +36,7 @@ export interface AdoMcpCommand {
 export class AdoMcpConfigError extends Error {}
 
 /** Azure DevOps organization names: letters, digits, hyphen; no URL, no slash. */
-const ORG_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
+const ORG_NAME = /^[A-Z0-9][A-Z0-9-]*$/i;
 
 /**
  * Builds the `bun x` command that starts the MCP server. Pure: reads only `env`.

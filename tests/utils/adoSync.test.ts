@@ -1,13 +1,11 @@
 // Unit tests (bun test tests/utils); Playwright never collects this file because every project sets its own testMatch.
 
-import type { AdoToolCaller } from '@/cli/lib/ado-mcp-client';
 import type { AtcRun } from '@utils/adoSync';
 import type { OutcomeRecord } from '@utils/testOutcomes';
+import type { AdoToolCaller } from '@/cli/lib/ado-mcp-client';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
-
 import {
   addUnfinishedAtcs,
   buildAdoResultEntries,
@@ -18,6 +16,8 @@ import {
   syncResults,
   UNFINISHED_METHOD,
 } from '@utils/adoSync';
+
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 
 function run(testId: string, overrides: Partial<AtcRun> = {}): AtcRun {
   return {
@@ -335,7 +335,7 @@ describe('syncResults', () => {
   });
 
   it('syncs the valid ids even when another id is rejected', async () => {
-    report({ 'UPEX-101': [run('UPEX-101')], 5: [run('5')] });
+    report({ 'UPEX-101': [run('UPEX-101')], '5': [run('5')] });
     const { caller, calls } = fakeCaller();
     const result = await syncResults(caller, { env, reportPath });
     expect(result).toMatchObject({ success: false, written: 1, failed: 1 });

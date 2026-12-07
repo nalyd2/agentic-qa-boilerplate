@@ -25,9 +25,9 @@
  * Run: `bun run test:sync [path/to/atc_results.json]` (default reports/atc_results.json), or `bun tests/utils/adoSync.ts`.
  */
 
-import type { AdoToolCaller } from '@/cli/lib/ado-mcp-client';
 import type { AtcResult } from '@utils/decorators';
 import type { OutcomesDocument } from '@utils/testOutcomes';
+import type { AdoToolCaller } from '@/cli/lib/ado-mcp-client';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -388,7 +388,7 @@ export async function syncResults(caller?: AdoToolCaller, options: SyncOptions =
     const session = ownsSession ? await connectAdoMcp({ env }) : undefined;
     const call: AdoToolCaller = caller ?? session!.call;
     try {
-      await forEachBounded(valid, SYNC_CONCURRENCY, entry => syncEntry(call, project, entry, outcome));
+      await forEachBounded(valid, SYNC_CONCURRENCY, async entry => syncEntry(call, project, entry, outcome));
     }
     finally {
       await session?.close();
@@ -406,7 +406,7 @@ async function forEachBounded<T>(items: T[], limit: number, task: (item: T) => P
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < items.length) {
-      const item = items[next++]!;
+      const item = items[next++];
       await task(item);
     }
   };

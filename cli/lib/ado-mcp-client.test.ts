@@ -127,12 +127,15 @@ describe('parseToolResult', () => {
 describe('connectAdoMcp', () => {
   it('rejects with the launcher message when AZURE_DEVOPS_ORG is missing', async () => {
     const env = { PATH: process.env.PATH, HOME: process.env.HOME };
-    await expect(connectAdoMcp({ env, timeoutMs: 15_000 })).rejects.toThrow('AZURE_DEVOPS_ORG is not set');
+    const error = await connectAdoMcp({ env, timeoutMs: 15_000 }).then(() => null, (err: unknown) => err as Error);
+    expect(error).toBeInstanceOf(Error);
+    expect(error?.message).toContain('AZURE_DEVOPS_ORG is not set');
   });
 
   it('rejects a token-based auth method, naming the variable', async () => {
     const env = { PATH: process.env.PATH, HOME: process.env.HOME, AZURE_DEVOPS_ORG: 'contoso', AZURE_DEVOPS_AUTH: 'pat' };
-    await expect(connectAdoMcp({ env, timeoutMs: 15_000 })).rejects.toThrow('AZURE_DEVOPS_AUTH must be one of');
+    const error = await connectAdoMcp({ env, timeoutMs: 15_000 }).then(() => null, (err: unknown) => err as Error);
+    expect(error?.message).toContain('AZURE_DEVOPS_AUTH must be one of');
   });
 });
 
@@ -151,7 +154,8 @@ describe('connectStdio (real stdio round trip against a fake server)', () => {
     const session = await connectStdio({ command: 'bun', args: [server] }, { ...process.env, AZURE_DEVOPS_ORG: 'contoso' }, 15_000);
     try {
       expect(await session.call('echo', { value: 'hi' })).toEqual({ echoed: 'hi', org: 'contoso' });
-      await expect(session.call('boom', {})).rejects.toThrow('denied');
+      const refused = await session.call('boom', {}).then(() => null, (err: unknown) => err as Error);
+      expect(refused?.message).toContain('denied');
     }
     finally {
       await session.close();
