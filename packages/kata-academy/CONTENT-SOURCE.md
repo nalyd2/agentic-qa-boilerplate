@@ -40,11 +40,11 @@ la academia debe transmitir:
 
 - La pieza = **ATC (Acceptance Test Case)**: un caso de prueba completo
   (preparación + acción + verificación + aserciones fijas) con identidad
-  propia: `@atc('PROJ-101')` — el ID de su ticket en el TMS.
+  propia: `@atc('12101')` — el ID de su ticket en el TMS.
 - El spec (test file) casi no tiene lógica: destructura el fixture, llama
   ATCs, añade aserciones de flujo.
 - Resultado: el repositorio de pruebas ES el catálogo de casos de prueba, con
-  trazabilidad 1:1 a Jira/Xray, y cada E2E reporta el estado de CADA caso de
+  trazabilidad 1:1 a Azure DevOps, y cada E2E reporta el estado de CADA caso de
   prueba que contiene.
 
 ## 2. El modelo de capas (edificio)
@@ -107,7 +107,7 @@ Convención de nombres: ATC = `{verbo}{Recurso}{Escenario}` →
 `getUserWithNonExistentId`. Specs = `{verboDeUsuario}{Feature}.test.ts`
 (`processCheckout.test.ts`, jamás `checkTest.test.ts`).
 Jerarquía: carpeta = módulo → archivo = feature → `describe` = ticket →
-`test` = escenario (`'UPEX-411: should apply percentage discount…'`).
+`test` = escenario (`'12411: should apply percentage discount…'`).
 
 ## 4. La maquinaria de resultados (capítulos 6 y 8)
 
@@ -120,11 +120,11 @@ Cadena completa (todo implementado en el repo):
 
 ```
 test() llama ui.login.loginSuccessfully()
-   └─ @atc('PROJ-101') envuelve el método:
-        1. allure.label('testId','PROJ-101') + link a Jira /browse/PROJ-101
-        2. test.step("ATC [PROJ-101]: loginSuccessfully(...)")  ← visible en reporte
+   └─ @atc('12101') envuelve el método:
+        1. allure.label('testId','12101') + link al work item de Azure DevOps
+        2. test.step("ATC [12101]: loginSuccessfully(...)")  ← visible en reporte
         3. al terminar: APPEND 1 línea a reports/.atc_partial.ndjson
-             {"testId":"PROJ-101","methodName":"loginSuccessfully",
+             {"testId":"12101","methodName":"loginSuccessfully",
               "className":"LoginPage","status":"PASS","error":null,
               "executedAt":"2026-03-27T19:34:58.470Z","duration":1835,"softFail":false}
    (por qué archivo y no memoria? Playwright corre cada proyecto en un
@@ -138,19 +138,19 @@ KataReporter.onEnd() agrega el NDJSON → reports/atc_results.json
 global.teardown.ts: solo imprime el resumen de cobertura ATC. NO sincroniza:
    atc_results.json lo escribe KataReporter.onEnd(), que corre DESPUÉS del teardown.
 
-bun run test:sync (tests/utils/jiraSync.ts, paso aparte cuando Playwright ya salió;
+bun run test:sync (tests/utils/adoSync.ts, paso aparte cuando Playwright ya salió;
                    solo si AUTO_SYNC=true, por defecto OFF)
    └─ syncResults() lee reports/atc_results.json
-   └─ syncToXray(): POST a xray.cloud/api/v2/import/execution
-        { testExecutionKey | info:{...}, tests:[{ testKey:'PROJ-101', status:'PASSED', comment }] }
-        → con STP_EXECUTION_KEY escribe sobre esa Test Execution; sin ella, Xray crea una nueva
-   └─ (alternativa jira-native) syncToJiraDirect(): PUT al issue + comentario
-   (en regression.yml con Xray, CI importa estos mismos resultados por ATC en un job aparte, nunca el junit.xml)
+   └─ por cada ATC, vía el MCP `azure-devops` (lanzado con scripts/ado-mcp.ts):
+        wit_work_item_comment_write → comentario estructurado en el Test Case '12101'
+        wit_work_item_attachment_upload + wit_work_item_attachment_link → evidencia opcional
+   └─ LIMITACIÓN: el MCP no puede crear Test Runs ni registrar Test Results;
+      los Test Runs nativos salen del JUnit que publica el pipeline de CI
 ```
 
 Trazabilidad (modelo tres letras): Historia (US) ↔ ATP (plan) ↔ ATR
-(resultados) ↔ TC (caso de prueba = issue en Jira/Xray) ↔ `@atc('TC-KEY')` en
-código. El string del decorador ES la clave del issue — el único join key de
+(resultados) ↔ TC (caso de prueba = work item Test Case en Azure DevOps) ↔ `@atc('12345')` en
+código. El string del decorador ES el id del work item — el único join key de
 punta a punta.
 
 CI (GitHub Actions; las suites viven en `.github/workflows/`, junto a `pages.yml` y `pages-squash.yml` que publican el sitio):
@@ -180,8 +180,8 @@ código que se permite "inventar"; márcalo como anti-ejemplo.)
 import { expect, test } from '@TestFixture';
 import { config } from '@variables';
 
-test.describe('UPEX-100: User session', () => {
-  test('UPEX-100: should be able to re-authenticate', async ({ api }) => {
+test.describe('12100: User session', () => {
+  test('12100: should be able to re-authenticate', async ({ api }) => {
     api.clearAuthToken();
 
     const credentials = {
@@ -199,7 +199,7 @@ test.describe('UPEX-100: User session', () => {
 ### 5.3 Un ATC de API completo — `tests/components/api/AuthApi.ts`
 
 ```ts
-@atc('PROJ-101')
+@atc('12101')
 async authenticateSuccessfully(
   credentials: LoginPayload,
 ): Promise<[APIResponse, TokenResponse, LoginPayload]> {
@@ -250,7 +250,7 @@ export class ExamplePage extends UiBase {
   private readonly submitButton = () =>
     this.page.locator('button[type="submit"]').or(this.page.getByTestId('submit-button'));
 
-  @atc('PROJ-101')
+  @atc('12101')
   async submitFormWithValidData(data: ExampleFormData) {
     await this.goto();
 
@@ -414,8 +414,8 @@ es `kata-manifest.json` (se regenera con `bun run kata:manifest`).
         "name": "AuthApi",
         "relativePath": "tests/components/api/AuthApi.ts",
         "atcs": [
-          { "id": "PROJ-101", "method": "authenticateSuccessfully", "line": 62 },
-          { "id": "PROJ-102", "method": "loginWithInvalidCredentials", "line": 98 }
+          { "id": "12101", "method": "authenticateSuccessfully", "line": 62 },
+          { "id": "12102", "method": "loginWithInvalidCredentials", "line": 98 }
         ]
       }
     ],
@@ -424,8 +424,8 @@ es `kata-manifest.json` (se regenera con `bun run kata:manifest`).
         "name": "LoginPage",
         "relativePath": "tests/components/ui/LoginPage.ts",
         "atcs": [
-          { "id": "PROJ-111", "method": "loginSuccessfully", "line": 84 },
-          { "id": "PROJ-112", "method": "loginWithInvalidCredentials", "line": 101 }
+          { "id": "12111", "method": "loginSuccessfully", "line": 84 },
+          { "id": "12112", "method": "loginWithInvalidCredentials", "line": 101 }
         ]
       }
     ]
@@ -455,13 +455,13 @@ Reglas que el ensamblador debe hacer cumplir (con feedback visual):
 ## 7. Notas de precisión (no equivocarse)
 
 - ATC se expande **Acceptance Test Case** (nunca "Automated Test Case").
-- El decorador exige string literal: `@atc('PROJ-101')` — nada de variables.
+- El decorador exige string literal: `@atc('12101')` — nada de variables.
 - `retries: 0`, `workers: 1` en el config del seed (conservador a propósito).
 - La sync automática a TMS está **apagada por defecto** (`AUTO_SYNC=false`).
   Encendida, la hace `bun run test:sync` después de la corrida (nunca el
-  teardown); en la regresión con Xray, CI importa los resultados por ATC con su clave
-  de Test (`bun run xray:payload` + `bun xray import xray`), nunca el JUnit.
-- Un mismo ID NO puede aparecer en 2 métodos. El seed daba `PROJ-101` a
+  teardown); los Test Runs nativos los publica el pipeline de CI a partir del JUnit
+  que ya emite Playwright (el MCP no puede crearlos).
+- Un mismo ID NO puede aparecer en 2 métodos. El seed daba `12101` a
   `AuthApi.authenticateSuccessfully` y a `LoginPage.loginSuccessfully` a la vez,
   y eso colapsaba las dos ATCs en una sola fila del reporte de cobertura: un
   fallo en una era indistinguible del fallo en la otra. Hoy cada método tiene su
@@ -471,7 +471,7 @@ Reglas que el ensamblador debe hacer cumplir (con feedback visual):
   TMS, no uno con dos implementaciones.
 - Lo que sí colapsa en una fila, correctamente, es la MISMA ATC ejecutada varias
   veces (reutilizada como precondición): una fila, N ejecuciones.
-- El boilerplate es una PLANTILLA: `PROJ` es placeholder del key real de Jira.
+- El boilerplate es una PLANTILLA: los ids de ejemplo (`12101`) son placeholders de ids reales de Test Case de Azure DevOps.
 
 ## 8. Contrato de ingeniería para agentes (OBLIGATORIO)
 
@@ -504,13 +504,13 @@ Diccionario canónico de anclajes (aprobado — úsalos tal cual):
 | L1 TestContext | la despensa (e instalaciones) |
 | L2 ApiBase / UiBase | las estaciones (parrilla / horno) |
 | L3 componentes | los cocineros especializados |
-| ATC | LA RECETA perfeccionada (precondición = mise en place · acción = cocción · verificación = prueba de sabor · `@atc('PROJ-101')` = el nombre del plato en la carta) |
+| ATC | LA RECETA perfeccionada (precondición = mise en place · acción = cocción · verificación = prueba de sabor · `@atc('12101')` = el nombre del plato en la carta) |
 | Steps | mise en place compartido |
 | L4 Fixture | el pase: arma tu brigada justa |
 | Spec | la comanda (encadena platos) |
 | kata-manifest | el recetario maestro |
 | reporter / NDJSON | comandas marcadas plato a plato |
-| Xray / Jira | el libro de reservas y reseñas |
+| Azure DevOps | el libro de reservas y reseñas |
 | CI nocturno | el servicio de cada noche |
 | GO / NO-GO | la inspección antes de abrir |
 

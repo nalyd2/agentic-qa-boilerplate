@@ -1,6 +1,6 @@
 # Automation Plan: UPEX-100
 
-> **Ticket**: [UPEX-100: Validate User Session Management](https://your-org.atlassian.net/browse/UPEX-100)
+> **Ticket**: illustrative Story label `UPEX-100` — Validate User Session Management (a real project carries the integer work item id)
 > **Type**: `integration`
 > **Sprint**: Sprint 1
 > **Created**: 2026-03-19

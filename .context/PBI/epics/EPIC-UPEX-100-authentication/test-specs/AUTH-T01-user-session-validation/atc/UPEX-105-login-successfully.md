@@ -1,6 +1,6 @@
 # ATC Spec: UPEX-105 — Login Successfully via UI
 
-> **Ticket**: [UPEX-105](https://your-org.atlassian.net/browse/UPEX-105)
+> **Ticket**: illustrative Test Case label `UPEX-105` (a real project carries the integer work item id)
 > **Component**: `LoginPage` (`tests/components/ui/LoginPage.ts`)
 > **Type**: UI — Happy path
 > **Parent Story**: UPEX-100 (Validate User Session Management)

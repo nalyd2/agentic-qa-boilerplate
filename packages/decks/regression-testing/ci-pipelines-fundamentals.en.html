@@ -775,7 +775,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
       <div class="fn"><div class="t">smoke.yml</div><div class="d">Is the app alive? Only <code class="k">@critical</code> tests.</div><div class="r">02:00 UTC + manual</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">sanity.yml</div><div class="d">Does THIS change work? One file or one <code class="k">--grep</code>.</div><div class="r">manual, with inputs</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">regression.yml</div><div class="d">Did anything else break? Full integration + E2E.</div><div class="r">00:00 UTC + manual</div></div><div class="fa">→</div>
-      <div class="fn k"><div class="t">Allure + TMS</div><div class="d">Report published on GitHub Pages (or on the private portal if configured); results to the TMS (in Xray, one entry per ATC to the RTR, without creating Tests).</div><div class="r">final jobs</div></div>
+      <div class="fn k"><div class="t">Allure + TMS</div><div class="d">Report published on GitHub Pages (or on the private portal if configured); results to the TMS (in Azure DevOps Test Plans, one entry per ATC to the RTR, without creating Tests).</div><div class="r">final jobs</div></div>
     </div>
     <p class="small dim mt-m">Each box is a file in <code class="k">.github/workflows/</code>. All five share the same skeleton, so once you understand one, you understand them all. The strategy (why several and not just one) is Chapter 6, in Part II.</p>
     </div>
@@ -994,7 +994,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <select id="df-env"><option>staging</option><option>local</option></select>
           <div class="cb"><input type="checkbox" id="df-allure" checked> <label for="df-allure" style="margin:0">Generate Allure Report <small>· boolean</small></label></div>
           <label>Key of the Test Execution this run imports into <small>· string, optional</small></label>
-          <input type="text" id="df-key" placeholder="e.g. UPEX-482 (the RTR)">
+          <input type="text" id="df-key" placeholder="e.g. 12482 (the RTR)">
           <span class="runbtn">Run workflow</span>
         </div>
         <div class="out mt-s" id="dform-out"></div>
@@ -1058,8 +1058,8 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
         <tr><td><b>github</b></td><td>Run metadata: who, which branch, which event, run number.</td><td class="mono">${{ github.actor }} · github.ref_name · github.run_number (smoke.yml)</td></tr>
         <tr><td><b>github.event</b></td><td>The payload of the event that triggered the run. With dispatch, it carries <code class="k">inputs</code>.</td><td class="mono">${{ github.event.inputs.environment || 'staging' }} (env block)</td></tr>
         <tr><td><b>inputs</b></td><td>The typed inputs (booleans stay booleans). Works for dispatch and for <code class="k">workflow_call</code>.</td><td class="mono">${{ inputs.environment }} <span class="dim2">(not used in this repo)</span></td></tr>
-        <tr><td><b>secrets</b></td><td>Encrypted values, masked in logs. Only in step <code class="k">env</code>, <code class="k">with</code> and <code class="k">if</code>.</td><td class="mono">${{ secrets.XRAY_CLIENT_ID }} (regression.yml, env block)</td></tr>
-        <tr><td><b>vars</b></td><td>Non-secret configuration (repo / env / org). Readable in the <code class="k">if</code> of a <b>job</b>.</td><td class="mono">${{ vars.TMS_PROVIDER || 'xray' }} (regression.yml: env block and the if of the XrayImport job)</td></tr>
+        <tr><td><b>secrets</b></td><td>Encrypted values, masked in logs. Only in step <code class="k">env</code>, <code class="k">with</code> and <code class="k">if</code>.</td><td class="mono">${{ secrets.AZURE_DEVOPS_ORG }} (regression.yml, env block)</td></tr>
+        <tr><td><b>vars</b></td><td>Non-secret configuration (repo / env / org). Readable in the <code class="k">if</code> of a <b>job</b>.</td><td class="mono">${{ vars.TMS_PROVIDER || 'azure-devops' }} (regression.yml: env block and the if of the TmsSync job)</td></tr>
         <tr><td><b>env</b></td><td>The environment variables defined with <code class="k">env:</code>. NOT available in a job <code class="k">if</code>.</td><td class="mono">${{ env.TEST_ENV }} (smoke.yml, Run Smoke Tests step)</td></tr>
         <tr><td><b>steps</b></td><td>Outputs of earlier steps (same job) by their <code class="k">id</code>.</td><td class="mono">steps.check_allure.outputs.has_results (smoke.yml, allure-report job)</td></tr>
         <tr><td><b>needs</b></td><td>Result and outputs of the jobs you depend on.</td><td class="mono">needs.SmokeTest.result <span class="dim2">(in the commented-out Slack job)</span></td></tr>
@@ -1078,7 +1078,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
 
 <span class="c"># inside `if:` the braces are optional</span>
 <span class="key">if</span>: always() &amp;&amp; env.AUTO_SYNC == 'true'</pre></div>
-        <div class="callout mt-m"><h4>The rule that breaks the most workflows</h4><p>An <code class="k">if:</code> at <b>job</b> level can read <code class="k">github</code>, <code class="k">vars</code>, <code class="k">inputs</code> and <code class="k">needs</code>, but <b>not</b> <code class="k">env</code> or <code class="k">secrets</code>. That is why <code class="k">TMS_PROVIDER</code> is a <i>variable</i> and not a secret, and why the <code class="k">if</code> of the XrayImport job in regression.yml repeats <code class="k">vars.TMS_PROVIDER</code> instead of reading <code class="k">env.TMS_PROVIDER</code>. The comment right above it says so verbatim.</p></div>
+        <div class="callout mt-m"><h4>The rule that breaks the most workflows</h4><p>An <code class="k">if:</code> at <b>job</b> level can read <code class="k">github</code>, <code class="k">vars</code>, <code class="k">inputs</code> and <code class="k">needs</code>, but <b>not</b> <code class="k">env</code> or <code class="k">secrets</code>. That is why <code class="k">TMS_PROVIDER</code> is a <i>variable</i> and not a secret, and why the <code class="k">if</code> of the TmsSync job in regression.yml repeats <code class="k">vars.TMS_PROVIDER</code> instead of reading <code class="k">env.TMS_PROVIDER</code>. The comment right above it says so verbatim.</p></div>
       </div>
     </div>
     </div>
@@ -1101,13 +1101,13 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
         <div class="qexp"><b>Zero.</b> <code class="k">schedule</code> is evaluated on the latest commit of the default branch. Your branch may have the perfect cron and GitHub does not look at it. After the merge, remember too that a cron brings no inputs: every value needs its <code class="k">|| 'default'</code>.</div>
       </div>
       <div class="qitem">
-        <div class="qq"><span class="qn">Q4</span><span>You want a whole job to be skipped when the project does not use Xray. You write <code class="k">if: env.TMS_PROVIDER == 'xray'</code> at job level. What happens?</span></div>
+        <div class="qq"><span class="qn">Q4</span><span>You want a whole job to be skipped when the project does not use Azure DevOps Test Plans. You write <code class="k">if: env.TMS_PROVIDER == 'azure-devops'</code> at job level. What happens?</span></div>
         <div class="opts">
           <div class="opt"><span class="mk">A</span><span>It works: env is available across the whole workflow</span></div>
           <div class="opt" data-correct="1"><span class="mk">B</span><span>It does not work: the job <code class="k">if</code> cannot read <code class="k">env</code>; you have to use <code class="k">vars.TMS_PROVIDER</code></span></div>
           <div class="opt"><span class="mk">C</span><span>It works only if TMS_PROVIDER is a secret</span></div>
         </div>
-        <div class="qexp"><b>vars, not env.</b> The <code class="k">env</code> context does not exist when GitHub decides whether to start a job. That is why the XrayImport job in regression.yml writes <code class="k">if: always() &amp;&amp; (vars.TMS_PROVIDER || 'xray') == 'xray'</code> and keeps the provider as a <b>repository variable</b>, which can be read there. A secret would not work either: <code class="k">secrets</code> is also off limits in a job <code class="k">if</code>.</div>
+        <div class="qexp"><b>vars, not env.</b> The <code class="k">env</code> context does not exist when GitHub decides whether to start a job. That is why the TmsSync job in regression.yml writes <code class="k">if: always() &amp;&amp; (vars.TMS_PROVIDER || 'azure-devops') == 'azure-devops'</code> and keeps the provider as a <b>repository variable</b>, which can be read there. A secret would not work either: <code class="k">secrets</code> is also off limits in a job <code class="k">if</code>.</div>
       </div>
     </div>
     </div>
@@ -1141,7 +1141,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <div class="node q" data-j="int" style="left:0;top:20px"><div class="nm">IntegrationTests</div><div class="ds">API only · timeout 30 min</div><div class="st">queued</div></div>
           <div class="node q" data-j="e2e" style="left:245px;top:20px"><div class="nm">E2ETests</div><div class="ds"><code class="k">needs: IntegrationTests</code> · timeout 60</div><div class="st">queued</div></div>
           <div class="node q" data-j="allure" style="left:490px;top:0"><div class="nm">allure-report</div><div class="ds"><code class="k">needs: [IntegrationTests, E2ETests]</code><br><code class="k">if: always() &amp;&amp; …</code></div><div class="st">queued</div></div>
-          <div class="node q" data-j="xray" style="left:490px;top:125px"><div class="nm">XrayImport</div><div class="ds"><code class="k">needs: [IntegrationTests, E2ETests]</code><br><code class="k">if: always() &amp;&amp; vars…</code></div><div class="st">queued</div></div>
+          <div class="node q" data-j="azure-devops" style="left:490px;top:125px"><div class="nm">TmsSync</div><div class="ds"><code class="k">needs: [IntegrationTests, E2ETests]</code><br><code class="k">if: always() &amp;&amp; vars…</code></div><div class="st">queued</div></div>
         </div>
         <div class="ctl mt-m"><button class="btn primary" id="jg-play">▶ normal night</button><button class="btn" id="jg-fail">▶ the API fails</button><button class="btn sm" id="jg-reset">reset</button></div>
         <div class="small dim mt-s" id="jg-log" style="min-height:96px;line-height:1.5"></div>
@@ -1265,8 +1265,8 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
       <div>
         <div class="cards c3">
           <div class="card acc"><h4>$GITHUB_OUTPUT</h4><p>A file. You write <code class="k">key=value</code> and GitHub exposes it as <code class="k">steps.&lt;id&gt;.outputs.key</code> to the following steps. To pass it to ANOTHER job, you map it in <code class="k">jobs.X.outputs</code> and read it with <code class="k">needs.X.<wbr>outputs.key</code>.</p></div>
-          <div class="card acc2"><h4>$GITHUB_STEP_<wbr>SUMMARY</h4><p>Markdown that shows up on the run page, above the logs. The link to the Allure report is written here: the PM does not open logs, they open the summary. regression.yml also writes how many JUnit files it imported into Xray.</p></div>
-          <div class="card acc3"><h4>::notice / ::warning</h4><p>Annotations visible in the UI without failing the step. The gate step of the XrayImport job in regression.yml reports "Xray import skipped" with <code class="k">::notice</code> and with <code class="k">::warning</code> when the execution_key is missing. The step exits with 0: informing is not failing.</p></div>
+          <div class="card acc2"><h4>$GITHUB_STEP_<wbr>SUMMARY</h4><p>Markdown that shows up on the run page, above the logs. The link to the Allure report is written here: the PM does not open logs, they open the summary. regression.yml also writes how many JUnit files it imported into Azure DevOps Test Plans.</p></div>
+          <div class="card acc3"><h4>::notice / ::warning</h4><p>Annotations visible in the UI without failing the step. The gate step of the TmsSync job in regression.yml reports "Azure DevOps sync skipped" with <code class="k">::notice</code> and with <code class="k">::warning</code> when the execution_key is missing. The step exits with 0: informing is not failing.</p></div>
         </div>
         <div class="callout good mt-m"><h4>The "detect → decide → skip" pattern</h4><p>A cheap step checks whether there are results and publishes an output. The following steps carry <code class="k">if: steps.check_allure.outputs.has_results == 'true'</code>. If the suite left nothing (a run cancelled after 10 seconds), the job installs no Bun and generates no empty report. Defensive design with a text boolean.</p></div>
         <p class="small dim2 mt-s"><code class="k">$GITHUB_ENV</code> is the cousin: <code class="k">echo "VAR=value" &gt;&gt; $GITHUB_ENV</code> creates an environment variable for the following steps of the same job.</p>
@@ -1330,13 +1330,13 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <tr><td><b><code class="k">${{ secrets.X }}</code></b></td><td>Credentials</td><td>Encrypted, masked in logs, <b>does not reach fork PRs</b>, not readable in a job <code class="k">if</code>.</td></tr>
         </table>
         <div class="callout warn mt-m"><h4><code class="k">environment: name:</code> = a drawer of secrets with rules</h4><p>Every suite job declares <code class="k">environment: name: ${{ github.event.inputs.environment || 'staging' }}</code>. That unlocks the secrets/vars defined in THAT GitHub environment and applies its <b>protection rules</b> (required reviewers, wait time). That way <code class="k">production</code> can demand an approver even though the YAML is the same.</p></div>
-        <p class="small dim2 mt-s">There is no <code class="k">ATLASSIAN_URL</code> secret on purpose: the host is read from <code class="k">.agents/project.yaml</code>. A second copy of a value is the copy that goes stale.</p>
+        <p class="small dim2 mt-s">There is no Azure DevOps token secret on purpose: the MCP server signs in by itself (<code class="k">az login</code> with <code class="k">AZURE_DEVOPS_AUTH=azcli</code> in CI). A stored token is a copy that goes stale.</p>
       </div>
       <div class="items">
         <div class="it" data-correct="secret"><span class="nm">STAGING_USER_PASSWORD</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="Credential: encrypted and masked. env block of smoke.yml."></div></div>
-        <div class="it" data-correct="var"><span class="nm">TMS_PROVIDER (xray | jira)</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="Non-sensitive configuration that must also be read in a job if: only vars can. env block of regression.yml."></div></div>
+        <div class="it" data-correct="var"><span class="nm">TMS_PROVIDER (azure-devops | azure-devops)</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="Non-sensitive configuration that must also be read in a job if: only vars can. env block of regression.yml."></div></div>
         <div class="it" data-correct="env"><span class="nm">CI: true</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="Universal workflow constant; it does not change per repo or per environment. env block of every suite."></div></div>
-        <div class="it" data-correct="secret"><span class="nm">XRAY_CLIENT_SECRET</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="It is an API credential. The name says so. env block of regression.yml."></div></div>
+        <div class="it" data-correct="secret"><span class="nm">AZURE_DEVOPS_PROJECT</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="It is an API credential. The name says so. env block of regression.yml."></div></div>
         <div class="it" data-correct="secret"><span class="nm">AUTO_SYNC ('true' | 'false')</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="Trap: by nature it would be a var, but the repo stores it as a SECRET (secrets.AUTO_SYNC in the env block) and only reads it in a STEP if, where secrets are allowed. It works; a var would be more honest. Tell apart 'what it is' from 'how it is configured'."></div></div>
         <div class="it" data-correct="env"><span class="nm">TEST_ENV: ${{ github.event.inputs.environment || 'staging' }}</span><span class="ch"><button class="btn sm" data-ans="env">env</button><button class="btn sm" data-ans="var">var</button><button class="btn sm" data-ans="secret">secret</button></span><div class="res" data-why="It is a workflow environment variable computed from the input: env: with an expression. env block of every suite."></div></div>
       </div>
@@ -1502,7 +1502,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <tr><th>Artifact</th><th>Contents</th><th>When</th><th>Who consumes it</th></tr>
           <tr><td class="mono">*-allure-results</td><td>Allure JSON per test</td><td>always()</td><td>allure-report job → published report</td></tr>
           <tr><td class="mono">*-test-results</td><td><code class="k">junit.xml</code>, <code class="k">results.json</code>, traces</td><td>always()</td><td>you, with <code class="k">gh run download</code></td></tr>
-          <tr><td class="mono">*-atc-results</td><td><code class="k">reports/atc_results.json</code>: one verdict per ATC</td><td>always() (regression)</td><td>XrayImport job: one entry per Test key, it never creates a Test</td></tr>
+          <tr><td class="mono">*-atc-results</td><td><code class="k">reports/atc_results.json</code>: one verdict per ATC</td><td>always() (regression)</td><td>TmsSync job: one entry per Test key, it never creates a Test</td></tr>
           <tr><td class="mono">*-playwright-report</td><td>Playwright HTML</td><td>always() (sanity, e2e)</td><td>humans: open it and view the trace viewer</td></tr>
           <tr><td class="mono">*-failure-evidence</td><td>test-results + playwright-report</td><td>failure()</td><td>failure triage, attach to the bug</td></tr>
           <tr><td class="mono">merged-allure-results-{env}</td><td>Integration + E2E merged</td><td>if there are results</td><td>agent analysis (/regression-testing Phase 2)</td></tr>
@@ -1540,7 +1540,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
 <span class="row" data-x="conc"><span class="key">concurrency</span>: { group: smoke-<span class="ex">${{ github.ref }}</span>, cancel-in-progress: false }</span>
 <span class="row" data-x="env"><span class="key">env</span>:
   CI · TEST_ENV · &lt;ENV&gt;_USER_EMAIL/PASSWORD (secrets)
-  TMS_PROVIDER (vars) · AUTO_SYNC · XRAY_CLIENT_* · STP_EXECUTION_KEY</span>
+  TMS_PROVIDER (vars) · AUTO_SYNC · AZURE_DEVOPS_ORG · STP_EXECUTION_KEY</span>
 <span class="row" data-x="job"><span class="key">jobs</span>:
   <span class="key">SmokeTest</span>:
     runs-on · timeout-minutes · environment: { name }</span>
@@ -2646,7 +2646,7 @@ $$('.trig').forEach(function(t){
     var html = '<span class="cm"># what the GitHub form sends, written with the gh CLI</span>\n<span class="p">$</span> ' + cmd.replace(/</g,'&lt;');
     html += '\n\n<span class="cm"># inside the workflow:</span>\n TEST_ENV = <span class="hi">' + env + '</span>   <span class="cm">(github.event.inputs.environment || \'staging\')</span>';
     html += '\n generate_allure = <span class="hi">' + (allure?'true':'false') + '</span>   <span class="cm">(arrives as a STRING en github.event.inputs)</span>';
-    html += '\n STP_EXECUTION_KEY = <span class="hi">' + (key||'\'\'') + '</span>   <span class="cm">' + (key?'(the Xray import DOES run)':'(empty → the "Sync Results to TMS" step is skipped in xray)') + '</span>';
+    html += '\n STP_EXECUTION_KEY = <span class="hi">' + (key||'\'\'') + '</span>   <span class="cm">' + (key?'(the Azure DevOps Test Plans import DOES run)':'(empty → the "Sync Results to TMS" step is skipped in azure-devops)') + '</span>';
     out.innerHTML = html;
   }
   $$('#dform select,#dform input').forEach(function(el){ el.addEventListener('input',render); el.addEventListener('change',render); });
@@ -2679,8 +2679,8 @@ $$('.cron').forEach(function(c){
       function(){ if(failInt){ set('int','fail','failure ✗'); say('<b>00:06</b> · IntegrationTests <b style="color:var(--bad)">fails</b>. Sus <span class="mono">upload-artifact</span> run anyway (<span class="mono">if: always()</span>).'); } else { set('int','ok','success ✓'); say('<b>00:06</b> · IntegrationTests green. Artifacts uploaded.'); } },
       function(){ if(failInt){ set('e2e','skip','skipped (needs failed)'); say('<b>00:06</b> · <span class="mono">E2ETests</span> has <span class="mono">needs: IntegrationTests</span> without <span class="mono">if: always()</span> → <b>skipped</b>. If the API is broken, we do not spend 60 min of browser.'); } else { set('e2e','run','in_progress'); say('<b>00:06</b> · <span class="mono">E2ETests</span> starts on a NEW runner (that is why it reinstalls bun and browsers).'); } },
       function(){ if(!failInt){ set('e2e','ok','success ✓'); say('<b>00:31</b> · E2E green.'); } },
-      function(){ set('allure','run','in_progress'); set('xray','run','in_progress'); say('<b>'+(failInt?'00:07':'00:32')+'</b> · <span class="mono">allure-report</span> and <span class="mono">XrayImport</span> run in parallel: both <span class="mono">needs: [IntegrationTests, E2ETests]</span> + <span class="mono">if: always()</span>, so they run even if something failed or was skipped.'); },
-      function(){ set('allure','ok','success ✓'); set('xray','ok','success ✓'); say('<b>'+(failInt?'00:10':'00:35')+'</b> · Report published at <span class="mono">/staging/regression/</span>. Whatever JUnit exists is imported into the RTR (or skipped with a ::warning if there is no <span class="mono">execution_key</span>).'); }
+      function(){ set('allure','run','in_progress'); set('azure-devops','run','in_progress'); say('<b>'+(failInt?'00:07':'00:32')+'</b> · <span class="mono">allure-report</span> and <span class="mono">TmsSync</span> run in parallel: both <span class="mono">needs: [IntegrationTests, E2ETests]</span> + <span class="mono">if: always()</span>, so they run even if something failed or was skipped.'); },
+      function(){ set('allure','ok','success ✓'); set('azure-devops','ok','success ✓'); say('<b>'+(failInt?'00:10':'00:35')+'</b> · Report published at <span class="mono">/staging/regression/</span>. Whatever JUnit exists is imported into the RTR (or skipped with a ::warning if there is no <span class="mono">execution_key</span>).'); }
     ];
     var i=0; function next(){ if(i>=steps.length) return; steps[i++](); timer=setTimeout(next, 1100); } next();
   }
@@ -2741,33 +2741,23 @@ $$('.ifsim').forEach(function(box){
   sel.addEventListener('change',ev); ev();
 });
 
-/* ---- write-back matrix (AUTO_SYNC / TMS_PROVIDER / execution_key) ---- */
+/* ---- write-back matrix (AUTO_SYNC / TMS_PROVIDER) ---- */
 (function(){
   var box = $('#wbm'); if(!box) return;
-  var tAuto = $('#wbm-auto'), sProv = $('#wbm-prov'), tKey = $('#wbm-key'), out = $('#wbm-out');
+  var tAuto = $('#wbm-auto'), sProv = $('#wbm-prov'), out = $('#wbm-out');
   function on(t){ return t.classList.contains('on'); }
   function render(){
-    var auto = on(tAuto), prov = sProv.value, key = on(tKey);
+    var auto = on(tAuto), prov = sProv.value;
     var lines = [];
     function row(name, cond, runs, why){ lines.push('<div class="step-row '+(runs?'runs':'skips')+'"><span><span class="nm">'+name+'</span><span class="cond">'+cond+'</span></span><span>'+(runs?'runs':'skipped')+'</span></div>'+(why?'<div class="small dim2" style="margin:-2px 0 4px 4px">'+why+'</div>':''));  }
-    // smoke/sanity step
-    var s1 = auto && (prov!=='xray' || key);
-    row('Sync Results to TMS <span class="dim2">(smoke.yml · sanity.yml)</span>', 'always() &amp;&amp; AUTO_SYNC==\'true\' &amp;&amp; (TMS_PROVIDER!=\'xray\' || STP_EXECUTION_KEY!=\'\')', s1,
-      !auto ? 'AUTO_SYNC off: nothing reaches the TMS. It is the master switch (AUTO_SYNC secret).' : (prov==='xray' && !key ? 'xray mode without execution_key: skipped on purpose. A smoke run cannot write inside the regression RTR.' : (prov==='xray' ? 'Xray + explicit key: imports the ATC runs into THAT execution.' : 'jira-native: writes one status per Test issue; it needs no key.')));
-    // regression per-job sync
-    var s2 = auto && prov!=='xray';
-    row('Sync Integration/E2E Results to TMS <span class="dim2">(regression.yml, one step per job)</span>', 'always() &amp;&amp; AUTO_SYNC==\'true\' &amp;&amp; TMS_PROVIDER!=\'xray\'', s2,
-      prov==='xray' ? 'In xray it is skipped: the XrayImport job already imports the results per ATC; two imports = a double import, not a safety net.' : (auto ? 'jira-native: each job writes its own results.' : ''));
-    // XrayImport job
-    var jobRuns = prov==='xray';
-    var imp = jobRuns && auto && key;
-    row('Job XrayImport <span class="dim2">(regression.yml)</span>', 'always() &amp;&amp; (vars.TMS_PROVIDER || \'xray\') == \'xray\'', jobRuns,
-      jobRuns ? '' : 'jira-native: the whole job is skipped SILENTLY (no annotation): a project without Xray must not see Xray noise.');
-    if(jobRuns) row('&nbsp;&nbsp;↳ gate steps · payload · Import Results to Xray', 'gates in bash: AUTO_SYNC · XRAY_CLIENT_* · STP_EXECUTION_KEY', imp,
-      !auto ? '::notice "Xray import skipped: AUTO_SYNC is not true" and exit 0 (never red).' : (!key ? '::warning "No execution key, so results were NOT imported". Importing without a target would mint an orphan Test Execution per run.' : 'bun run xray:payload (one entry per ATC from integration + e2e, no testInfo) and bun xray import xray into the RTR; an id that is not a Test key stops the job.'));
+    var runs = auto && prov==='azure-devops';
+    row('Sync Results to TMS <span class="dim2">(every suite workflow)</span>', 'always() &amp;&amp; AUTO_SYNC==\'true\' &amp;&amp; TMS_PROVIDER==\'azure-devops\'', runs,
+      !auto ? 'AUTO_SYNC off: nothing reaches the TMS. It is the master switch (AUTO_SYNC secret).' : (prov==='azure-devops' ? 'bun run test:sync: one structured comment per ATC on its Test Case, through the azure-devops MCP (CI signs in with az login and AZURE_DEVOPS_AUTH=azcli).' : 'TMS_PROVIDER is none: nothing is written, with a notice and never a red.'));
+    row('Native Test Runs <span class="dim2">(the CI pipeline publishing the JUnit)</span>', 'independent of AUTO_SYNC and of the MCP', true,
+      'The MCP has no tool to create Test Runs or record Test Results, so native runs come from the pipeline publishing the JUnit file Playwright already emits.');
     out.innerHTML = lines.join('');
   }
-  [tAuto,tKey].forEach(function(t){ t.addEventListener('click',function(){ t.classList.toggle('on'); render(); }); });
+  tAuto.addEventListener('click',function(){ tAuto.classList.toggle('on'); render(); });
   sProv.addEventListener('change',render); render();
 })();
 
@@ -2782,7 +2772,7 @@ $$('.ifsim').forEach(function(box){
       [0,'int','00:00 UTC: <span class="mono">schedule: cron \'0 0 * * *\'</span> wakes up <b>Regression Tests</b>. No inputs: <span class="mono">TEST_ENV</span> falls back to <span class="mono">\'staging\'</span>; <span class="mono">STP_EXECUTION_KEY</span> falls back to the secret.'],
       [1400,'e2e','~00:06: IntegrationTests finished green. E2ETests (<span class="mono">needs</span>) starts: new runner, checkout, bun, browsers, <span class="mono">bun run test:e2e</span>.'],
       [3600,'allure','~00:31: The two final jobs start in parallel. allure-report downloads both artifacts, merges them into <span class="mono">merged-allure-results</span> and publishes.'],
-      [3600,'xray','~00:31: XrayImport downloads <span class="mono">*-atc-results</span>, builds one entry per ATC and imports it into the RTR.'],
+      [3600,'azure-devops','~00:31: TmsSync downloads <span class="mono">*-atc-results</span>, builds one entry per ATC and imports it into the RTR.'],
       [5200,'','~00:35: Done. Job summary with the link <span class="mono">https://upex-galaxy.github.io/agentic-qa-boilerplate/staging/regression/</span>. Artifacts available for 10 days. The agent analyzes and issues GO / CAUTION / NO-GO (the how-it-works deck covers that).']
     ];
     script.forEach(function(s){ timer.push(setTimeout(function(){
@@ -2813,16 +2803,16 @@ $$('.ifsim').forEach(function(box){
     envs.split(',').forEach(function(e){ y += '          - '+e.trim()+'\n'; });
     if(video) y += '      video_record:\n        description: Enable Video Recording\n        required: true\n        default: false\n        type: boolean\n';
     y += '      generate_allure:\n        description: Generate Allure Report\n        required: true\n        default: true\n        type: boolean\n';
-    if(tms) y += '      execution_key:\n        description: \'Test Execution this run imports into (RTR / STR). Empty = Xray import skipped.\'\n        required: false\n        default: \'\'\n        type: string\n';
+    if(tms) y += '      execution_key:\n        description: \'Test Execution this run imports into (RTR / STR). Empty = Azure DevOps sync skipped.\'\n        required: false\n        default: \'\'\n        type: string\n';
     y += '\nconcurrency:\n  # Publishes to gh-pages: queue, never cancel (two overlapping deploys step on each other).\n  group: '+suite+'-${{ github.ref }}\n  cancel-in-progress: false\n\n';
     y += 'env:\n  CI: true\n  TEST_ENV: ${{ github.event.inputs.environment || \'staging\' }}\n';
     if(video) y += '  VIDEO: ${{ github.event.inputs.video_record || false }}\n';
     envs.split(',').forEach(function(e){ var E=e.trim().toUpperCase(); y += '  '+E+'_USER_EMAIL: ${{ secrets.'+E+'_USER_EMAIL }}\n  '+E+'_USER_PASSWORD: ${{ secrets.'+E+'_USER_PASSWORD }}\n'; });
-    if(tms) y += '  TMS_PROVIDER: ${{ vars.TMS_PROVIDER || \'xray\' }}\n  AUTO_SYNC: ${{ secrets.AUTO_SYNC || \'false\' }}\n  XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}\n  XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}\n  STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}\n';
+    if(tms) y += '  TMS_PROVIDER: ${{ vars.TMS_PROVIDER || \'azure-devops\' }}\n  AUTO_SYNC: ${{ secrets.AUTO_SYNC || \'false\' }}\n  AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}\n  AZURE_DEVOPS_PROJECT: ${{ secrets.AZURE_DEVOPS_PROJECT }}\n  STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}\n';
     y += '\njobs:\n  '+upper+'Test:\n    name: '+upper+' Test Suite\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    environment:\n      name: ${{ github.event.inputs.environment || \'staging\' }}\n\n    steps:\n';
     y += '      - name: Checkout Repo\n        uses: actions/checkout@v7\n        with:\n          fetch-depth: 1\n\n      - name: Setup Bun\n        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: latest\n\n      - name: Install Dependencies\n        run: bun install\n\n      - name: Validate Test Environment Variables\n        run: bun run test:env:check\n\n      - name: Install Playwright Browsers\n        run: bun run pw:install\n\n';
     y += '      - name: Run '+upper+' Tests on ${{ env.TEST_ENV }}\n        run: '+script+'\n\n';
-    if(tms) y += '      # After Playwright exits: reports/atc_results.json is written by KataReporter.onEnd()\n      - name: Sync Results to TMS\n        if: always() && env.AUTO_SYNC == \'true\' && (env.TMS_PROVIDER != \'xray\' || env.STP_EXECUTION_KEY != \'\')\n        run: bun run test:sync\n\n';
+    if(tms) y += '      # After Playwright exits: reports/atc_results.json is written by KataReporter.onEnd()\n      - name: Sync Results to TMS\n        if: always() && env.AUTO_SYNC == \'true\' && (env.TMS_PROVIDER != \'azure-devops\' || env.STP_EXECUTION_KEY != \'\')\n        run: bun run test:sync\n\n';
     y += '      - name: Upload Allure Results\n        if: always()\n        uses: actions/upload-artifact@v7\n        with:\n          name: '+suite+'-allure-results\n          path: allure-results/\n          retention-days: 10\n\n';
     y += '      - name: Upload Failure Evidence\n        if: failure()\n        uses: actions/upload-artifact@v7\n        with:\n          name: '+suite+'-failure-evidence\n          path: |\n            test-results/\n            playwright-report/\n          retention-days: 10\n\n';
     y += '      - name: Cleanup Workspace\n        if: always()\n        run: |\n          rm -rf node_modules allure-results test-results playwright-report\n';

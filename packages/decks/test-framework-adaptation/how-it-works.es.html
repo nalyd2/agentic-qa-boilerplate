@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -600,7 +600,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <tr><td class="small"><b>Identidad y entornos</b></td><td class="small">Nombre, project key, dominio, stacks y la lista real de entornos con sus URLs.</td></tr>
           <tr><td class="small"><b>OpenAPI y entidad</b></td><td class="small">De dónde sale la spec y qué entidad va primero.</td></tr>
           <tr><td class="small"><b>Base y MCP</b></td><td class="small">Si hay base para validar, qué servidores usa cada entorno, qué hosts va a usar el equipo.</td></tr>
-          <tr><td class="small"><b>CI, reportes y docs</b></td><td class="small">Modalidad de TMS, nombre del reporte Allure, GitHub Pages, y si se limpian los docs en esta corrida.</td></tr>
+          <tr><td class="small"><b>CI, reportes y docs</b></td><td class="small">TMS de TMS, nombre del reporte Allure, GitHub Pages, y si se limpian los docs en esta corrida.</td></tr>
         </table>
         <p class="small mt-s" style="color:var(--warn)"><b>Obstáculos en staging</b> (verificación por email, 2FA, captcha, rate limits) sin un bypass para CI: frena y pide el bypass en vez de adivinar.</p>
       </div>
@@ -666,7 +666,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 &gt; Project: {{PROJECT_NAME}}
 &gt; Status: PENDING APPROVAL</div>
         <div class="card card-accent"><p class="lbl">El gate</p><p class="small mt-s">Termina con "esperá la aprobación explícita antes de la Fase 3". Vos marcás el <b>Approval Checklist</b> y das el OK. Sin eso, no se escribe código.</p></div>
-        <div class="card"><p class="lbl">Dónde vive</p><p class="small mt-s">En <span class="mono">.context/reports/</span>, un reporte propio de la skill. Nunca en <span class="mono">.context/PBI/</span>: esa es la caché de solo lectura que sincroniza Jira.</p></div>
+        <div class="card"><p class="lbl">Dónde vive</p><p class="small mt-s">En <span class="mono">.context/reports/</span>, un reporte propio de la skill. Nunca en <span class="mono">.context/PBI/</span>: esa es la caché de solo lectura que sincroniza Azure DevOps.</p></div>
       </div>
       <div>
         <p class="lbl">Lo que vas a revisar</p>
@@ -774,7 +774,7 @@ bun run api:login &lt;env&gt;
       </div>
       <div class="stack" style="gap:12px">
         <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">MCP en cada host</p><p class="small mt-s">Todo cambio entra igual en <span class="mono">.mcp.json</span>, <span class="mono">opencode.jsonc</span>, <span class="mono">.codex/config.toml</span> y <span class="mono">.pi/mcp.json</span>, cada uno con su sintaxis. <span class="mono">bun run agents:compat:check</span> lo prueba. Si falta uno, ese host pierde el servidor.</p></div>
-        <div class="card"><p class="lbl">Solo servidores locales</p><p class="small mt-s">Búsqueda web, Postman y Atlassian se conectan a nivel harness, una vez por máquina, nunca en los archivos del proyecto. Te recomienda Exa, Tavily y Context7.</p></div>
+        <div class="card"><p class="lbl">Solo servidores locales</p><p class="small mt-s">Búsqueda web, Postman y Azure DevOps se conectan a nivel harness, una vez por máquina, nunca en los archivos del proyecto. Te recomienda Exa, Tavily y Context7.</p></div>
         <div class="card"><p class="lbl"><span class="mono">dbhub.toml</span> y <span class="mono">allurerc.mjs</span></p><p class="small mt-s">La base que corresponda (o <span class="mono">dbhub</span> desactivado si no hay base) y el nombre real del reporte Allure.</p></div>
       </div>
     </div>

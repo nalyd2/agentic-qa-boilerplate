@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Azure DevOps</title>
+    <meta
+      name="description"
+      content="Cómo conectar Azure DevOps al repo con el MCP oficial @azure-devops/mcp: organización, primer inicio de sesión, az login en CI, verificación y cómo se registran los resultados."
+    />
+    <meta name="docs-order" content="10" />
+    <link rel="stylesheet" href="../../assets/docs.css" />
+    <script src="../../assets/docs.js"></script>
+  </head>
+  <body>
+    <article class="doc">
+      <header class="doc-header">
+        <nav class="breadcrumbs"><span>Core</span><span>Setup</span><span>Azure DevOps</span></nav>
+        <h1>Azure DevOps: el tracker y el TMS del repo</h1>
+        <p class="lede">
+          Cómo conectar el repo con Azure DevOps mediante el servidor MCP oficial. El agente lee
+          historias, bugs y Test Plans, y escribe casos de prueba y resultados a través de sus
+          herramientas. El repo no guarda ningún token: el inicio de sesión es del propio servidor.
+        </p>
+        <div class="meta-row">
+          <span class="badge accent">Setup</span><span class="badge">MCP</span
+          ><span class="badge">Azure DevOps</span>
+        </div>
+      </header>
+
+      <nav class="toc">
+        <strong>En esta página</strong>
+        <ol>
+          <li><a href="#alcance">Qué es y qué piezas hay</a></li>
+          <li><a href="#configurar">Configurarlo paso a paso</a></li>
+          <li><a href="#variables">Variables de entorno</a></li>
+          <li><a href="#herramientas">Herramientas que recibe el agente</a></li>
+          <li><a href="#resultados">Cómo se registran los resultados</a></li>
+          <li><a href="#limitacion">Limitación: Test Runs y Test Results</a></li>
+          <li><a href="#problemas">Problemas frecuentes</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="alcance">Qué es y qué piezas hay</h2>
+      <p>
+        Este repo usa Azure DevOps como tracker (historias, bugs) y como sistema de test management
+        (Test Plans, Test Suites y Test Cases). El agente habla con Azure DevOps a través del
+        servidor MCP oficial de Microsoft, <code>@azure-devops/mcp@2.11.1</code>, registrado con el
+        nombre <code>azure-devops</code>. El valor de <code>issue_tracker</code> en
+        <code>.agents/project.yaml</code> es <code>azure-devops</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pieza</th>
+              <th>Dónde</th>
+              <th>Qué tiene</th>
+              <th>Se commitea?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Servidor MCP</td>
+              <td>
+                <code>.mcp.json</code>, <code>.pi/mcp.json</code>, <code>opencode.jsonc</code>,
+                <code>.codex/config.toml</code>
+              </td>
+              <td>
+                El server <code>azure-devops</code>, que arranca
+                <code>scripts/ado-mcp.ts</code> detrás del loader de <code>.env</code>
+              </td>
+              <td>Sí, ya viene declarado</td>
+            </tr>
+            <tr>
+              <td>Lanzador</td>
+              <td><code>scripts/ado-mcp.ts</code></td>
+              <td>
+                Convierte <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_AUTH</code> en los
+                argumentos del paquete. No contiene lógica de autenticación
+              </td>
+              <td>Sí</td>
+            </tr>
+            <tr>
+              <td>Variables</td>
+              <td><code>.env</code></td>
+              <td>
+                Variables <code>AZURE_DEVOPS_*</code>, ninguna secreta (ver
+                <a href="#variables">Variables de entorno</a>)
+              </td>
+              <td>Nunca el <code>.env</code>; sí <code>.env.example</code></td>
+            </tr>
+            <tr>
+              <td>Autenticación</td>
+              <td>El propio servidor MCP</td>
+              <td>Inicio de sesión en el navegador, o la sesión de <code>az login</code> en CI</td>
+              <td>No hay nada que commitear</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout danger">
+        <span class="callout-title">Sin PAT, sin tokens guardados</span>
+        <p>
+          Este repo nunca pide ni almacena un Personal Access Token. Los métodos <code>pat</code> y
+          <code>envvar</code> del servidor no se usan y el lanzador los rechaza. Si un tutorial te
+          dice que crees un PAT, ignóralo.
+        </p>
+      </div>
+
+      <h2 id="configurar">Configurarlo paso a paso</h2>
+      <ol class="steps">
+        <li>
+          <strong>Elige la organización y el proyecto</strong>
+          <p>
+            Abre Azure DevOps en el navegador. La URL tiene la forma
+            <code>https://dev.azure.com/contoso/MiProyecto</code>: <code>contoso</code> es la
+            organización y <code>MiProyecto</code> el proyecto. Necesitas permisos de lectura y
+            escritura sobre work items y Test Plans de ese proyecto.
+          </p>
+        </li>
+        <li>
+          <strong
+            >Rellena <code>AZURE_DEVOPS_ORG</code> y el resto de variables en
+            <code>.env</code></strong
+          >
+          <p>Pon el nombre de la organización, no la URL:</p>
+          <pre data-lang="bash"><code>AZURE_DEVOPS_ORG=contoso
+AZURE_DEVOPS_PROJECT=MiProyecto
+AZURE_DEVOPS_AUTH=interactive
+# AZURE_DEVOPS_TEST_PLAN_ID=1234   # opcional</code></pre>
+        </li>
+        <li>
+          <strong>Primer inicio de sesión interactivo</strong>
+          <p>
+            Arranca el agente en la raíz del repo y pide cualquier cosa que toque Azure DevOps. El
+            servidor MCP abre el navegador, te pide iniciar sesión con tu cuenta de Microsoft y
+            guarda la sesión él mismo. No hay que pegar nada en el chat ni en un archivo. Las
+            siguientes sesiones reutilizan el inicio de sesión.
+          </p>
+        </li>
+        <li>
+          <strong>Opcional: <code>az login</code> para CI y máquinas sin navegador</strong>
+          <p>
+            Pon <code>AZURE_DEVOPS_AUTH=azcli</code>. El servidor reutiliza la sesión activa de la
+            Azure CLI, así que el pipeline hace <code>az login</code> (por ejemplo con una
+            federación de identidad) antes de arrancar el agente o <code>bun run test:sync</code>.
+          </p>
+        </li>
+        <li>
+          <strong>Verifica la conexión</strong>
+          <p>
+            Pide al agente que ejecute la herramienta <code>core_list_projects</code>. Si responde
+            con la lista de proyectos de tu organización y aparece el tuyo, la conexión funciona.
+          </p>
+        </li>
+      </ol>
+
+      <h2 id="variables">Variables de entorno</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Para qué</th>
+              <th>Obligatoria?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>AZURE_DEVOPS_ORG</code></td>
+              <td>Nombre de la organización (<code>contoso</code>, no la URL)</td>
+              <td>Sí</td>
+            </tr>
+            <tr>
+              <td><code>AZURE_DEVOPS_PROJECT</code></td>
+              <td>Proyecto sobre el que trabajan los skills y <code>bun run test:sync</code></td>
+              <td>Sí</td>
+            </tr>
+            <tr>
+              <td><code>AZURE_DEVOPS_AUTH</code></td>
+              <td>
+                <code>interactive</code> (navegador) o <code>azcli</code> (sesión de
+                <code>az login</code>)
+              </td>
+              <td>Opcional (por defecto <code>interactive</code>)</td>
+            </tr>
+            <tr>
+              <td><code>AZURE_DEVOPS_TEST_PLAN_ID</code></td>
+              <td>Id del Test Plan por defecto para listar suites y casos</td>
+              <td>Opcional</td>
+            </tr>
+            <tr>
+              <td><code>TMS_PROVIDER</code></td>
+              <td>
+                <code>azure-devops</code> o <code>none</code>. Con <code>none</code> no hay TMS y el
+                repo no escribe resultados
+              </td>
+              <td>Sí</td>
+            </tr>
+            <tr>
+              <td><code>AUTO_SYNC</code></td>
+              <td>
+                Interruptor del registro automático de resultados. En <code>false</code> la corrida
+                no escribe nada en Azure DevOps
+              </td>
+              <td>Opcional (por defecto <code>false</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        La lista completa y comentada está en <code>.env.example</code>. Ninguna variable de esta
+        tabla es un secreto.
+      </p>
+
+      <h2 id="herramientas">Herramientas que recibe el agente</h2>
+      <p>
+        El servidor carga los dominios <code>core</code>, <code>work-items</code> y
+        <code>test-plans</code>. En Claude Code los nombres llevan el prefijo
+        <code>mcp__azure-devops__</code>. Estas son las que usan los skills:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Herramienta</th>
+              <th>Para qué</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>core_list_projects</code></td>
+              <td>Listar los proyectos de la organización (la comprobación de conexión)</td>
+            </tr>
+            <tr>
+              <td><code>wit_work_item</code></td>
+              <td>
+                Leer work items: <code>get</code>, <code>get_batch</code>,
+                <code>list_comments</code>, <code>my</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>wit_query</code></td>
+              <td>Consultas guardadas y WIQL</td>
+            </tr>
+            <tr>
+              <td><code>wit_work_item_write</code></td>
+              <td>Crear y actualizar work items (<code>create</code>, <code>update</code>)</td>
+            </tr>
+            <tr>
+              <td><code>wit_work_item_link_write</code></td>
+              <td>
+                Enlazar work items (<code>tested by</code>, <code>tests</code>, <code>parent</code>,
+                <code>related</code>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>wit_work_item_comment_write</code></td>
+              <td>Añadir o actualizar comentarios, donde se registran los resultados</td>
+            </tr>
+            <tr>
+              <td>
+                <code>wit_work_item_attachment_upload</code> y
+                <code>wit_work_item_attachment_link</code>
+              </td>
+              <td>Subir una evidencia y colgarla de un work item</td>
+            </tr>
+            <tr>
+              <td><code>testplan</code></td>
+              <td>
+                Leer planes, suites y casos (<code>list_plans</code>, <code>list_suites</code>,
+                <code>list_cases</code>)
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>testplan_test_plan_write</code>, <code>testplan_test_suite_write</code> y
+                <code>testplan_test_case_write</code>
+              </td>
+              <td>
+                Crear planes, suites y casos de prueba, añadir casos a una suite, editar pasos
+              </td>
+            </tr>
+            <tr>
+              <td><code>testplan_show_test_results_from_build_id</code></td>
+              <td>Leer (solo lectura) los resultados de las pruebas de un build</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="resultados">Cómo se registran los resultados</h2>
+      <p>
+        Playwright escribe <code>reports/atc_results.json</code> con un resultado por cada
+        <code>@atc</code>. El id de <code>@atc</code> es el id numérico del work item Test Case en
+        Azure DevOps (<code>@atc('12345')</code>). <code>bun run test:sync</code> lee ese archivo y,
+        por cada resultado, usa las herramientas del MCP sobre el Test Case que corresponde:
+      </p>
+      <ol class="steps">
+        <li>
+          <strong>Comentario estructurado</strong>
+          <p>
+            <code>wit_work_item_comment_write</code> añade al Test Case un comentario con el
+            resultado (estado, fecha, entorno, build y enlace a la corrida).
+          </p>
+        </li>
+        <li>
+          <strong>Evidencia opcional</strong>
+          <p>
+            Si el resultado tiene una captura, un trace o un vídeo, se sube con
+            <code>wit_work_item_attachment_upload</code> y se cuelga del Test Case con
+            <code>wit_work_item_attachment_link</code>.
+          </p>
+        </li>
+      </ol>
+      <pre data-lang="bash"><code>bunx playwright test
+bun run test:sync</code></pre>
+      <p>
+        Con <code>AUTO_SYNC=true</code> el registro corre solo al terminar la corrida.
+        <code>bun run test:sync</code> no usa REST ni un PAT: todo pasa por el servidor MCP, que
+        <code>tests/utils/adoSync.ts</code> lanza a través de <code>scripts/ado-mcp.ts</code>.
+      </p>
+
+      <h2 id="limitacion">Limitación: Test Runs y Test Results</h2>
+      <div class="callout warn">
+        <span class="callout-title">El MCP no crea Test Runs ni registra Test Results</span>
+        <p>
+          La versión 2.11.1 del servidor no tiene ninguna herramienta para crear un Test Run ni para
+          registrar un Test Result. Las peticiones al proyecto upstream (#851 y #1177) se cerraron
+          sin añadirla. Por eso <code>bun run test:sync</code> deja el resultado como comentario (y
+          evidencia) en el Test Case, no como un resultado nativo de Test Plans.
+        </p>
+      </div>
+      <p>
+        Si necesitas Test Runs nativos y el historial de resultados en <strong>Test Plans</strong>,
+        publícalos desde el pipeline de CI: Playwright ya emite JUnit y la tarea de publicación de
+        resultados de pruebas de Azure Pipelines crea el Test Run. Las dos vías se complementan: el
+        comentario deja el último resultado visible en el propio Test Case, y el pipeline mantiene
+        los Test Runs. El repo no usa un camino REST de reserva.
+      </p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Síntoma</th>
+              <th>Qué revisar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>El server no arranca y habla de <code>AZURE_DEVOPS_ORG</code></td>
+              <td>
+                Que la variable esté en <code>.env</code> y sea el nombre de la organización, no una
+                URL. Reinicia la sesión del agente: las variables se leen al arrancar.
+              </td>
+            </tr>
+            <tr>
+              <td>El navegador no se abre</td>
+              <td>
+                Estás en una máquina sin pantalla. Haz <code>az login</code> y pon
+                <code>AZURE_DEVOPS_AUTH=azcli</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>core_list_projects</code> no lista tu proyecto</td>
+              <td>
+                Que iniciaste sesión con la cuenta correcta y que esa cuenta es miembro de la
+                organización.
+              </td>
+            </tr>
+            <tr>
+              <td>Un resultado no aparece en un Test Case</td>
+              <td>
+                Que el id de <code>@atc</code> sea el id numérico de un work item Test Case que
+                exista en <code>AZURE_DEVOPS_PROJECT</code> y que <code>AUTO_SYNC</code> o
+                <code>bun run test:sync</code> se hayan ejecutado.
+              </td>
+            </tr>
+            <tr>
+              <td>No hay Test Runs en Test Plans</td>
+              <td>
+                Es la <a href="#limitacion">limitación</a> del MCP: publica el JUnit desde el
+                pipeline.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="doc-footer">
+        <p>
+          Relacionado: <a href="index.html">Setup</a> · <a href="dbhub.html">DBHub</a> ·
+          <a href="openapi.html">OpenAPI</a>.
+        </p>
+        <p>
+          Fuentes que lee la IA: <code>.agents/project.yaml</code>,
+          <code>.agents/skills/test-documentation/SKILL.md</code>. Documentación oficial:
+          <a href="https://github.com/microsoft/azure-devops-mcp" target="_blank" rel="noopener"
+            >Azure DevOps MCP Server</a
+          >.
+        </p>
+      </footer>
+    </article>
+  </body>
+</html>

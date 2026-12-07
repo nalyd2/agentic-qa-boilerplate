@@ -166,7 +166,7 @@
           <tbody>
             <tr>
               <td><span class="badge warn">REGRESSION</span></td>
-              <td>Bloquea el release, se filea un Bug o Defect en Jira y se asigna.</td>
+              <td>Bloquea el release, se filea un Bug o Defect en Azure DevOps y se asigna.</td>
             </tr>
             <tr>
               <td><span class="badge">FLAKY</span></td>
@@ -305,11 +305,12 @@
         </table>
       </div>
       <p>
-        Herramientas por step: el 10 usa Playwright, Xray y GitHub Actions (o CI equivalente). Del
-        11 al 15 aparecen Sentry / Grafana / Datadog, despliegue progresivo / feature flags, k6,
-        UptimeRobot, herramientas de chaos (Gremlin, Litmus, scripts propios), Jira y Slack / Teams.
-        Casi todas las trae el cliente: el IQL define qué observar y el entorno define con qué. k6
-        entra solo cuando el atributo performance aparece por riesgo en el step 1.
+        Herramientas por step: el 10 usa Playwright, Azure DevOps y GitHub Actions (o CI
+        equivalente). Del 11 al 15 aparecen Sentry / Grafana / Datadog, despliegue progresivo /
+        feature flags, k6, UptimeRobot, herramientas de chaos (Gremlin, Litmus, scripts propios),
+        Azure DevOps y Slack / Teams. Casi todas las trae el cliente: el IQL define qué observar y
+        el entorno define con qué. k6 entra solo cuando el atributo performance aparece por riesgo
+        en el step 1.
       </p>
 
       <h2 id="madurez">Hasta dónde llegar lo fija la madurez</h2>

@@ -21,8 +21,8 @@
         <h1>Este repo y el IQL: de la metodología al código</h1>
         <p class="lede">
           El IQL dice qué hay que hacer en cada momento del ciclo de calidad. Este repo es una
-          implementación concreta: qué skill ejecuta cada stage, qué artefactos deja en Jira, dónde
-          está escrita la doctrina y con qué herramientas habla el agente.
+          implementación concreta: qué skill ejecuta cada stage, qué artefactos deja en Azure
+          DevOps, dónde está escrita la doctrina y con qué herramientas habla el agente.
         </p>
         <div class="meta-row">
           <span class="badge accent">Metodología</span><span class="badge">Implementación</span>
@@ -107,7 +107,7 @@
               <td><code>shift-left-testing</code></td>
               <td>
                 ACs reescritos, huecos convertidos en preguntas para PO y Dev, el ATP pre-sprint
-                escrito en el campo <code>{{jira.acceptance_test_plan}}</code>, las etiquetas
+                escrito en el campo <code>Acceptance Test Plan</code>, las etiquetas
                 <code>shift-left-reviewed</code> y <code>shift-left-{YYYY-MM-DD}</code>, y la
                 historia movida a <code>ready_for_dev</code> con el campo
                 <code>AI Effort</code> asignado
@@ -291,7 +291,7 @@
 
       <h2 id="escalera">La escalera de artefactos</h2>
       <p>
-        Cada plan y cada corrida es un ítem propio de Jira con un título que dice su altura en el
+        Cada plan y cada corrida es un work item propio con un título que dice su altura en el
         primer token: <code>{ACRONYM}: {scope}: {desc}</code>. El ítem es la forma preferida; el
         custom field de la historia queda como fallback. La excepción es el ATP pre-sprint, que vive
         solo en el campo hasta que Planning crea el Test Plan a partir de él. La norma ratificada
@@ -355,7 +355,7 @@
       <p>
         Debajo de la escalera están el <strong>ATS</strong> (Acceptance Test Set, uno por historia,
         <code>ATS: {STORY-KEY}: {story title}</code>), cuyo link a la historia es el que da
-        cobertura en Xray, y los <strong>TC</strong> (issues de tipo Test). Un Test Set a nivel
+        cobertura, y los <strong>TC</strong> (work items de tipo Test Case). Un Test Set a nivel
         feature (<code>TS:</code>) es opcional.
       </p>
       <p>Cada artefacto tiene un solo hogar, definido en tres ejes:</p>
@@ -405,14 +405,15 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
       </p>
       <ul>
         <li>
-          El <code>assignee</code> se pone en el momento de crear. Xray rechaza editar la membresía
-          de un Test Plan que no es tuyo.
+          El <code>assignee</code> se pone en el momento de crear: Azure DevOps puede rechazar
+          editar un work item asignado a otra persona.
         </li>
         <li>
-          Si un slug de transición no existe en el proyecto, el agente lista las transiciones
-          reales, te propone la más parecida en una sola pregunta y recomienda
-          <code>bun run jira:sync-workflows</code>. Nunca adivina un id ni se salta el paso en
-          silencio.
+          Si un estado no existe para ese tipo de work item, el agente lee los estados reales (<code
+            >wit_work_item</code
+          >
+          con <code>get_type</code>) y te propone el más parecido en una sola pregunta. Nunca
+          adivina un nombre ni se salta el paso en silencio.
         </li>
         <li>
           Cada stage cierra con el verificador liviano: artefactos, links, estados, assignee, parent
@@ -546,9 +547,9 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
           <tbody>
             <tr>
               <td><code>[ISSUE_TRACKER_TOOL]</code></td>
-              <td>Jira: historias, bugs, epics</td>
-              <td><code>/acli</code></td>
-              <td>MCP de Atlassian (opcional, ver <code>mcp-atlassian-optin.md</code>)</td>
+              <td>Azure DevOps: historias, bugs, epics, Test Cases</td>
+              <td>MCP <code>azure-devops</code></td>
+              <td>Ninguno: el MCP es el único camino, no hay REST de reserva</td>
             </tr>
             <tr>
               <td><code>[AUTOMATION_TOOL]</code></td>
@@ -561,12 +562,12 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
       </div>
       <p>
         Dos filas de ejemplo; la tabla completa, con todas las etiquetas, es la de
-        <code>.agents/instructions/agent-tool-resolution.md</code>. La modalidad del TMS se decide
-        una vez por proyecto. En las dos, ATP y ATR son ítems Test Plan y Test Execution: de Xray en
-        <strong>jira-xray</strong>, work types nativos de Jira en <strong>jira-native</strong> (sin
-        Xray). Solo cuando ese work type falta en una instancia jira-native se usan el custom field
-        de la historia y, sin campo, un comentario. Los test cases son issues de tipo Test. Las
-        guías de conexión están en <a href="../setup/jira-xray.html">Jira y Xray</a>,
+        <code>.agents/instructions/agent-tool-resolution.md</code>. El TMS es Azure DevOps
+        (<code>TMS_PROVIDER=azure-devops</code>). El ATP y el ATR son Test Plans y Suites de Azure
+        DevOps, y los test cases son work items de tipo Test Case. Los resultados de cada corrida se
+        registran sobre el Test Case con <code>bun run test:sync</code>; los Test Runs nativos los
+        publica el pipeline de CI (el MCP no los crea). Las guías de conexión están en
+        <a href="../setup/azure-devops.html">Azure DevOps</a>,
         <a href="../setup/dbhub.html">DBHub</a>, <a href="../setup/openapi.html">OpenAPI</a> y
         <a href="../exploracion/postman.html">Postman</a>.
       </p>
@@ -593,12 +594,11 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
 
       <h2 id="pbi">El árbol <code>.context/PBI/</code></h2>
       <p>
-        <code>.context/PBI/</code> es una caché local de Jira, ignorada por git. La genera
-        <code>scripts/sync-jira-issues.ts</code> y la reconstruyes entera con
-        <code>bun run context:hydrate</code>. Jira es la fuente de verdad: los archivos
-        sincronizados nunca se escriben a mano. Se regenera en cada sync, así que versionarla solo
-        produciría conflictos entre sesiones que sincronizaron en momentos distintos. Un módulo es
-        un Epic (1:1).
+        <code>.context/PBI/</code> es una caché local de work items, ignorada por git. La
+        reconstruyes entera con <code>wit_work_item</code> (MCP <code>azure-devops</code>). Azure
+        DevOps es la fuente de verdad: los archivos sincronizados nunca se escriben a mano. Se
+        regenera en cada sync, así que versionarla solo produciría conflictos entre sesiones que
+        sincronizaron en momentos distintos. Un módulo es un Epic (1:1).
       </p>
       <div class="table-wrap">
         <table>
@@ -613,9 +613,9 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
           <tbody>
             <tr>
               <td><span class="badge accent">SYNC</span></td>
-              <td>Jira</td>
+              <td>Azure DevOps</td>
               <td>No</td>
-              <td><code>bun run context:hydrate</code></td>
+              <td><code>wit_work_item</code> (MCP <code>azure-devops</code>)</td>
             </tr>
             <tr>
               <td><span class="badge green">COMMIT</span></td>
@@ -640,9 +640,9 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
       <p>Tres reglas para trabajar con esta caché:</p>
       <ul>
         <li>
-          Para leer el detalle de un issue (custom fields, ACs, ATP, ATR, comentarios) usa
-          <code>bun run jira:sync-issues get &lt;KEY&gt; --include-comments</code> y lee el
-          <code>.md</code> generado. <code>acli view</code> devuelve null en los custom fields.
+          Para leer el detalle de un work item (campos, ACs, ATP, ATR, comentarios) pídelo con
+          <code>wit_work_item</code> (<code>get</code> y <code>list_comments</code>) o lee el
+          <code>.md</code> de la caché.
         </li>
         <li>
           Cada Test aparece una sola vez, bajo la historia que cubre. Uno sin camino a ninguna
@@ -651,21 +651,21 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
         </li>
         <li>
           Un archivo <code>[LOCAL]</code> existe solo en la máquina que lo creó. Si otra máquina
-          necesita ese contenido, va a Jira.
+          necesita ese contenido, va a Azure DevOps.
         </li>
       </ul>
       <p>
         Fuera de <code>PBI/</code>, <code>.context/</code> guarda solo los archivos de los que el
         repo es la fuente de verdad: las decisiones de arquitectura de tests en
         <code>.context/ADR/</code> y <code>project-config.md</code>. Todo lo demás se ignora por
-        defecto (la lista la tiene <code>.gitignore</code>). El Master Test Plan no: vive en Jira y
-        su copia está en <code>PBI/qa-artifacts/master-test-plan.md</code>. El estado de sesión va
-        en <code>.session/</code>, para que un re-sync no lo pise. Para ver qué está cubierto sin
-        llamar a Jira, <code>bun run tests:map</code> genera un mapa de cobertura en HTML. Los mapas
-        (dominio y glosario, infraestructura, datos, API, recorridos E2E) no están en
-        <code>.context/</code>: son una síntesis, así que viven dentro de sus context skills como
-        HTML. Los abres en <code>bun run docs</code> (carpeta Mapas de contexto); la IA los lee con
-        <code>bun run context:map</code>.
+        defecto (la lista la tiene <code>.gitignore</code>). El Master Test Plan no: vive en Azure
+        DevOps y su copia está en <code>PBI/qa-artifacts/master-test-plan.md</code>. El estado de
+        sesión va en <code>.session/</code>, para que un re-sync no lo pise. Para ver qué está
+        cubierto sin llamar a Azure DevOps, <code>bun run tests:map</code> genera un mapa de
+        cobertura en HTML. Los mapas (dominio y glosario, infraestructura, datos, API, recorridos
+        E2E) no están en <code>.context/</code>: son una síntesis, así que viven dentro de sus
+        context skills como HTML. Los abres en <code>bun run docs</code> (carpeta Mapas de
+        contexto); la IA los lee con <code>bun run context:map</code>.
       </p>
 
       <footer class="doc-footer">

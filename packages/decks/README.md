@@ -25,7 +25,7 @@ them. Edit decks here only; the published site is regenerated on push.
 | Folder | Holds | Example |
 | --- | --- | --- |
 | `<skill>/` (the skill's exact slug) | that skill's `how-it-works.es.html`, plus any craft or curriculum deck that teaches the discipline behind it | `sprint-testing/` |
-| `<category>/` (a name that is not a skill slug) | one deck that explains a family of skills together, when a deck per skill would repeat itself | `context-skills/` (the `*-context` skills and their maps), `tooling/` (`/acli`, `/xray-cli`, `/playwright-cli`, tool resolution) |
+| `<category>/` (a name that is not a skill slug) | one deck that explains a family of skills together, when a deck per skill would repeat itself | `context-skills/` (the `*-context` skills and their maps), `tooling/` (the `azure-devops` MCP, `/playwright-cli`, tool resolution) |
 | `agentic-qa-core/` | cross-cutting reference decks the foundation skill hosts (naming, skills inputs and outputs, output style) | `agentic-qa-core/naming-conventions.es.html` |
 
 `user-level-skills/` is a portal, not a deck per skill: each user-level skill ships its own `how-it-works.{es,en}.html` inside its folder in `upex-galaxy/agentic-user-skills`, and `.github/workflows/pages.yml` clones that repo on every deploy and copies those decks to `/decks/user-level-skills/<name>/`, where the portal's cards link. Edit a per-skill deck in that repo, never here.

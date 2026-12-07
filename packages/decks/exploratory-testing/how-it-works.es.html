@@ -357,7 +357,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -487,7 +487,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </table>
     <div class="grid g2 mt-m">
       <div class="card"><p class="lbl">Lo que dijiste es la respuesta</p><p class="small mt-s"><span class="mono">/exploratory-testing module orders</span> ya trae el modo, y «explora el módulo de pedidos» también. Si el pedido no nombra un flujo, un módulo o un barrido, o puede leerse de dos formas, la skill pregunta.</p></div>
-      <div class="card card-accent"><p class="lbl">Con clave de ticket, otra skill</p><p class="small mt-s">Si nombras <span class="mono">PROJ-7123</span>, el trabajo es probar ese ticket contra sus ACs: eso es <span class="mono">/sprint-testing</span>. Esta skill existe para lo que ningún ticket describe.</p></div>
+      <div class="card card-accent"><p class="lbl">Con clave de ticket, otra skill</p><p class="small mt-s">Si nombras <span class="mono">19123</span>, el trabajo es probar ese ticket contra sus ACs: eso es <span class="mono">/sprint-testing</span>. Esta skill existe para lo que ningún ticket describe.</p></div>
     </div>
     <div class="notes">Un barrido arranca en solo lectura salvo que el charter diga otra cosa. Si todos los mapas de negocio son placeholders, el barrido se detiene y pide project-context e2e; un módulo puede seguir acotado a lo que muestran el código y el entorno, y lo deja escrito.</div>
   </section>
@@ -602,7 +602,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="grid g2 mt-m" style="align-items:start">
       <div class="card"><p class="lbl">Un archivo por hallazgo</p><p class="small mt-s"><span class="mono">findings/FNN-*.md</span> para los confirmados y también para los refutados: un falso positivo documentado le ahorra a la próxima ronda el mismo callejón.</p></div>
       <div class="card"><p class="lbl">candidate-scenarios.md</p><p class="small mt-s">Cada candidato con su comportamiento, marca de cobertura, precondición, acción, lo observado, entorno, resultado, estado del oráculo, señal de riesgo y evidencia.</p></div>
-      <div class="card card-accent"><p class="lbl">El deck de la ronda</p><p class="small mt-s">Las respuestas del oráculo, qué hallazgo se reporta o se descarta, qué Tech Story se crea y con qué grano, y el harvest del module context van juntos en un deck de <span class="mono">mkd</span>. Una sola pregunta chica va por la herramienta de preguntas. Si corre una rutina, el deck queda sin responder, la sesión abierta y nada se crea en Jira.</p></div>
+      <div class="card card-accent"><p class="lbl">El deck de la ronda</p><p class="small mt-s">Las respuestas del oráculo, qué hallazgo se reporta o se descarta, qué Tech Story se crea y con qué grano, y el harvest del module context van juntos en un deck de <span class="mono">mkd</span>. Una sola pregunta chica va por la herramienta de preguntas. Si corre una rutina, el deck queda sin responder, la sesión abierta y nada se crea en Azure DevOps.</p></div>
       <div class="card"><p class="lbl">El ancla de cada Test</p><p class="small mt-s">Un coverable que ya describe el comportamiento, la Tech Story de cobertura de un gap de la lista, o una propuesta nueva con los campos de la doctrina. Esta skill no crea Tests ni puntúa ROI.</p></div>
     </div>
     <div class="notes">Los bugs se redactan con la plantilla de sprint-testing (reporting-templates.md §1) y su gate de confirmación humana; la sección Related cita la ronda en vez de una historia. La evidencia que llega a una persona pasa por la skill evidence-artifact.</div>
@@ -644,7 +644,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <div class="card"><p class="lbl">Cobertura</p><p class="small mt-s">La próxima corrida de <span class="mono">project-context coverage</span> compara contra la anterior y muestra qué huecos se cerraron.</p></div>
       </div>
       <div class="grid g2 mt-m">
-        <div class="card"><p class="lbl">Lo que deja una ronda</p><p class="small mt-s"><span class="mono">charter.md</span>, <span class="mono">recon/</span>, <span class="mono">findings/</span>, <span class="mono">candidate-scenarios.md</span>, <span class="mono">session.md</span> y <span class="mono">evidence/</span> en <span class="mono">.session/exploratory-testing/&lt;scope&gt;/</span>; en Jira, solo lo que aprobaste.</p></div>
+        <div class="card"><p class="lbl">Lo que deja una ronda</p><p class="small mt-s"><span class="mono">charter.md</span>, <span class="mono">recon/</span>, <span class="mono">findings/</span>, <span class="mono">candidate-scenarios.md</span>, <span class="mono">session.md</span> y <span class="mono">evidence/</span> en <span class="mono">.session/exploratory-testing/&lt;scope&gt;/</span>; en Azure DevOps, solo lo que aprobaste.</p></div>
         <div class="card card-accent"><p class="lbl">Tres reglas de oro</p><p class="small mt-s"><b>1</b> Un cover débil no es cobertura. <b>2</b> Lo observado no es lo esperado hasta que alguien lo confirma. <b>3</b> Un hallazgo vale cuando quien intentó tumbarlo no pudo.</p></div>
       </div>
       <p class="small dim mt-m">Pruébalo: <span class="mono">/exploratory-testing module orders</span> · ← → navegar · S presentador · O overview</p>

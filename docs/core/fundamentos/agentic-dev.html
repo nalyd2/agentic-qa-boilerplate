@@ -359,8 +359,8 @@
         El camino de vuelta también está escrito. Si en un proyecto consumidor una skill de upstream
         falla, la sesión no la edita ahí, porque el siguiente update que toque ese archivo la
         pondría a elegir entre perder el arreglo o dejar de recibir los de upstream. Redacta un
-        issue con la plantilla <code>skill-feedback</code>, le quita las claves de Jira y los hosts
-        del proyecto, y lo muestra al dueño. Solo con su OK se publica con
+        issue con la plantilla <code>skill-feedback</code>, le quita los ids de work items y los
+        hosts del proyecto, y lo muestra al dueño. Solo con su OK se publica con
         <code>gh issue create</code>, y después se verifica leyendo el issue de vuelta.
       </p>
 
@@ -481,7 +481,8 @@
         </p>
         <p>
           Guardar en una skill un dato que un comando puede regenerar, como un endpoint o un nombre
-          de estado de Jira. Se queda viejo en silencio. Ese dato va en <code>.context/</code>.
+          de estado de un work item. Se queda viejo en silencio. Ese dato va en
+          <code>.context/</code>.
         </p>
         <p>
           Aceptar "take upstream" en una fila de paridad que menciona claves o servidores que solo

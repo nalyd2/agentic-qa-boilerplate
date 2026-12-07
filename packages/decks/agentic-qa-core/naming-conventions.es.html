@@ -13,7 +13,7 @@
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:'Space Grotesk','Inter',-apple-system,system-ui,sans-serif;
   --case:#22d3ee; --group:#a3e635; --container:#fbbf24; --code:#a78bfa;
-  --jira:#60a5fa; --git:#fb923c; --fs:#f472b6; --law:#34d399;
+  --ado:#60a5fa; --git:#fb923c; --fs:#f472b6; --law:#34d399;
   --ease:cubic-bezier(.4,0,.2,1);
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -77,7 +77,7 @@ p{margin:0 0 10px}
   background:var(--bg-2);border:1px solid var(--line-2);border-left:3px solid var(--ac,#22d3ee);
   border-radius:12px;padding:18px 22px;color:var(--t1);white-space:normal;word-break:break-word}
 .tmpl.sm{font-size:19px}
-.t-pre{color:var(--jira);font-weight:700}
+.t-pre{color:var(--ado);font-weight:700}
 .t-fix{color:var(--ac,#22d3ee);font-weight:800}
 .t-var{color:var(--t1)}
 .t-opt{color:var(--t3);font-style:italic}
@@ -198,7 +198,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <p class="lede mt-s">Un nombre no es decoración: es el primer dato de cada artefacto. Cuando cada nombre sigue una forma estricta, su <b>capa</b>, su <b>alcance</b> y su <b>intención</b> se leen sin abrir nada — por una persona o por una máquina.</p>
   <div class="grid g4 mt-l">
     <div class="card lyr" style="--ac:#22d3ee"><h4>Legible de un vistazo</h4><p class="dim" style="font-size:14px">El prefijo y el primer token dicen qué es y a qué capa pertenece antes de leer la frase.</p></div>
-    <div class="card lyr" style="--ac:#a3e635"><h4>Trazable</h4><p class="dim" style="font-size:14px">La clave Jira viaja en el nombre, así Story ↔ test ↔ código ↔ rama quedan atados.</p></div>
+    <div class="card lyr" style="--ac:#a3e635"><h4>Trazable</h4><p class="dim" style="font-size:14px">La clave Azure DevOps viaja en el nombre, así Story ↔ test ↔ código ↔ rama quedan atados.</p></div>
     <div class="card lyr" style="--ac:#fbbf24"><h4>Legible por máquina</h4><p class="dim" style="font-size:14px">Lint, sync y el <span class="mono">kata-manifest</span> dependen de formas predecibles para automatizar.</p></div>
     <div class="card lyr" style="--ac:#f472b6"><h4>Anti-duplicación</h4><p class="dim" style="font-size:14px">Una sola forma por artefacto evita dos nombres para la misma cosa.</p></div>
   </div>
@@ -211,18 +211,18 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <h2>Conceptos base</h2>
   <p class="lede mt-s">Todo el códice usa estos términos. Léelos una vez; el resto del deck asume que ya los conoces.</p>
   <div class="grid g3 mt-m">
-    <div class="card"><h4>TMS</h4><p class="dim" style="font-size:13.5px">Test Management System — dónde viven tests, planes y corridas (aquí, Jira + Xray).</p></div>
+    <div class="card"><h4>TMS</h4><p class="dim" style="font-size:13.5px">Test Management System — dónde viven tests, planes y corridas (aquí, Azure DevOps).</p></div>
     <div class="card"><h4>Epic / Story / PBI</h4><p class="dim" style="font-size:13.5px">Epic = feature; Story = unidad de trabajo con criterios de aceptación; PBI = el ítem del backlog.</p></div>
     <div class="card"><h4>Test Case (TC)</h4><p class="dim" style="font-size:13.5px">Un caso individual — un comportamiento afirmado. La hoja del árbol.</p></div>
     <div class="card"><h4>Test Set</h4><p class="dim" style="font-size:13.5px">Agrupación lógica de TCs. Dos formas: <b>ATS</b> per-Story (obligatorio) y <b>TS</b> por feature (opcional). No planifica ni ejecuta — solo agrupa.</p></div>
     <div class="card"><h4>Test Plan</h4><p class="dim" style="font-size:13.5px">Qué se va a probar y su alcance (Story / Feature / Sprint / Producto).</p></div>
     <div class="card"><h4>Test Execution</h4><p class="dim" style="font-size:13.5px">Una corrida de ese plan — el registro de qué pasó o falló.</p></div>
-    <div class="card"><h4>Precondition</h4><p class="dim" style="font-size:13.5px">El estado requerido antes de ejecutar (ej. usuario autenticado). Entidad Xray, sin acrónimo de escalera.</p></div>
-    <div class="card"><h4>ATC</h4><p class="dim" style="font-size:13.5px">Acceptance Test Case — el caso de prueba en sí. <span class="mono">@atc('PROJ-101')</span> es su representación en código.</p></div>
+    <div class="card"><h4>Precondition</h4><p class="dim" style="font-size:13.5px">El estado requerido antes de ejecutar (ej. usuario autenticado). Entidad Azure DevOps Test Plans, sin acrónimo de escalera.</p></div>
+    <div class="card"><h4>ATC</h4><p class="dim" style="font-size:13.5px">Acceptance Test Case — el caso de prueba en sí. <span class="mono">@atc('12101')</span> es su representación en código.</p></div>
     <div class="card"><h4>KATA</h4><p class="dim" style="font-size:13.5px">La arquitectura de pruebas en capas (L1–L4) del framework. Ver la capa CODE.</p></div>
     <div class="card"><h4>Fixture</h4><p class="dim" style="font-size:13.5px">Inyección de dependencias de KATA — entrega api/ui/test ya listos al test.</p></div>
-    <div class="card"><h4>Xray</h4><p class="dim" style="font-size:13.5px">El plugin de TMS sobre Jira que aporta Test, Test Set, Test Plan, Test Execution.</p></div>
-    <div class="card"><h4>Modalidad</h4><p class="dim" style="font-size:13.5px">Cómo guarda el proyecto los TCs: Xray (issues dedicados) o Jira-nativo (campos).</p></div>
+    <div class="card"><h4>Azure DevOps Test Plans</h4><p class="dim" style="font-size:13.5px">El plugin de TMS sobre Azure DevOps que aporta Test, Test Set, Test Plan, Test Execution.</p></div>
+    <div class="card"><h4>TMS</h4><p class="dim" style="font-size:13.5px">Cómo guarda el proyecto los TCs: Azure DevOps Test Plans (issues dedicados) o Azure DevOps-nativo (campos).</p></div>
   </div>
 </section>
 
@@ -249,7 +249,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
         <tr><td class="m"><span class="lp">ATC</span></td><td>Acceptance Test Case</td><td class="dim">CODE</td></tr>
         <tr><td class="m"><span class="lp">ATS</span></td><td>Acceptance Test Set</td><td class="dim">GROUP</td></tr>
         <tr><td class="m"><span class="lp">TS</span></td><td>Test Set (feature · opcional)</td><td class="dim">GROUP</td></tr>
-        <tr><td class="m"><span class="lp">PBI</span></td><td>Product Backlog Item</td><td class="dim">Jira / FS</td></tr>
+        <tr><td class="m"><span class="lp">PBI</span></td><td>Product Backlog Item</td><td class="dim">Azure DevOps / FS</td></tr>
       </tbody>
     </table>
   </div>
@@ -266,7 +266,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     <div class="lbar" style="--ac:#a3e635"><span class="ln">GROUP</span><span class="ld">El contenedor de casos — la feature bajo prueba</span><span class="lx">Validate &lt;feature&gt;</span></div>
     <div class="lbar" style="--ac:#fbbf24"><span class="ln">CONTAINER</span><span class="ld">Vasijas de planificación y ejecución — ATP/ATR/FTP/STP + Test Set/Precondition</span><span class="lx">{ACRONYM}: {scope}: …</span></div>
     <div class="lbar" style="--ac:#a78bfa"><span class="ln">CODE</span><span class="ld">KATA — componentes, ATCs, archivos, tags</span><span class="lx">@atc · {Resource}Api</span></div>
-    <div class="lbar" style="--ac:#60a5fa"><span class="ln">JIRA</span><span class="ld">Estados de workflow, labels, títulos de issues de calidad</span><span class="lx">Epic: Component: …</span></div>
+    <div class="lbar" style="--ac:#60a5fa"><span class="ln">Azure DevOps</span><span class="ld">Estados de workflow, labels, títulos de issues de calidad</span><span class="lx">Epic: Component: …</span></div>
     <div class="lbar" style="--ac:#fb923c"><span class="ln">GIT</span><span class="ld">Ramas, commits, títulos de PR</span><span class="lx">type(KEY): …</span></div>
     <div class="lbar" style="--ac:#f472b6"><span class="ln">FILESYSTEM</span><span class="ld">Árbol PBI, archivos spec/plan, carpetas KATA</span><span class="lx">EPIC-&lt;KEY&gt;-&lt;slug&gt;</span></div>
   </div>
@@ -277,18 +277,18 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 <section class="slide" style="--ac:#a78bfa" data-t="Modelo mental">
   <p class="kick">Cómo encajan las capas — una imagen antes de los detalles</p>
   <h2>El modelo mental</h2>
-  <p class="lede mt-s">Cada capa anida en la siguiente. Una Story se planifica, agrupa sus casos, se ejecuta, y el código la espeja — todo atado por la misma clave Jira.</p>
+  <p class="lede mt-s">Cada capa anida en la siguiente. Una Story se planifica, agrupa sus casos, se ejecuta, y el código la espeja — todo atado por la misma clave Azure DevOps.</p>
   <div class="tmpl mt-m" style="font-size:15px;line-height:1.75;--ac:#a78bfa">
-<span class="t-pre">STORY PROJ-101</span>  <span class="t-pun">— la unidad de trabajo</span><br>
-&nbsp;├─ <span style="color:#fbbf24">ATP: PROJ-101: …</span>      <span class="t-pun">PLAN: qué se probará · CONTAINER</span><br>
-&nbsp;├─ <span style="color:#a3e635">ATS: PROJ-101: …</span>   <span class="t-pun">GROUP: agrupa los casos de la Story · llena el coverage panel</span><br>
-&nbsp;│&nbsp;&nbsp;├─ <span style="color:#22d3ee">PROJ-101: TC1: should grant access…</span>  <span class="t-pun">CASE</span><br>
-&nbsp;│&nbsp;&nbsp;└─ <span style="color:#22d3ee">PROJ-101: TC2: should reject login…</span>  <span class="t-pun">CASE</span><br>
-&nbsp;├─ <span style="color:#fbbf24">ATR: PROJ-101: Story Testing</span>  <span class="t-pun">RESULTS: qué pasó/falló · CONTAINER</span><br>
-&nbsp;└─ <span style="color:#a78bfa">@atc('PROJ-101') loginWithValidCredentials()</span>  <span class="t-pun">CODE espeja el caso</span>
+<span class="t-pre">STORY 12101</span>  <span class="t-pun">— la unidad de trabajo</span><br>
+&nbsp;├─ <span style="color:#fbbf24">ATP: 12101: …</span>      <span class="t-pun">PLAN: qué se probará · CONTAINER</span><br>
+&nbsp;├─ <span style="color:#a3e635">ATS: 12101: …</span>   <span class="t-pun">GROUP: agrupa los casos de la Story · llena el coverage panel</span><br>
+&nbsp;│&nbsp;&nbsp;├─ <span style="color:#22d3ee">12101: TC1: should grant access…</span>  <span class="t-pun">CASE</span><br>
+&nbsp;│&nbsp;&nbsp;└─ <span style="color:#22d3ee">12101: TC2: should reject login…</span>  <span class="t-pun">CASE</span><br>
+&nbsp;├─ <span style="color:#fbbf24">ATR: 12101: Story Testing</span>  <span class="t-pun">RESULTS: qué pasó/falló · CONTAINER</span><br>
+&nbsp;└─ <span style="color:#a78bfa">@atc('12101') loginWithValidCredentials()</span>  <span class="t-pun">CODE espeja el caso</span>
   </div>
   <div class="row mt-m" style="gap:10px;flex-wrap:wrap">
-    <span class="chip" style="--ac:#60a5fa"><span class="dot"></span>misma clave Jira en todo</span>
+    <span class="chip" style="--ac:#60a5fa"><span class="dot"></span>misma clave Azure DevOps en todo</span>
     <span class="chip" style="--ac:#fbbf24"><span class="dot"></span>Plan → Run</span>
     <span class="chip" style="--ac:#a3e635"><span class="dot"></span>Group contiene Cases</span>
     <span class="chip" style="--ac:#a78bfa"><span class="dot"></span>Code espeja Case vía @atc</span>
@@ -311,10 +311,10 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <div class="grid g2 mt-m">
     <div class="card">
       <h4 class="dim3 mono" style="font-size:12px">EJEMPLOS</h4>
-      <div class="ex"><b>PROJ-101: TC1:</b> should grant access when credentials are valid</div>
-      <div class="ex"><b>PROJ-101: TC2:</b> should reject login if password is incorrect</div>
-      <div class="ex"><b>PROJ-101: TC3:</b> should cap input when exceeding 50 chars</div>
-      <div class="ex"><b>PROJ-101: TC4:</b> should block checkout when cart is empty <span class="dim3">given a logged-in user</span></div>
+      <div class="ex"><b>12101: TC1:</b> should grant access when credentials are valid</div>
+      <div class="ex"><b>12101: TC2:</b> should reject login if password is incorrect</div>
+      <div class="ex"><b>12101: TC3:</b> should cap input when exceeding 50 chars</div>
+      <div class="ex"><b>12101: TC4:</b> should block checkout when cart is empty <span class="dim3">given a logged-in user</span></div>
     </div>
     <div class="card">
       <h4 class="dim3 mono" style="font-size:12px">RECHAZAR — vago, no por la palabra "should"</h4>
@@ -325,7 +325,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     </div>
   </div>
   <div class="callout warn mt-m" style="padding:10px 14px"><p style="margin:0" class="dim"><b>Regla de mayúsculas</b> — <span class="mono" style="color:#22d3ee">should</span> va en minúscula porque <b>continúa</b> el prefijo <span class="mono">{US_ID}: TC#:</span> (frase corrida). <span class="mono" style="color:#a3e635">Validate</span> va en mayúscula porque <b>inicia</b> el summary del grupo. La capa decide el casing.</p></div>
-  <p class="mt-m"><span class="src">tms-conventions.md · jira-test-management.md · tms-architecture.md</span></p>
+  <p class="mt-m"><span class="src">tms-conventions.md · tms-architecture.md</span></p>
 </section>
 
 <!-- 5 · should vs Validate -->
@@ -345,11 +345,11 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
       <h3 class="mt-s">Validate &lt;feature&gt;</h3>
       <p class="dim">El conjunto de casos de una capacidad. Nombra la caja, no un caso.</p>
       <div class="tmpl sm mt-s" style="--ac:#a3e635"><span class="t-fix" style="color:#a3e635">Validate</span> user login</div>
-      <p class="dim mt-s mono" style="font-size:13px">Aplica a: summary de Xray Test Set · <span style="color:#a3e635">describe()</span> en código</p>
+      <p class="dim mt-s mono" style="font-size:13px">Aplica a: summary de Azure DevOps Test Plans Test Set · <span style="color:#a3e635">describe()</span> en código</p>
     </div>
   </div>
   <div class="callout good mt-m"><h4>Juntos en código</h4>
-  <div class="tmpl sm mt-s" style="white-space:normal"><span style="color:#a3e635">describe</span>(<span class="t-pre">'PROJ-101: Validate user login'</span>, () =&gt; {<br>&nbsp;&nbsp;<span style="color:#22d3ee">test</span>(<span class="t-pre">'PROJ-101: should grant access when credentials are valid'</span>)<br>&nbsp;&nbsp;<span style="color:#22d3ee">test</span>(<span class="t-pre">'PROJ-101: should reject login when password is wrong'</span>)<br>})</div></div>
+  <div class="tmpl sm mt-s" style="white-space:normal"><span style="color:#a3e635">describe</span>(<span class="t-pre">'12101: Validate user login'</span>, () =&gt; {<br>&nbsp;&nbsp;<span style="color:#22d3ee">test</span>(<span class="t-pre">'12101: should grant access when credentials are valid'</span>)<br>&nbsp;&nbsp;<span style="color:#22d3ee">test</span>(<span class="t-pre">'12101: should reject login when password is wrong'</span>)<br>})</div></div>
 </section>
 
 <!-- 6 · Capa GROUP -->
@@ -359,33 +359,33 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <div class="grid g3 mt-m">
     <div class="card lyr" style="--ac:#a3e635"><h4><span class="mono">describe()</span> en código</h4>
       <div class="tmpl sm" style="--ac:#a3e635"><span class="t-pre">'{TICKET-ID}: </span><span class="t-fix" style="color:#a3e635">Validate</span><span class="t-pre"> {feature}'</span></div>
-      <div class="ex mt-s"><b>'UPEX-411:</b> Validate discount codes'</div>
+      <div class="ex mt-s"><b>'12411:</b> Validate discount codes'</div>
       <p><span class="src">automation-standards.md</span></p>
     </div>
     <div class="card lyr" style="--ac:#a3e635"><h4>Test Set · ATS <span class="dim3" style="font-size:12px">(Story · obligatorio)</span></h4>
       <div class="tmpl sm" style="--ac:#a3e635"><span class="t-fix" style="color:#a3e635">ATS:</span> <span class="t-pre">{US_ID}</span><span class="t-pun">: </span><span class="t-var">{story title}</span></div>
-      <div class="ex mt-s">ATS: <b>PROJ-123:</b> Apply discount at checkout</div>
+      <div class="ex mt-s">ATS: <b>12123:</b> Apply discount at checkout</div>
       <p class="dim3" style="font-size:12.5px">1 por Story (aunque tenga 1 TC) · familia ATC/ATP/ATR/ATS · parent QA Test Artifacts · components heredados de la Story. Sin <span class="mono">Validate</span>: el descriptor es el título de la Story.</p>
     </div>
     <div class="card lyr" style="--ac:#a3e635"><h4>Test Set · TS <span class="dim3" style="font-size:12px">(Feature · opcional)</span></h4>
       <div class="tmpl sm" style="--ac:#a3e635"><span class="t-fix" style="color:#a3e635">TS:</span> <span class="t-pre">{EPIC-KEY|module}</span><span class="t-pun">: </span><span class="t-fix" style="color:#a3e635">Validate</span> <span class="t-var">{feature}</span></div>
       <div class="ex mt-s">TS: <b>GX-101:</b> Validate credit card payment</div>
-      <p class="dim3" style="font-size:12.5px">Smoke / regression / agrupación de feature. La membresía vive en el Set: un issue link TC→Set en ambas modalidades (jira-xray suma además la asociación Xray), nunca el prefijo del TC.</p>
+      <p class="dim3" style="font-size:12.5px">Smoke / regression / agrupación de feature. La membresía vive en el Set: un issue link TC→Set (Azure DevOps suma además la asociación Azure DevOps Test Plans), nunca el prefijo del TC.</p>
     </div>
     <div class="card lyr" style="--ac:#fbbf24"><h4>Test Plan · ATP <span class="dim3" style="font-size:12px">(Story)</span></h4>
       <div class="tmpl sm" style="--ac:#fbbf24"><span class="t-fix" style="color:#fbbf24">ATP:</span> <span class="t-pre">{STORY-KEY}</span><span class="t-pun">: </span><span class="t-var">{story title}</span></div>
-      <div class="ex mt-s">ATP: PROJ-123: Apply discount at checkout</div>
+      <div class="ex mt-s">ATP: 12123: Apply discount at checkout</div>
     </div>
     <div class="card lyr" style="--ac:#fbbf24"><h4>Test Plan · FTP <span class="dim3" style="font-size:12px">(Feature)</span></h4>
       <div class="tmpl sm" style="--ac:#fbbf24"><span class="t-fix" style="color:#fbbf24">FTP:</span> <span class="t-pre">{EPIC-KEY}</span><span class="t-pun">: </span><span class="t-var">{feature}</span></div>
-      <div class="ex mt-s">FTP: PROJ-42: Checkout &amp; Payments</div>
+      <div class="ex mt-s">FTP: 12042: Checkout &amp; Payments</div>
     </div>
     <div class="card lyr" style="--ac:#fbbf24"><h4>Test Plan · STP <span class="dim3" style="font-size:12px">(Sprint)</span></h4>
       <div class="tmpl sm" style="--ac:#fbbf24"><span class="t-fix" style="color:#fbbf24">STP:</span> <span class="t-pre">Sprint#{N}</span><span class="t-pun">: </span><span class="t-var">{objetivo}</span></div>
       <div class="ex mt-s">STP: Sprint#30: Checkout &amp; Payments hardening</div>
     </div>
   </div>
-  <p class="mt-s"><span class="src">tms-conventions.md §3 · jira-test-management.md §5 · planning-ladder</span></p>
+  <p class="mt-s"><span class="src">tms-conventions.md §3 · planning-ladder</span></p>
 </section>
 
 <!-- 7 · Capa CONTAINER -->
@@ -409,10 +409,10 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     <div class="card lyr" style="--ac:#fbbf24"><h4>Precondition <span class="dim3" style="font-size:12px">(título = el estado · sin acrónimo)</span></h4>
       <div class="tmpl sm" style="--ac:#fbbf24"><span class="t-pre">{COMPONENT}</span><span class="t-pun">: </span><span class="t-var">{required state}</span></div>
       <div class="ex mt-s">Payment: Authenticated user with a saved card</div>
-      <p class="dim3" style="font-size:12px">El título indica el <b>estado</b>; los pasos de setup viven en el contenido. El prefijo <span class="mono">PRC:</span> está retirado — la entidad Xray sigue existiendo.</p>
+      <p class="dim3" style="font-size:12px">El título indica el <b>estado</b>; los pasos de setup viven en el contenido. El prefijo <span class="mono">PRC:</span> está retirado — la entidad Azure DevOps Test Plans sigue existiendo.</p>
     </div>
   </div>
-  <p class="mt-s"><span class="src">tms-conventions.md §3 · xray-platform.md · planning-ladder</span></p>
+  <p class="mt-s"><span class="src">tms-conventions.md §3 · planning-ladder</span></p>
 </section>
 
 <!-- 7b · LA ESCALERA DE PLANIFICACIÓN -->
@@ -460,7 +460,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 <section class="slide" style="--ac:#a78bfa" data-t="Capa Code">
   <p class="kick">Capa · CODE</p>
   <h1>Nombres de <span class="grad">código KATA</span></h1>
-  <p class="lede">Componentes, ATCs, archivos, fixtures, tags — los nombres que viven en TypeScript. La clave del decorador ata cada línea de vuelta a Jira.</p>
+  <p class="lede">Componentes, ATCs, archivos, fixtures, tags — los nombres que viven en TypeScript. La clave del decorador ata cada línea de vuelta a Azure DevOps.</p>
   <div class="callout mt-m" style="padding:12px 15px"><p style="margin:0" class="dim"><b>KATA</b> = <i>Komponent Action Test Architecture</i> — no es solo naming: es la estrategia arquitectónica del framework (inyección de dependencias, capas L1–L4, fixtures y nomenclatura). Aquí cubrimos solo sus <b>nombres</b>; la arquitectura completa vive en <span class="mono">kata-architecture.md</span>.</p></div>
 </section>
 
@@ -476,8 +476,8 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
       <p class="dim3" style="font-size:12px">Describe acción + outcome esperado. Nunca un solo click.</p>
     </div>
     <div class="card lyr" style="--ac:#a78bfa"><h4>Decorador @atc</h4>
-      <div class="tmpl sm" style="--ac:#a78bfa"><span class="t-fix" style="color:#a78bfa">@atc</span>(<span class="t-pre">'{JIRA_KEY}'</span>)</div>
-      <div class="ex mt-s">@atc(<b>'PROJ-101'</b>)</div>
+      <div class="tmpl sm" style="--ac:#a78bfa"><span class="t-fix" style="color:#a78bfa">@atc</span>(<span class="t-pre">'{WORK_ITEM_ID}'</span>)</div>
+      <div class="ex mt-s">@atc(<b>'12101'</b>)</div>
       <div class="callout bad mt-s" style="padding:10px 12px"><p class="mono" style="font-size:12.5px;margin:0">✗ <span class="dim">sin template literal:</span> @atc(&#96;TC-$&#123;id&#125;&#96;)</p></div>
     </div>
     <div class="card lyr" style="--ac:#a78bfa"><h4>Archivo de test</h4>
@@ -488,7 +488,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     </div>
     <div class="card lyr" style="--ac:#22d3ee"><h4>Bloque <span class="mono">test()</span> <span class="dim3" style="font-size:12px">CASE</span></h4>
       <div class="tmpl sm" style="--ac:#22d3ee"><span class="t-pre">'{TICKET-ID}: </span><span class="t-fix">should</span><span class="t-pre"> {behavior} when {cond}'</span></div>
-      <div class="ex mt-s"><b>'UPEX-411:</b> should apply percentage discount when code is valid'</div>
+      <div class="ex mt-s"><b>'12411:</b> should apply percentage discount when code is valid'</div>
     </div>
   </div>
   <p class="mt-s"><span class="src">automation-standards.md · SKILL.md · kata-manifest.json</span></p>
@@ -532,10 +532,10 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <p class="mt-s"><span class="src">automation-standards.md · tms-conventions.md §6</span></p>
 </section>
 
-<!-- 12 · Capa JIRA -->
-<section class="slide dense" style="--ac:#60a5fa" data-t="Capa Jira">
-  <p class="kick">Capa · ISSUE TRACKER (Jira) — estados, labels, títulos de calidad</p>
-  <h2>Nombres en el Issue Tracker (Jira / TMS)</h2>
+<!-- 12 · Capa Azure DevOps -->
+<section class="slide dense" style="--ac:#60a5fa" data-t="Capa Azure DevOps">
+  <p class="kick">Capa · ISSUE TRACKER (Azure DevOps) — estados, labels, títulos de calidad</p>
+  <h2>Nombres en el Issue Tracker (Azure DevOps)</h2>
   <div class="grid g2 mt-m">
     <div class="card lyr" style="--ac:#60a5fa"><h4>Título de issue de calidad <span class="dim3" style="font-size:12px">bug / defect / improvement</span></h4>
       <div class="tmpl sm" style="--ac:#60a5fa"><span class="t-pre">&lt;EPIC&gt;</span><span class="t-pun">: </span><span class="t-pre">&lt;COMPONENT&gt;</span><span class="t-pun">: </span><span class="t-var">&lt;summary&gt;</span></div>
@@ -544,9 +544,9 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     </div>
     <div class="card lyr" style="--ac:#60a5fa"><h4>Clave de User Story</h4>
       <div class="tmpl sm" style="--ac:#60a5fa"><span class="t-pre">{{PROJECT_KEY}}-{n}</span></div>
-      <div class="ex mt-s">PROJ-123 · GX-101</div>
+      <div class="ex mt-s">12123 · GX-101</div>
     </div>
-    <div class="card"><h4>Test Status <span class="dim3" style="font-size:12px">ciclo de workflow · snapshot de .agents/jira-workflows.json</span></h4>
+    <div class="card"><h4>Test Status <span class="dim3" style="font-size:12px">ciclo de workflow · snapshot de la definición del proceso de Azure DevOps</span></h4>
       <p class="mono dim" style="font-size:12.5px;line-height:1.7">Draft → In Design → READY → <span style="color:#60a5fa">MANUAL</span> / In Review → Candidate → In Automation → Pull Request → <span style="color:#34d399">AUTOMATED</span> · DEPRECATED</p>
     </div>
     <div class="card"><h4>Execution Status <span class="dim3" style="font-size:12px">por corrida — campo distinto</span></h4>
@@ -555,7 +555,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   </div>
   <div class="row mt-m" style="gap:8px;flex-wrap:wrap"><span class="dim3 mono" style="font-size:12px">labels (catálogo: test-documentation/references/tms-conventions.md):</span>
     <span class="tag">smoke</span><span class="tag">regression</span><span class="tag">e2e</span><span class="tag">integration</span><span class="tag">functional</span><span class="tag">automation-candidate</span><span class="tag">manual-only</span><span class="tag">automated</span></div>
-  <div class="callout mt-m" style="--ac:#60a5fa;padding:10px 14px"><p style="margin:0" class="dim">Esta capa es <b>agnóstica del gestor</b> — Jira es el ejemplo de referencia; las mismas formas aplican a cualquier issue tracker (estados, labels, títulos de calidad).</p></div>
+  <div class="callout mt-m" style="--ac:#60a5fa;padding:10px 14px"><p style="margin:0" class="dim">Esta capa es <b>agnóstica del gestor</b> — Azure DevOps es el ejemplo de referencia; las mismas formas aplican a cualquier issue tracker (estados, labels, títulos de calidad).</p></div>
   <p class="mt-s"><span class="src">tms-conventions.md · reporting-templates.md · defect-management-doctrine.md</span></p>
 </section>
 
@@ -566,17 +566,17 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <div class="grid g3 mt-m">
     <div class="card lyr" style="--ac:#fb923c"><h4>Rama</h4>
       <div class="tmpl sm" style="--ac:#fb923c;font-size:16px"><span class="t-fix" style="color:#fb923c">{prefix}/</span><span class="t-pre">{KEY}-</span><span class="t-var">{slug}</span></div>
-      <div class="ex mt-s">test/UPEX-123-bulk-assign</div>
+      <div class="ex mt-s">test/12123-bulk-assign</div>
       <p class="mono dim3" style="font-size:11.5px">feat · fix · test · docs · refactor · chore</p>
     </div>
     <div class="card lyr" style="--ac:#fb923c"><h4>Commit</h4>
       <div class="tmpl sm" style="--ac:#fb923c;font-size:16px"><span class="t-fix" style="color:#fb923c">{type}</span>(<span class="t-pre">{scope}</span>)<span class="t-pun">:</span> <span class="t-var">{desc}</span></div>
-      <div class="ex mt-s">feat(UPEX-123): add bulk-assign</div>
+      <div class="ex mt-s">feat(12123): add bulk-assign</div>
       <p class="dim3" style="font-size:11.5px">Imperativo · ≤72 chars · sin atribución AI</p>
     </div>
     <div class="card lyr" style="--ac:#fb923c"><h4>Título de PR <span class="dim3" style="font-size:12px">(tests)</span></h4>
       <div class="tmpl sm" style="--ac:#fb923c;font-size:16px"><span class="t-fix" style="color:#fb923c">{type}</span>(<span class="t-pre">{KEY}</span>)<span class="t-pun">:</span> <span class="t-var">{desc}</span></div>
-      <div class="ex mt-s">test(UPEX-123): discount coverage</div>
+      <div class="ex mt-s">test(12123): discount coverage</div>
     </div>
   </div>
   <p class="mt-m"><span class="src">conventional-commits.md · git-flow-master/SKILL.md</span></p>
@@ -590,10 +590,10 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     <thead><tr><th>Qué</th><th>Patrón</th><th>Ejemplo</th></tr></thead>
     <tbody>
       <tr><td>Carpeta de Epic</td><td class="m"><span class="lp">EPIC</span>-&lt;KEY&gt;-&lt;slug&gt;</td><td class="m">EPIC-GX-101-user-auth</td></tr>
-      <tr><td>Carpeta de Story</td><td class="m"><span class="lp">STORY</span>-&lt;KEY&gt;-&lt;slug&gt;</td><td class="m">STORY-UPEX-110-discount-code</td></tr>
+      <tr><td>Carpeta de Story</td><td class="m"><span class="lp">STORY</span>-&lt;KEY&gt;-&lt;slug&gt;</td><td class="m">STORY-12110-discount-code</td></tr>
       <tr><td>Carpetas coverable</td><td class="m"><span class="lp">BUG / IMPROVEMENT / TECHSTORY / TECHDEBT</span>-&lt;KEY&gt;-&lt;slug&gt;</td><td class="m">BUG-GX-202-login-error</td></tr>
       <tr><td>Scope de test-spec</td><td class="m"><span class="lp">{PREFIX}</span>-T{NN}-{name}</td><td class="m">OD-T01-discount-validation</td></tr>
-      <tr><td>Spec por ATC</td><td class="m">atc/<span class="lp">{TICKET-ID}</span>-{brief}.md</td><td class="m">atc/UPEX-411-discount-20pct.md</td></tr>
+      <tr><td>Spec por ATC</td><td class="m">atc/<span class="lp">{TICKET-ID}</span>-{brief}.md</td><td class="m">atc/12411-discount-20pct.md</td></tr>
       <tr><td>Archivos canónicos</td><td class="m">spec.md · automation-plan.md · ROADMAP.md · PROGRESS.md</td><td class="dim">nombres fijos</td></tr>
       <tr><td>Archivos de test KATA</td><td class="m">tests/{e2e,integration}/<span class="lp">{module}</span>/{verbFeature}.test.ts</td><td class="m">tests/e2e/orders/applyDiscount.test.ts</td></tr>
     </tbody>
@@ -644,7 +644,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 
 <!-- WF · Workflow de Story -->
 <section class="slide dense" style="--ac:#60a5fa" data-t="Workflow de Story">
-  <p class="kick">Capa · workflow JIRA — el ciclo de vida de la User Story / Feature</p>
+  <p class="kick">Capa · workflow Azure DevOps — el ciclo de vida de la User Story / Feature</p>
   <h2>Workflow de Story</h2>
   <div class="wf-legend"><span class="lg2"><span class="nd" style="background:rgba(96,165,250,.16);border-color:#60a5fa"></span>Nuevo</span><span class="lg2"><span class="nd" style="background:rgba(167,139,250,.17);border-color:#a78bfa"></span>En progreso</span><span class="lg2"><span class="nd" style="background:rgba(52,211,153,.15);border-color:#34d399"></span>Hecho</span><span class="lg2"><span class="nd" style="background:rgba(248,113,113,.15);border-color:#f87171"></span>Abortado / rechazado</span><span class="lg2"><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#8b96ab" stroke-width="2" /></svg>Avance</span><span class="lg2"><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#e8993f" stroke-width="2" stroke-dasharray="6 5" /></svg>Retorno (back)</span></div>
   <p class="wf-global">⚡ Global (desde cualquier estado): Create → Backlog · Ready For Dev · Ready For QA · ABORTED</p>
@@ -689,12 +689,12 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 </svg>
   </div>
   <p class="wf-take">El camino feliz va Backlog → Shift-Left QA → Ready For Dev → In Progress → In Review → Ready For QA → In Test → QA Approved → Ready For Release → Deployed to Production.</p>
-  <p class="notes"><b>Notas.</b> Snapshot de .agents/jira-workflows.json (regenerar con bun run jira:sync-workflows). El camino feliz es la espina de izquierda a derecha en las dos filas. Bucles principales: "back" retorna en casi cada etapa, y la rama BLOCKED (defect reported → Fix defect / back to dev) atiende defectos hallados en pruebas. Los globales Create / Ready For Dev / Ready For QA / ABORTED aplican desde cualquier estado; Recover devuelve una historia ABORTED a Ready For Dev.</p>
+  <p class="notes"><b>Notas.</b> Snapshot de la definición del proceso de Azure DevOps (regenerar con wit_work_item get_type). El camino feliz es la espina de izquierda a derecha en las dos filas. Bucles principales: "back" retorna en casi cada etapa, y la rama BLOCKED (defect reported → Fix defect / back to dev) atiende defectos hallados en pruebas. Los globales Create / Ready For Dev / Ready For QA / ABORTED aplican desde cualquier estado; Recover devuelve una historia ABORTED a Ready For Dev.</p>
 </section>
 
 <!-- WF · Bug / Defect / Improvement -->
 <section class="slide dense" style="--ac:#f87171" data-t="Bug / Defect / Improvement">
-  <p class="kick">Capa · workflow JIRA — Bug / Defect / Improvement (un ciclo de vida compartido)</p>
+  <p class="kick">Capa · workflow Azure DevOps — Bug / Defect / Improvement (un ciclo de vida compartido)</p>
   <h2>Bug / Defect / Improvement</h2>
   <div class="wf-legend"><span class="lg2"><span class="nd" style="background:rgba(96,165,250,.16);border-color:#60a5fa"></span>Nuevo</span><span class="lg2"><span class="nd" style="background:rgba(167,139,250,.17);border-color:#a78bfa"></span>En progreso</span><span class="lg2"><span class="nd" style="background:rgba(52,211,153,.15);border-color:#34d399"></span>Hecho</span><span class="lg2"><span class="nd" style="background:rgba(248,113,113,.15);border-color:#f87171"></span>Abortado / rechazado</span><span class="lg2"><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#8b96ab" stroke-width="2" /></svg>Avance</span><span class="lg2"><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#e8993f" stroke-width="2" stroke-dasharray="6 5" /></svg>Retorno (back)</span></div>
   <p class="wf-global">⚡ Global (desde cualquier estado): Create → Open · Re-Open → Open · ABORTED</p>
@@ -731,12 +731,12 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 </svg>
   </div>
   <p class="wf-take">El camino feliz va Open → In Progress → In Review → Ready For QA → Closed; desde Open, el triage se bifurca a CNR / Deferred / Duplicated / REJECTED / Enhancement.</p>
-  <p class="notes"><b>Notas.</b> Snapshot de .agents/jira-workflows.json (regenerar con bun run jira:sync-workflows). Bug, Defect e Improvement comparten UN workflow byte-idéntico. El camino feliz es la espina superior. El triage se abre desde Open (is CNR / defer / is duplicated / is WAD / is not a Bug); Deferred puede reanudar la corrección. Bucles: Hard pushed salta la revisión, "back" reabre un ítem Closed para re-test, y Re-Open (global) reabre cualquier ítem resuelto.</p>
+  <p class="notes"><b>Notas.</b> Snapshot de la definición del proceso de Azure DevOps (regenerar con wit_work_item get_type). Bug, Defect e Improvement comparten UN workflow byte-idéntico. El camino feliz es la espina superior. El triage se abre desde Open (is CNR / defer / is duplicated / is WAD / is not a Bug); Deferred puede reanudar la corrección. Bucles: Hard pushed salta la revisión, "back" reabre un ítem Closed para re-test, y Re-Open (global) reabre cualquier ítem resuelto.</p>
 </section>
 
 <!-- WF · Workflow de Test -->
 <section class="slide dense" style="--ac:#a78bfa" data-t="Workflow de Test">
-  <p class="kick">Capa · workflow JIRA — el ciclo de vida del Test Case</p>
+  <p class="kick">Capa · workflow Azure DevOps — el ciclo de vida del Test Case</p>
   <h2>Workflow de Test</h2>
   <div class="wf-legend"><span class="lg2"><span class="nd" style="background:rgba(96,165,250,.16);border-color:#60a5fa"></span>Nuevo</span><span class="lg2"><span class="nd" style="background:rgba(167,139,250,.17);border-color:#a78bfa"></span>En progreso</span><span class="lg2"><span class="nd" style="background:rgba(52,211,153,.15);border-color:#34d399"></span>Hecho</span><span class="lg2"><span class="nd" style="background:rgba(248,113,113,.15);border-color:#f87171"></span>Abortado / rechazado</span><span class="lg2"><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#8b96ab" stroke-width="2" /></svg>Avance</span><span class="lg2"><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#e8993f" stroke-width="2" stroke-dasharray="6 5" /></svg>Retorno (back)</span></div>
   <p class="wf-global">⚡ Global (desde cualquier estado): Create → Draft · Deprecated → DEPRECATED</p>
@@ -782,7 +782,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 </svg>
   </div>
   <p class="wf-take">El camino de automatización va Draft → In Design → READY → In Review → Candidate → In Automation → Pull Request → AUTOMATED; la rama MANUAL puede reingresar a automatización.</p>
-  <p class="notes"><b>Notas.</b> Snapshot de .agents/jira-workflows.json (regenerar con bun run jira:sync-workflows). El camino feliz de automatización es la espina de izquierda a derecha en las dos filas. MANUAL es el hub: un caso puede enviarse a manual (desde READY / Candidate / AUTOMATED) y reingresar a automatización (automated / for automation / automation review). Bucles: "back" baja la cadena en cada etapa, Fix devuelve AUTOMATED a Pull Request. Deprecated (global) retira cualquier caso; recover devuelve DEPRECATED a Draft.</p>
+  <p class="notes"><b>Notas.</b> Snapshot de la definición del proceso de Azure DevOps (regenerar con wit_work_item get_type). El camino feliz de automatización es la espina de izquierda a derecha en las dos filas. MANUAL es el hub: un caso puede enviarse a manual (desde READY / Candidate / AUTOMATED) y reingresar a automatización (automated / for automation / automation review). Bucles: "back" baja la cadena en cada etapa, Fix devuelve AUTOMATED a Pull Request. Deprecated (global) retira cualquier caso; recover devuelve DEPRECATED a Draft.</p>
 </section>
 
 <!-- D · AXIOMAS -->
@@ -791,11 +791,11 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <h2>Los Cinco Axiomas</h2>
   <p class="lede mt-s">No son reglas sueltas: son el patrón que emana de toda la nomenclatura. Si un nombre nuevo no cabe en estos cinco, está mal formado.</p>
   <div class="lstack mt-m">
-    <div class="lbar" style="--ac:#60a5fa"><span class="ln">A · CLAVE</span><span class="ld">Todo nombre lleva su clave Jira — así Story ↔ test ↔ código ↔ rama quedan atados</span><span class="lx">PROJ-101: …</span></div>
+    <div class="lbar" style="--ac:#60a5fa"><span class="ln">A · CLAVE</span><span class="ld">Todo nombre lleva su clave Azure DevOps — así Story ↔ test ↔ código ↔ rama quedan atados</span><span class="lx">12101: …</span></div>
     <div class="lbar" style="--ac:#a78bfa"><span class="ln">B · CAPA</span><span class="ld">El primer token codifica la capa/altitud — se lee antes que la frase</span><span class="lx">ATP: · TS: · @atc</span></div>
     <div class="lbar" style="--ac:#22d3ee"><span class="ln">C · RESULTADO</span><span class="ld">Los casos se nombran por su resultado, no por su acción — verbo primero</span><span class="lx">should &lt;outcome&gt;</span></div>
     <div class="lbar" style="--ac:#fbbf24"><span class="ln">D · PLAN vs RESULTS</span><span class="ld">Plan y results se distinguen en el primer token (P = Plan, R = Results)</span><span class="lx">ATP → ATR</span></div>
-    <div class="lbar" style="--ac:#a3e635"><span class="ln">E · UNA FORMA</span><span class="ld">Una sola forma por artefacto; la membresía vive en el Set (issue link TC→ATS en ambas modalidades, más la asociación Xray en jira-xray), nunca se mete en el nombre</span><span class="lx">membership ≠ prefijo</span></div>
+    <div class="lbar" style="--ac:#a3e635"><span class="ln">E · UNA FORMA</span><span class="ld">Una sola forma por artefacto; la membresía vive en el Set (issue link TC→ATS, más la asociación Azure DevOps Test Plans en Azure DevOps), nunca se mete en el nombre</span><span class="lx">membership ≠ prefijo</span></div>
   </div>
   <div class="callout good mt-m" style="padding:11px 14px"><p style="margin:0" class="dim">El siguiente slide aplica estos axiomas a los <b>errores</b> que más se cometen al ignorarlos.</p></div>
 </section>
@@ -806,10 +806,10 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <h2>Errores &amp; Reglas de Oro</h2>
   <div class="grid g2 mt-m">
     <div class="card lyr" style="--ac:#22d3ee"><h4>1 · <span class="mono">should</span> = caso · <span class="mono">Validate</span> = grupo</h4><p class="dim">El caso afirma un comportamiento (<span class="mono">should</span>); el grupo solo nombra la caja (<span class="mono">Validate</span>). Nunca al revés.</p></div>
-    <div class="card lyr" style="--ac:#a78bfa"><h4>2 · ATC = <b>Acceptance</b> Test Case</h4><p class="dim">No "Automated". El ATC <b>es</b> el caso de prueba; <span class="mono">@atc</span> es su representación en código, y lo ata a Jira.</p></div>
+    <div class="card lyr" style="--ac:#a78bfa"><h4>2 · ATC = <b>Acceptance</b> Test Case</h4><p class="dim">No "Automated". El ATC <b>es</b> el caso de prueba; <span class="mono">@atc</span> es su representación en código, y lo ata a Azure DevOps.</p></div>
     <div class="card lyr" style="--ac:#fbbf24"><h4>3 · R = <b>Results</b>, no Run</h4><p class="dim">ATR / STR son Test <b>Results</b>. Un "run" es solo una iteración de la ejecución; Results es el paraguas.</p></div>
-    <div class="card lyr" style="--ac:#60a5fa"><h4>4 · El prefijo = la clave de la Story</h4><p class="dim">El título de un TC lleva la clave de su User Story. La pertenencia a un Test Set es <b>membership</b> (issue link TC→ATS en ambas modalidades; jira-xray suma la asociación Xray), nunca va en el nombre.</p></div>
-    <div class="card lyr" style="--ac:#a78bfa"><h4>5 · <span class="mono">@atc('PROJ-101')</span> literal</h4><p class="dim">El decorador lleva una clave Jira literal — sin template literals, sin IDs sintéticos.</p></div>
+    <div class="card lyr" style="--ac:#60a5fa"><h4>4 · El prefijo = la clave de la Story</h4><p class="dim">El título de un TC lleva la clave de su User Story. La pertenencia a un Test Set es <b>membership</b> (issue link TC→ATS; Azure DevOps suma la asociación Azure DevOps Test Plans), nunca va en el nombre.</p></div>
+    <div class="card lyr" style="--ac:#a78bfa"><h4>5 · <span class="mono">@atc('12101')</span> literal</h4><p class="dim">El decorador lleva una clave Azure DevOps literal — sin template literals, sin IDs sintéticos.</p></div>
     <div class="card lyr" style="--ac:#fb923c"><h4>6 · <span class="mono">@integration</span>, no <span class="mono">@api</span></h4><p class="dim">El tag de API tests es <span class="mono">@integration</span> (contraparte de <span class="mono">@e2e</span>). <span class="mono">@api/</span> es el alias de import — otra cosa.</p></div>
     <div class="card lyr" style="--ac:#22d3ee"><h4>7 · El casing sigue a la capa</h4><p class="dim"><span class="mono">should</span> minúscula (continúa el prefijo) · <span class="mono">Validate</span> mayúscula (inicia el summary del grupo).</p></div>
     <div class="card lyr" style="--ac:#a3e635"><h4>8 · Una forma · primer token = capa</h4><p class="dim">Una sola forma por artefacto; el primer token codifica su capa/altitud. Lee la intención antes de la frase.</p></div>
@@ -823,18 +823,18 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
   <table class="mt-m" style="font-size:12.5px">
     <thead><tr><th>Capa</th><th>Artefacto</th><th>Patrón</th><th>Ejemplo</th></tr></thead>
     <tbody>
-      <tr><td><span class="mono" style="color:#22d3ee">CASE</span></td><td>TC title</td><td class="m">{US_ID}: TC#: should &lt;outcome&gt; [conn cond] [given pre]</td><td class="m">PROJ-101: TC1: should grant access when valid</td></tr>
-      <tr><td><span class="mono" style="color:#22d3ee">CASE</span></td><td>test() block</td><td class="m">'{KEY}: should {behavior} when {cond}'</td><td class="m">'UPEX-411: should apply discount when valid'</td></tr>
-      <tr><td><span class="mono" style="color:#a3e635">GROUP</span></td><td>describe()</td><td class="m">'{KEY}: Validate {feature}'</td><td class="m">'UPEX-411: Validate discount codes'</td></tr>
-      <tr><td><span class="mono" style="color:#a3e635">GROUP</span></td><td>Test Set (Story · obligatorio)</td><td class="m">ATS: {US_ID}: {story title}</td><td class="m">ATS: PROJ-123: Apply discount at checkout</td></tr>
+      <tr><td><span class="mono" style="color:#22d3ee">CASE</span></td><td>TC title</td><td class="m">{US_ID}: TC#: should &lt;outcome&gt; [conn cond] [given pre]</td><td class="m">12101: TC1: should grant access when valid</td></tr>
+      <tr><td><span class="mono" style="color:#22d3ee">CASE</span></td><td>test() block</td><td class="m">'{KEY}: should {behavior} when {cond}'</td><td class="m">'12411: should apply discount when valid'</td></tr>
+      <tr><td><span class="mono" style="color:#a3e635">GROUP</span></td><td>describe()</td><td class="m">'{KEY}: Validate {feature}'</td><td class="m">'12411: Validate discount codes'</td></tr>
+      <tr><td><span class="mono" style="color:#a3e635">GROUP</span></td><td>Test Set (Story · obligatorio)</td><td class="m">ATS: {US_ID}: {story title}</td><td class="m">ATS: 12123: Apply discount at checkout</td></tr>
       <tr><td><span class="mono" style="color:#a3e635">GROUP</span></td><td>Test Set (Feature · opcional)</td><td class="m">TS: {EPIC|module}: Validate {feature}</td><td class="m">TS: GX-101: Validate credit card payment</td></tr>
-      <tr><td><span class="mono" style="color:#fbbf24">CONTAINER</span></td><td>Plan / Run</td><td class="m">{ACRONYM}: {scope}: {desc}</td><td class="m">ATP: PROJ-123: … · STR: Sprint#30: Regression Testing</td></tr>
+      <tr><td><span class="mono" style="color:#fbbf24">CONTAINER</span></td><td>Plan / Run</td><td class="m">{ACRONYM}: {scope}: {desc}</td><td class="m">ATP: 12123: … · STR: Sprint#30: Regression Testing</td></tr>
       <tr><td><span class="mono" style="color:#fbbf24">CONTAINER</span></td><td>ReTest · Precondition</td><td class="m">ReTest: {BUG}: … · Precondition (sin acrónimo): {COMPONENT}: {state}</td><td class="m">ReTest: GX-202: … · Payment: Authenticated user with a saved card</td></tr>
-      <tr><td><span class="mono" style="color:#a78bfa">CODE</span></td><td>@atc · ATC · file</td><td class="m">@atc('KEY') · {verb}{Res}{Scen} · {verb}{Feat}.test.ts</td><td class="m">@atc('PROJ-101') · applyDiscount.test.ts</td></tr>
+      <tr><td><span class="mono" style="color:#a78bfa">CODE</span></td><td>@atc · ATC · file</td><td class="m">@atc('KEY') · {verb}{Res}{Scen} · {verb}{Feat}.test.ts</td><td class="m">@atc('12101') · applyDiscount.test.ts</td></tr>
       <tr><td><span class="mono" style="color:#a78bfa">CODE</span></td><td>components</td><td class="m">{Resource}Api · {Page}Page · {Domain}Steps · {Type}Fixture</td><td class="m">UsersApi · LoginPage · AuthSteps</td></tr>
       <tr><td><span class="mono" style="color:#a78bfa">CODE</span></td><td>tags</td><td class="m">@critical @smoke @regression @e2e @integration @flaky</td><td class="m">@integration (no @api)</td></tr>
-      <tr><td><span class="mono" style="color:#60a5fa">JIRA</span></td><td>quality title</td><td class="m">&lt;EPIC&gt;: &lt;COMPONENT&gt;: &lt;summary&gt;</td><td class="m">CheckoutFlow: Payment: Error not shown</td></tr>
-      <tr><td><span class="mono" style="color:#fb923c">GIT</span></td><td>branch · commit · PR</td><td class="m">{prefix}/{KEY}-{slug} · {type}({scope}): … </td><td class="m">test/UPEX-123-… · feat(UPEX-123): …</td></tr>
+      <tr><td><span class="mono" style="color:#60a5fa">Azure DevOps</span></td><td>quality title</td><td class="m">&lt;EPIC&gt;: &lt;COMPONENT&gt;: &lt;summary&gt;</td><td class="m">CheckoutFlow: Payment: Error not shown</td></tr>
+      <tr><td><span class="mono" style="color:#fb923c">GIT</span></td><td>branch · commit · PR</td><td class="m">{prefix}/{KEY}-{slug} · {type}({scope}): … </td><td class="m">test/12123-… · feat(12123): …</td></tr>
       <tr><td><span class="mono" style="color:#f472b6">FILESYSTEM</span></td><td>árbol PBI</td><td class="m">EPIC-&lt;KEY&gt;-&lt;slug&gt; · STORY-&lt;KEY&gt;-&lt;slug&gt; · {PREFIX}-T{NN}</td><td class="m">EPIC-GX-101-user-auth</td></tr>
     </tbody>
   </table>
@@ -849,7 +849,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
     <div class="card lyr" style="--ac:#a78bfa"><h4>Cuándo cambia</h4><p class="dim">Edita los <span class="mono">references/*.md</span> canónicos, regenera <span class="mono">REGISTRY.md</span>, y luego refresca este deck para que el códice nunca derive.</p></div>
     <div class="card lyr" style="--ac:#fbbf24"><h4>Qué sigue</h4><p class="dim">Todos los huecos ratificados; el detalle vive en los references de los skills.</p></div>
   </div>
-  <p class="dim3 mono mt-l" style="font-size:12px">should = caso · Validate = grupo · prefijo = Story · @atc = clave Jira · @integration ≠ @api</p>
+  <p class="dim3 mono mt-l" style="font-size:12px">should = caso · Validate = grupo · prefijo = Story · @atc = clave Azure DevOps · @integration ≠ @api</p>
 </section>
 
 </div>

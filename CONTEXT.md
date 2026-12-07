@@ -33,10 +33,10 @@ agentic-qa-boilerplate/
 ├── AGENTS.md               → Project memory, always-on layer: binding rules, behaviour, ROUTER (loaded every session)
 ├── .agents/
 │   ├── instructions/       → AGENTS.md sections, read on demand when the ROUTER names them
-│   ├── project.yaml        → Tool-agnostic project + Jira config (any harness reads this)
+│   ├── project.yaml        → Tool-agnostic project + issue-tracker config (any harness reads this)
 │   ├── skills/             → Workflow skills (task instructions + references), committed; list: REGISTRY.md
 │   └── hooks/              → Shared personality-reinject emitter (one file, one adapter per harness) + doc-contracts edit hook
-├── .context/               → Gitignored cache (Jira, reports) + the few files this repo owns
+├── .context/               → Gitignored cache (work items, reports) + the few files this repo owns
 ├── docs/                   → Human documentation site (`bun run docs`)
 └── tests/                  → KATA Architecture implementation
 ```
@@ -47,9 +47,9 @@ agentic-qa-boilerplate/
 |-----------|----------|-------------|
 | `AGENTS.md` | The binding sentence of each critical rule, the behavioural layer, the orchestration core, the ROUTER, memory triggers | Every session automatically |
 | `.agents/instructions/` | One section per topic (harnesses, skills, tool resolution, variables, PBI cache, KATA, git, ...) plus this project's own `agent-project.md` | When its ROUTER row or a hook `ROUTE:` line names it |
-| `.agents/project.yaml` + Jira catalogs | Tool-agnostic project config (`project.yaml`, `jira-fields.json`, `jira-required.yaml`) | When the AI needs to resolve `{{VAR}}` or `{{jira.<slug>}}` |
+| `.agents/project.yaml` | Tool-agnostic project config (`project.yaml`) | When the AI needs to resolve `{{VAR}}` |
 | `.agents/skills/` | Task instructions + references (what to do, step by step) | When AI loads a skill for a specific task |
-| `.context/` | Regenerable caches (the Jira PBI tree via `bun run context:hydrate`, reports) plus the files this repo owns (ADRs, `project-config.md`, `test-specs/`). The AI's synthesized knowledge of the app lives in the context skills, read with `bun run context:map` | When a skill reads a ticket, an ADR or an automation plan |
+| `.context/` | Regenerable caches (the work-item PBI tree via `wit_work_item` through the `azure-devops` MCP, reports) plus the files this repo owns (ADRs, `project-config.md`, `test-specs/`). The AI's synthesized knowledge of the app lives in the context skills, read with `bun run context:map` | When a skill reads a ticket, an ADR or an automation plan |
 | `docs/` | HTML site for humans (`bun run docs`); `docs/core/` ships with the boilerplate, other folders are project-owned | When humans need to learn |
 
 ### 2.1 Host harnesses: one source, every harness
@@ -102,9 +102,7 @@ Skills, commands, templates and docs reference dynamic values through three dist
 | File | Role | Edited by | Regenerated with |
 |------|------|-----------|------------------|
 | `.agents/project.yaml` | Per-project static config: name, repo paths, URLs (per environment), MCP server names, issue-tracker metadata, default env, the secret provider (`secrets:`), the harnesses in use (`harnesses:`). | Project owner (one-time) | `bun run agents:setup` (interactive) or by hand |
-| `.agents/jira-fields.json` | Auto-generated catalog of every custom field in your Jira workspace, keyed by canonical slug. | Generated only — never edit by hand | `bun run jira:sync-fields` |
-| `.agents/jira-required.yaml` | Declarative manifest of the Jira custom fields the methodology requires (with expected types, option lists, consumers). | Methodology maintainers | Updated when a skill adds or drops a `{{jira.<slug>}}` reference |
-| `.agents/README.md` | The contract: explains the three variable syntaxes and how the resolver, linter and `jira:check` cooperate. | Methodology maintainers | — |
+| `.agents/README.md` | The contract: explains the three variable syntaxes and how the resolver and linter cooperate. | Methodology maintainers | — |
 
 ### The three variable syntaxes
 
@@ -112,7 +110,6 @@ Skills, commands, templates and docs reference dynamic values through three dist
 |--------|---------|---------------|
 | `{{VAR_NAME}}` | **Project variable** — static per-repo value. Two flavours: **flat** (top-level section, e.g. `{{PROJECT_KEY}}` -> `project.project_key`) and **env-scoped** (`{{WEB_URL}}`, `{{API_URL}}`, `{{DB_MCP}}`, `{{API_MCP}}`) which resolve to the active environment's value. | `.agents/project.yaml` |
 | `<<VAR_NAME>>` | **Session variable** — computed at runtime by the calling skill or command (e.g. `<<ISSUE_KEY>>` extracted from a git branch name). Never persisted, never declared. | The skill / command's runtime context |
-| `{{jira.<slug>}}` | **Jira custom field reference** — portable pointer to a Jira custom field. Skills never hardcode `customfield_XXXXX`. | `.agents/jira-required.yaml` (canonical declaration) AND `.agents/jira-fields.json` (workspace-resolved IDs) |
 
 For explicit cross-env references in multi-env documents (rare), the form `{{environments.<env>.<var>}}` (e.g. `{{environments.local.web_url}}`) bypasses active-env resolution. See `.agents/README.md` for the complete contract.
 
@@ -124,7 +121,7 @@ The boilerplate intentionally separates two configuration substrates. They have 
 |--|--------|------------------------|
 | **Purpose** | Playwright / KATA **runtime** secrets and config | AI **context-engineering** variables for `{{VAR}}` resolution |
 | **Consumers** | The test runner (`bun run test`, fixtures, login helpers), the Bun scripts, and every MCP server through the filtered `.env` loader (ADR-0011) | AI agents (Claude Code, Cursor, Codex, Copilot, OpenCode, Pi) — when resolving skill / template / doc references |
-| **Examples** | `LOCAL_USER_EMAIL`, `STAGING_USER_PASSWORD`, `XRAY_CLIENT_SECRET`, `ATLASSIAN_API_TOKEN`, `HEADLESS`, `DEFAULT_TIMEOUT` | `PROJECT_KEY`, `WEB_URL`, `API_URL`, `issue_tracker.atlassian_url`, `DB_MCP`, `default_env` |
+| **Examples** | `LOCAL_USER_EMAIL`, `STAGING_USER_PASSWORD`, `AZURE_DEVOPS_ORG`, `HEADLESS`, `DEFAULT_TIMEOUT` | `PROJECT_KEY`, `WEB_URL`, `API_URL`, `issue_tracker`, `DB_MCP`, `default_env` |
 | **Secrets?** | Yes (passwords, tokens, API keys), or the secret manager holds them (ADR-0010) | No — must remain commit-safe |
 | **Committed?** | Gitignored (`.env.example` is committed as a template) | Committed |
 | **Lifecycle** | Edited per developer / per CI runner | Edited once when adopting the boilerplate; rarely changes after |
@@ -146,8 +143,8 @@ Two systems, two consumers, two lifecycles. Use the right substrate for the righ
 │   ├── README.md                  → When-to-write (three-gate) + status lifecycle + index
 │   └── ADR-NNNN-template.md       → Copy → ADR-NNNN-<slug>.md per decision (supersede, never delete)
 │
-├── PBI/                       → Per-module + per-ticket context — GITIGNORED cache of Jira
-│                                 rebuild: `bun run context:hydrate` · committed exceptions: README.md,
+├── PBI/                       → Per-module + per-ticket context — GITIGNORED cache of Azure DevOps work items
+│                                 rebuild: `wit_work_item` through the `azure-devops` MCP · committed exceptions: README.md,
 │                                 templates/, epics/*/test-specs/ (see .context/PBI/README.md)
 │
 └── reports/                   → Run artifacts: regression reports, GO/NO-GO verdicts, analysis output
@@ -155,9 +152,9 @@ Two systems, two consumers, two lifecycles. Use the right substrate for the righ
 
 > **Ignored by default.** `.context/*` is ignored and only the files this repo owns are re-included; `.gitignore` (the `.context/` block) owns the list. The AI's synthesis (business model, glossary, architecture, infra, data / API / E2E maps) lives in context skills, not here. A project may still hold legacy `business/`, `PRD/`, `SRS/` or `infrastructure/` folders: they stay tracked and are read only as generator input (`.context/README.md` §Legacy folders).
 
-> **Master Test Plan**: it lives in Jira, in the `QA Master Test Plan` Epic description (`project-context` mode `test-plan` writes it). The sync caches it at `.context/PBI/qa-artifacts/master-test-plan.md`, so there is no committed MTP file (ADR-0007).
+> **Master Test Plan**: it lives in Azure DevOps, in a Test Plan (`project-context` mode `test-plan` writes it). The sync caches it at `.context/PBI/qa-artifacts/master-test-plan.md`, so there is no committed MTP file (ADR-0007).
 
-> **TMS configuration**: modality (Xray vs Jira-native) is derived from `.agents/project.yaml` `testing.tms_cli`. Regression Epic and label taxonomy are auto-discovered live by `/test-documentation` Phase 0 + Preflight. Jira/Xray setup lives in `docs/core/setup/jira-xray.html`; the IQL methodology narrative is the official site, https://upexgalaxy.com/metodologia.
+> **TMS configuration**: the TMS is Azure DevOps (`TMS_PROVIDER=azure-devops`), reached through the `azure-devops` MCP server (`@azure-devops/mcp@2.11.1`, started by `scripts/ado-mcp.ts`; no PAT or token is stored). `@atc('<id>')` takes the Test Case work item id, a plain integer. `bun run test:sync` registers results as a comment (plus optional evidence) on the Test Case: the MCP cannot create Test Runs or record Test Results, so native Test Runs come from the CI pipeline's JUnit publishing. Setup lives in `docs/core/setup/azure-devops.html`; the IQL methodology narrative is the official site, https://upexgalaxy.com/metodologia.
 
 Workflow instructions and role-specific guidelines (TAE, QA, MCP usage) live inside agent skills under `.agents/skills/`.
 
@@ -213,8 +210,6 @@ These files have stable names and locations. Reference them confidently:
 | `CLAUDE.md` | One-line shim (`@AGENTS.md`) so Claude Code reaches `AGENTS.md`. Never holds prose of its own |
 | `.agents/hooks/personality-reinject.mjs` | Shared hook emitter; each harness adapter calls into it |
 | `.agents/project.yaml` | Tool-agnostic project variables (`{{VAR}}` source of truth) |
-| `.agents/jira-required.yaml` | Manifest of Jira custom fields the methodology requires |
-| `.agents/jira-fields.json` | Auto-generated catalog of the workspace's Jira fields (`{{jira.<slug>}}` resolution) |
 | `agentic-qa-core/SKILL.md` | Foundation skill: bootstrap + shared references for every workflow skill |
 | `.context/ADR/README.md` | Test-architecture decision log — when to write one, status lifecycle, index (append-only) |
 | `/test-automation` skill | Entry point for writing tests (KATA) |
@@ -229,13 +224,11 @@ These files have stable names and locations. Reference them confidently:
 
 ```
 Phase 0: Foundation      → bun run agents:setup   (interactive walkthrough of .agents/project.yaml)
-                          bun run jira:sync-fields (catalog Jira workspace fields)
-                          bun run jira:check     (validate against jira-required.yaml manifest)
-                          bun run vars:check     (verify every {{VAR}} and {{jira.<slug>}} resolves)
+                          bun run vars:check     (verify every {{VAR}} resolves)
 Phase 1: Constitution    → Understand the business       (business-domain-context map)
 Phase 2: Architecture    → Architecture, NFRs, services   (infra-context map)
 Phase 3: Infrastructure  → Map technical stack            (infra-context map)
-Phase 4: Specification   → Backlog connection check       (bun run jira:check, writes no file)
+Phase 4: Specification   → Backlog connection check       (the `core_list_projects` MCP tool, writes no file)
 ```
 
 > Foundation files (`AGENTS.md`, `.agents/`, `scripts/`, `package.json`) ship with the boilerplate — clone the full repo rather than bootstrapping per project.
@@ -250,7 +243,7 @@ After discovery, run these `project-context` modes (orchestrated by `/project-di
 /project-context data       → .agents/skills/business-data-context/references/business-data-map.html
 /project-context e2e        → .agents/skills/business-e2e-context/references/business-e2e-map.html
 /project-context api        → .agents/skills/business-api-context/references/business-api-map.html
-/project-context test-plan  → QA Master Test Plan Epic in Jira (cache: .context/PBI/qa-artifacts/master-test-plan.md)
+/project-context test-plan  → Test Plan in Azure DevOps (cache: .context/PBI/qa-artifacts/master-test-plan.md)
 bun run api:sync            → api/schemas/ (TypeScript types from OpenAPI)
 ```
 
@@ -263,7 +256,7 @@ The maps are HTML: a human opens them in a browser or in `bun run docs` (folder 
 
 | Stage | Activity | Skill |
 |-------|----------|-------|
-| **Shift-Left** | Pre-sprint: AC refinement on backlog Stories, gap-spotting, pre-sprint ATP (outline maturity, authored into the `{{jira.acceptance_test_plan}}` field; the Test Plan item is created by `/sprint-testing` Planning), batch grooming | `/shift-left-testing` |
+| **Shift-Left** | Pre-sprint: AC refinement on backlog Stories, gap-spotting, pre-sprint ATP (outline maturity, authored into the story's `Acceptance Test Plan` field; the Test Plan item is created by `/sprint-testing` Planning), batch grooming | `/shift-left-testing` |
 | **Planning** | In-sprint: AC validation, ATS, full ATP; short-circuits the early planning phases when a recent Shift-Left pass exists (window in `/sprint-testing`) | `/sprint-testing` |
 | **Execution** | Exploratory + smoke + trifuerza | `/sprint-testing` |
 | **Reporting** | ATR, QA comment, bug reports | `/sprint-testing` |
@@ -315,7 +308,7 @@ The prompt hook classifies every prompt (except a harness notification, which ro
 | **Pre-sprint AC refinement / backlog grooming** | `/shift-left-testing` (SKILL.md) + the business context maps (`bun run context:map <slug>`) | Skill `references/` (backlog-selection, refinement-playbook, atp-outline-template) |
 | **Exploratory Testing** | `/sprint-testing` (SKILL.md) + `.context/PBI/qa-artifacts/master-test-plan.md` | Skill `references/` (exploration patterns, session entry points) |
 | **Understand System** | `bun run context:map business-data-context` (and `business-api-context`, `business-e2e-context`) | `bun run context:map business-domain-context` (vocabulary), `bun run context:map infra-context` (stack, environments) |
-| **Use MCP** | `.agents/instructions/agent-skills-and-mcps.md` "MCPs (decision rules)" + `.agents/instructions/agent-tool-resolution.md` | The owning CLI skill (`/acli`, `/xray-cli`, `/playwright-cli`) |
+| **Use MCP** | `.agents/instructions/agent-skills-and-mcps.md` "MCPs (decision rules)" + `.agents/instructions/agent-tool-resolution.md` | The owning skill or MCP (`azure-devops`, `/playwright-cli`) |
 
 ### By Role
 
@@ -388,7 +381,7 @@ Never write the update into `CLAUDE.md`: it is a generated one-line shim, and `a
 
 - **AGENTS.md** - Operational context (project root), always-on layer loaded by every harness; sections in `.agents/instructions/`
 - **README.md** - Project overview for humans
-- `.agents/README.md` - Variable resolution contract (`{{VAR}}`, `<<VAR>>`, `{{jira.<slug>}}`)
+- `.agents/README.md` - Variable resolution contract (`{{VAR}}`, `<<VAR>>`)
 - `.context/ADR/README.md` - Test-architecture decision records (when to write one, status lifecycle, index)
 - `/test-automation` skill - KATA Architecture entry point
 - `.agents/skills/` - Workflow skills (each one self-describes via its SKILL.md)

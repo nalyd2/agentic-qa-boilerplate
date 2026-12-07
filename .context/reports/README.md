@@ -21,13 +21,12 @@ Verify with `git check-ignore -v .context/reports/<file>`.
 |---|---|---|
 | `regression-{env}-{date}.md` | `/regression-testing` | Suite run report + GO / CAUTION / NO-GO verdict |
 | `test-framework-adaptation-plan.md` | `/test-framework-adaptation` | Adaptation plan, written before the approval gate |
-| `jira-components-plan.json` | `/jira-administration` mode `components` | Component sync plan, written before the approval gate |
-| `test-map.html` | `bun run tests:map` | Coverage map rendered from the synced `.context/PBI/` tree |
+| `test-map.html` | `bun run tests:map` | Coverage map rendered from whatever `.context/PBI/` folders exist on disk; no tracker call, so a tree no workflow populated reports gaps |
 | `test-breakdown/{scope-slug}.json` + `.html` | `/test-automation explain` (JSON) + `bun run tests:explain:render` (HTML) | Plain-language breakdown of what the tests in one scope assert, with `file:line` for every assertion (slug rules: `test-automation/references/explain-tests.md`) |
 | `COVERAGE-MATRIX-{scope}.md` | `/test-documentation` | AC → scenario → TC → verdict grid for one documentation session |
 | `PRIORITIZATION-{scope}.md` | `/test-documentation` | ROI factors, score and Candidate / Manual / Deferred verdict per scenario |
 
-`{scope}` is the session scope — the same value as `.session/test-documentation/<scope>/`: a Jira key, a module slug, or `<YYYY-MM-DD>-adhoc`.
+`{scope}` is the session scope — the same value as `.session/test-documentation/<scope>/`: a work item id, a module slug, or `<YYYY-MM-DD>-adhoc`.
 
 Adding a writer means adding a row here. A file in this directory whose producer is not listed is orphaned output.
 
@@ -41,12 +40,17 @@ Its content moved to where each half belongs:
 |---|---|
 | The queue: which issues, in what order, who took each | `.session/sprint-testing/sprint-<N>/plan.md` (session-management §6) |
 | What happened, per closed issue | `.session/sprint-testing/sprint-<N>/progress.md` (append-only, §7) |
-| Anything the TEAM needs, not just this machine | the **STP** in Jira — `plan.md` mirrors its description, `progress.md` its comments |
+| Anything the TEAM needs, not just this machine | the **STP** comment on the `QA Master Test Plan` Epic in Azure DevOps; `plan.md` is the machine-local working copy of it |
 
-The STP and the STR are Jira items (`Test Plan` and `Test Execution`, parented to the QA process epics), and they **do** materialize on disk: an unfiltered `bun run jira:sync-issues pull` sweeps the four QA-process Epics and writes them as `.context/PBI/test-plans/STP-<KEY>-<slug>.md` and `.context/PBI/test-executions/STR-<KEY>-<slug>.md` (ADR-0001). What lands there is a **regenerable cache, not a deliverable** — gitignored, rebuilt by `bun run context:hydrate`, and present only on the machine that ran the sync. So the point still holds: anything the team has to share lives in Jira, and the local file is a read-only mirror of it.
+The STP and the STR are not files. The STP is a titled comment on the `QA Master Test Plan` Epic and the STR
+is a comment on the same Epic; the RTP is a Test Suite inside the project's Test Plan. Nothing mirrors any of
+them onto disk: read the Epic's comments with `wit_work_item` action `list_comments` and the plan with
+`testplan` action `list_suites` / `list_cases` (`agentic-qa-core/references/planning-ladder.md`). Use
+`.session/sprint-testing/sprint-<N>/plan.md` and `progress.md` as the machine-local working copies, and the
+comment as the copy the team reads.
 
 ## Related
 
-- Ticket-level artifacts (ATP, ATS, ATR, Tests, evidence) → `.context/PBI/`, a gitignored cache of Jira
-- Project-wide test strategy → the `QA Master Test Plan` Epic description in Jira, cached at `.context/PBI/qa-artifacts/master-test-plan.md` (gitignored, ADR-0007)
+- Ticket-level artifacts (ATP, ATS, ATR, Test Cases, evidence) → live work items in Azure DevOps, read through the `azure-devops` MCP server; `.context/PBI/` keeps only the committed `test-specs/` and the disposable scratch
+- Project-wide test strategy → the `QA Master Test Plan` Epic description in Azure DevOps, read live, never cached on disk (ADR-0007)
 - Test-architecture decisions → `.context/ADR/`, append-only and committed

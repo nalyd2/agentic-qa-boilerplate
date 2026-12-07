@@ -615,7 +615,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <h1 class="h1 anim-fade-up" data-anim="fade-up">Defect Management: Managing <span class="grad">Quality Through Its Incidents</span></h1>
   <p class="lede mt-m">Bug, Defect, Improvement: the same symptom, a different management strategy. How they are reported under a reusable quality standard, how they live in their workflow, and how they become metrics that answer quality questions.</p>
   <div class="speaker"><div class="av"></div><div><b>From report to metric</b><span>part 1: the 3 incidents · part 2: workflow + standard fields · part 3: measuring (ShopFlow example)</span></div></div>
-  <div class="deck-footer"><span class="mono">Jira · quality standard · ShopFlow example project (SHOP)</span><span class="slide-number" data-current="1" data-total="38"></span></div>
+  <div class="deck-footer"><span class="mono">Azure DevOps · quality standard · ShopFlow example project (SHOP)</span><span class="slide-number" data-current="1" data-total="38"></span></div>
   <div class="notes">Framing: this is NOT about test cases or test plans. It is about managing error incidents (Bug/Defect/Improvement): how they are reported, how they move and how they are measured. The end goal is for the product team to see the health of the app with their own eyes.</div>
 </section>
 
@@ -788,7 +788,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h1 class="h1">The Quality Standard<br><span class="grad">One Workflow, the Same Fields</span></h1>
     <p class="lede">The three incidents share <b>exactly</b> the same workflow scheme and the same fields. Reporting with discipline now is what makes measuring possible tomorrow.</p>
   </div>
-  <div class="notes">Make clear that this is a reusable management standard: a recommendation, not a universal law. But it is a proven, consistent standard that any team can adopt in Jira.</div>
+  <div class="notes">Make clear that this is a reusable management standard: a recommendation, not a universal law. But it is a proven, consistent standard that any team can adopt in Azure DevOps.</div>
 </section>
 
 <!-- 13. SAME SCHEME -->
@@ -800,8 +800,8 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-accent"><h4>Defect</h4><p class="dim">shared workflow</p></div>
     <div class="card card-accent"><h4>Improvement</h4><p class="dim">shared workflow</p></div>
   </div>
-  <div class="callout mt-l"><h4>Identical, byte for byte</h4><p>Same states (for example Open, In Progress...; the catalog is <span class="mono">.agents/jira-workflows.json</span>), same transitions, same fields to fill in. You change the <i>work type</i>, not the mechanics. This is deliberate: one mental model to manage all three.</p></div>
-  <div class="notes">Source: .agents/jira-workflows.json: the three share the same workflow_scheme. For the team it means zero extra learning curve when moving from one to another.</div>
+  <div class="callout mt-l"><h4>Identical, byte for byte</h4><p>Same states (for example Open, In Progress...; the catalog is <span class="mono">the Azure DevOps process definition</span>), same transitions, same fields to fill in. You change the <i>work type</i>, not the mechanics. This is deliberate: one mental model to manage all three.</p></div>
+  <div class="notes">Source: the Azure DevOps process definition: the three share the same workflow_scheme. For the team it means zero extra learning curve when moving from one to another.</div>
 </section>
 
 <!-- 14. LIFECYCLE -->
@@ -821,7 +821,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-soft"><h4 class="mono" style="font-size:15px">ReTest Passed</h4><p class="dim">Ready For QA → Closed. QA verifies the fix (success terminal).</p></div>
   </div>
   <div class="callout warn mt-m"><h4>Wired-in shortcuts and returns</h4><p><span class="mono">Hard pushed</span> skips the review (In Progress → Ready For QA). <span class="mono">back</span> reopens a Closed to Ready For QA when a regression slips in after sign-off.</p></div>
-  <div class="notes">Standard workflow; the real catalog is .agents/jira-workflows.json. This is the main path. The colors: gray=new, amber=indeterminate (work in progress), green=done. The state category matters for the metrics (part 3).</div>
+  <div class="notes">Standard workflow; the real catalog is the Azure DevOps process definition. This is the main path. The colors: gray=new, amber=indeterminate (work in progress), green=done. The state category matters for the metrics (part 3).</div>
 </section>
 
 <!-- 15. TRIAGE -->
@@ -837,7 +837,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="tnode"><div class="tt">is not a Bug → Enhancement</div><div class="ts"><b>Reclassification.</b> It was a requirement → enhancement. Terminal.</div></div>
     <div class="tnode"><div class="tt">defer → Deferred</div><div class="ts"><b>Postponed.</b> Accepted but not now. Resumable.</div></div>
   </div>
-  <div class="notes">Paths of the standard; the live set is .agents/jira-workflows.json. Triage is where a Bug can become an Improvement (is not a Bug → Enhancement). The four terminal exits (Duplicated, REJECTED, CNR, Enhancement) are "noise" that the report-quality metrics must watch.</div>
+  <div class="notes">Paths of the standard; the live set is the Azure DevOps process definition. Triage is where a Bug can become an Improvement (is not a Bug → Enhancement). The four terminal exits (Duplicated, REJECTED, CNR, Enhancement) are "noise" that the report-quality metrics must watch.</div>
 </section>
 
 <!-- 16. TERMINAL STATES -->
@@ -856,7 +856,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><td><b>ABORTED</b></td><td><span class="tag ok">done</span></td><td>Abandoned without a fix</td><td>Discarded</td></tr>
     </tbody>
   </table>
-  <div class="notes">Snapshot of the standard; real categories in .agents/jira-workflows.json. The category (new / indeterminate / done) is what Jira uses for coloring and for the gadgets. Duplicated + REJECTED + CNR together = the "noise" rate, a quality metric for the reporting process.</div>
+  <div class="notes">Snapshot of the standard; real categories in the Azure DevOps process definition. The category (new / indeterminate / done) is what Azure DevOps uses for coloring and for the gadgets. Duplicated + REJECTED + CNR together = the "noise" rate, a quality metric for the reporting process.</div>
 </section>
 
 <!-- 17. FIELDS -->
@@ -889,7 +889,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
   </div>
   <div class="callout mt-m"><h4>Golden rule</h4><p>Every field you leave empty is a question the dashboard <b>will not be able to answer</b>. Discipline when reporting IS the raw material of the metric.</p></div>
-  <div class="notes">The field matrix per work type lives in agentic-qa-core/references/defect-management-doctrine.md (Part 5); the catalog of field definitions is the required: block of .agents/jira-required.yaml. The slide shows the pedagogical grouping. The summary follows the Epic:Component:Symptom pattern, which is already groupable. It connects with Components on the next slide.</div>
+  <div class="notes">The field matrix per work type lives in agentic-qa-core/references/defect-management-doctrine.md (Part 5); the catalog of field definitions is the required: block of the Azure DevOps process definition. The slide shows the pedagogical grouping. The summary follows the Epic:Component:Symptom pattern, which is already groupable. It connects with Components on the next slide.</div>
 </section>
 
 <!-- 18. SEVERITY / PRIORITY -->
@@ -919,14 +919,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <h4>Error Type: the symptom</h4>
       <p class="dim mb-s">Inferred when reporting, from the observed behavior.</p>
       <div class="row wrap" style="gap:8px">
-        <span class="tag">functional</span><span class="tag">visual</span><span class="dim" style="font-size:12px">example · options in <span class="mono">.agents/jira-fields.json</span> (error_type); the ShopFlow dashboard data below uses those options</span>
+        <span class="tag">functional</span><span class="tag">visual</span><span class="dim" style="font-size:12px">example · options in <span class="mono">the Azure DevOps process definition</span> (error_type); the ShopFlow dashboard data below uses those options</span>
       </div>
     </div>
     <div class="card card-accent">
       <h4>Root Cause: the cause</h4>
       <p class="dim mb-s">Set <b>after</b> the fix, in the post-mortem.</p>
       <div class="row wrap" style="gap:8px">
-        <span class="tag">code_error</span><span class="tag">requirement_error</span><span class="dim" style="font-size:12px">example · options in <span class="mono">.agents/jira-fields.json</span> (root_cause)</span>
+        <span class="tag">code_error</span><span class="tag">requirement_error</span><span class="dim" style="font-size:12px">example · options in <span class="mono">the Azure DevOps process definition</span> (root_cause)</span>
       </div>
     </div>
   </div>
@@ -938,11 +938,11 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide compact" data-title="Components">
   <p class="kicker">the underrated field</p>
   <h2 class="h2" data-anim="fade-up"><span class="grad">Components</span>: Group to Measure</h2>
-  <p class="lede mt-s">A native Jira field, configurable so it appears on every incident. Its superpower: <b>grouping</b> Bugs, Defects and Improvements by the part of the product they affect.</p>
+  <p class="lede mt-s">A native Azure DevOps field, configurable so it appears on every incident. Its superpower: <b>grouping</b> Bugs, Defects and Improvements by the part of the product they affect.</p>
   <div class="grid g2 mt-m">
     <div class="card card-accent">
       <h4>Real functional modules, not epics</h4>
-      <p class="dim">Each component = a <b>real functional module</b> of the app (the route <span class="mono">/checkout/cart</span> → component <b>Cart</b>). They are derived from the <b>source</b> and the <b>backlog scope</b> (a module not yet built is declared in advance), and reconciled via <span class="mono">jira-administration</span> mode <span class="mono">components</span> with a plan a human approves. The "epic" axis is already covered by parent/link, so do not duplicate it here.</p>
+      <p class="dim">Each component = a <b>real functional module</b> of the app (the route <span class="mono">/checkout/cart</span> → component <b>Cart</b>). They are derived from the <b>source</b> and the <b>backlog scope</b> (a module not yet built is declared in advance), and reconciled against the project area paths with a plan a human approves. The "epic" axis is already covered by parent/link, so do not duplicate it here.</p>
     </div>
     <div class="card card-accent">
       <h4>What it is really for</h4>
@@ -951,7 +951,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
   </div>
   <div class="callout mt-m"><h4>And ShopFlow always fills it in</h4><p>All <b>40 incidents</b> in ShopFlow mark their Component, so the ownership dashboard exists and says which module concentrates the defects. The rule in one line: <i>what you do not fill in, you cannot measure</i>. That is why it is hygiene recommendation #1, and ShopFlow leaves none empty. We look at it in part 3.</p></div>
-  <div class="notes">Emphasis: Components maps real functional modules of the app (derived from the code and the backlog scope, reconciled with jira-administration mode components under human approval). They are NOT derived from epics: that axis is already carried by parent and issue-link. ShopFlow fills it in on all 40 incidents, which is why its ownership dashboard can be drawn in full. It is the field most teams forget and the one that enables the most questions.</div>
+  <div class="notes">Emphasis: Components maps real functional modules of the app (derived from the code and the backlog scope, reconciled with the project area paths, under human approval). They are NOT derived from epics: that axis is already carried by parent and issue-link. ShopFlow fills it in on all 40 incidents, which is why its ownership dashboard can be drawn in full. It is the field most teams forget and the one that enables the most questions.</div>
 </section>
 
 <!-- 21. QUIZ 2 -->
@@ -1012,7 +1012,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <li>"Are we stopping defects before they escape?"</li>
         <li>"Which component fails the most?"</li>
         <li>"Is fix quality getting better or worse?"</li>
-        <li>Product opens Jira and <b>understands</b> the health</li>
+        <li>Product opens Azure DevOps and <b>understands</b> the health</li>
       </ul>
     </div>
   </div>
@@ -1072,12 +1072,12 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <div class="notes">THIS is the core slide. The order is always: question first, metric second, field last. Each row can be built directly (or nearly so) with the fields of the standard. Escape Rate is the star, and the next slide develops it.</div>
 </section>
 
-<!-- 27. JQL -->
-<section class="slide" data-title="JQL">
+<!-- 27. WIQL -->
+<section class="slide" data-title="WIQL">
   <p class="kicker">from question to query</p>
-  <h2 class="h2" data-anim="fade-up">JQL: the Language of Dashboards</h2>
+  <h2 class="h2" data-anim="fade-up">WIQL: the Language of Dashboards</h2>
   <div class="terminal mt-s">
-    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>JQL · SHOP project (example)</span></div>
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>WIQL · SHOP project (example)</span></div>
 <pre><span class="cmt"># All critical defects still open</span>
 <span class="kw">project</span> = SHOP <span class="kw">AND</span> issuetype <span class="kw">in</span> (Bug, Defect) <span class="kw">AND</span> <span class="str">"Severity[Select List]"</span> = Critical <span class="kw">AND</span> statusCategory != Done
 
@@ -1091,7 +1091,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <span class="cmt"># Report noise: discarded</span>
 <span class="kw">project</span> = SHOP <span class="kw">AND</span> status <span class="kw">in</span> (Duplicated, REJECTED, <span class="str">"Cannot Reproduce"</span>)  <span class="cmt">→ 3</span></pre>
   </div>
-  <div class="notes">JQL is the engine behind every dashboard gadget. A well-posed quality question translates almost 1:1 into a JQL clause + a group-by. Show that the fields are literally the filters.</div>
+  <div class="notes">WIQL is the engine behind every dashboard gadget. A well-posed quality question translates almost 1:1 into a WIQL clause + a group-by. Show that the fields are literally the filters.</div>
 </section>
 
 <!-- 28. METRICS TERMINOLOGY -->
@@ -1129,14 +1129,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
 <!-- 30. DASHBOARD BLUEPRINT -->
 <section class="slide" data-title="Dashboard">
-  <p class="kicker">the product home in jira</p>
+  <p class="kicker">the product home in azure-devops</p>
   <h2 class="h2" data-anim="fade-up">The Dashboard Product Wants to See</h2>
   <div class="grid g3 mt-s">
     <div class="card card-accent"><h4>Overall health</h4><p class="dim">Gadgets: by <b>type</b>, by <b>status</b> (lifecycle slice), Escape Rate. <span class="tag ok">ready in ShopFlow</span></p></div>
     <div class="card card-accent"><h4>Severity &amp; cause</h4><p class="dim">Pie by <b>Severity</b>, by <b>Root Cause</b>, by <b>Error Type</b>. <span class="tag ok">ready in ShopFlow</span></p></div>
     <div class="card card-accent"><h4>Ownership</h4><p class="dim">By <b>Component</b> + Reopen trend + Aging. <span class="tag ok">ready: Components at 100%</span></p></div>
   </div>
-  <div class="callout mt-m"><h4>The end goal</h4><p>A page where the PO/PM opens Jira and, without asking anyone, <b>sees</b>: how many live incidents, how serious, which part of the app suffers, whether the fix is improving. Incident management becomes transparent.</p></div>
+  <div class="callout mt-m"><h4>The end goal</h4><p>A page where the PO/PM opens Azure DevOps and, without asking anyone, <b>sees</b>: how many live incidents, how serious, which part of the app suffers, whether the fix is improving. Incident management becomes transparent.</p></div>
   <div class="notes">Close the arc: the dashboard is NOT about tests (that is another presentation), it is about incident management. In ShopFlow the three blocks are built in full because every field is filled in: health, severity/cause, ownership.</div>
 </section>
 

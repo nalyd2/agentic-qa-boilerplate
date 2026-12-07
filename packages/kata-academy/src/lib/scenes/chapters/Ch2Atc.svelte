@@ -57,7 +57,7 @@
       <div class="contrast-col">
         <span class="tag ok">ATC — cambia estado</span>
         <p class="mini">
-          Hace login (crea una sesión). Lleva <code>@atc('PROJ-101')</code> y cada
+          Hace login (crea una sesión). Lleva <code>@atc('12101')</code> y cada
           ejecución reporta su resultado.
         </p>
       </div>

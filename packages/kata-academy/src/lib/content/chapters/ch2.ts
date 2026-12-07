@@ -20,7 +20,7 @@ export interface AtcPart {
 /** ATC real de API — tests/components/api/AuthApi.ts (dossier §5.3). */
 export const atcSample = {
   title: 'tests/components/api/AuthApi.ts',
-  code: `@atc('PROJ-101')
+  code: `@atc('12101')
 async authenticateSuccessfully(
   credentials: LoginPayload,
 ): Promise<[APIResponse, TokenResponse, LoginPayload]> {
@@ -54,7 +54,7 @@ export const atcParts: AtcPart[] = [
     name: 'Identidad',
     lines: [1],
     explain:
-      '@atc(\'PROJ-101\') es el carnet de la pieza: el ID de su ticket en el TMS. Cada vez que el método corre, su resultado se reporta con ese ID.',
+      '@atc(\'12101\') es el carnet de la pieza: el ID de su ticket en el TMS. Cada vez que el método corre, su resultado se reporta con ese ID.',
   },
   {
     badge: '②',
@@ -109,7 +109,7 @@ export const uiSample = {
   private readonly submitButton = () =>
     this.page.locator('button[type="submit"]').or(this.page.getByTestId('submit-button'));
 
-  @atc('PROJ-101')
+  @atc('12101')
   async submitFormWithValidData(data: ExampleFormData) {
     await this.goto();
 

@@ -181,8 +181,8 @@ export function generateSpec(stack: PieceDef[]): GeneratedSpec {
   lines.push('import { expect, test } from \'@TestFixture\';');
   if (needsConfig) { lines.push('import { config } from \'@variables\';'); }
   lines.push('');
-  lines.push('test.describe(\'UPEX-100: Assembled user flow\', () => {');
-  lines.push(`  test('UPEX-100: should complete the assembled flow', async (${fixtureParam}) => {`);
+  lines.push('test.describe(\'12100: Assembled user flow\', () => {');
+  lines.push(`  test('12100: should complete the assembled flow', async (${fixtureParam}) => {`);
 
   if (stack.length === 0) {
     lines.push(`${IND}// (vacío) añade piezas del catálogo — el spec se escribe solo`);

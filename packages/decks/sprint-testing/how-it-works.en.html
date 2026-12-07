@@ -357,7 +357,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -437,7 +437,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="row wrap mt-l" style="gap:12px">
         <span class="chip"><span class="dot" style="background:var(--accent)"></span>Planning · Execution · Reporting</span>
         <span class="chip"><span class="dot" style="background:var(--good)"></span>Story · Bug · Sprint-wide</span>
-        <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>Jira = source of truth</span>
+        <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>Azure DevOps = source of truth</span>
       </div>
     </div>
     <div class="notes">Deck for the /sprint-testing skill: how the AI drives the manual QA of a ticket during the sprint. → to advance, S presenter mode, O overview, F fullscreen.</div>
@@ -453,7 +453,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <span class="wchip"><b>single-issue</b> one Story or one Bug</span>
         <span class="wchip"><b>sprint-wide</b> sprint N · 1 or N executors</span>
         <span class="wchip"><b>asked</b> mode in Session Start</span>
-        <span class="wchip">← comes from <b>/shift-left-testing</b> (the ATP published in Jira, not the label alone, shortens Planning)</span>
+        <span class="wchip">← comes from <b>/shift-left-testing</b> (the ATP published in Azure DevOps, not the label alone, shortens Planning)</span>
       </div>
       <div class="wrow">
         <div class="wnode stop"><span class="wn">Gate 0</span><div class="wt">Preflight</div><div class="wd">Probe env, creds, tools, TMS</div><div class="wg">blocking RED → STOP</div></div>
@@ -490,14 +490,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <table class="tt sm mt-m">
       <thead><tr><th>Mode</th><th>Input</th><th>Output</th></tr></thead>
       <tbody>
-        <tr><td><b>single-issue · User Story</b></td><td>A Story ID in Ready For QA</td><td>ATS + ATP + ATR + QA comment · ticket transitioned to QA approved · TC outlines (native) or Tests grouped in the ATS and executed (xray). No STP and no sprint session pair.</td></tr>
-        <tr><td><b>single-issue · Bug</b></td><td>A Bug ID with the fix on staging</td><td>Triage decision → Code Review only, or full verification with ATP + ATR (xray: 1 in-sprint repro Test · native: no TCs, defers to Documentation)</td></tr>
-        <tr><td><b>sprint-wide</b></td><td>A sprint number <span class="mono">N</span></td><td>Session pair <span class="mono">sprint-&lt;N&gt;/</span> (<span class="mono">plan.md</span> + <span class="mono">progress.md</span>) · <span class="mono">STP</span> find-or-create and live in Jira · per-issue artifacts · interruption and resume</td></tr>
+        <tr><td><b>single-issue · User Story</b></td><td>A Story ID in Ready For QA</td><td>ATS + ATP + ATR + QA comment · ticket transitioned to QA approved · TC outlines (native) or Tests grouped in the ATS and executed (azure-devops). No STP and no sprint session pair.</td></tr>
+        <tr><td><b>single-issue · Bug</b></td><td>A Bug ID with the fix on staging</td><td>Triage decision → Code Review only, or full verification with ATP + ATR (azure-devops: 1 in-sprint repro Test · native: no TCs, defers to Documentation)</td></tr>
+        <tr><td><b>sprint-wide</b></td><td>A sprint number <span class="mono">N</span></td><td>Session pair <span class="mono">sprint-&lt;N&gt;/</span> (<span class="mono">plan.md</span> + <span class="mono">progress.md</span>) · <span class="mono">STP</span> find-or-create and live in Azure DevOps · per-issue artifacts · interruption and resume</td></tr>
       </tbody>
     </table>
     <div class="grid g2 mt-m">
-      <div class="card"><p class="lbl">The mode question, always</p><p class="small mt-s">Session Start asks: the whole QA backlog of the sprint (<span class="mono">sprint-wide</span>) or one issue (<span class="mono">single-issue</span>)? A sprint number is a hint, not an answer. It is skipped only when the first token of the arguments names the mode: <span class="mono">/sprint-testing sprint-wide 12</span> · <span class="mono">/sprint-testing single-issue UPEX-123</span>. In sprint-wide a second question follows: one executor or a fleet?</p></div>
-      <div class="card card-accent"><p class="lbl">Scope by JQL, same cadence</p><p class="small mt-s">The sprint comes from a <b>JQL</b> with the <span class="mono">coverable</span> work types the project declares, intersected with what the instance actually has (a missing type is skipped with a note, it never blocks). Every issue pays the same <b>4 dispatches</b>: Session Start → Planning → Execution → Reporting.</p></div>
+      <div class="card"><p class="lbl">The mode question, always</p><p class="small mt-s">Session Start asks: the whole QA backlog of the sprint (<span class="mono">sprint-wide</span>) or one issue (<span class="mono">single-issue</span>)? A sprint number is a hint, not an answer. It is skipped only when the first token of the arguments names the mode: <span class="mono">/sprint-testing sprint-wide 12</span> · <span class="mono">/sprint-testing single-issue 12123</span>. In sprint-wide a second question follows: one executor or a fleet?</p></div>
+      <div class="card card-accent"><p class="lbl">Scope by WIQL, same cadence</p><p class="small mt-s">The sprint comes from a <b>WIQL query</b> with the <span class="mono">coverable</span> work types the project declares, intersected with what the instance actually has (a missing type is skipped with a note, it never blocks). Every issue pays the same <b>4 dispatches</b>: Session Start → Planning → Execution → Reporting.</p></div>
     </div>
     <div class="notes">The mode is not inferred from how the invocation is written: "QA sprint 12" can mean either one. Only sprint-wide creates the sprint session pair and the STP; single-issue creates neither. We say "issue" and not "story" because bugs, defects, tech debt and improvements are coverable too, and there is no "inline" path for a single issue: both modes run the same sequence of 4 subagents. A worker does not ask: its brief fixes the mode. A routine without a brief stops and reports.</div>
   </section>
@@ -507,7 +507,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="kicker">Gate 0 · runs BEFORE everything</p>
     <h2 class="h2 md">Readiness Preflight: <span class="grad">probe, don't assume</span></h2>
     <div class="grid g2 mt-m">
-      <div class="card"><p class="lbl">Law 1 · args-as-answers</p><p class="small mt-s">"QA UPEX-123 on staging" already answers env and scope. Only the <b>gaps</b> get asked, in a single checklist.</p></div>
+      <div class="card"><p class="lbl">Law 1 · args-as-answers</p><p class="small mt-s">"QA 12123 on staging" already answers env and scope. Only the <b>gaps</b> get asked, in a single checklist.</p></div>
       <div class="card"><p class="lbl">Law 2 · probe, don't assume</p><p class="small mt-s">A configured MCP stays <b>RED</b> until it actually responds. Every capability is probed before it is used.</p></div>
     </div>
     <table class="tt sm mt-m">
@@ -515,7 +515,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tbody>
         <tr><td><b>Env reachable</b> (REQUIRED)</td><td><span class="mono">curl -sI {{WEB_URL}}</span> + API root: 2xx/3xx passes; dead env → STOP before writing a single plan</td></tr>
         <tr><td><b>Credentials + roles</b> (REQUIRED)</td><td><span class="mono">.env</span> per environment · one token per role via <span class="mono">bun run api:login</span></td></tr>
-        <tr><td><b>Jira + TMS modality</b> (REQUIRED)</td><td>loads <span class="mono">/acli</span> · resolves jira-xray vs jira-native · loads <span class="mono">/xray-cli</span> if it applies</td></tr>
+        <tr><td><b>Azure DevOps + TMS</b> (REQUIRED)</td><td>loads <span class="mono">azure-devops MCP</span> · resolves the Azure DevOps project and plan</td></tr>
         <tr><td><b>Per surface</b> (depending on scope)</td><td>OpenAPI MCP (schema only) · DBHub MCP · Playwright · an inbox that can <b>receive</b> (magic-link)</td></tr>
       </tbody>
     </table>
@@ -531,10 +531,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="grid g2 mt-m" style="align-items:start">
       <div class="stack">
         <ul class="big tight tight">
-          <li>Computes the <span class="mono">&lt;scope&gt;</span>: <span class="mono">UPEX-123</span> or <span class="mono">sprint-7/UPEX-123</span> (sprint-wide).</li>
+          <li>Computes the <span class="mono">&lt;scope&gt;</span>: <span class="mono">12123</span> or <span class="mono">sprint-7/12123</span> (sprint-wide).</li>
           <li>Reads <span class="mono">progress.md</span>: last completed stage, pending BUG_FOUND or TOOL FAILURE.</li>
           <li>Resumes <b>without asking</b> and says so in the report. Restart (it archives the aborted session first) and abort only when the launcher or the brief says so; a worker picks up its own scope and never restarts.</li>
-          <li>In sprint-wide it runs at <b>two levels</b>: once on <span class="mono">sprint-7</span> on entry ("queue of n, k closed, next is X") and again on <span class="mono">sprint-7/UPEX-123</span> when entering each issue.</li>
+          <li>In sprint-wide it runs at <b>two levels</b>: once on <span class="mono">sprint-7</span> on entry ("queue of n, k closed, next is X") and again on <span class="mono">sprint-7/12123</span> when entering each issue.</li>
         </ul>
       </div>
       <div class="mk sm">.session/sprint-testing/&lt;scope&gt;/
@@ -547,7 +547,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 .context/PBI/.../STORY-&lt;KEY&gt;-&lt;slug&gt;/
   context.md · evidence/   &larr; the ticket's local stuff</div>
     </div>
-    <div class="card mt-m"><p class="small"><b>Two memories, two questions.</b> <span class="dim"><span class="mono">progress.md</span> decides "which stage is next?" · <span class="mono">test-session-memory.md</span> carries the TMS modality + ticket context that every subagent reads. Both are checked on resume. Both live in <span class="mono">.session/</span>, never in the PBI folder: a re-sync of the PBI cache would destroy the file.</span></p></div>
+    <div class="card mt-m"><p class="small"><b>Two memories, two questions.</b> <span class="dim"><span class="mono">progress.md</span> decides "which stage is next?" · <span class="mono">test-session-memory.md</span> carries the TMS + ticket context that every subagent reads. Both are checked on resume. Both live in <span class="mono">.session/</span>, never in the PBI folder: a re-sync of the PBI cache would destroy the file.</span></p></div>
     <div class="notes">The resume contract comes from session-management.md §4. Interrupting a session loses nothing: the next run detects the state and picks up exactly where it stopped.</div>
   </section>
 
@@ -557,9 +557,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2 md">Session Start: sync, context, PBI folder</h2>
     <div class="grid g2 mt-m" style="align-items:start">
       <ul class="big tight tight">
-        <li><b>Resolves the TMS modality</b> and <span class="mono">testing.tc_creation_stage</span>; both stay fixed for the session. ATP = <span class="mono">Test Plan</span>, ATR = <span class="mono">Test Execution</span>, ATS = <span class="mono">Test Set</span>; the Story's custom field is only a fallback.</li>
+        <li><b>Resolves the TMS</b> and <span class="mono">testing.tc_creation_stage</span>; both stay fixed for the session. ATP = <span class="mono">Test Plan</span>, ATR = <span class="mono">Test Execution</span>, ATS = <span class="mono">Test Set</span>; the Story's custom field is only a fallback.</li>
         <li><b>Sprint-wide only:</b> STP find-or-create on the first ticket (<span class="mono">STP: Sprint#{N}: {goal}</span>). single-issue creates no STP.</li>
-        <li><b>Fetches the ticket:</b> <span class="mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span> → reads the <span class="mono">.md</span> files and the Team Discussion in <span class="mono">comments.md</span>. Never <span class="mono">acli view</span> for custom fields.</li>
+        <li><b>Fetches the ticket:</b> <span class="mono">wit_work_item get &lt;KEY&gt;</span> → reads the <span class="mono">.md</span> files and the Team Discussion in <span class="mono">comments.md</span>. Never <span class="mono">wit_work_item get</span> for custom fields.</li>
         <li><b>Loads context + code:</b> business maps, master test plan, <span class="mono">module-context.md</span> (synced from the <span class="mono">## Module Context (QA)</span> section of the Epic), repos, data via DBHub.</li>
       </ul>
       <div class="mk sm">.context/PBI/epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/
@@ -579,19 +579,19 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <!-- 7. STAGE 1 FLOW -->
   <section class="slide snug" data-title="Planning">
     <p class="kicker">Planning <span class="dim">(historically Stage 1)</span> · from ACs to an executable plan</p>
-    <h2 class="h2 md">Seven phases, from triage to the <span class="grad">ATP</span> in Jira</h2>
+    <h2 class="h2 md">Seven phases, from triage to the <span class="grad">ATP</span> in Azure DevOps</h2>
     <table class="tt sm mt-m">
       <thead><tr><th>Phase</th><th>What it produces</th></tr></thead>
       <tbody>
-        <tr><td><b>0 · Triage</b></td><td>Short-circuit only with cited evidence: the pre-sprint ATP published in Jira, <span class="mono">shift-left-*</span> labels less than 30 days old and unchanged ACs (skips phases 1-3; labels alone run the full flow) · veto · risk score · data feasibility: <b>Discover / Modify / Generate</b> per AC</td></tr>
+        <tr><td><b>0 · Triage</b></td><td>Short-circuit only with cited evidence: the pre-sprint ATP published in Azure DevOps, <span class="mono">shift-left-*</span> labels less than 30 days old and unchanged ACs (skips phases 1-3; labels alone run the full flow) · veto · risk score · data feasibility: <b>Discover / Modify / Generate</b> per AC</td></tr>
         <tr><td><b>1-2 · Analysis</b></td><td>Business + technical context · ambiguities and gaps marked <span class="mono">NEEDS PO/DEV CONFIRMATION</span></td></tr>
         <tr><td><b>3 · Refined ACs</b></td><td>Each AC rewritten as Given/When/Then with specific data</td></tr>
         <tr><td><b>4-5 · Test outlines</b></td><td>Derivation by technique (1:N) · name <span class="mono">Should &lt;BEHAVIOR&gt; &lt;CONDITION&gt;</span> · edge cases + data strategy · a case that depends on a precondition another person owes (a dev running a sync by hand) is <b>requested now</b> in a Story comment: who and by when</td></tr>
-        <tr><td><b>6 · Traceability</b></td><td>Set-first order (xray): <span class="mono">ATS: {KEY}: {title}</span> (Test Set → QA Test Artifacts epic, the Story's components) with ALL the TCs → <span class="mono">ATP: {KEY}: {title}</span> (Test Plan → QA Master Test Plan epic, created from the shift-left field) → <span class="mono">ATR: {KEY}: Story Testing</span> (Test Execution → QA Test Artifacts epic) ALWAYS with a Test Environment (<span class="mono">active_env</span>) · Plan/Exec lists derived from the ATS membership</td></tr>
+        <tr><td><b>6 · Traceability</b></td><td>Set-first order (azure-devops): <span class="mono">ATS: {KEY}: {title}</span> (Test Set → QA Test Artifacts epic, the Story's components) with ALL the TCs → <span class="mono">ATP: {KEY}: {title}</span> (Test Plan → QA Master Test Plan epic, created from the shift-left field) → <span class="mono">ATR: {KEY}: Story Testing</span> (Test Execution → QA Test Artifacts epic) ALWAYS with a Test Environment (<span class="mono">active_env</span>) · Plan/Exec lists derived from the ATS membership</td></tr>
       </tbody>
     </table>
     <div class="card mt-m"><p class="small"><b>Before authoring.</b> <span class="dim">Consults <span class="mono">business-domain-context</span> (<span class="mono">bun run context:map business-domain-context</span>) so ACs, outlines and titles use the canonical terms; a new term is <b>proposed</b> through that skill's refresh, and the map is never edited by hand. A hard-to-reverse test architecture decision leaves the plan for an ADR in <span class="mono">.context/ADR/</span> (S15).</span></p></div>
-    <div class="notes">The ATP is the testing spec. It lives in Jira (S14): it is written into the Test Plan issue (or the custom field as a fallback), synced down and re-read; the local .md is never authored by hand.</div>
+    <div class="notes">The ATP is the testing spec. It lives in Azure DevOps (S14): it is written into the Test Plan issue (or the custom field as a fallback), synced down and re-read; the local .md is never authored by hand.</div>
   </section>
 
   <!-- 8. DESIGN DOCTRINE -->
@@ -620,43 +620,43 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="kicker">Planning · the rule that shapes the skill</p>
     <h2 class="h2 md">When does a TC become a <span class="grad">work item</span>?</h2>
     <table class="tt sm mt-m">
-      <thead><tr><th></th><th>jira-native modality</th><th>jira-xray modality (<span class="mono">bun xray</span>)</th></tr></thead>
+      <thead><tr><th></th><th>Azure DevOps</th></tr></thead>
       <tbody>
-        <tr><td><b>Planning</b></td><td><b>Outlines only</b> in the ATP (name + 1 line). No <span class="mono">Test</span> issues: a native Test is documentation and waits for the Documentation gate.</td><td><b>Creates + executes</b> <span class="mono">Test</span> issues for the outlines, at executable detail, grouped in the ATS (per-Story Test Set) and executed through a Test Execution: the Test IS Xray's unit of execution.</td></tr>
-        <tr><td><b>Execution</b></td><td>Runs the outlines + explores beyond them; PASS/FAIL in the session memory.</td><td>Executes the Tests + explores. An exploratory probe becomes a Test only if it found a defect or is worth repeating.</td></tr>
-        <tr><td><b>Documentation</b></td><td><b>Creates</b> Tests only for what is regression-worthy, after the ROI.</td><td><b>Selects + promotes</b> to the <b>Regression Test Plan (RTP)</b> (the project's long-lived <span class="mono">Test Plan</span>, the one <span class="mono">/regression-testing</span> writes every RTR against) + Test Set, and enriches them.</td></tr>
+        <tr><td><b>Planning</b></td><td><b>Creates + executes</b> <span class="mono">Test</span> issues for the outlines, at executable detail, grouped in the ATS (per-Story Test Set) and executed through a Test Execution: the Test IS Azure DevOps Test Plans's unit of execution.</td></tr>
+        <tr><td><b>Execution</b></td><td>Executes the Tests + explores. An exploratory probe becomes a Test only if it found a defect or is worth repeating.</td></tr>
+        <tr><td><b>Documentation</b></td><td><b>Selects + promotes</b> to the <b>Regression Test Plan (RTP)</b> (the project's long-lived <span class="mono">Test Plan</span>, the one <span class="mono">/regression-testing</span> writes every RTR against) + Test Set, and enriches them.</td></tr>
       </tbody>
     </table>
     <div class="grid g3 mt-m">
       <div class="card"><p class="lbl">Format, once per batch</p><p class="small mt-s"><b>Manual</b> or <b>Gherkin</b>? It is suggested, <b>you choose</b>, and it applies to the whole batch. In a fleet the brief declares it.</p></div>
-      <div class="card"><p class="lbl">Manual in two steps</p><p class="small mt-s">Xray Cloud <b>silently drops</b> inline steps: create without steps and add them <b>one by one</b>.</p></div>
+      <div class="card"><p class="lbl">Manual in two steps</p><p class="small mt-s">Azure DevOps <b>silently drops</b> inline steps: create without steps and add them <b>one by one</b>.</p></div>
       <div class="card card-accent"><p class="lbl">The project knob</p><p class="small mt-s"><span class="mono">testing.tc_creation_stage</span>: <span class="mono">auto</span> = this table · <span class="mono">sprint-testing</span> = Tests in both · <span class="mono">test-documentation</span> = in neither.</p></div>
     </div>
-    <div class="notes">Guiding principle: a test is persisted to the REGRESSION repository because it will be re-executed, never to inflate a count. The sprint's execution artifact is not the curated repository: that one is decided by the ROI in Documentation. The testing.tc_creation_stage knob is resolved together with the modality; empty or unknown = auto, announced once. Choosing test-documentation in an Xray project has a cost that the user is told about beforehand: with no Tests there is no Test Execution, the ATR carries no runs and the per-TC evidence lives only in its body.</div>
+    <div class="notes">Guiding principle: a test is persisted to the REGRESSION repository because it will be re-executed, never to inflate a count. The sprint's execution artifact is not the curated repository: that one is decided by the ROI in Documentation. The testing.tc_creation_stage knob is resolved together with the TMS; empty or unknown = auto, announced once. Choosing test-documentation in an Azure DevOps Test Plans project has a cost that the user is told about beforehand: with no Tests there is no Test Execution, the ATR carries no runs and the per-TC evidence lives only in its body.</div>
   </section>
 
   <!-- 9b. TRACEABILITY -->
   <section class="slide" data-title="Traceability">
     <p class="kicker">Planning · the trace, before touching a browser</p>
     <h2 class="h2 md">The <span class="grad">ATS</span> carries the coverage; ATP and ATR are administrative</h2>
-    <div class="mk sm mt-m">Story ── is tested by ── ATS: UPEX-123: {title}       &larr; coverage (Xray panel)
-                         ├─ TC→ATS  UPEX-123: TC1: should …
-                         └─ TC→ATS  UPEX-123: TC2: should …
-                            (xray also writes the internal membership, never instead of the link)
-Story ── ATP: UPEX-123: {title}          administrative · zero coverage
-Story ── ATR: UPEX-123: Story Testing     administrative · zero coverage
+    <div class="mk sm mt-m">Story ── is tested by ── ATS: 12123: {title}       &larr; coverage (Azure DevOps Test Plans panel)
+                         ├─ TC→ATS  12123: TC1: should …
+                         └─ TC→ATS  12123: TC2: should …
+                            (azure-devops also writes the internal membership, never instead of the link)
+Story ── ATP: 12123: {title}          administrative · zero coverage
+Story ── ATR: 12123: Story Testing     administrative · zero coverage
 ATP and ATR test lists = DERIVED from the ATS membership (S17)</div>
     <div class="grid g2 mt-m" style="align-items:start">
-      <div class="card"><p class="lbl">Three-edge check (Gotcha 9)</p><p class="small mt-s">Link List on Story + ATP + ATR, or <span class="mono">bun xray trace UPEX-123</span>. It verifies Story↔ATS, full membership, Story↔ATP and Story↔ATR, and that the lists match the ATS. A TC linked directly to the Story is a last resort: only if the instance has no Test Set work type.</p></div>
+      <div class="card"><p class="lbl">Three-edge check (Gotcha 9)</p><p class="small mt-s">Link List on Story + ATP + ATR, or <span class="mono">wit_work_item get</span> with the links expanded. It verifies Story↔ATS, full membership, Story↔ATP and Story↔ATR, and that the lists match the ATS. A TC linked directly to the Story is a last resort: only if the instance has no Test Set work type.</p></div>
       <div class="card"><p class="lbl">Canonical Test title</p><p class="small mt-s">If Planning creates the <span class="mono">Test</span> issue, the summary is born canonical: <span class="mono">{US_ID}: TC#: should &lt;result&gt; [&lt;connector&gt; &lt;condition&gt;] [given &lt;precondition&gt;]</span>. The <span class="mono">#</span> is assigned once and never renumbered; Documentation re-verifies it on promotion.</p></div>
     </div>
     <p class="small dim mt-s">The one declared exception to the ATP item: <span class="mono">qa.methodology.gate_mode: light</span> may collapse it per sprint, written in the STP with its debt item (S2).</p>
-    <div class="notes">TC∈ATS is always a TC→ATS link (slug test), in jira-xray and in jira-native; jira-xray also writes Xray's internal membership. TC∈ATP and TC∈ATR stay internal to Xray. Placement cascade for a TC in the cache: TC→ATS→Story (primary) · TC→ATP→Story (placement only) · TC→Story direct (last resort) · if none, orphan. Canon: agentic-qa-core/references/traceability-linking.md §9.</div>
+    <div class="notes">TC∈ATS is always a TC→ATS link (slug test), in Azure DevOps; Azure DevOps also writes Test Suite membership. TC∈ATP and TC∈ATR stay internal to Azure DevOps Test Plans. Placement cascade for a TC in the cache: TC→ATS→Story (primary) · TC→ATP→Story (placement only) · TC→Story direct (last resort) · if none, orphan. Canon: agentic-qa-core/references/traceability-linking.md §9.</div>
   </section>
 
   <!-- 9c. LIFECYCLE -->
   <section class="slide" data-title="Lifecycle">
-    <p class="kicker">Planning and Reporting · states in Jira</p>
+    <p class="kicker">Planning and Reporting · states in Azure DevOps</p>
     <h2 class="h2 md">No artifact stays where <span class="grad">create</span> left it</h2>
     <table class="tt sm mt-m">
       <thead><tr><th>Artifact</th><th>Born in</th><th>Planning leaves it in</th><th>Reporting closes it in</th></tr></thead>
@@ -669,11 +669,11 @@ ATP and ATR test lists = DERIVED from the ATS membership (S17)</div>
       </tbody>
     </table>
     <div class="grid g2 mt-s" style="align-items:start">
-      <div class="card"><p class="lbl">Assignee = yourself, at creation (S19)</p><p class="small mt-s">ATP, ATS, ATR and every Test are born with an <span class="mono">assignee</span>. Xray refuses to edit the membership of a Test Plan that is not yours: an ATP with no owner fails halfway through the flow. If find-or-create returns someone else's, it asks; it never reassigns silently.</p></div>
-      <div class="card"><p class="lbl">Unmapped slug (S18)</p><p class="small mt-s">Lists the live transitions, proposes the closest one in <b>one</b> question, fires the live id if you say yes and recommends <span class="mono">bun run jira:sync-workflows</span>. If you choose to skip it, it stays as a declared N/A; a silent skip, never.</p></div>
+      <div class="card"><p class="lbl">Assignee = yourself, at creation (S19)</p><p class="small mt-s">ATP, ATS, ATR and every Test are born with an <span class="mono">assignee</span>. Azure DevOps Test Plans refuses to edit the membership of a Test Plan that is not yours: an ATP with no owner fails halfway through the flow. If find-or-create returns someone else's, it asks; it never reassigns silently.</p></div>
+      <div class="card"><p class="lbl">Unmapped slug (S18)</p><p class="small mt-s">Lists the live transitions, proposes the closest one in <b>one</b> question, fires the live id if you say yes and recommends <span class="mono">wit_work_item get_type</span>. If you choose to skip it, it stays as a declared N/A; a silent skip, never.</p></div>
     </div>
     <p class="small dim mt-s">Every Test goes with the QA Test Repository epic as parent; the ATR is born with its Test Environment.</p>
-    <div class="notes">ATS and ATR stay open on purpose when leaving Planning: the membership is not final and the run has not happened. Reporting closes the ATR and completes the ATP but leaves the ATS at designing on purpose, as the hand-off marker to Stage 4; /test-documentation closes it after the ROI verdict. No environment, no ATR. Canon: agentic-qa-core/references/artifact-lifecycle.md §1 (table), §2 (assignee), §4 (fallback). State and transition names are slugs resolved by .agents/jira-workflows.json; each project maps them to its real names. A bug's Re-Test Execution follows the same rule as the ATR: it is born active and closes when the repro Test's run is recorded. An ATP frozen in planning or a TC in draft after its stage is a reportable harness defect: it tells the team the work never went through.</div>
+    <div class="notes">ATS and ATR stay open on purpose when leaving Planning: the membership is not final and the run has not happened. Reporting closes the ATR and completes the ATP but leaves the ATS at designing on purpose, as the hand-off marker to Stage 4; /test-documentation closes it after the ROI verdict. No environment, no ATR. Canon: agentic-qa-core/references/artifact-lifecycle.md §1 (table), §2 (assignee), §4 (fallback). State and transition names are slugs resolved by the Azure DevOps process definition; each project maps them to its real names. A bug's Re-Test Execution follows the same rule as the ATR: it is born active and closes when the repro Test's run is recorded. An ATP frozen in planning or a TC in draft after its stage is a reportable harness defect: it tells the team the work never went through.</div>
   </section>
 
   <!-- 10. BUG PATH -->
@@ -688,8 +688,8 @@ ATP and ATR test lists = DERIVED from the ATS membership (S17)</div>
       </tbody>
     </table>
     <div class="grid g2 mt-m" style="align-items:start">
-      <div class="card"><p class="lbl">No veto → risk score</p><p class="small mt-s">New feature <b>+3</b> · dynamic data <b>+3</b> · explicit ACs <b>+2</b> · user-facing <b>+2</b> · effort &gt;4h <b>+2</b> · high priority <b>+1</b> · multi-component <b>+1</b> → <b>0-3 LOW</b> (Code Review) · <b>4-7 MEDIUM</b> (full ATP) · <b>8+ HIGH</b> (ATP + extended edges). It is presented to the user; with no person, the brief decides, and with no brief the routine stops before Jira.</p></div>
-      <div class="card"><p class="lbl">Bug run rules</p><p class="small mt-s">Retest ATP + ATR. <b>jira-xray:</b> 1 repro Test created in-sprint when verifying the fix (1:N if the scope justifies it), executed in the <span class="mono">ReTest:</span> Execution. <b>jira-native:</b> no TCs in the sprint, defers to Documentation, as always. It runs: reproduce the original → verify the fix → regression in adjacent areas → DB if it is an integrity bug. <b>Golden rule:</b> if it deserves regression, Documentation ends with a persistent Test: reuse the repro one or create one.</p></div>
+      <div class="card"><p class="lbl">No veto → risk score</p><p class="small mt-s">New feature <b>+3</b> · dynamic data <b>+3</b> · explicit ACs <b>+2</b> · user-facing <b>+2</b> · effort &gt;4h <b>+2</b> · high priority <b>+1</b> · multi-component <b>+1</b> → <b>0-3 LOW</b> (Code Review) · <b>4-7 MEDIUM</b> (full ATP) · <b>8+ HIGH</b> (ATP + extended edges). It is presented to the user; with no person, the brief decides, and with no brief the routine stops before Azure DevOps.</p></div>
+      <div class="card"><p class="lbl">Bug run rules</p><p class="small mt-s">Retest ATP + ATR. <b>Azure DevOps:</b> 1 repro Test created in-sprint when verifying the fix (1:N if the scope justifies it), executed in the <span class="mono">ReTest:</span> Execution. It runs: reproduce the original → verify the fix → regression in adjacent areas → DB if it is an integrity bug. <b>Golden rule:</b> if it deserves regression, Documentation ends with a persistent Test: reuse the repro one or create one.</p></div>
     </div>
     <div class="notes">Anti-pattern S5: no failure skips the veto → risk-score → severity + root cause tree. If the retest fails or the bug does not always reproduce, <span class="mono">diagnosing-bugs</span> narrows down the condition that triggers it, without fixing or instrumenting product code; a bug with no repro goes back to the reporter. Before closing a LOW, <span class="mono">blast-radius</span> measures what else the fix breaks (by hand if it is not installed). A hardcoded typo gets SKIP; anything that touches money, data or auth gets tested even if the diff looks trivial.</div>
   </section>
@@ -753,7 +753,7 @@ ATP and ATR test lists = DERIVED from the ATS membership (S17)</div>
     <p class="kicker">Execution · browser sessions and evidence</p>
     <h2 class="h2 md">One login per role, every capture with its <span class="grad">path</span></h2>
     <div class="grid g2 mt-m" style="align-items:start">
-      <div class="card"><p class="lbl">One session per ticket, one state per role</p><p class="small mt-s">A named session (<span class="mono">-s=UPEX-123</span>), in memory. The login comes from the role's state, <span class="mono">.auth/&lt;env&gt;-&lt;role&gt;.json</span> via <span class="mono">state-load</span>, never typed during exploration. And that state is produced only by the app's real login: no service-role key, no user-admin API, no server-generated magic link, no hand-built JWT (<span class="mono">browser-sessions.md</span> §4). Two roles = two sessions. Each session is closed before the report and <span class="mono">playwright-cli list</span> proves it.</p></div>
+      <div class="card"><p class="lbl">One session per ticket, one state per role</p><p class="small mt-s">A named session (<span class="mono">-s=12123</span>), in memory. The login comes from the role's state, <span class="mono">.auth/&lt;env&gt;-&lt;role&gt;.json</span> via <span class="mono">state-load</span>, never typed during exploration. And that state is produced only by the app's real login: no service-role key, no user-admin API, no server-generated magic link, no hand-built JWT (<span class="mono">browser-sessions.md</span> §4). Two roles = two sessions. Each session is closed before the report and <span class="mono">playwright-cli list</span> proves it.</p></div>
       <div class="card"><p class="lbl">Agentic Pair Testing</p><p class="small mt-s">The AI and you in your own Chrome. Governed by <span class="mono">testing.browser.pair_mode</span> in <span class="mono">.agents/project.yaml</span>: <span class="mono">null</span> asks once and saves the answer · <span class="mono">true</span> is the default mode · <span class="mono">false</span> uses dedicated sessions, and pair only if you ask for it, with one confirmation.</p></div>
       <div class="card"><p class="lbl">Explicit destination (Gotcha 8)</p><p class="small mt-s">Nobody repoints the <span class="mono">outputDir</span> of <span class="mono">.playwright/cli.config.json</span>: it stays in the tool's directory. Each capture carries its path into the ticket's <span class="mono">evidence/</span> (the <span class="mono">outputDir</span> does not apply the same way to a <span class="mono">.png</span>), and the path is shown in chat as soon as it exists.</p></div>
       <div class="card"><p class="lbl">Visual or position bug</p><p class="small mt-s">Overlap, misalignment, a shifted axis: before reporting, load <span class="mono">/bug-screenshot-annotation</span>, which marks up the capture (circles, arrows, callouts) locally. The annotated PNG goes first as evidence. A text finding does not need it.</p></div>
@@ -776,10 +776,10 @@ ATP and ATR test lists = DERIVED from the ATS membership (S17)</div>
       </tbody>
     </table>
     <div class="grid g2 mt-m">
-      <div class="card"><p class="lbl">ATR by modality</p><p class="small mt-s"><b>jira-xray:</b> Test Execution description + each Test Run status. <b>jira-native:</b> <span class="mono">acceptance_test_results</span> custom field (or fallback comment) → sync → re-read. No ATR snapshot, no report (S3).</p></div>
+      <div class="card"><p class="lbl">ATR by TMS</p><p class="small mt-s"><b>Azure DevOps:</b> the ATR is written on the work item (comment + evidence attachment) and re-read after writing; native Test Runs come from the CI pipeline. No ATR snapshot, no report (S3).</p></div>
       <div class="card"><p class="lbl">Severity recalibration (§5.0)</p><p class="small mt-s">A security/auth FAIL that smells like a framework default (cookie flags, CSP/HSTS): hypothesis + <b>one fact</b> of verification + human decision → <span class="mono">PASSED WITH ISSUES</span> (GO-with-debt), not a blocker.</p></div>
     </div>
-    <div class="card mt-m"><p class="small" style="margin:0"><b>Rich-text bodies (S6).</b> <span class="dim">Rich-text bodies (ATP, ATR, Test description) are written in Markdown, converted and validated with the <span class="mono">.agents/skills/acli/scripts/md-to-adf.ts</span> converter, and what gets published is the resulting ADF JSON; through the CLI path, <span class="mono">acli</span> never converts Markdown on its own.</span></p></div>
+    <div class="card mt-m"><p class="small" style="margin:0"><b>Rich-text bodies (S6).</b> <span class="dim">Rich-text bodies (ATP, ATR, Test description) are written in Markdown and the MCP converts them (<span class="mono">format: Markdown</span>); the body is read back after writing.</span></p></div>
     <div class="notes">The QA comment is a summary; the ATR is the audit record; never duplicate it in a second store (S4). Mixed results use PASSED WITH ISSUES and still hand the passing TCs to Documentation.</div>
   </section>
 
@@ -794,7 +794,7 @@ ATP and ATR test lists = DERIVED from the ATS membership (S17)</div>
     </div>
     <div class="grid g2 mt-m" style="align-items:start">
       <div class="card"><p class="lbl">Three axes, never mixed</p><p class="small mt-s"><b>parent</b> = the "QA Defect Management" process epic (never a product epic) · <b>issue link</b> = the originating Story · <b>components</b> = the affected product module. <span class="mono">qa_assignee</span> = yourself, never overwriting an existing owner.</p></div>
-      <div class="card"><p class="lbl">Severity → priority (lookup)</p><p class="small mt-s"><span class="mono">critica</span>→Highest · <span class="mono">mayor</span>→High · <span class="mono">moderada</span>→Medium · <span class="mono">menor</span>→Low · <span class="mono">trivial</span>→Lowest (slugs from <span class="mono">.agents/jira-required.yaml</span>; override with justification). Title: <span class="mono">&lt;EPIC&gt;: &lt;COMPONENT&gt;: &lt;summary&gt;</span>.</p></div>
+      <div class="card"><p class="lbl">Severity → priority (lookup)</p><p class="small mt-s"><span class="mono">critica</span>→Highest · <span class="mono">mayor</span>→High · <span class="mono">moderada</span>→Medium · <span class="mono">menor</span>→Low · <span class="mono">trivial</span>→Lowest (slugs from <span class="mono">the Azure DevOps process definition</span>; override with justification). Title: <span class="mono">&lt;EPIC&gt;: &lt;COMPONENT&gt;: &lt;summary&gt;</span>.</p></div>
     </div>
     <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">Discipline.</b> <span class="dim">A reproducible repro + evidence or no ticket (S12) · one layer per bug, never UI+API+DB mixed (S8) · search for duplicates first · full draft in view and <b>your confirmation</b> before creating anything.</span></p></div>
     <div class="notes">Canon: agentic-qa-core/references/defect-management-doctrine.md, mandatory load before reporting. The classification follows the FEATURE's lifecycle, not where the problem was found.</div>
@@ -826,7 +826,7 @@ Reporting · its own lines
       </div>
       <div class="stack">
         <div class="card"><p class="lbl">How it is answered</p><p class="small mt-s">Each line is <b>YES</b> or <b>N/A with its reason</b>; a blank line counts as a failure. A <b>NO</b> leaves the stage in NEEDS REVISION and nothing advances. Lightweight: it answers from what it already did, with at most one extra read.</p></div>
-        <div class="card card-accent"><p class="lbl">Session footer, in chat only</p><p class="small mt-s">Each capture shows its path as soon as it exists; at close, the consolidated list (verified on disk, annotations first). Then the footer: skills, MCPs and CLIs used, testing levels touched with an explicit "none" and <span class="mono">Refinements proposed:</span>. Never in a Jira comment or in the ATR.</p></div>
+        <div class="card card-accent"><p class="lbl">Session footer, in chat only</p><p class="small mt-s">Each capture shows its path as soon as it exists; at close, the consolidated list (verified on disk, annotations first). Then the footer: skills, MCPs and CLIs used, testing levels touched with an explicit "none" and <span class="mono">Refinements proposed:</span>. Never in a Azure DevOps comment or in the ATR.</p></div>
       </div>
     </div>
     <div class="notes">Canon: agentic-qa-core/references/artifact-lifecycle.md §5 (verifier) and agentic-qa-core/references/session-footer-contract.md (footer). This skill's framing is about execution: "levels touched" are the pyramid levels that were exercised by hand or exploratorily. Each subagent returns the footer fields and the orchestrator assembles it once at close. The session's lessons are proposed in .session/sprint-testing/&lt;scope&gt;/refinements.md and never applied to the live skill.</div>
@@ -835,10 +835,10 @@ Reporting · its own lines
   <!-- 16. SPRINT-WIDE + CHECKPOINTS -->
   <section class="slide" data-title="Sprint-wide">
     <p class="kicker">Sprint-wide mode · processing the whole sprint</p>
-    <h2 class="h2 md">The plan is local, the <span class="grad">state</span> lives in Jira</h2>
+    <h2 class="h2 md">The plan is local, the <span class="grad">state</span> lives in Azure DevOps</h2>
     <div class="grid g2 mt-s" style="align-items:start">
       <ul class="big tight tight">
-        <li>The scope comes from a <b>JQL</b> with the coverable work types the project declares.</li>
+        <li>The scope comes from a <b>WIQL query</b> with the coverable work types the project declares.</li>
         <li>Local: the usual session pair in <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: <span class="mono">plan.md</span> (scope, waves, assignment) and <span class="mono">progress.md</span> (append-only).</li>
         <li>Loop with one executor: first <b>PENDING</b> issue of Wave 1 → the same 4 dispatches → summary → the next one, with no pause. STOP on TOOL FAILURE · ⏸ on blocking BUG_FOUND.</li>
         <li><b>Sprint close:</b> the <span class="mono">STR: Sprint#{N}: Regression Testing</span> is created as a recap, the STP is closed and open shift-right plan rows are checked. Each regression run of the sprint leaves its own RTR, from <span class="mono">/regression-testing</span>.</li>
@@ -846,10 +846,10 @@ Reporting · its own lines
       <div class="stack">
         <div class="card card-accent"><p class="lbl">The state the team sees = the STP</p><p class="small mt-s">The <b>description</b> carries the stable plan (one writer, read-first); the <b>comments</b>, the append-only progress per closed issue. If they clash with a Story's ATR, <b>the ATR wins</b>.</p></div>
         <div class="card"><p class="lbl">Checkpoint per stage (S11)</p><p class="small mt-s">After each subagent, the orchestrator records the stage in <span class="mono">progress.md</span>.</p></div>
-        <div class="card"><p class="lbl">Archive on close</p><p class="small mt-s"><span class="mono">.session/…</span> → <span class="mono">.session/.archive/&lt;date&gt;-…</span> + summary to persistent memory. What remains is Jira: STP, ATP, ATR, bugs.</p></div>
+        <div class="card"><p class="lbl">Archive on close</p><p class="small mt-s"><span class="mono">.session/…</span> → <span class="mono">.session/.archive/&lt;date&gt;-…</span> + summary to persistent memory. What remains is Azure DevOps: STP, ATP, ATR, bugs.</p></div>
       </div>
     </div>
-    <div class="notes">The plan.md + progress.md pair is the same convention the other workflow skills use: local scaffolding, not a deliverable: it never travels to another machine. What the team consults is the STP in Jira. Phase 0 runs at two levels: once on sprint-N on entry (how far the sprint has come) and again per issue on sprint-N/KEY when entering each one, so resuming an interrupted sprint is fine-grained: it picks up the exact issue and the exact stage.</div>
+    <div class="notes">The plan.md + progress.md pair is the same convention the other workflow skills use: local scaffolding, not a deliverable: it never travels to another machine. What the team consults is the STP in Azure DevOps. Phase 0 runs at two levels: once on sprint-N on entry (how far the sprint has come) and again per issue on sprint-N/KEY when entering each one, so resuming an interrupted sprint is fine-grained: it picks up the exact issue and the exact stage.</div>
   </section>
 
   <!-- 16b. FLEET MODE -->
@@ -868,7 +868,7 @@ Reporting · its own lines
       <div class="card"><p class="lbl">Worker</p><p class="small mt-s">single-issue on its KEY. Recognized by the <span class="mono">fleet worker</span> token in the prompt and by its brief, not by env vars. No checkpoints, no skipping preflight or MCP probes, until <span class="mono">worker_done</span>.</p></div>
       <div class="card"><p class="lbl"><span class="mono">launch.txt</span>, always</p><p class="small mt-s">In <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: one self-contained line per issue, regenerated in full each round. With no orchestrator, you open N terminals and paste one line in each.</p></div>
     </div>
-    <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">Rounds ≠ waves.</b> <span class="dim">A wave is a Jira state bucket (which issues are eligible); a round is how many run at once, up to <span class="mono">orchestration.max_workers</span>, which is a cap and never the switch. If no orchestrator is available, the skill does not name it: not in the plan, not in the preflight, not in the ATR.</span></p></div>
+    <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">Rounds ≠ waves.</b> <span class="dim">A wave is a Azure DevOps state bucket (which issues are eligible); a round is how many run at once, up to <span class="mono">orchestration.max_workers</span>, which is a cap and never the switch. If no orchestrator is available, the skill does not name it: not in the plan, not in the preflight, not in the ATR.</span></p></div>
     <div class="notes">Fleet mode turns on only with two conditions: the mode is sprint-wide and the user answered the executors question with N. With N=1 nothing changes, byte for byte. The orchestration gate decides one thing only: who opens the sessions (the orchestrator launches and supervises them, or the human pastes the lines from launch.txt). Human decisions stay with the conductor: it asks the TC format once per batch and writes it into every brief, and each round closes with a summary and the next round follows. The worker creates no sprint state, mints no tokens and runs no bulk syncs; whatever it would need to ask goes out as an ask to the conductor. Canon: sprint-testing/references/fleet-conductor.md.</div>
   </section>
 
@@ -878,26 +878,26 @@ Reporting · its own lines
     <h2 class="h2 md">The skill, the mode and the rest of the arguments</h2>
     <div class="grid g2 mt-m" style="align-items:start">
       <div class="mk sm">Claude Code
-&gt; /sprint-testing single-issue UPEX-277
+&gt; /sprint-testing single-issue 12277
 &gt; /sprint-testing sprint-wide 12
-&gt; /sprint-testing UPEX-277      &larr; asks the mode
+&gt; /sprint-testing 12277      &larr; asks the mode
 
 OpenCode · Codex
 &gt; load the sprint-testing skill, single-issue mode,
-  issue UPEX-277
+  issue 12277
 &gt; load the sprint-testing skill, sprint-wide mode,
   sprint 12
 
 Pi
-&gt; /skill:sprint-testing single-issue UPEX-277
+&gt; /skill:sprint-testing single-issue 12277
 &gt; /skill:sprint-testing sprint-wide 12
 
 Phrases like these trigger it too
-&gt; QA this user story · retest bug UPEX-445
+&gt; QA this user story · retest bug 12445
 &gt; process sprint 5 · resume sprint testing</div>
       <div class="stack">
         <div class="card"><p class="lbl">The first token decides</p><p class="small mt-s">If the first argument names a mode, that is the mode; if not, Session Start asks. Open the host as it is (<span class="mono">claude</span>, <span class="mono">opencode</span>, <span class="mono">codex</span>, <span class="mono">pi</span> or its app): each MCP reads <span class="mono">.env</span> on its own.</p></div>
-        <div class="card"><p class="lbl">Read at Session Start</p><p class="small mt-s"><span class="mono">.agents/project.yaml</span> · Jira catalogs · context maps + MTP · the ticket via <span class="mono">jira:sync-issues</span>. The <span class="mono">.env</span> stays out: the AI never opens it.</p></div>
+        <div class="card"><p class="lbl">Read at Session Start</p><p class="small mt-s"><span class="mono">.agents/project.yaml</span> · Azure DevOps catalogs · context maps + MTP · the ticket via <span class="mono">wit_work_item</span>. The <span class="mono">.env</span> stays out: the AI never opens it.</p></div>
         <div class="card card-accent"><p class="lbl">The human keeps the judgment calls</p><p class="small mt-s">Mode · Story · triage · bugs · deferral OK · retry/skip/abort.</p></div>
       </div>
     </div>
@@ -910,7 +910,7 @@ Phrases like these trigger it too
     <h2 class="h2" data-anim="fade-up">The agent executes. The evidence proves. <span class="grad">The person decides.</span></h2>
     <table class="tt sm mt-m">
       <tr><th>Stage</th><th>The agent does</th><th>The person signs</th><th>Autonomy</th></tr>
-      <tr><td><b>Planning</b></td><td>creates the ATS → ATP → ATR set, derives TCs or outlines depending on the modality, decides the UI / API / DB surfaces through triage, veto and risk score</td><td>nothing at Stage 1: the skill explains, reports and goes on</td><td><b>2</b></td></tr>
+      <tr><td><b>Planning</b></td><td>creates the ATS → ATP → ATR set, derives TCs or outlines depending on the TMS, decides the UI / API / DB surfaces through triage, veto and risk score</td><td>nothing at Stage 1: the skill explains, reports and goes on</td><td><b>2</b></td></tr>
       <tr><td><b>Execution</b></td><td>runs the smoke as Go/No-Go, executes the outlines, explores beyond them through the triforce, proposes bugs with the severity already derived</td><td>the triage of each bug and the <b>filing</b> of each bug; any severity recalibration on security or auth</td><td><b>3</b></td></tr>
       <tr><td><b>Reporting</b></td><td>fills in the ATR, writes the QA comment, creates and verifies the traceability links</td><td>the workflow transition (<span class="mono">qa_sign_off</span> / <span class="mono">defect_reported</span>); with deferrals, first the owner's explicit OK on the list</td><td><b>2</b></td></tr>
     </table>
@@ -930,10 +930,10 @@ Phrases like these trigger it too
         <div class="card"><p class="lbl">Regression</p><p class="small mt-s"><span class="mono">/regression-testing</span>: suites in CI + GO / CAUTION / NO-GO verdict.</p></div>
       </div>
       <div class="grid g2 mt-m">
-        <div class="card"><p class="lbl">Artifacts a run leaves behind</p><p class="small mt-s">ATP + ATR in Jira closed, ATS left at designing for /test-documentation to close · live STP (sprint-wide only) · QA comment · transitioned ticket · classified and linked bugs · PBI folder with <span class="mono">context.md</span> and <span class="mono">evidence/</span> · <span class="mono">test-session-memory.md</span> in <span class="mono">.session/sprint-testing/&lt;scope&gt;/</span> · archived session.</p></div>
+        <div class="card"><p class="lbl">Artifacts a run leaves behind</p><p class="small mt-s">ATP + ATR in Azure DevOps closed, ATS left at designing for /test-documentation to close · live STP (sprint-wide only) · QA comment · transitioned ticket · classified and linked bugs · PBI folder with <span class="mono">context.md</span> and <span class="mono">evidence/</span> · <span class="mono">test-session-memory.md</span> in <span class="mono">.session/sprint-testing/&lt;scope&gt;/</span> · archived session.</p></div>
         <div class="card card-accent"><p class="lbl">Three golden rules</p><p class="small mt-s"><b>1</b> Order is law: smoke before triforce, comment before transition. <b>2</b> Triage everything: the veto wins, a FAIL is not an automatic Critical. <b>3</b> Traceable or it did not happen: the TC→ATS→Story cascade (the ATS↔Story link is the coverage; ATP/ATR are administrative).</p></div>
       </div>
-      <p class="small dim mt-m">Try it: <span class="mono">/sprint-testing single-issue UPEX-277</span> · ← → navigate · S presenter · O overview</p>
+      <p class="small dim mt-m">Try it: <span class="mono">/sprint-testing single-issue 12277</span> · ← → navigate · S presenter · O overview</p>
     </div>
     <div class="notes">Close: point to the downstream stages and invite them to run a real ticket. All the content comes from sprint-testing's SKILL.md and its references; when in doubt, SKILL.md wins.</div>
   </section>

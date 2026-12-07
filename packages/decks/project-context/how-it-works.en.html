@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -439,7 +439,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="row wrap mt-l" style="gap:12px">
       <span class="chip"><span class="dot" style="background:var(--accent)"></span>One mode per run</span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span>UPDATE: only what is stale, diff and OK</span>
-      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>The MTP lives in Jira</span>
+      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>The MTP lives in Azure DevOps</span>
     </div>
     <div class="notes">Deck for the project-context skill, a workflow type. It owns the context artifacts that get regenerated: the three business maps that live inside its context skills, and the Master Test Plan. It also creates project-specific context skills for other aspects. Press → to advance, S for presenter mode, O for overview, F for fullscreen.</div>
   </section>
@@ -548,7 +548,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <div class="card"><p class="lbl">Where it stops</p><p class="small mt-s">A hard dependency that fails or a rejected overwrite: it stops. A soft dependency that is missing: <i>Discovery Gap</i> and it keeps going.</p></div>
       </div>
     </div>
-    <div class="notes">This gate is the core of the skill and applies the same to all three maps. For the Master Test Plan the logic is the same, but the source of truth is the Epic description in Jira: if the local cache does not appear after syncing, it is CREATE; if it appears, UPDATE with diff and approval. Detail of the freshness check: agentic-qa-core/references/business-context-maps.md §5. With nobody present, a routine does not overwrite the map: it leaves the candidate under .session/project-context/candidates/ and applies it only if its brief approves the overwrite.</div>
+    <div class="notes">This gate is the core of the skill and applies the same to all three maps. For the Master Test Plan the logic is the same, but the source of truth is the Epic description in Azure DevOps: if the local cache does not appear after syncing, it is CREATE; if it appears, UPDATE with diff and approval. Detail of the freshness check: agentic-qa-core/references/business-context-maps.md §5. With nobody present, a routine does not overwrite the map: it leaves the candidate under .session/project-context/candidates/ and applies it only if its brief approves the overwrite.</div>
   </section>
 
   <!-- 5. ANATOMÍA DEL MAPA -->
@@ -675,11 +675,11 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="notes">The MTP is the product altitude of the planning ladder: strategy for the whole system. Depth per feature drops one rung, to each feature's FTP. It includes no flow diagrams, catalogs or test cases: those live in the maps and in the TMS. Source: project-context/references/test-plan.md.</div>
   </section>
 
-  <!-- 10. MODO TEST-PLAN: JIRA -->
-  <section class="slide compact" data-title="El MTP en Jira">
+  <!-- 10. MODO TEST-PLAN: Azure DevOps -->
+  <section class="slide compact" data-title="El MTP en Azure DevOps">
     <p class="kicker">test-plan mode · 10 of 16</p>
-    <h2 class="h2">The MTP is written in <span class="grad">Jira</span>, not in a file</h2>
-    <svg class="dg mt-s" viewBox="0 0 1100 190" role="img" aria-label="Escritura del Master Test Plan en el Epic de Jira y lectura de vuelta">
+    <h2 class="h2">The MTP is written in <span class="grad">Azure DevOps</span>, not in a file</h2>
+    <svg class="dg mt-s" viewBox="0 0 1100 190" role="img" aria-label="Escritura del Master Test Plan en el Epic de Azure DevOps y lectura de vuelta">
       <defs><marker id="pc-a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker></defs>
       <rect class="bx" x="10" y="20" width="235" height="140" rx="12"/>
       <text class="t-l" x="26" y="46">STEP 1</text>
@@ -693,7 +693,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <text class="t-b" x="293" y="72">Replace only its section</text>
       <text class="t-m" x="293" y="96">## Master Test Plan</text>
       <text class="t-s" x="293" y="118">the PO's text stays intact</text>
-      <text class="t-s" x="293" y="138">ADF size check first</text>
+      <text class="t-s" x="293" y="138">Size check first</text>
       <path class="ln" d="M542 90H572" marker-end="url(#pc-a10)"/>
       <rect class="bx" x="574" y="20" width="235" height="140" rx="12"/>
       <text class="t-l" x="590" y="46">STEP 3</text>
@@ -705,16 +705,16 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <rect class="bx-good" x="841" y="20" width="249" height="140" rx="12"/>
       <text class="t-l" x="857" y="46">STEP 4 · RULE #16</text>
       <text class="t-b" x="857" y="72">Read it back</text>
-      <text class="t-m" x="857" y="96">jira:sync-issues get</text>
+      <text class="t-m" x="857" y="96">wit_work_item get</text>
       <text class="t-s" x="857" y="118">the cache is the proof,</text>
       <text class="t-s" x="857" y="138">not the success code</text>
     </svg>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
-      <div class="card card-accent"><p class="lbl">Source and cache</p><p class="small mt-s">Jira is the source of truth. The local copy is <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span>: gitignored, written by the sync, never edited by hand. Decision: <span class="mono">ADR-0007-mtp-in-jira.md</span>.</p></div>
-      <div class="card"><p class="lbl" style="color:var(--warn)">If it does not fit</p><p class="small mt-s">Jira has a cap on the description. If the serialized ADF goes over the check's limit, it <b>stops before writing</b> and proposes which sections move down to which FTP. It never truncates or splits the section.</p></div>
+      <div class="card card-accent"><p class="lbl">Source and cache</p><p class="small mt-s">Azure DevOps is the source of truth. The local copy is <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span>: gitignored, written by the sync, never edited by hand. Decision: <span class="mono">ADR-0007</span>.</p></div>
+      <div class="card"><p class="lbl" style="color:var(--warn)">If it does not fit</p><p class="small mt-s">Azure DevOps has a cap on the description. If the body goes over the check's limit, it <b>stops before writing</b> and proposes which sections move down to which FTP. It never truncates or splits the section.</p></div>
       <div class="card"><p class="lbl">Old local MTP</p><p class="small mt-s">If a project still has <span class="mono">.context/master-test-plan.md</span>, in CREATE it offers to seed the Epic from there, with your OK. It never deletes the file.</p></div>
     </div>
-    <div class="notes">Before any Jira operation it loads /acli. Rich text goes through the acli skill's markdown to ADF converter. Size is measured on the serialized ADF JSON, not on the visible text: tables and short lists are the ones that grow most. The measurements are in ADR-0007.</div>
+    <div class="notes">Before any Azure DevOps operation it loads azure-devops MCP. Rich text is sent as Markdown (<code>format: Markdown</code>) and the MCP converts it. Size is measured on the body that gets sent, not on the visible text: tables and short lists are the ones that grow most. The measurements are in ADR-0007.</div>
   </section>
 
   <!-- 11. REFRESH-ALL -->
@@ -807,7 +807,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <p class="small mt-s"><b>OpenCode and Codex:</b> load the <span class="mono">project-context</span> skill, mode <span class="mono">data</span> (or whichever applies).<br><b>Pi:</b> <span class="mono">/skill:project-context data</span></p>
           <p class="small mt-s dim">With no mode, it asks. <span class="mono">business-*-map</span> and <span class="mono">master-test-plan</span> remain only as trigger phrases.</p>
         </div>
-        <div class="card"><p class="lbl">Reads</p><p class="small mt-s">SUT code, database and API contract depending on the mode · other maps with <span class="mono">bun run context:map</span> · <span class="mono">.agents/project.yaml</span> · the MTP Epic via <span class="mono">/acli</span>.</p></div>
+        <div class="card"><p class="lbl">Reads</p><p class="small mt-s">SUT code, database and API contract depending on the mode · other maps with <span class="mono">bun run context:map</span> · <span class="mono">.agents/project.yaml</span> · the MTP Epic via <span class="mono">azure-devops MCP</span>.</p></div>
       </div>
       <div>
         <table class="tt tight">
@@ -815,14 +815,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <tr><td class="mono small">data</td><td class="small"><span class="mono">business-data-map.html</span> in <span class="mono">business-data-context</span></td></tr>
           <tr><td class="mono small">e2e</td><td class="small"><span class="mono">business-e2e-map.html</span> in <span class="mono">business-e2e-context</span></td></tr>
           <tr><td class="mono small">api</td><td class="small"><span class="mono">business-api-map.html</span> in <span class="mono">business-api-context</span></td></tr>
-          <tr><td class="mono small">test-plan</td><td class="small">Epic <b>QA Master Test Plan</b> in Jira · cache <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span></td></tr>
+          <tr><td class="mono small">test-plan</td><td class="small">Epic <b>QA Master Test Plan</b> in Azure DevOps · cache <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span></td></tr>
           <tr><td class="mono small">context-skill</td><td class="mono small">.agents/skills/&lt;aspect&gt;-context/</td></tr>
-          <tr><td class="mono small">coverage</td><td class="small"><span class="mono">gap-list.md</span> in <span class="mono">.session/project-context/coverage/</span> · Tech Stories in Jira only with your OK</td></tr>
+          <tr><td class="mono small">coverage</td><td class="small"><span class="mono">gap-list.md</span> in <span class="mono">.session/project-context/coverage/</span> · Tech Stories in Azure DevOps only with your OK</td></tr>
         </table>
         <p class="small dim mt-s">Each map goes in the skill's <span class="mono">references/</span>. Canonical list: <span class="mono">CONTEXT_MAP_SKILLS</span> in <span class="mono">cli/lib/context-maps.ts</span>.</p>
       </div>
     </div>
-    <div class="notes">The first token that matches a mode is the mode; the rest is forwarded untouched to the chosen mode. In context-skill, what follows is the aspect. Before any write to Jira, /acli is loaded, and the MTP cache is reloaded with bun run jira:sync-issues get or with bun run context:hydrate.</div>
+    <div class="notes">The first token that matches a mode is the mode; the rest is forwarded untouched to the chosen mode. In context-skill, what follows is the aspect. Before any write to Azure DevOps, azure-devops MCP is loaded, and the MTP cache is reloaded with wit_work_item get or with wit_work_item (MCP azure-devops).</div>
   </section>
 
   <!-- 16. HANDOFFS Y CIERRE -->
@@ -845,7 +845,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
     <div class="card card-accent mt-m">
       <p class="lbl">What the skill leaves behind</p>
-      <p class="small mt-s">HTML maps with dated sections and declared sources · a Master Test Plan in the Jira Epic, read back into the cache · explicit Discovery Gaps · proposed rules for context skills, never applied on their own.</p>
+      <p class="small mt-s">HTML maps with dated sections and declared sources · a Master Test Plan in the Azure DevOps Epic, read back into the cache · explicit Discovery Gaps · proposed rules for context skills, never applied on their own.</p>
     </div>
     <p class="small dim mt-m">Canon: <span class="mono">.agents/skills/project-context/SKILL.md</span> and <span class="mono">references/</span> · map contract: <span class="mono">agentic-qa-core/references/business-context-maps.md</span>.</p>
     <div class="notes">End of the walkthrough. The skill does not run testing workflows: it leaves the context ready for the stage skills to use. The map on slide 3 sums it all up: resolve a mode, load its reference, and pass the CREATE or UPDATE gate before writing.</div>

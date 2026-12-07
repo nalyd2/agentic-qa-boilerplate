@@ -44,8 +44,8 @@ export const floors: Floor[] = [
         code: `import { expect, test } from '@TestFixture';
 import { config } from '@variables';
 
-test.describe('UPEX-100: User session', () => {
-  test('UPEX-100: should be able to re-authenticate', async ({ api }) => {
+test.describe('12100: User session', () => {
+  test('12100: should be able to re-authenticate', async ({ api }) => {
     api.clearAuthToken();
 
     const credentials = {
@@ -131,7 +131,7 @@ test.describe('UPEX-100: User session', () => {
       {
         title: 'tests/components/api/AuthApi.ts — un ATC completo',
         sourcePath: 'tests/components/api/AuthApi.ts',
-        code: `@atc('PROJ-101')
+        code: `@atc('12101')
 async authenticateSuccessfully(
   credentials: LoginPayload,
 ): Promise<[APIResponse, TokenResponse, LoginPayload]> {

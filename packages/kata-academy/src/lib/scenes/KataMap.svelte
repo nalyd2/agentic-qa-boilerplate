@@ -102,14 +102,14 @@
     ['L3 componentes', 'los cocineros especializados'],
     [
       'ATC',
-      "LA RECETA perfeccionada (precondición = mise en place · acción = cocción · verificación = prueba de sabor · @atc('PROJ-101') = el nombre del plato en la carta)",
+      "LA RECETA perfeccionada (precondición = mise en place · acción = cocción · verificación = prueba de sabor · @atc('12101') = el nombre del plato en la carta)",
     ],
     ['Steps', 'mise en place compartido'],
     ['L4 Fixture', 'el pase: arma tu brigada justa'],
     ['Spec', 'la comanda (encadena platos)'],
     ['kata-manifest', 'el recetario maestro'],
     ['reporter / NDJSON', 'comandas marcadas plato a plato'],
-    ['Xray / Jira', 'el libro de reservas y reseñas'],
+    ['Azure DevOps', 'el libro de reservas y reseñas'],
     ['CI nocturno', 'el servicio de cada noche'],
     ['GO / NO-GO', 'la inspección antes de abrir'],
   ];

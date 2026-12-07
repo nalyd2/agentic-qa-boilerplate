@@ -64,7 +64,7 @@ Two corrections ride along, because leaving them would contradict the invariant.
 
 - `pull` does more work. The Epic sweep is an extra set of queries on every full hydrate, which costs wall-clock time on a large project. Mitigated by a skip flag in the style of the existing `--no-defects`, but the default path is slower than it was.
 - Two prefix vocabularies now coexist on disk: the acronym-derived one and the slug-derived fallback. A project mid-migration will see both, which is briefly confusing. The alternative — forcing conformance — would break sync for any project that has not adopted the grammar, which is worse.
-- Renaming `TESTPLAN-` to `ATP-` invalidates every existing local cache. Cheap here because the cache is gitignored and `bun run context:hydrate` rebuilds it, but anyone with a stale tree sees duplicate-looking files until they re-hydrate.
+- Renaming `TESTPLAN-` to `ATP-` invalidates every existing local cache. Cheap here because the cache is gitignored and a live `wit_work_item` read through the `azure-devops` MCP rebuilds it, but anyone with a stale tree sees duplicate-looking files until they re-hydrate.
 
 **Neutral / follow-ups.**
 

@@ -564,7 +564,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <h1 class="h1 anim-fade-up" data-anim="fade-up">El Arte del <span class="grad">Shift-Left Testing</span></h1>
   <p class="lede mt-m">Prevenir el defecto en los requisitos, no detectarlo tras la implementación. Cómo QA refina los Acceptance Criteria <b>antes</b> del sprint — y por qué todo proyecto lo necesita.</p>
   <div class="speaker"><div class="av"></div><div><b>Seleccionar → Refinar → Entregar</b><span>Shift-Left · QA entra en el backlog, no al final</span></div></div>
-  <div class="deck-footer"><span class="mono">Jira · estándar UPEX · /shift-left-testing</span><span class="slide-number" data-current="1" data-total="37"></span></div>
+  <div class="deck-footer"><span class="mono">Azure DevOps · estándar UPEX · /shift-left-testing</span><span class="slide-number" data-current="1" data-total="37"></span></div>
   <div class="notes">Encuadre: shift-left mueve la QA hacia la izquierda del ciclo — a la fase de requisitos. Refina ACs de Stories en backlog, destapa ambigüedades y huecos, y los entrega a PO/Dev ANTES del sprint. Dos pilares del deck: el CÓMO hacerlo bien y el POR QUÉ hacerlo en cada proyecto.</div>
 </section>
 
@@ -667,7 +667,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <div class="flow mt-m">
     <div class="stage"><div class="sx">1</div><div><h4>Selección</h4><p>Filtra candidatos del backlog (solo Stories), aplica veto + risk score, presenta tabla rankeada. WAIT por OK del usuario.</p></div></div>
     <div class="stage"><div class="sx">2</div><div><h4>Refinamiento <span class="dim2">(el corazón)</span></h4><p>Por Story: ambigüedades + huecos + edge cases no escritos + testabilidad. Refina ACs (Given/When/Then) y bosqueja outlines. Sin ejecutar.</p></div></div>
-    <div class="stage"><div class="sx">3</div><div><h4>Handoff</h4><p>Escribe a Jira: ACs refinados, ATP pre-sprint (alcance outline), preguntas a PO/Dev, labels, AI Effort, transición backlog → ready_for_dev. Batch report.</p></div></div>
+    <div class="stage"><div class="sx">3</div><div><h4>Handoff</h4><p>Escribe a Azure DevOps: ACs refinados, ATP pre-sprint (alcance outline), preguntas a PO/Dev, labels, AI Effort, transición backlog → ready_for_dev. Batch report.</p></div></div>
   </div>
   <div class="callout mt-m"><h4>Batch por diseño</h4><p>No hay modo single-issue: una sesión refina N Stories (sweet spot <b>1-12</b>) para que PO + Dev lead corran un solo pase de grooming con el equipo. >12 → divide en sesiones.</p></div>
   <div class="notes">Selección → Refinamiento → Handoff, siempre en ese orden. Cada fase tiene un gate de usuario. Batch porque shift-left se hace en grooming de equipo.</div>
@@ -703,9 +703,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <li><b>Para en Ready For Dev</b>: nunca avanza más allá. La Story sale con el AI Effort asignado y el PO decide si se parte.</li>
     </ul>
     <ul class="blist">
-      <li><b>Sin código, sin commit</b> — Jira es canónico. El <span class="mono">shift-left-refinement.md</span> es working artifact gitignored.</li>
+      <li><b>Sin código, sin commit</b> — Azure DevOps es canónico. El <span class="mono">shift-left-refinement.md</span> es working artifact gitignored.</li>
       <li><b>Sin test data, sin parametrización</b> — outline names only. Eso se difiere a in-sprint.</li>
-      <li><b>Sin TCs pre-sprint</b>: solo nombres de outline. El ítem <span class="mono">Test</span> lo crea <span class="mono">/sprint-testing</span> Planning (Xray) o <span class="mono">/test-documentation</span> (jira-native), según <span class="mono">testing.tc_creation_stage</span>.</li>
+      <li><b>Sin TCs pre-sprint</b>: solo nombres de outline. El ítem <span class="mono">Test</span> lo crea <span class="mono">/sprint-testing</span> Planning (Azure DevOps) o <span class="mono">/test-documentation</span>, según <span class="mono">testing.tc_creation_stage</span>.</li>
     </ul>
   </div>
   <div class="callout warn mt-m"><h4>La línea con sprint-testing</h4><p>Todo lo que requiere correr el sistema (generación de datos, parametrización, fixtures) pertenece a <span class="mono">/sprint-testing</span> Planning. Shift-left es <b>doc-only</b>.</p></div>
@@ -727,7 +727,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <p class="kicker">qué califica</p>
   <h2 class="h2" data-anim="fade-up">Candidatos del Backlog</h2>
   <div class="terminal mt-s">
-    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>JQL · candidatos (statuses de ejemplo: los reales en .agents/jira-workflows.json)</span></div>
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>WIQL · candidatos (statuses de ejemplo: los reales en la definición del proceso de Azure DevOps)</span></div>
 <pre><span class="kw">project</span> = {{PROJECT_KEY}} <span class="kw">AND</span> issueType = Story
 <span class="kw">AND</span> status <span class="kw">in</span> (Backlog, <span class="str">"Shift-Left QA"</span>, <span class="str">"Ready For Dev"</span>)
 <span class="kw">ORDER BY</span> priority DESC, created DESC
@@ -740,7 +740,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-soft"><h4>Filtro de tipo (duro)</h4><p class="dim">Solo <b>Story</b>. Bug/Spike/Sub-task/Tech-debt → rechazo, con razón de una línea. Nunca drop silencioso.</p></div>
     <div class="card card-soft"><h4>Freshness de label</h4><p class="dim"><span class="mono">shift-left-reviewed</span> &lt;30 días → ya refinada (surfacear: refrescar?). &gt;30 días → re-refinar (pudo derivar).</p></div>
   </div>
-  <div class="notes">Entry: los estados de la JQL (backlog/shift-left-qa/ready-for-dev en el proyecto de ejemplo). Solo Stories. Las ya revisadas se surfacean, no se auto-saltan.</div>
+  <div class="notes">Entry: los estados de la WIQL (backlog/shift-left-qa/ready-for-dev en el proyecto de ejemplo). Solo Stories. Las ya revisadas se surfacean, no se auto-saltan.</div>
 </section>
 
 <!-- 13. VETO TABLE -->
@@ -978,7 +978,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <span class="cmt"># inferido, no literal en la Story:</span>
 <span class="gk">Should</span> show <span class="str">"Session expired"</span> when OTP submitted after session expiry   <span class="tag warn">NEEDS PO/DEV CONFIRMATION</span></pre>
   </div>
-  <div class="callout warn mt-m"><h4>El marcador que sobrevive a Jira</h4><p>Todo escenario que el refinamiento <b>infirió</b> (no estaba literal en la Story) lleva <span class="mono">NEEDS PO/DEV CONFIRMATION</span> — verbatim, en inglés. El marcador viaja al comentario de Jira para que PO lo vea en sprint planning.</p></div>
+  <div class="callout warn mt-m"><h4>El marcador que sobrevive a Azure DevOps</h4><p>Todo escenario que el refinamiento <b>infirió</b> (no estaba literal en la Story) lleva <span class="mono">NEEDS PO/DEV CONFIRMATION</span> — verbatim, en inglés. El marcador viaja al comentario de Azure DevOps para que PO lo vea en sprint planning.</p></div>
   <div class="notes">El AC refinado (Given/When/Then) es la aserción de negocio; el outline (Should…) es su exploración. Lo inferido SIEMPRE lleva el marcador literal NEEDS PO/DEV CONFIRMATION (tooling lo grepea).</div>
 </section>
 
@@ -1007,10 +1007,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="qq"><span class="qn">Q1</span><span>El refinamiento infiere un edge case que no está en la Story original. Cómo se marca?</span></div>
       <div class="opts">
         <div class="opt"><span class="mk">A</span><span>Se añade al AC directamente como hecho</span></div>
-        <div class="opt" data-correct="1"><span class="mk">B</span><span>Se marca <span class="mono">NEEDS PO/DEV CONFIRMATION</span> — verbatim, viaja a Jira</span></div>
+        <div class="opt" data-correct="1"><span class="mk">B</span><span>Se marca <span class="mono">NEEDS PO/DEV CONFIRMATION</span> — verbatim, viaja a Azure DevOps</span></div>
         <div class="opt"><span class="mk">C</span><span>Se descarta si no está en la Story</span></div>
       </div>
-      <div class="qexp"><b>NEEDS PO/DEV CONFIRMATION.</b> Todo lo inferido (no literal en la Story) lleva ese marcador exacto. Viaja al comentario de Jira para que PO lo confirme en sprint planning. El tooling después lo grepea — por eso es verbatim.</div>
+      <div class="qexp"><b>NEEDS PO/DEV CONFIRMATION.</b> Todo lo inferido (no literal en la Story) lleva ese marcador exacto. Viaja al comentario de Azure DevOps para que PO lo confirme en sprint planning. El tooling después lo grepea — por eso es verbatim.</div>
     </div>
     <div class="qitem">
       <div class="qq"><span class="qn">Q2</span><span>Tras analizarla, la Story está genuinamente clara y completa. Qué entregas?</span></div>
@@ -1032,7 +1032,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h1 class="h1">Artefactos + Handoff<br><span class="grad">Entregar a PO y Dev</span></h1>
     <p class="lede">El ATP pre-sprint deja a la vista el esfuerzo de verificar la Story. El handoff la mueve a Ready For Dev con labels que dejan que el sprint reutilice el trabajo — no lo repita.</p>
   </div>
-  <div class="notes">Phase 3. El output llega a Jira: ACs refinados, ATP pre-sprint, preguntas, labels, transición. Y el batch report.</div>
+  <div class="notes">Phase 3. El output llega a Azure DevOps: ACs refinados, ATP pre-sprint, preguntas, labels, transición. Y el batch report.</div>
 </section>
 
 <!-- 27. EL ATP PRE-SPRINT -->
@@ -1064,7 +1064,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
   </div>
   <div class="callout mt-m"><h4>Status: "Refined — Ready For Dev"</h4><p>El ATP es <b>uno y real desde el día cero</b>: pre-sprint vive SOLO en el campo <span class="mono">acceptance_test_plan</span> (<b>field-first</b>) — <span class="mono">shift-left-refinement.md</span> es solo el <b>buffer local de staging</b>. Lo que cambia después no es la identidad sino la <b>madurez</b>: pre-sprint, outline (y con eso ya se puede juzgar el AI Effort); en sprint, <span class="mono">/sprint-testing</span> Planning crea el Test Plan item <span class="mono">"ATP: {STORY-KEY}: {título}"</span> DESDE ese campo y añade lo diferido (datos, parametrización, pasos) en el <b>superset ejecutable</b>.</p></div>
-  <div class="callout mt-m"><h4>Las dos modalidades TMS</h4><p>Esto aplica igual en <span class="mono">jira-native</span> (la modalidad default) y en <span class="mono">jira-xray</span>: ninguna de las dos crea el item Test Plan en esta etapa — pre-sprint solo existe el campo <span class="mono">acceptance_test_plan</span>.</p></div>
+  <div class="callout mt-m"><h4>El TMS</h4><p>Esto aplica a <span class="mono">Azure DevOps</span>: no crea el item Test Plan en esta etapa — pre-sprint solo existe el campo <span class="mono">acceptance_test_plan</span>.</p></div>
   <div class="notes">Un solo ATP por Story, field-first: shift-left lo autoría temprano en madurez outline dentro del campo acceptance_test_plan (nombres + cobertura, sin test data/parametrización/TCs); el Test Plan item nace en Planning desde ese campo, refinado al superset ejecutable. shift-left-refinement.md es solo el buffer local; los labels shift-left-reviewed + fecha marcan el pase pre-sprint. El conteo de cobertura SÍ va (alimenta el AI Effort).</div>
 </section>
 
@@ -1100,7 +1100,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <span class="lstate bad">In Progress</span>
   </div>
   <div class="grid g3 mt-l">
-    <div class="card card-soft"><h4 class="mono" style="font-size:14px">Escribe a Jira</h4><p class="dim">ACs refinados al campo · ATP pre-sprint al campo <span class="mono">acceptance_test_plan</span> (el Test Plan item nace en Planning) · sección "QA Refinements" en la descripción (append, nunca overwrite).</p></div>
+    <div class="card card-soft"><h4 class="mono" style="font-size:14px">Escribe a Azure DevOps</h4><p class="dim">ACs refinados al campo · ATP pre-sprint al campo <span class="mono">acceptance_test_plan</span> (el Test Plan item nace en Planning) · sección "QA Refinements" en la descripción (append, nunca overwrite).</p></div>
     <div class="card card-soft"><h4 class="mono" style="font-size:14px">Notifica</h4><p class="dim">1 comentario de handoff con @PO / @Dev (solo si el handle está en project.yaml).</p></div>
     <div class="card card-soft"><h4 class="mono" style="font-size:14px">Transiciona</h4><p class="dim">analyze → refined. Si ya pasó ready_for_dev: log warning + SKIP (el refinamiento igual aterriza). La subtask <span class="mono">[QA] Shift-Left Review</span> (en <span class="mono">ACTIVE</span> desde la aceptación en Phase 1) pasa a <b>Close</b> con la transición <span class="mono">complete</span>.</p></div>
   </div>
@@ -1117,10 +1117,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-accent"><h4><span class="mono">shift-left-{YYYY-MM-DD}</span></h4><p class="dim">El <b>marcador de frescura</b>. Con más de 30 días el refinamiento se considera viejo y corre el flujo completo.</p></div>
   </div>
   <div class="flow mt-m">
-    <div class="stage"><div class="sx">→</div><div><h4>Cuando la Story llega a Ready For QA…</h4><p><span class="mono">/sprint-testing</span> parte del flujo completo. <b>Salta las Phases 1-3</b> solo si cita la evidencia: los dos labels con menos de 30 días, el cuerpo del ATP publicado en Jira (el <span class="mono">acceptance-test-plan.md</span> sincronizado) y los ACs refinados todavía iguales a la descripción. Después añade lo diferido (datos, parametrización, pasos) como un superset. Un label sin ATP no abre nada.</p></div></div>
+    <div class="stage"><div class="sx">→</div><div><h4>Cuando la Story llega a Ready For QA…</h4><p><span class="mono">/sprint-testing</span> parte del flujo completo. <b>Salta las Phases 1-3</b> solo si cita la evidencia: los dos labels con menos de 30 días, el cuerpo del ATP publicado en Azure DevOps (el <span class="mono">acceptance-test-plan.md</span> sincronizado) y los ACs refinados todavía iguales a la descripción. Después añade lo diferido (datos, parametrización, pasos) como un superset. Un label sin ATP no abre nada.</p></div></div>
   </div>
   <div class="callout mt-m"><h4>Esta es la economía del shift-left</h4><p>El refinamiento se hace <b>una vez</b>, pre-sprint, y se <b>reutiliza</b> in-sprint — no se repite. El costo de calidad se paga en la fase 1×, no en la 10×.</p></div>
-  <div class="notes">Dos labels: reviewed (soft marker) + dated (freshness). Solos no alcanzan: el gate es fail-closed y se abre con el ATP publicado en Jira como evidencia (sprint-testing/references/acceptance-test-planning.md). Esa reutilización ES el payoff económico del shift-left.</div>
+  <div class="notes">Dos labels: reviewed (soft marker) + dated (freshness). Solos no alcanzan: el gate es fail-closed y se abre con el ATP publicado en Azure DevOps como evidencia (sprint-testing/references/acceptance-test-planning.md). Esa reutilización ES el payoff económico del shift-left.</div>
 </section>
 
 <!-- 31. DELIVERABLES + BATCH REPORT -->
@@ -1132,7 +1132,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <h4>Por Story</h4>
       <ul class="blist" style="margin-top:4px;font-size:14px">
         <li><span class="mono">shift-left-refinement.md</span> (working file)</li>
-        <li>ACs refinados al campo de Jira</li>
+        <li>ACs refinados al campo de Azure DevOps</li>
         <li>ATP pre-sprint al campo <span class="mono">acceptance_test_plan</span></li>
         <li>Preguntas a PO (bloquean) + a Dev</li>
         <li>2 labels + AI Effort + transición a ready_for_dev</li>
@@ -1150,7 +1150,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
   </div>
   <div class="callout mt-m"><h4>El batch report va al épico padre</h4><p>Si todas las Stories comparten un épico, el reporte se postea como comentario ahí. Nunca en cada Story — eso es ruido.</p></div>
-  <div class="notes">Por Story: refinement.md + Jira updates + labels + transición. Por sesión: batch report con preguntas dedupeadas, distribución de riesgo y orden de planning. Al épico, no a cada Story.</div>
+  <div class="notes">Por Story: refinement.md + Azure DevOps updates + labels + transición. Por sesión: batch report con preguntas dedupeadas, distribución de riesgo y orden de planning. Al épico, no a cada Story.</div>
 </section>
 
 <!-- 32. QUIZ 3 -->
@@ -1171,7 +1171,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="qq"><span class="qn">Q2</span><span>Para qué sirve el label <span class="mono">shift-left-reviewed</span> cuando la Story llega luego a Ready For QA?</span></div>
       <div class="opts">
         <div class="opt"><span class="mk">A</span><span>Es decorativo — solo marca que QA la vio</span></div>
-        <div class="opt" data-correct="1"><span class="mk">B</span><span>Junto con el ATP publicado en Jira, deja que /sprint-testing salte las Phases 1-3: el trabajo se reutiliza</span></div>
+        <div class="opt" data-correct="1"><span class="mk">B</span><span>Junto con el ATP publicado en Azure DevOps, deja que /sprint-testing salte las Phases 1-3: el trabajo se reutiliza</span></div>
         <div class="opt"><span class="mk">C</span><span>Bloquea que la Story entre al sprint</span></div>
       </div>
       <div class="qexp"><b>Short-circuit.</b> /sprint-testing Planning lo lee, pero el label solo es un reclamo: salta las Phases 1-3 cuando además encuentra el cuerpo del ATP publicado pre-sprint y los ACs siguen iguales. Esa reutilización es la economía del shift-left: refinas una vez en la fase 1×, no repites en la 10×.</div>
@@ -1192,7 +1192,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <li><b>L5 · No transiciones a Ready For Dev</b> sin el ATP pre-sprint poblado: sin él, el AI Effort se asigna a ciegas.</li>
     </ul>
     <ul class="blist">
-      <li><b>L4 · No escribas ADF a mano</b> — Markdown local, deja que la conversión md-to-ADF actúe.</li>
+      <li><b>L4 · Escribe Markdown</b> — envíalo y deja que el MCP lo convierta (<code>format: Markdown</code>).</li>
       <li><b>L6 · No refines &gt;12 Stories</b> por sesión — la calidad y la atención colapsan.</li>
       <li><b>L7 · No preguntes lo que el AC ya responde</b> — la banda del lector es el recurso más escaso.</li>
       <li><b>Guardrail · No avances más allá de Ready For Dev</b>: el PO decide si se parte y qué entra al sprint.</li>

@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -584,14 +584,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <tr><td class="small">Framework</td><td class="small">Playwright (E2E + API)</td></tr>
         <tr><td class="small">Arquitectura</td><td class="small">KATA (TestContext / Base / Domain / Fixture)</td></tr>
         <tr><td class="small">Reportes</td><td class="small">Allure</td></tr>
-        <tr><td class="small">TMS</td><td class="small">Jira + Xray Cloud</td></tr>
+        <tr><td class="small">TMS</td><td class="small">Azure DevOps Cloud</td></tr>
         <tr><td class="small">Lenguaje</td><td class="small">TypeScript (strict)</td></tr>
         <tr><td class="small">Runtime</td><td class="small">bun</td></tr>
         <tr><td class="small">Lint y formato</td><td class="small">ESLint + Prettier (pre-commit)</td></tr>
         <tr><td class="small">Agente de IA</td><td class="small">los hosts de §4.5 (<span class="mono">.agents/instructions/agent-harnesses.md</span>)</td></tr>
       </table>
       <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">Solo QA</p><p class="small mt-s">El repo trae skills, scripts y convenciones para llevar un ticket de Jira a casos documentados y cobertura automatizada. La app bajo prueba <b>no</b> vive acá: está en otro repo, configurado en <span class="mono">.agents/project.yaml</span>.</p></div>
+        <div class="card card-accent"><p class="lbl">Solo QA</p><p class="small mt-s">El repo trae skills, scripts y convenciones para llevar un ticket de Azure DevOps a casos documentados y cobertura automatizada. La app bajo prueba <b>no</b> vive acá: está en otro repo, configurado en <span class="mono">.agents/project.yaml</span>.</p></div>
         <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">El stack no se cambia</p><p class="small mt-s">KATA es específico de Playwright. Si tu proyecto necesita Cypress o Robot Framework, este boilerplate no es el punto de partida, y la skill no te va a sugerir cambiarlo.</p></div>
         <div class="card card-soft"><p class="lbl">Primer paso</p><p class="small mt-s"><span class="mono">bun setup</span>, completar <span class="mono">.env</span> y reiniciar la sesión del agente: los MCP leen <span class="mono">.env</span> al arrancar. El chequeo de salud es <span class="mono">bun run setup:doctor</span>.</p></div>
       </div>
@@ -606,16 +606,16 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="wf-row mt-m">
       <div class="wf-node"><p class="n">Fase 1 · Base</p><p class="t">Herramientas en verde</p><p class="c">setup → .env → reinicio → setup:doctor</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">Fase 2 · Jira</p><p class="t">Catálogos del tracker</p><p class="c">jira:sync-fields · jira:sync-workflows · jira:sync-link-types → /jira-administration components</p></div>
+      <div class="wf-node"><p class="n">Fase 2 · Azure DevOps</p><p class="t">Conexión al tracker</p><p class="c">core_list_projects · wit_work_item get_type</p></div>
       <span class="wf-arr">→</span>
       <div class="wf-node gate"><p class="n">Fase 3 · Tu app</p><p class="t">Discovery y adaptación</p><p class="c">/project-discovery → /test-framework-adaptation</p></div>
       <span class="wf-arr">→</span>
       <div class="wf-node"><p class="n">Fase 4 · Git</p><p class="t">Estrategia elegida</p><p class="c">"set up our git strategy" → git_strategy: en project.yaml</p></div>
     </div>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
-      <div class="card"><p class="lbl">Fase 2 en detalle</p><p class="small mt-s">Los scripts generan los catálogos <span class="mono">.agents/*.json</span> que leen todas las skills. Los Components de Jira se reconcilian con los módulos reales de tu app. Para provisionar Jira desde cero: <span class="mono">docs/core/setup/jira-xray.html</span>.</p></div>
+      <div class="card"><p class="lbl">Fase 2 en detalle</p><p class="small mt-s">Los scripts generan los catálogos <span class="mono">.agents/*.json</span> que leen todas las skills. Los Components de Azure DevOps se reconcilian con los módulos reales de tu app. Para provisionar Azure DevOps desde cero: <span class="mono">docs/core/setup/Azure DevOps.html</span>.</p></div>
       <div class="card card-accent"><p class="lbl">El orden se impone solo</p><p class="small mt-s"><span class="mono">/project-discovery</span> genera los mapas de dominio e infraestructura y <span class="mono">.context/project-config.md</span>. <span class="mono">/test-framework-adaptation</span> no empieza sin ellos ni sin el mapa de datos (<span class="mono">project-context</span>, modo <span class="mono">data</span>), y te dice qué falta.</p></div>
-      <div class="card"><p class="lbl">Fase 4 y después</p><p class="small mt-s">Si la salteás, <span class="mono">/git-flow-master</span> te la ofrece en tu primera acción de git. <span class="mono">bun run git:policy apply</span> la refleja en GitHub (opcional). Al final: <span class="mono">bun run context:hydrate</span> y <span class="mono">/sprint-testing &lt;KEY&gt;</span>.</p></div>
+      <div class="card"><p class="lbl">Fase 4 y después</p><p class="small mt-s">Si la salteás, <span class="mono">/git-flow-master</span> te la ofrece en tu primera acción de git. <span class="mono">bun run git:policy apply</span> la refleja en GitHub (opcional). Al final: <span class="mono">wit_work_item (MCP azure-devops)</span> y <span class="mono">/sprint-testing &lt;KEY&gt;</span>.</p></div>
     </div>
     <div class="notes">Fuente: "New project path" del SKILL.md. El detalle de la fase 3 sale del canon de la skill de adaptación (references/adaptation-workflow.md, Phase 0.2 Hard prerequisites), que lista lo que exige y qué comando lo produce. La oferta de Strategy Setup cuando la estrategia fue heredada del template está en git-flow-master/SKILL.md. Te sumás a un proyecto ya adaptado? Saltás las fases 2 a 4 y usás el checklist del slide 12.</div>
   </section>
@@ -634,10 +634,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><td class="small">Observation</td><td class="small">ninguna</td><td class="small">En producción</td><td class="small">Declarado y vacío: todavía ninguna skill lo cubre</td></tr>
     </table>
     <div class="grid g2 mt-m" style="gap:22px">
-      <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Estados de Jira: nunca de memoria</p><p class="small mt-s">La fuente es <span class="mono">.agents/jira-workflows.json</span> (se regenera con <span class="mono">bun run jira:sync-workflows</span>). Si un estado no está ahí, no existe en tu instancia. <span class="mono">/shift-left-testing</span> mueve los estados previos al sprint, <span class="mono">/sprint-testing</span> los de QA, y PO y dev el tramo del medio.</p></div>
+      <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Estados de Azure DevOps: nunca de memoria</p><p class="small mt-s">La fuente es <span class="mono">la definición del proceso de Azure DevOps</span> (se regenera con <span class="mono">wit_work_item get_type</span>). Si un estado no está ahí, no existe en tu instancia. <span class="mono">/shift-left-testing</span> mueve los estados previos al sprint, <span class="mono">/sprint-testing</span> los de QA, y PO y dev el tramo del medio.</p></div>
       <div class="card card-soft"><p class="lbl">Qué ya está cubierto?</p><p class="small mt-s"><span class="mono">bun run tests:map</span> dibuja el árbol Epic → Story → Test sincronizado en una página HTML, con huérfanos y un resumen por componente.</p></div>
     </div>
-    <div class="notes">Fuente: "Primary pipeline" del SKILL.md y su Compact Rule de no recitar estados de Jira de memoria. Los stages se nombran, nunca se numeran. /sprint-testing orquesta Planning, Execution y Reporting; de Documentation en adelante son handoffs explícitos. /sprint-testing saltea su propio refinamiento solo cuando el ATP publicado de la Story respalda un Shift-Left dentro de la ventana de frescura: la etiqueta sola no alcanza.</div>
+    <div class="notes">Fuente: "Primary pipeline" del SKILL.md y su Compact Rule de no recitar estados de Azure DevOps de memoria. Los stages se nombran, nunca se numeran. /sprint-testing orquesta Planning, Execution y Reporting; de Documentation en adelante son handoffs explícitos. /sprint-testing saltea su propio refinamiento solo cuando el ATP publicado de la Story respalda un Shift-Left dentro de la ventana de frescura: la etiqueta sola no alcanza.</div>
   </section>
 
   <!-- 9. ARTEFACTOS -->
@@ -648,7 +648,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="stack" style="gap:14px">
         <div class="card card-accent">
           <p class="lbl">Por cada Story</p>
-          <p class="small mt-s"><span class="tag tag-plan">ATP</span> el plan · <span class="tag tag-exec">ATR</span> los resultados · <span class="tag tag-test">ATS</span> el Acceptance Test Set que agrupa todos sus casos; su link a la Story llena el panel de cobertura de Xray.</p>
+          <p class="small mt-s"><span class="tag tag-plan">ATP</span> el plan · <span class="tag tag-exec">ATR</span> los resultados · <span class="tag tag-test">ATS</span> el Acceptance Test Set que agrupa todos sus casos; su link a la Story llena el panel de cobertura de Azure DevOps Test Plans.</p>
         </div>
         <div class="card">
           <p class="lbl">Por encima de la Story</p>
@@ -669,7 +669,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
             <tr><td class="small"><b>Components</b></td><td class="small">el módulo de la app</td></tr>
           </table>
         </div>
-        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Components obligatorios</p><p class="small mt-s">En bugs, defects, improvements y Tests. Se reconcilian con los módulos reales de la app con <span class="mono">/jira-administration</span>, modo <span class="mono">components</span>.</p></div>
+        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Components obligatorios</p><p class="small mt-s">En bugs, defects, improvements y Tests.con los area paths del proyecto de Azure DevOps.</p></div>
       </div>
     </div>
     <div class="notes">Fuente: los párrafos de artefactos y convenciones dentro de "Primary pipeline" del SKILL.md. El detalle de cada artefacto y su ciclo de vida está en agentic-qa-core/references/artifact-lifecycle.md y en defect-management-doctrine.md; el onboard solo los presenta.</div>
@@ -701,14 +701,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><th style="width:36%">Para</th><th>Usá</th></tr>
       <tr><td class="small">"Cómo se usa X?" (docs oficiales)</td><td class="small">Context7, capacidad <span class="mono">library-docs</span></td></tr>
       <tr><td class="small">"Cómo resuelvo X?" (comunidad, errores)</td><td class="small">capacidad <span class="mono">web-search</span>, un servidor a nivel harness: Exa primero, Tavily después</td></tr>
-      <tr><td class="small">Escribir en un ticket</td><td class="small mono">/acli</td></tr>
-      <tr><td class="small">Leer el detalle de un ticket</td><td class="small"><span class="mono">bun run jira:sync-issues get</span> y el <span class="mono">.md</span> sincronizado</td></tr>
+      <tr><td class="small">Escribir en un ticket</td><td class="small mono">azure-devops MCP</td></tr>
+      <tr><td class="small">Leer el detalle de un ticket</td><td class="small"><span class="mono">wit_work_item get</span> y el <span class="mono">.md</span> sincronizado</td></tr>
       <tr><td class="small">Cualquier cosa en el navegador</td><td class="small"><span class="mono">/playwright-cli</span> (no hay MCP de navegador)</td></tr>
     </table>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
-      <div class="card card-accent"><p class="lbl">.mcp.json sin secretos</p><p class="small mt-s">Se commitea solo con nombres de variables: cada MCP arranca con el loader de <span class="mono">.env</span> delante y su <span class="mono">--filter</span>. <span class="mono">.env</span> es la única fuente y nadie hace copias. El MCP de Atlassian es opt-in.</p></div>
+      <div class="card card-accent"><p class="lbl">.mcp.json sin secretos</p><p class="small mt-s">Se commitea solo con nombres de variables: cada MCP arranca con el loader de <span class="mono">.env</span> delante y su <span class="mono">--filter</span>. <span class="mono">.env</span> es la única fuente y nadie hace copias. El MCP de Azure DevOps es opt-in.</p></div>
       <div class="card"><p class="lbl">Variables por alcance</p><p class="small mt-s">Cada una tiene su alcance en <span class="mono">cli/lib/variables-manifest.ts</span>. Nada bloquea la instalación: el código que la lee falla con un error que la nombra. La lista es <span class="mono">.env.example</span>.</p></div>
-      <div class="card card-soft"><p class="lbl">El host de Jira no va en .env</p><p class="small mt-s">Vive en <span class="mono">.agents/project.yaml</span>; se lee con <span class="mono">bun run --silent jira:url</span>. Chequeos: <span class="mono">bun run vars:env:check</span> y <span class="mono">bun run setup:doctor</span>.</p></div>
+      <div class="card card-soft"><p class="lbl">El host de Azure DevOps no va en .env</p><p class="small mt-s">Vive en <span class="mono">.agents/project.yaml</span>; se lee con <span class="mono">AZURE_DEVOPS_ORG</span>. Chequeos: <span class="mono">bun run vars:env:check</span> y <span class="mono">bun run setup:doctor</span>.</p></div>
     </div>
     <div class="notes">Fuente: "MCPs available" y "Env vars, by scope" del SKILL.md. Las herramientas se resuelven por capacidad (por el sufijo del nombre de la tool), así que un conector de claude.ai o un servidor de nivel usuario cuentan igual; una capacidad que nadie provee es un STOP en el punto de uso. Qué servidores declara el proyecto: .mcp.json. Guía humana de variables: docs/core/variables-de-entorno.html.</div>
   </section>
@@ -725,13 +725,13 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <li>Sesión del agente reiniciada después de completar <span class="mono">.env</span></li>
           <li><span class="mono">.agents/project.yaml</span> poblado (<span class="mono">bun run agents:setup</span>)</li>
           <li><span class="mono">bun run vars:check</span> sin errores</li>
-          <li><span class="mono">bun run jira:check</span> en verde</li>
+          <li><span class="mono">core_list_projects</span> en verde</li>
         </ul>
       </div>
       <div class="card">
         <ul class="big" style="font-size:18px;line-height:1.75;list-style:'☐  '">
           <li>Navegadores de Playwright instalados (los baja <span class="mono">bun setup</span>; <span class="mono">bun run pw:install</span> si ese paso se saltó)</li>
-          <li><span class="mono">bun run context:hydrate</span> armó la caché de Jira en <span class="mono">.context/PBI/</span></li>
+          <li><span class="mono">wit_work_item (MCP azure-devops)</span> armó la caché de Azure DevOps en <span class="mono">.context/PBI/</span></li>
           <li>El bloque <span class="mono">git_strategy:</span> dice <span class="mono">strategy_source: chosen</span></li>
           <li>La memoria de Engram responde (<span class="mono">mem_context</span> después de reiniciar)</li>
           <li>Listo: <span class="mono">/sprint-testing &lt;KEY&gt;</span></li>
@@ -739,7 +739,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </div>
     </div>
     <div class="card card-soft mt-m"><p class="small">Si una casilla queda vacía, eso se arregla primero: las skills de flujo dan por hecho que la base está en verde. En un proyecto <b>nuevo</b> este checklist no alcanza: cubre solo la fase 1 del camino del slide 7.</p></div>
-    <div class="notes">Fuente: "Next steps after the onboard" del SKILL.md. La caché de .context/PBI/ está gitignoreada y se regenera: Jira sigue siendo la fuente de verdad. Si git_strategy todavía dice inherited, git-flow-master ofrece Strategy Setup en tu primera acción de git.</div>
+    <div class="notes">Fuente: "Next steps after the onboard" del SKILL.md. La caché de .context/PBI/ está gitignoreada y se regenera: Azure DevOps sigue siendo la fuente de verdad. Si git_strategy todavía dice inherited, git-flow-master ofrece Strategy Setup en tu primera acción de git.</div>
   </section>
 
   <!-- 13. SALVAGUARDAS -->
@@ -750,7 +750,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><th style="width:46%">Regla</th><th>Por qué</th></tr>
       <tr><td style="padding:8px 16px" class="small">Hacer ella misma el trabajo de otra skill</td><td style="padding:8px 16px" class="small">es una guía; refinar, testear, documentar, automatizar o correr regresión tienen su dueña</td></tr>
       <tr><td style="padding:8px 16px" class="small">Abrir un deck sin preguntar, o varios de golpe</td><td style="padding:8px 16px" class="small">abre tu navegador: es una acción hacia afuera, y uno por vez se puede digerir</td></tr>
-      <tr><td style="padding:8px 16px" class="small">Recitar un estado de Jira de memoria</td><td style="padding:8px 16px" class="small">si no está en <span class="mono">.agents/jira-workflows.json</span>, no existe en tu instancia</td></tr>
+      <tr><td style="padding:8px 16px" class="small">Recitar un estado de Azure DevOps de memoria</td><td style="padding:8px 16px" class="small">si no está en <span class="mono">la definición del proceso de Azure DevOps</span>, no existe en tu instancia</td></tr>
       <tr><td style="padding:8px 16px" class="small">Sugerir cambiar el stack</td><td style="padding:8px 16px" class="small">Playwright, KATA, Allure, TypeScript y bun están fijos; KATA depende de Playwright</td></tr>
       <tr><td style="padding:8px 16px" class="small">Volcarte el pipeline entero si preguntaste por una parte</td><td style="padding:8px 16px" class="small">arranca donde estás; ante la duda, una sola pregunta</td></tr>
       <tr><td style="padding:8px 16px" class="small">Darte un comando antes del concepto</td><td style="padding:8px 16px" class="small">primero qué es y por qué importa; después la ruta o el flag</td></tr>
@@ -772,7 +772,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </div>
       <div class="card">
         <p class="lbl">Qué lee</p>
-        <p class="small mt-s">Su propio <span class="mono">SKILL.md</span> · para la lista de skills, §5 (<span class="mono">.agents/instructions/agent-skills-and-mcps.md</span>) y <span class="mono">.agents/skills/REGISTRY.md</span> · para estados de Jira, <span class="mono">.agents/jira-workflows.json</span> · para skills de la comunidad, <span class="mono">cli/install.ts</span>.</p>
+        <p class="small mt-s">Su propio <span class="mono">SKILL.md</span> · para la lista de skills, §5 (<span class="mono">.agents/instructions/agent-skills-and-mcps.md</span>) y <span class="mono">.agents/skills/REGISTRY.md</span> · para estados de Azure DevOps, <span class="mono">la definición del proceso de Azure DevOps</span> · para skills de la comunidad, <span class="mono">cli/install.ts</span>.</p>
       </div>
       <div class="card">
         <p class="lbl">Qué deja</p>
@@ -783,7 +783,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <p class="lbl">Canon</p>
       <p class="small mt-s"><span class="mono">.agents/skills/agentic-qa-onboard/SKILL.md</span> (tour, modo enseñanza, protocolo de decks, camino de proyecto nuevo, checklist). Las skills de flujo son dueñas de su propio detalle: el onboard las presenta, no las reescribe.</p>
     </div>
-    <p class="small dim mt-m">Siguientes decks: <a href="../shift-left-testing/how-it-works.es.html" class="mono">/shift-left-testing</a> · <a href="../sprint-testing/how-it-works.es.html" class="mono">/sprint-testing</a> · <a href="../jira-administration/how-it-works.es.html" class="mono">/jira-administration</a> · <a href="../project-discovery/how-it-works.es.html" class="mono">/project-discovery</a> · <a href="../test-framework-adaptation/how-it-works.es.html" class="mono">/test-framework-adaptation</a> · <a href="../git-flow-master/how-it-works.es.html" class="mono">/git-flow-master</a> · <a href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/user-level-skills/agent-orchestration/how-it-works.es.html" class="mono">/agent-orchestration</a> · <a href="../agentic-qa-core/skills-io-flow.es.html">entradas y salidas por skill</a></p>
+    <p class="small dim mt-m">Siguientes decks: <a href="../shift-left-testing/how-it-works.es.html" class="mono">/shift-left-testing</a> · <a href="../sprint-testing/how-it-works.es.html" class="mono">/sprint-testing</a> · <a href="../project-discovery/how-it-works.es.html" class="mono">/project-discovery</a> · <a href="../test-framework-adaptation/how-it-works.es.html" class="mono">/test-framework-adaptation</a> · <a href="../git-flow-master/how-it-works.es.html" class="mono">/git-flow-master</a> · <a href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/user-level-skills/agent-orchestration/how-it-works.es.html" class="mono">/agent-orchestration</a> · <a href="../agentic-qa-core/skills-io-flow.es.html">entradas y salidas por skill</a></p>
     <div class="notes">Fin del recorrido. El mapa del slide 3 lo resume: una duda entra, como mucho una pregunta para ubicarte, el camino que te toca, explicado en palabras simples, y un handoff. La skill no tiene "## Mode routing": se invoca por nombre.</div>
   </section>
 

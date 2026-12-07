@@ -6,7 +6,7 @@
     <title>Early-Game</title>
     <meta
       name="description"
-      content="Fase de prevención del IQL (steps 1-4, QA Analyst): los stages Shift-Left, Planning, Execution y Reporting, el ATP pre-sprint en el campo de la historia y el workflow de la User Story en Jira."
+      content="Fase de prevención del IQL (steps 1-4, QA Analyst): los stages Shift-Left, Planning, Execution y Reporting, el ATP pre-sprint en el campo de la historia y el workflow de la User Story en Azure DevOps."
     />
     <meta name="docs-order" content="20" />
     <link rel="stylesheet" href="../../assets/docs.css" />
@@ -85,8 +85,8 @@
             <tr>
               <th>Herramientas</th>
               <td>
-                Jira (o tracker equivalente), Confluence (o wiki del equipo), cliente de API
-                (Postman, Bruno, curl), harness agéntico (Claude Code, OpenCode, Codex, Pi)
+                Azure DevOps (o tracker equivalente), wiki del equipo, cliente de API (Postman,
+                Bruno, curl), harness agéntico (Claude Code, OpenCode, Codex, Pi)
               </td>
             </tr>
           </tbody>
@@ -102,7 +102,7 @@
         Analyst como executor. Los niveles de autonomía y los nombres de transición de las tablas de
         abajo son una copia para enseñar. La fuente vigente es
         <code>.agents/skills/agentic-qa-core/references/stage-gates.md</code> para el contrato y la
-        autonomía, y <code>.agents/jira-workflows.json</code> para las transiciones.
+        autonomía, y los estados de tu proceso de Azure DevOps para las transiciones.
       </p>
 
       <h3 id="stage-shift-left">Shift-Left (antes del sprint)</h3>
@@ -154,7 +154,7 @@
               </td>
             </tr>
             <tr>
-              <th>Transiciones en Jira</th>
+              <th>Cambios de estado en Azure DevOps</th>
               <td>
                 US: Backlog → Shift-Left QA (<em>Analyze</em>)<br />
                 US: Shift-Left QA → Ready For Dev (<em>refined</em>)<br />
@@ -200,10 +200,10 @@
             <tr>
               <th>El agente hace</th>
               <td>
-                Crea el ATS primero y de ahí deriva el ATP y un ATR vacío. Deriva los casos
-                (outlines en <code>jira-native</code>, Test a detalle en <code>jira-xray</code>).
-                Decide por triage, veto y risk-score qué superficies UI/API/DB entran, sin
-                preguntarlo. Crea o encuentra el STP y el FTP de la épica.
+                Crea el ATS primero y de ahí deriva el ATP y un ATR vacío. Deriva los casos (Test
+                Cases de Azure DevOps a detalle). Decide por triage, veto y risk-score qué
+                superficies UI/API/DB entran, sin preguntarlo. Crea o encuentra el STP y el FTP de
+                la épica.
               </td>
             </tr>
             <tr>
@@ -283,7 +283,7 @@
               </td>
             </tr>
             <tr>
-              <th>Transiciones en Jira</th>
+              <th>Cambios de estado en Azure DevOps</th>
               <td>
                 US: Ready For QA → In Test (<em>Start Testing</em>)<br />
                 US: In Test → BLOCKED (<em>defect reported</em>), con
@@ -341,7 +341,7 @@
               <td>ATR lleno; comentario de QA</td>
             </tr>
             <tr>
-              <th>Transiciones en Jira</th>
+              <th>Cambios de estado en Azure DevOps</th>
               <td>
                 US: In Test → QA Approved (<em>QA Sign-Off</em>)<br />
                 Bug / Defect / Improvement: Ready For QA → Closed (<em>ReTest Passed</em>)
@@ -515,8 +515,8 @@
         </table>
       </div>
       <p>
-        Candidate, MANUAL y Deferred también existen como estados de Jira (Candidate y MANUAL en el
-        TC, Deferred en el Bug). El veredicto y el estado comparten nombre, pero son cosas
+        Candidate, MANUAL y Deferred también existen como estados de work item (Candidate y MANUAL
+        en el TC, Deferred en el Bug). El veredicto y el estado comparten nombre, pero son cosas
         distintas.
       </p>
 
@@ -550,10 +550,10 @@
               <td>
                 Así lee el agente schema, datos y tracker. En este repo los MCPs son los que declara
                 <code>.mcp.json</code> (schema de la API y base de datos, entre otros); el tracker
-                se opera con la CLI <code>/acli</code> (el MCP de Atlassian es opcional) y el
-                navegador con <code>/playwright-cli</code>, sin MCP. Regla del boilerplate: el MCP
-                lee y nunca ejecuta (la API se ejercita con curl y el token de la CLI), y un MCP
-                configurado está en rojo hasta que responde de verdad.
+                se opera con el MCP <code>azure-devops</code> y el navegador con
+                <code>/playwright-cli</code>, sin MCP. Regla del boilerplate: el MCP lee y nunca
+                ejecuta (la API se ejercita con curl y el token de la CLI), y un MCP configurado
+                está en rojo hasta que responde de verdad.
               </td>
             </tr>
             <tr>
@@ -562,12 +562,12 @@
               <td>La pata API de la Trifuerza. El boilerplate usa OpenAPI MCP + curl.</td>
             </tr>
             <tr>
-              <td>Jira (o tracker equivalente)</td>
+              <td>Azure DevOps (o tracker equivalente)</td>
               <td><span class="badge">Client-controlled</span></td>
               <td>
-                El IQL exige un workflow con sus estados y transiciones. Solo Jira está implementado
-                (<code>.agents/jira-workflows.json</code>); otro tracker es trabajo de adaptación
-                que se evalúa al inicio.
+                El IQL exige un workflow con sus estados y transiciones. Solo Azure DevOps está
+                implementado (vía el MCP <code>azure-devops</code>); otro tracker es trabajo de
+                adaptación que se evalúa al inicio.
               </td>
             </tr>
             <tr>
@@ -642,9 +642,9 @@
       <p>
         El Early-Game empieza antes que el sprint. En ese momento ya hay un plan por historia, pero
         todavía no hay ítem: el ATP está únicamente en el campo
-        <code>{{jira.acceptance_test_plan}}</code> de la historia. La razón es práctica. Si el plan
-        naciera como ítem durante el análisis, cada historia descartada en el backlog dejaría un
-        Test Plan huérfano, sin nada que probar.
+        <code>Acceptance Test Plan</code> de la historia. La razón es práctica. Si el plan naciera
+        como ítem durante el análisis, cada historia descartada en el backlog dejaría un Test Plan
+        huérfano, sin nada que probar.
       </p>
       <p>
         El ítem se crea en el primer stage del sprint (Planning), a partir de ese mismo campo. No
@@ -680,8 +680,8 @@
         <dd>Acceptance Test Plan</dd>
         <dt>Dónde vive</dt>
         <dd>
-          Antes del sprint, solo en el campo <code>{{jira.acceptance_test_plan}}</code> de la
-          historia. Durante el sprint, en un ítem Test Plan.
+          Antes del sprint, solo en el campo <code>Acceptance Test Plan</code> de la historia.
+          Durante el sprint, en un ítem Test Plan.
         </dd>
         <dt>Cuántos hay</dt>
         <dd>Uno por historia</dd>
@@ -722,23 +722,24 @@
         </li>
       </ol>
 
-      <h2 id="workflow-us">El workflow de la User Story en Jira</h2>
+      <h2 id="workflow-us">El workflow de la User Story en Azure DevOps</h2>
       <p>
         El Early-Game toma la historia en el backlog y la deja aprobada o con bugs reportados. El
-        diagrama muestra el ciclo completo en la instancia real de Jira, con los nombres de estado
-        exactos. Los cuatro steps de la fase caen en su primer tramo.
+        diagrama muestra el ciclo completo de referencia, con los nombres de estado de la
+        metodología (tu proceso de Azure DevOps puede nombrarlos distinto). Los cuatro steps de la
+        fase caen en su primer tramo.
       </p>
       <figure>
         <div class="frame scroll on-dark">
           <img
-            src="../../assets/iql/jira-user-story.svg"
-            alt="Ciclo de vida de una historia de usuario en Jira"
+            src="../../assets/iql/ado-user-story.svg"
+            alt="Ciclo de vida de una historia de usuario en Azure DevOps"
           />
         </div>
         <figcaption>
           Los estados de una historia, agrupados en refinamiento, desarrollo, QA y cierre. Un
           defecto encontrado en pruebas la bloquea y la devuelve a desarrollo.
-          <a href="../../assets/iql/jira-user-story.svg" target="_blank" rel="noopener"
+          <a href="../../assets/iql/ado-user-story.svg" target="_blank" rel="noopener"
             >Ver a tamaño completo</a
           >.
         </figcaption>
@@ -810,7 +811,7 @@
           </thead>
           <tbody>
             <tr>
-              <td>Jira (o tracker equivalente)</td>
+              <td>Azure DevOps (o tracker equivalente)</td>
               <td>
                 El tablero donde vive la historia, sus subtareas de QA y el campo que guarda el ATP.
               </td>

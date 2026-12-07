@@ -853,7 +853,7 @@ if (errors.length === 0) {
       <pre class="code" style="font-size:clamp(.73rem,1.12vw,.92rem)">
 <span class="tk-k">class</span> OrdersApi <span class="tk-k">extends</span> ApiBase {
 
-  <span class="tk-d">@atc</span>(<span class="tk-s">"PROJ-201"</span>)
+  <span class="tk-d">@atc</span>(<span class="tk-s">"12201"</span>)
   <span class="tk-k">async</span> <span class="tk-f">createOrder</span>(data) {
     <span class="tk-k">const</span> [res, body] = <span class="tk-k">await</span> <span class="tk-k">this</span>.<span class="tk-f">apiPOST</span>(<span class="tk-s">"/orders"</span>, data);
 
@@ -867,11 +867,11 @@ if (errors.length === 0) {
     </div>
     <div data-stagger>
       <div class="card"><h3>🎯 ATC = un caso completo</h3><p><b>A</b>cceptance <b>T</b>est <b>C</b>ase: no una llamada suelta, sino un <b>mini-flujo</b> — request → status fijo → forma del body → devuelve la tupla.</p></div>
-      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("PROJ-201")</code></h3><p>El decorador ata la ATC a su <b>ticket</b> de Jira 1:1. Trazabilidad y tracing automático.</p></div>
+      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12201")</code></h3><p>El decorador ata la ATC a su <b>ticket</b> de Azure DevOps 1:1. Trazabilidad y tracing automático.</p></div>
       <div class="card" style="margin-top:.7rem"><h3>⚖️ Fijas dentro, negocio fuera</h3><p>Status <code class="pill">201</code> y contrato (siempre ciertos) van <b>dentro</b>. Las aserciones de negocio van en el <b>test</b>.</p></div>
     </div>
   </div>
-  <div class="notes"><p>La única pieza realmente nueva: la ATC de API y el decorador @atc. Código real, espejo del LoginPage del repo. Define ATC: caso completo (request + aserciones fijas + devuelve la tupla [response, body] para que el test siga), no una llamada aislada. Las aserciones FIJAS (status 201 esperado, forma del contrato) viven dentro porque son parte de "la acción terminó bien"; las de NEGOCIO (el total es el correcto? aparece en la lista del usuario?) van en el test. Es la misma regla acciones-vs-decisión del lado UI. Reglas duras: ATC atómica (nunca llama a otra ATC; las cadenas son Steps), y el @atc da trazabilidad 1:1 con Jira.</p></div>
+  <div class="notes"><p>La única pieza realmente nueva: la ATC de API y el decorador @atc. Código real, espejo del LoginPage del repo. Define ATC: caso completo (request + aserciones fijas + devuelve la tupla [response, body] para que el test siga), no una llamada aislada. Las aserciones FIJAS (status 201 esperado, forma del contrato) viven dentro porque son parte de "la acción terminó bien"; las de NEGOCIO (el total es el correcto? aparece en la lista del usuario?) van en el test. Es la misma regla acciones-vs-decisión del lado UI. Reglas duras: ATC atómica (nunca llama a otra ATC; las cadenas son Steps), y el @atc da trazabilidad 1:1 con Azure DevOps.</p></div>
 </section>
 
 <!-- 21 · STEPPER: trazar una ATC de API por las capas -->
@@ -881,7 +881,7 @@ if (errors.length === 0) {
   <div class="stepper" data-anim="fade-up">
     <div>
       <div class="st-code" id="kt-code">
-        <div class="cl" data-l="1"><span class="tk-f">test</span>(<span class="tk-s">"PROJ-201: crea pedido"</span>, <span class="tk-k">async</span> ({ api }) => {</div>
+        <div class="cl" data-l="1"><span class="tk-f">test</span>(<span class="tk-s">"12201: crea pedido"</span>, <span class="tk-k">async</span> ({ api }) => {</div>
         <div class="cl" data-l="2">  <span class="tk-k">await</span> api.orders.<span class="tk-f">createOrder</span>(data);</div>
         <div class="cl" data-l="3">});</div>
         <div class="cl" data-l="4"> </div>
@@ -921,14 +921,14 @@ if (errors.length === 0) {
     <div data-anim="slide-l">
       <pre class="code" style="font-size:clamp(.73rem,1.1vw,.91rem)">
 <span class="tk-c">// API pura — NO abre navegador (lazy)</span>
-<span class="tk-f">test</span>(<span class="tk-s">"PROJ-7: lista pedidos"</span>, <span class="tk-k">async</span> ({ api }) => {
+<span class="tk-f">test</span>(<span class="tk-s">"12007: lista pedidos"</span>, <span class="tk-k">async</span> ({ api }) => {
   <span class="tk-k">await</span> api.orders.<span class="tk-f">getOrders</span>({ limit: <span class="tk-n">10</span> });
 });</pre>
     </div>
     <div data-anim="fade-up" style="animation-delay:.2s">
       <pre class="code" style="font-size:clamp(.73rem,1.1vw,.91rem)">
 <span class="tk-c">// Híbrido — crea por API, verifica por UI</span>
-<span class="tk-f">test</span>(<span class="tk-s">"PROJ-9: aparece en lista"</span>, <span class="tk-k">async</span> ({ test }) => {
+<span class="tk-f">test</span>(<span class="tk-s">"12009: aparece en lista"</span>, <span class="tk-k">async</span> ({ test }) => {
   <span class="tk-k">const</span> [, o] = <span class="tk-k">await</span> test.api.orders.<span class="tk-f">createOrder</span>(data);
   <span class="tk-k">await</span> test.ui.orders.<span class="tk-f">verifyVisible</span>(o.id);
 });</pre>
@@ -1015,7 +1015,7 @@ playwright.config.ts      <span class="tk-c">// baseURL, workers</span>
     </tbody>
   </table>
   <div class="callout" data-anim="fade-up" style="max-width:800px;margin:1.3rem auto 0"><span class="co-ico">🏆</span><p>Cruzaste de <b>"probar por la pantalla"</b> a <b>probar el backend directo</b>: más rápido, más estable, más profundo. Lo que hace un SDET de API.</p></div>
-  <div class="notes"><p>El recap de una mirada: tabla que cruza herramienta × dolor × pieza × lugar en KATA. Pídeles que la fotografíen o la peguen en Confluence — es el resumen portátil. Nombra el logro: pasaron de probar por la UI a probar el backend directo, que es el salto a SDET de API. Prepara el score final.</p></div>
+  <div class="notes"><p>El recap de una mirada: tabla que cruza herramienta × dolor × pieza × lugar en KATA. Pídeles que la fotografíen o la peguen en la wiki del equipo — es el resumen portátil. Nombra el logro: pasaron de probar por la UI a probar el backend directo, que es el salto a SDET de API. Prepara el score final.</p></div>
 </section>
 
 <!-- 27 · Cierre / score -->

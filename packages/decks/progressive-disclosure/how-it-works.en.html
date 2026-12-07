@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira: grandes */
+  /* etiquetas tipo issue Azure DevOps: grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -762,7 +762,7 @@ whenever any of these apply, read <span class="k">@package.json</span> first, ne
     <p class="small dim mt-s">Two different questions: whether the classifier routes what it should route, and whether the model then reads what was routed to it.</p>
     <table class="tt tight mt-m">
       <tr><th style="width:290px">What is measured</th><th>Where</th></tr>
-      <tr><td class="small"><b>Classifier recall and precision</b></td><td class="small">Hand-labeled requests in English, plus requests in Spanish that share a stem (regres, explorat), ones that share none under <code>meaningOnly</code>, with no score, and with QA vocabulary (shift-left, ATP and ATR, Xray, KATA, regression, PBI cache, handoff, fleets, <code>{{VAR}}</code>), in <code>cli/lib/fixtures/instruction-router-eval.json</code>. <code>bun run instructions:check</code> scores it on every run against its <code>targets</code> field, which never goes below the floors in <code>scripts/lib/router-eval.ts</code> (recall, recall on the binding lines and precision).</td></tr>
+      <tr><td class="small"><b>Classifier recall and precision</b></td><td class="small">Hand-labeled requests in English, plus requests in Spanish that share a stem (regres, explorat), ones that share none under <code>meaningOnly</code>, with no score, and with QA vocabulary (shift-left, ATP and ATR, Azure DevOps Test Plans, KATA, regression, PBI cache, handoff, fleets, <code>{{VAR}}</code>), in <code>cli/lib/fixtures/instruction-router-eval.json</code>. <code>bun run instructions:check</code> scores it on every run against its <code>targets</code> field, which never goes below the floors in <code>scripts/lib/router-eval.ts</code> (recall, recall on the binding lines and precision).</td></tr>
       <tr><td class="small"><b>That it stays fast</b></td><td class="small"><code>cli/lib/instruction-router.test.ts</code> requires that routing a request stays well under 50 ms</td></tr>
       <tr><td class="small"><b>That hook and lint read the same</b></td><td class="small"><code>scripts/lib/hook-router-parity.test.ts</code> ties the hook's parser to the one in <code>scripts/lib/instructions.ts</code></td></tr>
       <tr><td class="small"><b>That the real hook answers</b></td><td class="small">the test launches the emitter process with a git request and expects its <code>ROUTE:</code> line</td></tr>

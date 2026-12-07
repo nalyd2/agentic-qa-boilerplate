@@ -11,8 +11,7 @@ What an AI **synthesizes** (the business model, the glossary, the architecture, 
 
 | Path | Kind | Owner | Recovered by |
 |---|---|---|---|
-| `PBI/` (the Jira mirror) | script cache | `scripts/sync-jira-issues.ts` | `bun run context:hydrate` |
-| `PBI/qa-artifacts/master-test-plan.md` | script cache | the `QA Master Test Plan` Epic description in Jira (`project-context` mode `test-plan` writes it) | `bun run context:hydrate` |
+| `PBI/` folders a workflow authors (`context.md`, `evidence/`, `shift-left-refinement.md`) | `[LOCAL]` scratch | the workflow that authors it | Not recovered. It is disposable by design. |
 | `reports/` | script cache | the command that writes each report | re-running that command |
 | `_framework/` | script cache | the framework scripts that write it | re-running them |
 | `PBI/README.md`, `PBI/templates/`, `PBI/epics/*/test-specs/` | repo-owned | this repo (automation plans version with the test code) | `git checkout` |
@@ -21,13 +20,13 @@ What an AI **synthesizes** (the business model, the glossary, the architecture, 
 | `regression-history/` | repo-owned | the hand-curated known-failures list `/regression-testing` reads | `git checkout` |
 | `README.md` (this file), `reports/README.md` | repo-owned | this repo | `git checkout` |
 
-The PBI tree has its own tier rules (`[SYNC]` / `[COMMIT]` / `[LOCAL]`): `PBI/README.md` and `.agents/instructions/agent-local-context-pbi.md`.
+The PBI tree has its own tier rules (`[COMMIT]` / `[LOCAL]`): `PBI/README.md` and `.agents/instructions/agent-local-context-pbi.md`. It is also the one place here that is NOT a cache of a source of truth: a work item, its acceptance criteria, its ATP and ATR comments and its Test Cases are read from Azure DevOps through the `azure-devops` MCP server every time, so a file holding a copy of one is stale by the time it is written.
 
 ## Ignored by default
 
 Everything under `.context/` is ignored unless it is re-included by name. `.gitignore` (the `.context/` block) is the one owner of that list: read it there, never from a copy in a doc. The effect is that a new cache never gets committed by accident, and nobody has to remember to add an ignore line for it.
 
-Git cannot re-include a file whose parent directory is excluded, so the block descends level by level down to `PBI/epics/*/test-specs/`. Probe any change with `git check-ignore -v` on a `test-specs/` file (must NOT be ignored) and on a synced `stories/.../story.md` (must be ignored).
+Git cannot re-include a file whose parent directory is excluded, so the block descends level by level down to `PBI/epics/*/test-specs/`. Probe any change with `git check-ignore -v` on a `test-specs/` file (must NOT be ignored) and on a `stories/.../context.md` (must be ignored).
 
 ## Where the synthesis lives
 
@@ -49,7 +48,7 @@ A project scaffolded before this layout may still hold `business/`, `PRD/`, `SRS
 - Where a context skill replaces one, its generator reads the old file as input the first time it builds the map (each skill's `legacy` list in `CONTEXT_MAP_SKILLS`). After that, the map is the one to read.
 - Nothing upstream ships deletes them: `bun sync` and `bun run setup:doctor` only name them in an informational line. Removing them is the project's own decision, made after the matching map is generated.
 
-The outputs that were retired without a replacement file (`PRD/executive-summary.md`, `risk-assessment.md`, `PBI/ACCESS.md`) have no reader any more: product risks travel in the Master Test Plan in Jira, and the backlog recipe is `PBI/README.md` plus `.agents/instructions/agent-local-context-pbi.md`.
+The outputs that were retired without a replacement file (`PRD/executive-summary.md`, `risk-assessment.md`, `PBI/ACCESS.md`) have no reader any more: product risks travel in the Master Test Plan (the `QA Master Test Plan` Epic description in Azure DevOps), and the backlog recipe is `PBI/README.md` plus `.agents/instructions/agent-local-context-pbi.md`.
 
 ## References
 

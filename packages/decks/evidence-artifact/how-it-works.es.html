@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -476,7 +476,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <p class="lbl">Página de historia</p>
         <svg class="dg mt-s" viewBox="0 0 440 260" role="img" aria-label="Esquema de una página de historia: cabecera con ticket y build, veredicto PASSED, un card por caso con su filmstrip">
           <rect class="bx-soft" x="0" y="0" width="440" height="46" rx="8"/>
-          <text class="t-b" x="14" y="20">PROJ-7420 · El carrito mantiene su badge</text>
+          <text class="t-b" x="14" y="20">19420 · El carrito mantiene su badge</text>
           <text class="t-m" x="14" y="38">staging · web a1b2c3d4</text>
           <rect class="bx-good" x="0" y="56" width="140" height="44" rx="8"/>
           <text class="t-b" x="18" y="82" style="fill:var(--good)">PASSED</text>
@@ -487,7 +487,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <text class="t-s" x="222" y="132">TC2 · Caso</text>
           <text class="t-m" x="222" y="150">[img][note]</text>
           <rect class="bx-warn" x="0" y="184" width="410" height="50" rx="8"/>
-          <text class="t-s" x="12" y="204" style="fill:var(--warn)">PROJ-7431 Low</text>
+          <text class="t-s" x="12" y="204" style="fill:var(--warn)">19431 Low</text>
           <text class="t-s" x="12" y="222">bug filado desde TC2, con su propia página</text>
         </svg>
       </div>
@@ -495,7 +495,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <p class="lbl" style="color:var(--bad)">Página de bug</p>
         <svg class="dg mt-s" viewBox="0 0 440 260" role="img" aria-label="Esquema de una página de bug: veredicto FAILED, la reproducción primero, comparación EXPECTED y ACTUAL">
           <rect class="bx-soft" x="0" y="0" width="440" height="46" rx="8"/>
-          <text class="t-b" x="14" y="20">PROJ-7410 · Badge con conteo viejo</text>
+          <text class="t-b" x="14" y="20">19410 · Badge con conteo viejo</text>
           <text class="t-m" x="14" y="38">staging · web a1b2c3d4</text>
           <rect class="bx-bad" x="0" y="56" width="140" height="44" rx="8"/>
           <text class="t-b" x="18" y="82" style="fill:var(--bad)">FAILED</text>
@@ -712,7 +712,7 @@ datos personales -> cajas "redact"</div>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
       <div class="card card-accent"><p class="lbl">Se carga adentro</p><p class="small mt-s">No lanza agentes propios ni tiene estrategia de dispatch; corre dentro del subagente que ya ejecuta el stage.</p></div>
       <div class="card"><p class="lbl">Convive con bug-screenshot-annotation</p><p class="small mt-s">Esa skill aplana marcas en un PNG capturado con el navegador. Esta guarda las marcas como datos. Con página existente, se enlaza la página y el <span class="mono">--thumb</span> se usa solo donde el tracker necesita una imagen.</p></div>
-      <div class="card card-soft"><p class="lbl">Las herramientas que toca</p><p class="small mt-s">El tool de Artifact para publicar, <span class="mono">bun run board</span> para el tablero, y <span class="mono">/acli</span> o <span class="mono">/xray-cli</span> solo al enlazar o adjuntar en el tracker.</p></div>
+      <div class="card card-soft"><p class="lbl">Las herramientas que toca</p><p class="small mt-s">El tool de Artifact para publicar, <span class="mono">bun run board</span> para el tablero, y <span class="mono">azure-devops MCP</span> o <span class="mono">azure-devops MCP</span> solo al enlazar o adjuntar en el tracker.</p></div>
     </div>
     <div class="notes">Introducción del SKILL.md y sección "Relation to bug-screenshot-annotation". Deck hermano: ../bug-screenshot-annotation/how-it-works.es.html.</div>
   </section>
@@ -758,7 +758,7 @@ datos personales -> cajas "redact"</div>
       <p class="lbl">Canon</p>
       <p class="small mt-s"><span class="mono">.agents/skills/evidence-artifact/SKILL.md</span> y sus referencias: <span class="mono">references/workflow.md</span> (paso a paso), <span class="mono">references/pack-schema.md</span> (formato del pack) y <span class="mono">references/privacy.md</span> (qué nunca entra a una página).</p>
     </div>
-    <p class="small dim mt-m">Relacionadas: <a href="../sprint-testing/how-it-works.es.html" class="mono">/sprint-testing</a> la carga en los Stages 2 y 3 · <a href="../bug-screenshot-annotation/how-it-works.es.html" class="mono">/bug-screenshot-annotation</a> para una sola imagen anotada · <a href="../tooling/how-it-works.es.html" class="mono">tooling</a> cubre <span class="mono">/acli</span> y <span class="mono">/xray-cli</span>.</p>
+    <p class="small dim mt-m">Relacionadas: <a href="../sprint-testing/how-it-works.es.html" class="mono">/sprint-testing</a> la carga en los Stages 2 y 3 · <a href="../bug-screenshot-annotation/how-it-works.es.html" class="mono">/bug-screenshot-annotation</a> para una sola imagen anotada · <a href="../tooling/how-it-works.es.html" class="mono">tooling</a> cubre <span class="mono">azure-devops MCP</span> y <span class="mono">azure-devops MCP</span>.</p>
     <div class="notes">Fin del recorrido. El mapa del slide 5 lo resume: cada prueba entra al pack durante Stage 2, Stage 3 construye y publica, y el retest reusa la misma página. La skill no tiene "## Mode routing": se invoca por nombre.</div>
   </section>
 

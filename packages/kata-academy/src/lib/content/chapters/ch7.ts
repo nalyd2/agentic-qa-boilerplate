@@ -29,7 +29,7 @@ export const ruleCards: RuleCard[] = [
     title: 'Un método que hace un click',
     snippet: {
       title: 'LoginPage.ts',
-      code: `@atc('PROJ-201')
+      code: `@atc('12201')
 async clickLoginButton() {
   await this.page.click('#login');
 }`,
@@ -44,7 +44,7 @@ async clickLoginButton() {
     title: 'Un ATC que encadena otros ATCs',
     snippet: {
       title: 'CheckoutPage.ts',
-      code: `@atc('PROJ-305')
+      code: `@atc('12305')
 async checkoutWithNewUser() {
   await this.signupSuccessfully(userData);
   await this.addToCartSuccessfully(product);
@@ -75,7 +75,7 @@ async checkoutWithNewUser() {
     title: 'Login exitoso, versión compacta',
     snippet: {
       title: 'AuthApi.ts',
-      code: `@atc('PROJ-101')
+      code: `@atc('12101')
 async authenticateSuccessfully(credentials: LoginPayload) {
   const [response, body] = await this.apiPOST(this.config.auth.loginEndpoint, credentials);
   expect(response.status()).toBe(200);
@@ -95,7 +95,7 @@ async authenticateSuccessfully(credentials: LoginPayload) {
     title: 'Una espera «por si acaso»',
     snippet: {
       title: 'OrderPage.ts',
-      code: `@atc('PROJ-410')
+      code: `@atc('12410')
 async submitOrderSuccessfully(order: OrderPayload) {
   await this.fillOrderForm(order);
   await this.page.waitForTimeout(5000); // "por si acaso"
@@ -128,7 +128,7 @@ async submitOrderSuccessfully(order: OrderPayload) {
     title: 'Un GET que solo prepara datos con @atc',
     snippet: {
       title: 'AuthApi.ts',
-      code: `@atc('PROJ-520')
+      code: `@atc('12520')
 async getCurrentUser(): Promise<[APIResponse, UserInfoResponse]> {
   const [response, body] = await this.apiGET(this.config.auth.meEndpoint);
   return [response, body];
@@ -144,7 +144,7 @@ async getCurrentUser(): Promise<[APIResponse, UserInfoResponse]> {
     title: 'Login inválido parametrizado',
     snippet: {
       title: 'AuthApi.ts',
-      code: `@atc('PROJ-102')
+      code: `@atc('12102')
 async loginWithInvalidCredentials(payload: LoginPayload) {
   const [response, body] = await this.apiPOST(this.config.auth.loginEndpoint, payload);
   expect(response.status()).toBe(401);
@@ -161,7 +161,7 @@ async loginWithInvalidCredentials(payload: LoginPayload) {
     title: 'Cinco parámetros posicionales',
     snippet: {
       title: 'OrderApi.ts',
-      code: `@atc('PROJ-610')
+      code: `@atc('12610')
 async createOrderSuccessfully(
   sku: string, qty: number, coupon: string,
   address: string, giftWrap: boolean,
@@ -177,7 +177,7 @@ async createOrderSuccessfully(
     title: 'Un spec que encadena dos ATCs',
     snippet: {
       title: 'tests/e2e/checkout/processCheckout.test.ts',
-      code: `test('UPEX-210: checkout after login', async ({ api }) => {
+      code: `test('12210: checkout after login', async ({ api }) => {
   const [, tokenData] = await api.auth.authenticateSuccessfully(credentials);
   const [, order] = await api.orders.createOrderSuccessfully(payload);
 

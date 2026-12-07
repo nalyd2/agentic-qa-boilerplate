@@ -6,7 +6,7 @@
     <title>Arquitectura Agentic QA — el refactor PBI + escalera de artefactos</title>
     <meta
       name="description"
-      content="Presentación del refactor de arquitectura del boilerplate Agentic QA: PBI como caché de Jira, la escalera de artefactos con el ATS, la evidencia de coverage verificada en vivo y la cascade de trazabilidad."
+      content="Presentación del refactor de arquitectura del boilerplate Agentic QA: PBI como caché de Azure DevOps, la escalera de artefactos con el ATS, la evidencia de coverage verificada en vivo y la cascade de trazabilidad."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -307,12 +307,14 @@
       <div class="hero wrap">
         <span class="tag">Release · agosto 2026</span>
         <h1>
-          El contexto de Jira ahora es un <em>caché</em>, y la trazabilidad tiene <em>evidencia</em>
+          El contexto de Azure DevOps ahora es un <em>caché</em>, y la trazabilidad tiene
+          <em>evidencia</em>
         </h1>
         <p>
-          Este release resuelve el problema de raíz del árbol PBI (un espejo de Jira commiteado en
-          git), ratifica la escalera completa de artefactos de testing con un integrante nuevo, y
-          corrige el modelo de coverage con verificación en vivo contra Xray.
+          Este release resuelve el problema de raíz del árbol PBI (un espejo de Azure DevOps
+          commiteado en git), ratifica la escalera completa de artefactos de testing con un
+          integrante nuevo, y corrige el modelo de coverage con verificación en vivo contra Azure
+          DevOps Test Plans.
         </p>
       </div>
 
@@ -321,10 +323,10 @@
           <div class="kicker">01 · El problema de raíz</div>
           <h2>El PBI era una base de datos duplicada dentro de git</h2>
           <p>
-            <code>.context/PBI/</code> espejaba las Stories, Bugs y Tests de Jira y se commiteaba.
-            Dos sesiones que re-sincronizaban en momentos distintos producían commits en conflicto
-            del mismo texto generado, y un merge de 3 vías sobre un archivo regenerado no significa
-            nada. Jira ya ES la copia versionada y compartida.
+            <code>.context/PBI/</code> espejaba las Stories, Bugs y Tests de Azure DevOps y se
+            commiteaba. Dos sesiones que re-sincronizaban en momentos distintos producían commits en
+            conflicto del mismo texto generado, y un merge de 3 vías sobre un archivo regenerado no
+            significa nada. Azure DevOps ya ES la copia versionada y compartida.
           </p>
           <div class="tbl-wrap">
             <table>
@@ -335,10 +337,10 @@
                 <th>Se recupera con</th>
               </tr>
               <tr>
-                <td><b>[SYNC]</b> — espejo de Jira</td>
-                <td>Jira</td>
+                <td><b>[SYNC]</b> — espejo de Azure DevOps</td>
+                <td>Azure DevOps</td>
                 <td class="no">No (gitignorado)</td>
-                <td><code>bun run context:hydrate</code></td>
+                <td><code>wit_work_item</code> (MCP <code>azure-devops</code>)</td>
               </tr>
               <tr>
                 <td><b>[COMMIT]</b> — README, templates, <code>test-specs/</code></td>
@@ -464,7 +466,8 @@
           </div>
           <p style="margin-top: 12px">
             <b>FTR</b> y el prefijo <b>PRC</b> se recortaron: el FTR duplicaba al STR, y la
-            Precondition existe como entidad de Xray sin necesidad de acrónimo de escalera.
+            Precondition existe como entidad de Azure DevOps Test Plans sin necesidad de acrónimo de
+            escalera.
           </p>
         </div>
       </section>
@@ -474,15 +477,16 @@
           <div class="kicker">03 · La evidencia que cambió el diseño</div>
           <h2>El panel de coverage ignora al ATP: lo probamos en vivo</h2>
           <p>
-            Verificación read-only contra una instancia Xray real, con tres Stories como experimento
-            controlado. El resultado invalidó el modelo que la doctrina enseñaba:
+            Verificación read-only contra una instancia Azure DevOps Test Plans real, con tres
+            Stories como experimento controlado. El resultado invalidó el modelo que la doctrina
+            enseñaba:
           </p>
           <div class="tbl-wrap">
             <table>
               <tr>
                 <th>Story</th>
                 <th>Links «is tested by»</th>
-                <th>Coverage según Xray</th>
+                <th>Coverage según Azure DevOps Test Plans</th>
               </tr>
               <tr>
                 <td>BK-202</td>
@@ -524,12 +528,12 @@ TC → Story directo    last resort válido (deja de ser anti-patrón)
               <h3>Dos capas, nunca confundidas</h3>
               <ul>
                 <li>
-                  <b>Links de Jira</b>: contenedor→Story (<code>is tested by</code>), visibles al
-                  REST.
+                  <b>Links de Azure DevOps</b>: contenedor→Story (<code>is tested by</code>),
+                  visibles al REST.
                 </li>
-                <li><b>Asociaciones de Xray</b>: membership TC ∈ ATS/ATP/ATR, solo GraphQL.</li>
                 <li>
-                  En jira-native no hay capa Xray: la membership se expresa como links TC→ATS.
+                  <b>Asociaciones de Azure DevOps Test Plans</b>: membership TC ∈ ATS/ATP/ATR, solo
+                  dentro de Azure DevOps Test Plans.
                 </li>
               </ul>
             </div>
@@ -574,7 +578,7 @@ TC → Story directo    last resort válido (deja de ser anti-patrón)
                   uno por issue cerrado. Es el estado de sprint que ve el equipo — si el log y el
                   ATR de una Story se contradicen, manda el ATR
                 </li>
-                <li>Bug retest (xray): 1 Test de repro creado y ejecutado en-sprint</li>
+                <li>Bug retest (azure-devops): 1 Test de repro creado y ejecutado en-sprint</li>
                 <li>STR al cierre como recap del sprint</li>
               </ul>
             </div>
@@ -588,7 +592,7 @@ TC → Story directo    last resort válido (deja de ser anti-patrón)
           <h2>El CLI y el sync ahora hablan el mismo modelo</h2>
           <div class="grid2">
             <div class="card">
-              <h3>CLI de Xray</h3>
+              <h3>CLI de Azure DevOps Test Plans</h3>
               <ul>
                 <li>
                   <code>link create</code>: el write-path de links que faltaba (coverage incluida)
@@ -602,7 +606,9 @@ TC → Story directo    last resort válido (deja de ser anti-patrón)
                   <code>test update-step</code>
                 </li>
                 <li><code>exec create</code> avisa si falta <code>--environment</code></li>
-                <li><code>bun xray test enrich</code>: trae al caché lo que el REST no ve</li>
+                <li>
+                  <code>azure-devops MCP test enrich</code>: trae al caché lo que el REST no ve
+                </li>
               </ul>
             </div>
             <div class="card">
@@ -612,7 +618,7 @@ TC → Story directo    last resort válido (deja de ser anti-patrón)
                   El pull distingue altitudes (un STP linkeado ya no se archiva como ATP de la
                   Story)
                 </li>
-                <li>Cascade de placement integrada con la enrichment GraphQL</li>
+                <li>Cascade de placement integrada con la enrichment de Azure DevOps Test Plans</li>
                 <li>
                   Un <code>pull</code> sin filtros barre además los cuatro epics de proceso QA: los
                   Plans (FTP / STP / ATP) bajan a <code>test-plans/</code>, las Executions (STR /
@@ -621,10 +627,6 @@ TC → Story directo    last resort válido (deja de ser anti-patrón)
                   en el nombre de archivo (ADR-0001)
                 </li>
                 <li><code>bun run tests:map</code>: mapa HTML de cobertura, gaps primero</li>
-                <li>
-                  <code>jira-administration</code> modo <code>components</code>: components =
-                  módulos reales de la app, plan aprobado por humano
-                </li>
               </ul>
             </div>
           </div>

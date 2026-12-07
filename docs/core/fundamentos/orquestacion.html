@@ -393,7 +393,7 @@ Rules: no tocar archivos fuera del directorio de reportes; no correr git.</code>
               <td>Parallel</td>
               <td>N tareas iguales e independientes</td>
               <td>Descargar tres artefactos del mismo run</td>
-              <td>Más de 10 a la misma API: Jira o GitHub responden con 429</td>
+              <td>Más de 10 a la misma API: Azure DevOps o GitHub responden con 429</td>
             </tr>
             <tr>
               <td>Sequential</td>
@@ -404,7 +404,7 @@ Rules: no tocar archivos fuera del directorio de reportes; no correr git.</code>
             <tr>
               <td>Single</td>
               <td>Una tarea no trivial que conviene aislar</td>
-              <td>Analizar un ticket de Jira y escribir el borrador del ATP</td>
+              <td>Analizar una historia de Azure DevOps y escribir el borrador del ATP</td>
               <td>Reusar el mismo subagente en varias fases</td>
             </tr>
           </tbody>
@@ -503,8 +503,8 @@ Rules: no tocar archivos fuera del directorio de reportes; no correr git.</code>
           <strong>Confundir el éxito de la llamada con el resultado.</strong> <code>ok: true</code>,
           exit 0 o un id devuelto dicen que la petición estaba bien formada. Un mensaje puede quedar
           aceptado con <code>"delivered_at": null</code> en el mismo recibo. Una escritura se
-          verifica releyéndola en el destino, un mensaje cuando el otro responde, una transición de
-          Jira releyendo el status.
+          verifica releyéndola en el destino, un mensaje cuando el otro responde, un cambio de
+          estado releyendo el work item.
         </p>
         <p>
           <strong>Arreglar el error de un subagente por tu cuenta.</strong> Si un ejecutor falla, la
@@ -603,9 +603,9 @@ Rules: no tocar archivos fuera del directorio de reportes; no correr git.</code>
         MCP caído en un worker, recargar plugins, interrumpir), está en la skill
         <code>/agent-orchestration</code>, en su referencia de disciplina de canales. A nivel de
         todo el repo, la regla crítica 16 de <code>AGENTS.md</code> generaliza la regla 17 a
-        cualquier escritura en Jira, llamada a un MCP o reporte de subagente, y la regla crítica 15
-        prohíbe los descartes globales de git porque varias sesiones pueden compartir el mismo
-        árbol.
+        cualquier escritura en Azure DevOps, llamada a un MCP o reporte de subagente, y la regla
+        crítica 15 prohíbe los descartes globales de git porque varias sesiones pueden compartir el
+        mismo árbol.
       </p>
 
       <h2 id="profundizar">Para profundizar</h2>

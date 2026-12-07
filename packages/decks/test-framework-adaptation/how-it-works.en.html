@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -600,7 +600,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <tr><td class="small"><b>Identity and environments</b></td><td class="small">Name, project key, domain, stacks and the real list of environments with their URLs.</td></tr>
           <tr><td class="small"><b>OpenAPI and entity</b></td><td class="small">Where the spec comes from and which entity goes first.</td></tr>
           <tr><td class="small"><b>Database and MCP</b></td><td class="small">Whether there is a database to validate against, which servers each environment uses, which hosts the team will use.</td></tr>
-          <tr><td class="small"><b>CI, reports and docs</b></td><td class="small">TMS modality, Allure report name, GitHub Pages, and whether the docs get cleaned in this run.</td></tr>
+          <tr><td class="small"><b>CI, reports and docs</b></td><td class="small">TMS, Allure report name, GitHub Pages, and whether the docs get cleaned in this run.</td></tr>
         </table>
         <p class="small mt-s" style="color:var(--warn)"><b>Obstacles on staging</b> (email verification, 2FA, captcha, rate limits) with no bypass for CI: it stops and asks for the bypass instead of guessing.</p>
       </div>
@@ -666,7 +666,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 &gt; Project: {{PROJECT_NAME}}
 &gt; Status: PENDING APPROVAL</div>
         <div class="card card-accent"><p class="lbl">The gate</p><p class="small mt-s">It ends with "wait for explicit approval before Phase 3". You tick the <b>Approval Checklist</b> and give the OK. Without that, no code is written.</p></div>
-        <div class="card"><p class="lbl">Where it lives</p><p class="small mt-s">In <span class="mono">.context/reports/</span>, a report owned by the skill. Never in <span class="mono">.context/PBI/</span>: that is the read-only cache Jira syncs into.</p></div>
+        <div class="card"><p class="lbl">Where it lives</p><p class="small mt-s">In <span class="mono">.context/reports/</span>, a report owned by the skill. Never in <span class="mono">.context/PBI/</span>: that is the read-only cache Azure DevOps syncs into.</p></div>
       </div>
       <div>
         <p class="lbl">What you will review</p>
@@ -774,7 +774,7 @@ bun run api:login &lt;env&gt;
       </div>
       <div class="stack" style="gap:12px">
         <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">MCP on every host</p><p class="small mt-s">Every change goes into <span class="mono">.mcp.json</span>, <span class="mono">opencode.jsonc</span>, <span class="mono">.codex/config.toml</span> and <span class="mono">.pi/mcp.json</span> alike, each with its own syntax. <span class="mono">bun run agents:compat:check</span> proves it. If one is missing, that host loses the server.</p></div>
-        <div class="card"><p class="lbl">Local servers only</p><p class="small mt-s">Web search, Postman and Atlassian connect at harness level, once per machine, never in the project files. It recommends Exa, Tavily and Context7.</p></div>
+        <div class="card"><p class="lbl">Local servers only</p><p class="small mt-s">Web search, Postman and Azure DevOps connect at harness level, once per machine, never in the project files. It recommends Exa, Tavily and Context7.</p></div>
         <div class="card"><p class="lbl"><span class="mono">dbhub.toml</span> and <span class="mono">allurerc.mjs</span></p><p class="small mt-s">The matching database (or <span class="mono">dbhub</span> turned off if there is no database) and the real name of the Allure report.</p></div>
       </div>
     </div>

@@ -227,7 +227,7 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--t2)}
 <section id="session">
   <h2><span class="num">02</span>La misma sesión, los dos estilos</h2>
   <p class="sub">
-    Ticket ficticio <code>UPEX-482</code>, login con 2FA. Mismo trabajo, misma información,
+    Ticket ficticio <code>12482</code>, login con 2FA. Mismo trabajo, misma información,
     misma longitud aproximada. Solo cambia cómo llega.
   </p>
 
@@ -335,15 +335,15 @@ const SESSION = {
     {
       user: 'cómo quedó el testing de la historia del login con 2FA?',
       html: `
-<p class="head"><span class="punch">Resumen</span>: se completó la ejecución de la suite manual sobre la historia UPEX-482 <span class="dash">—</span> login con doble factor <span class="dash">—</span> y los resultados se detallan a continuación.</p>
+<p class="head"><span class="punch">Resumen</span>: se completó la ejecución de la suite manual sobre la historia 12482 <span class="dash">—</span> login con doble factor <span class="dash">—</span> y los resultados se detallan a continuación.</p>
 <p class="wall">Se ejecutaron once casos de prueba en total sobre el entorno de staging, cubriendo tanto el flujo de SMS como el de aplicación autenticadora, y de esos once casos nueve resultaron en estado aprobado mientras que dos presentaron desviaciones respecto al comportamiento esperado descrito en los criterios de aceptación de la historia. La primera desviación corresponde a la ventana de validez del código TOTP, que según el criterio de aceptación número tres debería ser de treinta segundos pero que en la práctica acepta códigos generados hasta noventa segundos antes, lo cual representa un riesgo de seguridad al triplicar la ventana de exposición de un código interceptado. La segunda desviación corresponde a la ausencia de un botón de reenvío de código, situación que obliga al usuario a recargar la página completa para solicitar un código nuevo, degradando la experiencia sin llegar a incumplir ningún criterio de aceptación explícito.</p>
-<p class="wall">Ambos hallazgos fueron reportados en Jira siguiendo la doctrina de gestión de defectos vigente en el repositorio, quedando el primero clasificado como defecto por tratarse de una funcionalidad todavía no liberada a producción y el segundo como mejora por no corresponder a un criterio de aceptación incumplido sino a una carencia de especificación detectada durante la exploración más allá de los criterios.</p>
+<p class="wall">Ambos hallazgos fueron reportados en Azure DevOps siguiendo la doctrina de gestión de defectos vigente en el repositorio, quedando el primero clasificado como defecto por tratarse de una funcionalidad todavía no liberada a producción y el segundo como mejora por no corresponder a un criterio de aceptación incumplido sino a una carencia de especificación detectada durante la exploración más allá de los criterios.</p>
 <p class="wall">En conclusión, la historia no se encuentra en condiciones de ser cerrada hasta que el defecto de la ventana TOTP sea corregido y verificado nuevamente, mientras que la mejora puede ser priorizada de forma independiente por el equipo de producto.</p>`
     },
     {
       user: 'dame el detalle del defecto del TOTP, en qué archivo está el fixture?',
       html: `
-<p class="head"><span class="punch">Detalle</span>: el defecto UPEX-517 <span class="dash">—</span> ventana TOTP extendida <span class="dash">—</span> se reproduce de forma consistente.</p>
+<p class="head"><span class="punch">Detalle</span>: el defecto 12517 <span class="dash">—</span> ventana TOTP extendida <span class="dash">—</span> se reproduce de forma consistente.</p>
 <p class="wall">El fixture que genera los códigos de prueba se encuentra en tests/components/auth/TotpApi.ts y expone el método generateCode que internamente utiliza la librería otplib con un parámetro window configurado en tres unidades, cuando el valor correcto para una ventana de treinta segundos sería uno, siendo este parámetro el que multiplica por tres el periodo de validez efectivo. La reproducción requiere generar un código, esperar entre treinta y uno y noventa segundos, e introducirlo en el formulario de verificación, momento en el cual la respuesta del endpoint POST /api/auth/verify-2fa devuelve un código doscientos cuando lo esperado sería un código cuatrocientos uno.</p>
 <p class="wall">El impacto se considera alto dado que triplica la ventana de exposición efectiva de un código interceptado por un atacante, y afecta a la totalidad de los usuarios que tengan activado el segundo factor de autenticación mediante aplicación autenticadora, no así a los que utilicen el canal de SMS.</p>`
     },
@@ -351,7 +351,7 @@ const SESSION = {
       user: 'vale, y qué falta para cerrar el sprint?',
       html: `
 <p class="head"><span class="punch">Estado</span>: quedan cuatro elementos pendientes antes del cierre.</p>
-<p class="wall">En el apartado de defectos, el ticket UPEX-517 permanece abierto a la espera de corrección por parte del equipo de desarrollo y posterior verificación por parte de QA, siendo este el único bloqueante real del cierre del sprint. En el apartado de documentación, restan por documentar dos casos de prueba en la herramienta de gestión de pruebas, correspondientes a los flujos de expiración y de reenvío, así como la actualización del plan de pruebas de aceptación de la historia. En el apartado de automatización, se identificaron tres candidatos con retorno de inversión favorable que deberían incorporarse a la suite de regresión antes del siguiente ciclo. Finalmente, en el apartado de reportes, queda pendiente la generación del informe ejecutivo de calidad correspondiente al sprint.</p>
+<p class="wall">En el apartado de defectos, el ticket 12517 permanece abierto a la espera de corrección por parte del equipo de desarrollo y posterior verificación por parte de QA, siendo este el único bloqueante real del cierre del sprint. En el apartado de documentación, restan por documentar dos casos de prueba en la herramienta de gestión de pruebas, correspondientes a los flujos de expiración y de reenvío, así como la actualización del plan de pruebas de aceptación de la historia. En el apartado de automatización, se identificaron tres candidatos con retorno de inversión favorable que deberían incorporarse a la suite de regresión antes del siguiente ciclo. Finalmente, en el apartado de reportes, queda pendiente la generación del informe ejecutivo de calidad correspondiente al sprint.</p>
 <p class="wall">Espero que este resumen te sea de utilidad, y quedo a la espera de tus indicaciones sobre cuál de estos frentes prefieres abordar en primer lugar.</p>`
     }
   ],
@@ -369,18 +369,18 @@ const SESSION = {
 </table>
 <p class="q">Por dónde quieres entrar?</p>
 <ul>
-  <li><code>UPEX-517</code> (Defect, severidad <strong>Alta</strong>): código TOTP sigue siendo válido 90 s después de generarse, triple de los 30 s especificados en AC-3.</li>
+  <li><code>12517</code> (Defect, severidad <strong>Alta</strong>): código TOTP sigue siendo válido 90 s después de generarse, triple de los 30 s especificados en AC-3.</li>
   <li>Riesgo de negocio: código visto de reojo en la pantalla, o reenviado por WhatsApp, sirve minuto y medio más. No es teórico: los 6 dígitos siguen en pantalla del móvil.</li>
-  <li><code>UPEX-518</code> (Improvement, ningún AC roto): no existe botón de reenvío. Usuario recarga la página entera para pedir otro SMS.</li>
+  <li><code>12518</code> (Improvement, ningún AC roto): no existe botón de reenvío. Usuario recarga la página entera para pedir otro SMS.</li>
   <li>Cobertura fuera de ACs: 4 casos añadidos por riesgo (reuso del mismo código, 2FA con sesión previa abierta, cambio de dispositivo a mitad de flujo, bloqueo tras 5 intentos fallidos).</li>
-  <li>Artefactos en Jira: ATP <code>UPEX-505</code> y ATR <code>UPEX-516</code> publicados; la historia se queda en In Test hasta el retest.</li>
-  <li>Evidencia: 6 capturas y 1 anotada en <code>.context/PBI/epics/EPIC-UPEX-470-auth/stories/STORY-UPEX-482-login-2fa/evidence/</code></li>
+  <li>Artefactos en Azure DevOps: ATP <code>12505</code> y ATR <code>12516</code> publicados; la historia se queda en In Test hasta el retest.</li>
+  <li>Evidencia: 6 capturas y 1 anotada en <code>.context/PBI/epics/EPIC-12470-auth/stories/STORY-12482-login-2fa/evidence/</code></li>
 </ul>`
     },
     {
       user: 'dame el detalle del defecto del TOTP, en qué archivo está el fixture?',
       html: `
-<p class="head">Fixture está en <code>tests/components/TestFixture.ts</code>. El ATC que reproduce el defecto vive en <code>tests/components/auth/api/AuthApi.ts</code>, registrado como <code>@atc('UPEX-491')</code>.</p>
+<p class="head">Fixture está en <code>tests/components/TestFixture.ts</code>. El ATC que reproduce el defecto vive en <code>tests/components/auth/api/AuthApi.ts</code>, registrado como <code>@atc('12491')</code>.</p>
 <table>
   <thead><tr><th>Antigüedad del código</th><th>Esperado</th><th>Observado</th></tr></thead>
   <tbody>
@@ -392,13 +392,13 @@ const SESSION = {
 </table>
 <p>Causa probable en backend: <code>speakeasy.totp.verify()</code> llamado con <code>window: 3</code>, o sea 3 pasos de 30 s hacia atrás. AC-3 pide <code>window: 1</code>. No confirmado en código de producto, solo inferido por el corte limpio en 90 s.</p>
 <pre><span class="lang">typescript</span><span class="c">// tests/components/auth/api/AuthApi.ts</span>
-<span class="a">@atc</span>(<span class="f">'UPEX-491'</span>)
+<span class="a">@atc</span>(<span class="f">'12491'</span>)
 <span class="k">async</span> verify2fa({ userId, skewSeconds }: Verify2faInput) {
   <span class="k">const</span> code = totpAt(<span class="k">this</span>.ctx.seed.totpSecret, Date.now() - skewSeconds * <span class="f">1_000</span>);
   <span class="k">return</span> <span class="k">this</span>.post(<span class="f">'/api/v1/auth/2fa/verify'</span>, { userId, code });
 }</pre>
 <p>Repro en local:</p>
-<pre><span class="lang">bash</span><span class="k">bunx</span> playwright test tests/integration/auth/totp-window.spec.ts --grep <span class="f">@UPEX-517</span></pre>
+<pre><span class="lang">bash</span><span class="k">bunx</span> playwright test tests/integration/auth/totp-window.spec.ts --grep <span class="f">@12517</span></pre>
 <ul>
   <li>Fixture usado: <code>{ api }</code>, caso es API puro y no levanta navegador.</li>
   <li>Helper de reloj: <code>totpAt()</code> en <code>tests/utils/totp.ts</code>, desplaza el timestamp sin tocar el reloj del sistema.</li>
@@ -412,8 +412,8 @@ const SESSION = {
 <p class="head">Queda <strong>un solo bloqueante</strong> para cerrar el sprint: el retest del defecto de seguridad. Lo demás es trabajo que no frena la release.</p>
 <p class="q">Qué quieres que empuje primero?</p>
 <ul>
-  <li><code>UPEX-517</code>: asignado a dev, fix estimado para hoy. El retest son 3 casos, unos 25 minutos, y devuelve la historia a Tested.</li>
-  <li><code>UPEX-518</code>: parado en decisión del PO. Si entra al sprint siguiente, no toca nada de lo ya probado.</li>
+  <li><code>12517</code>: asignado a dev, fix estimado para hoy. El retest son 3 casos, unos 25 minutos, y devuelve la historia a Tested.</li>
+  <li><code>12518</code>: parado en decisión del PO. Si entra al sprint siguiente, no toca nada de lo ya probado.</li>
   <li>Automatización pendiente: 3 casos salieron Candidate en el scoring de ROI (login TOTP feliz, código expirado, bloqueo tras 5 intentos). Sin código todavía.</li>
   <li>Regresión nocturna: corre en verde, pero la suite aún no incluye 2FA. Hoy es ciega para esta historia.</li>
 </ul>`

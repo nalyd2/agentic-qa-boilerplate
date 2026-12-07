@@ -6,7 +6,7 @@
     <title>IQL</title>
     <meta
       name="description"
-      content="Resumen del Integrated Quality Lifecycle: 3 fases, la escalera de stages, 15 steps, 5 ciclos y 4 altitudes, con el contrato agéntico de cada stage, las modalidades y la escalera de artefactos."
+      content="Resumen del Integrated Quality Lifecycle: 3 fases, la escalera de stages, 15 steps, 5 ciclos y 4 altitudes, con el contrato agéntico de cada stage, el TMS y la escalera de artefactos."
     />
     <meta name="docs-order" content="10" />
     <link rel="stylesheet" href="../../assets/docs.css" />
@@ -57,7 +57,7 @@
           <li><a href="#stages">Los stages y su contrato agéntico</a></li>
           <li><a href="#steps">Los 15 steps</a></li>
           <li><a href="#ciclos">Los ciclos internos</a></li>
-          <li><a href="#modalidades">Dos modalidades: jira-native y jira-xray</a></li>
+          <li><a href="#tms">Azure DevOps como TMS</a></li>
           <li><a href="#artefactos">La escalera de artefactos</a></li>
           <li><a href="#roles">Analyst + Automation Engineer</a></li>
           <li><a href="#stlc">STLC contra IQL</a></li>
@@ -582,9 +582,9 @@
             <tr>
               <td><strong>Planning</strong></td>
               <td>
-                Crea el ATS primero y de ahí deriva el ATP y el ATR vacío. Deriva los casos según la
-                modalidad, decide por triage, veto y risk-score qué superficies UI/API/DB entran, y
-                crea o encuentra el STP y el FTP.
+                Crea el ATS primero y de ahí deriva el ATP y el ATR vacío. Deriva los casos como
+                Test Cases de Azure DevOps, decide por triage, veto y risk-score qué superficies
+                UI/API/DB entran, y crea o encuentra el STP y el FTP.
               </td>
               <td>
                 Nada en este stage: el agente explica qué entendió, lo reporta con lo que decidió y
@@ -671,8 +671,8 @@
         </table>
       </div>
       <p>
-        La evidencia que exige cada gate, las transiciones de Jira y el detalle de cada stage están
-        en las páginas de fase (<a href="early-game.html">Early-Game</a>,
+        La evidencia que exige cada gate, las transiciones de estado y el detalle de cada stage
+        están en las páginas de fase (<a href="early-game.html">Early-Game</a>,
         <a href="mid-game.html">Mid-Game</a>, <a href="late-game.html">Late-Game</a>) y en
         <a href="observation.html">Observation</a>. En el repo, el contrato vive en
         <code>.agents/skills/agentic-qa-core/references/stage-gates.md</code>, y esa es la fuente
@@ -899,13 +899,13 @@
                 El workflow de la User Story. Shift-Left vive entre Backlog y Ready For Dev;
                 Execution y Reporting, entre In Test y QA Approved.
               </td>
-              <td>Workflow real de Jira</td>
+              <td>Workflow de referencia en Azure DevOps</td>
             </tr>
             <tr>
               <td><strong>BLC</strong></td>
               <td>Bug Life Cycle</td>
               <td>El workflow del hallazgo, compartido por Bug, Defect e Improvement.</td>
-              <td>Workflow real de Jira</td>
+              <td>Workflow de referencia en Azure DevOps</td>
             </tr>
             <tr>
               <td><strong>PLC</strong></td>
@@ -920,7 +920,7 @@
         Mapa de los nombres pedagógicos a los stages: TMLC 1st es Shift-Left y Planning; TMLC 2nd es
         Execution y Reporting; TMLC 3rd y 4th son Documentation; TALC 1st es la frontera entre
         Documentation y Automation; TALC 2nd a 4th son Automation. Los estados del SDC y del BLC
-        salen de <code>.agents/jira-workflows.json</code>.
+        salen de los estados de tu proceso de Azure DevOps.
       </p>
       <div class="callout">
         <span class="callout-title">Tres nombres que se repiten a propósito</span>
@@ -931,46 +931,43 @@
         </p>
       </div>
 
-      <h2 id="modalidades">Dos modalidades: jira-native y jira-xray</h2>
+      <h2 id="tms">Azure DevOps como TMS</h2>
       <p>
-        La modalidad decide cuándo un Test Case se vuelve work item del TMS. Cambia con la
-        herramienta; el método es el mismo. La modalidad se resuelve por sondeo: si no hay Xray
-        configurado (<code>tms_cli: null</code>), el repo cae en <code>jira-native</code>. La
-        instancia de UPEX trabaja en <code>jira-xray</code>.
+        El TMS es el sistema donde un Test Case existe como work item, cambia de estado y se agrupa
+        en una Test Suite. En este repo es Azure DevOps (<code>TMS_PROVIDER=azure-devops</code>) y
+        el agente lo opera a través del MCP <code>azure-devops</code>. Cambia con la herramienta; el
+        método es el mismo.
       </p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th></th>
-              <th><code>jira-native</code> (default)</th>
-              <th><code>jira-xray</code></th>
+              <th>Azure DevOps</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>En Planning</td>
-              <td>Solo outlines dentro del ATP.</td>
               <td>
-                Los casos se crean y se ejecutan, porque en Xray el issue Test es la unidad de
-                ejecución.
+                Los casos se crean como work items Test Case y se agrupan en la Test Suite de la
+                historia.
               </td>
             </tr>
             <tr>
               <td>En Documentation</td>
               <td>
-                Se crean los Test para los escenarios Candidate o Manual. Un issue Test nativo ya es
-                documentación, así que espera al gate de ROI.
-              </td>
-              <td>
-                Los Test existentes se enriquecen y los regression-worthy se promueven al Regression
-                Test Plan. El resto queda como artefacto de sprint.
+                Los Test Cases existentes se enriquecen y los regression-worthy se promueven al
+                Regression Test Plan. El resto queda como artefacto de sprint.
               </td>
             </tr>
             <tr>
-              <td>Steps donde cambia el trabajo</td>
-              <td>4, 5</td>
-              <td>3, 4, 5</td>
+              <td>En Execution</td>
+              <td>
+                <code>bun run test:sync</code> registra cada resultado sobre su Test Case
+                (comentario estructurado y evidencia opcional). Los Test Runs nativos los publica el
+                pipeline de CI, porque el MCP no puede crearlos.
+              </td>
             </tr>
           </tbody>
         </table>
@@ -978,8 +975,8 @@
       <div class="callout tip">
         <span class="callout-title">El invariante</span>
         <p>
-          En las dos modalidades, el set de regresión persistente se decide por ROI en
-          Documentation. Nunca se asume en Planning.
+          El set de regresión persistente se decide por ROI en Documentation. Nunca se asume en
+          Planning.
         </p>
       </div>
 
@@ -991,7 +988,7 @@
       </p>
       <pre data-lang="text"><code>{ACRONYM}: {scope-id}: {descriptor}
 
-ATP: PROJ-123: Apply discount at checkout
+ATP: 12345: Apply discount at checkout
 STR: Sprint#30: Regression Testing</code></pre>
       <div class="table-wrap">
         <table>
@@ -1087,8 +1084,8 @@ STR: Sprint#30: Regression Testing</code></pre>
       </div>
       <p>
         La A de ATC es de Acceptance, nunca de Automated. Cuando el caso se automatiza, el decorador
-        <code>@atc('PROJ-101')</code> nombra su representación en código: es el mismo ATC. RTP y RTR
-        vienen de la convención de este repo
+        <code>@atc('12345')</code> (el id numérico del Test Case en Azure DevOps) nombra su
+        representación en código: es el mismo ATC. RTP y RTR vienen de la convención de este repo
         (<code>.agents/skills/agentic-qa-core/references/planning-ladder.md</code>); el sitio
         oficial nombra la escalera de MTP a ATR.
       </p>

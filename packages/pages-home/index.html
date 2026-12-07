@@ -6,7 +6,7 @@
     <title>Agentic QA — el pipeline de testing agéntico</title>
     <meta
       name="description"
-      content="Boilerplate de QA agéntico: stages ejecutados por skills, arquitectura KATA sobre Playwright y TypeScript, trazabilidad en Jira/Xray, KATA Academy y los decks de doctrina."
+      content="Boilerplate de QA agéntico: stages ejecutados por skills, arquitectura KATA sobre Playwright y TypeScript, trazabilidad en Azure DevOps, KATA Academy y los decks de doctrina."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -968,12 +968,12 @@
       <div class="hero wrap">
         <div class="hero-grid">
           <div>
-            <p class="eyebrow">Boilerplate · Playwright · KATA · Jira/Xray</p>
+            <p class="eyebrow">Boilerplate · Playwright · KATA · Azure DevOps</p>
             <h1>El pipeline de QA completo, <em>ejecutado por un agente</em>.</h1>
             <p class="hero-lead">
               Un repo instalable con un comando que trae el oficio entero: desde refinar los
               acceptance criteria antes del sprint hasta la decisión de release en CI.
-              <b>Cada stage lo ejecuta un skill</b>, y la trazabilidad hacia Jira y Xray viene
+              <b>Cada stage lo ejecuta un skill</b>, y la trazabilidad hacia Azure DevOps viene
               cableada de fábrica.
             </p>
             <div class="cta-row">
@@ -1363,7 +1363,7 @@
                 class="diagram d-ladder"
                 viewBox="0 0 700 406"
                 role="img"
-                aria-label="Escalera de artefactos en cinco altitudes: a nivel producto el MTP Master Test Plan; a nivel regresión el RTP Regression Test Plan y el RTR Regression Test Results; a nivel feature el FTP Feature Test Plan y el TS Test Set opcional; a nivel sprint el STP Sprint Test Plan y el STR Sprint Test Results; a nivel story el ATP Acceptance Test Plan, el ATS Acceptance Test Set y el ATR Acceptance Test Results. El link ATS→Story es el que llena el coverage panel de Xray; un link directo TC→Story es el único otro que cuenta, como último recurso cuando no puede existir un ATS."
+                aria-label="Escalera de artefactos en cinco altitudes: a nivel producto el MTP Master Test Plan; a nivel regresión el RTP Regression Test Plan y el RTR Regression Test Results; a nivel feature el FTP Feature Test Plan y el TS Test Set opcional; a nivel sprint el STP Sprint Test Plan y el STR Sprint Test Results; a nivel story el ATP Acceptance Test Plan, el ATS Acceptance Test Set y el ATR Acceptance Test Results. El link ATS→Story es el que llena el coverage panel de Azure DevOps Test Plans; un link directo TC→Story es el único otro que cuenta, como último recurso cuando no puede existir un ATS."
               >
                 <defs>
                   <marker
@@ -1462,15 +1462,15 @@
           <p class="prose" style="margin-top: 22px; color: var(--fg-2); font-size: 0.92rem">
             El release de arquitectura cuenta por qué el árbol PBI dejó de commitearse en git, cómo
             apareció el ATS y cómo se verificó el modelo de coverage en vivo contra una instancia
-            real de Xray.
+            real de Azure DevOps Test Plans.
             <a href="./arquitectura.es.html" style="color: var(--amber)"
               >Leer el release de arquitectura →</a
             >
           </p>
           <p class="prose" style="margin-top: 12px; color: var(--fg-2); font-size: 0.92rem">
             Si lo que buscás es cómo se organiza la gestión de pruebas completa — la escalera MTP /
-            FTP / STP / ATP, los cuatro epics de proceso en Jira, quién produce cada artefacto y
-            cómo bajan al caché local —
+            FTP / STP / ATP, los cuatro epics de proceso en Azure DevOps, quién produce cada
+            artefacto y cómo bajan al caché local —
             <a href="./test-management.es.html" style="color: var(--amber)"
               >está todo en Test Management Architecture →</a
             >
@@ -1760,19 +1760,6 @@
                   >English version →</a
                 >
               </div>
-              <div class="deck-wrap">
-                <a class="deck" href="./decks/jira-administration/how-it-works.es.html">
-                  <span class="tag">Jira</span>
-                  <h3>jira-administration · Cómo funciona</h3>
-                  <span class="go">→</span>
-                  <p>
-                    Components alineados con la app real y migración de sitio de Atlassian, cada
-                    cambio leído, mostrado y aprobado antes de escribirse.
-                  </p> </a
-                ><a class="deck-en" href="./decks/jira-administration/how-it-works.en.html"
-                  >English version →</a
-                >
-              </div>
             </div>
           </div>
 
@@ -1826,7 +1813,7 @@
                   <span class="go">→</span>
                   <p>
                     Convierte una captura cruda en evidencia anotada (óvalo, flecha, recuadro,
-                    etiqueta BUG) renderizada en local, lista para el bug de Jira.
+                    etiqueta BUG) renderizada en local, lista para el bug de Azure DevOps.
                   </p> </a
                 ><a class="deck-en" href="./decks/bug-screenshot-annotation/how-it-works.en.html"
                   >English version →</a
@@ -1857,9 +1844,9 @@
                   <h3>Tooling · Cómo funciona</h3>
                   <span class="go">→</span>
                   <p>
-                    Cómo las skills llegan a Jira, Xray, el navegador y la web: etiquetas, skills de
-                    utilidad (<code>acli</code>, <code>xray-cli</code>), skills de comunidad y
-                    capacidades MCP.
+                    Cómo las skills llegan a Azure DevOps, el navegador y la web: etiquetas, skills
+                    de utilidad (<code>azure-devops MCP</code>, <code>azure-devops MCP</code>),
+                    skills de comunidad y capacidades MCP.
                   </p> </a
                 ><a class="deck-en" href="./decks/tooling/how-it-works.en.html"
                   >English version →</a
@@ -1981,7 +1968,7 @@
               <h3>Metodología, fundamentos y setup</h3>
               <p>
                 El sitio de documentación del repo: empezar, la metodología IQL, los fundamentos
-                agénticos, el setup de Jira, Xray, DBHub y OpenAPI, y las variables de entorno.
+                agénticos, el setup de Azure DevOps, DBHub y OpenAPI, y las variables de entorno.
               </p>
             </div>
             <a class="rail-link" href="./docs/">Abrir la documentación →</a>

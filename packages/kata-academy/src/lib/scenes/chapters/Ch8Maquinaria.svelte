@@ -199,7 +199,7 @@
     <h2>El círculo se cierra</h2>
     <p>
       Mira el viaje completo de un caso de prueba — el mismo string
-      <code>'PROJ-101'</code> lo acompaña de punta a punta:
+      <code>'12101'</code> lo acompaña de punta a punta:
     </p>
   </section>
 

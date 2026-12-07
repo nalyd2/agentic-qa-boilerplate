@@ -4,7 +4,7 @@
 > **Total Tickets**: {count}
 > **Total Items**: {n} TCs + {n} Test Scenarios = {total}
 > **Created**: {date}
-> **Master Document**: [{module}-test-plan.md](../{module-name}-test-plan.md)
+> **Master Document**: the FTP comment on the feature Epic (title `FTP: <EPIC_ID>: <feature>`, read with `wit_work_item` action `list_comments`); there is no local copy
 
 ---
 

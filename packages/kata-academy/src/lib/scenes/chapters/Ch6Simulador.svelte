@@ -19,7 +19,7 @@
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Pasos: por cada ejecución hay 2 (correr → apuntar en NDJSON),
-  // luego reporter → resultados agregados → sync → chips en Xray.
+  // luego reporter → resultados agregados → sync → chips en Azure DevOps.
   const REPORTER = EXECUTIONS.length * 2; // 8
   const RESULTS = REPORTER + 1;
   const SYNC = REPORTER + 2;
@@ -141,7 +141,7 @@
     </p>
     <p>
       La suite del simulador: dos <Term t="spec">specs</Term>, cuatro tests. Fíjate en
-      <strong>PROJ-101</strong>: se ejecuta <strong>dos veces</strong> — una como caso del
+      <strong>12101</strong>: se ejecuta <strong>dos veces</strong> — una como caso del
       spec de integración y otra como precondición reutilizada dentro del E2E. Es a
       propósito: al final verás qué hace KATA con ese duplicado. Es una suite de ejemplo: el
       spec de integración existe en el repo, el E2E es inventado para el ejercicio.
@@ -168,7 +168,7 @@
     <label class="switch">
       <input type="checkbox" bind:checked={failSecond} onchange={reset} />
       <span class="track"><span class="thumb"></span></span>
-      <span>haz fallar la 2ª ejecución de <code>PROJ-101</code></span>
+      <span>haz fallar la 2ª ejecución de <code>12101</code></span>
     </label>
   </div>
 
@@ -338,13 +338,13 @@
       {#if resultsOn}
         {#if failSecond}
           <div class="callout bad" in:fade={{ duration: dur }}>
-            <strong>La regla conservadora.</strong> PROJ-101 tuvo una ejecución en verde y
+            <strong>La regla conservadora.</strong> 12101 tuvo una ejecución en verde y
             una en rojo… y aún así queda <strong>FAILED</strong>. Una sola ejecución rota
             contamina el caso completo — mejor un falso rojo que un falso verde.
           </div>
         {:else}
           <div class="callout" in:fade={{ duration: dur }}>
-            <strong>PROJ-101 corrió dos veces y quedó como UNA entrada.</strong> Ahora
+            <strong>12101 corrió dos veces y quedó como UNA entrada.</strong> Ahora
             activa el interruptor de fallo y vuelve a correr: verás la regla conservadora
             en acción.
           </div>
@@ -377,28 +377,28 @@
     <section class="stage" bind:this={syncEl} class:on={syncOn} class:current={syncOn && !syncedOn}>
       <header class="stage-head">
         <span class="stage-num">4</span>
-        <h3><code>bun run test:sync</code>: los resultados viajan a <Term t="xray">Xray</Term></h3>
+        <h3><code>bun run test:sync</code>: los resultados viajan a <Term t="azure-devops">Azure DevOps</Term></h3>
         <span class="tag warn">AUTO_SYNC apagado por defecto en el seed</span>
       </header>
 
       <p class="stage-sub">
         <code>global.teardown</code> solo imprime el resumen de cobertura. Cuando el
         proceso de Playwright termina, <code>bun run test:sync</code> (en CI es un paso
-        aparte) lee <code>atc_results.json</code> y <code>syncToXray()</code> hace POST a
-        <code>xray.cloud/api/v2/import/execution</code> con un <code>testKey</code> y un
-        estado por cada caso. Con <code>STP_EXECUTION_KEY</code> escribe sobre esa Test
-        Execution; sin ella, Xray crea una nueva:
+        aparte) lee <code>atc_results.json</code> y, por cada caso, usa el MCP
+        <code>azure-devops</code> (<code>wit_work_item_comment_write</code>) para dejar un
+        comentario con el estado en su Test Case. Los Test Runs nativos no los crea el MCP:
+        salen del JUnit del pipeline de CI:
       </p>
 
-      <div class="xray-panel">
-        <div class="xray-head">
-          <span class="xray-logo">◆</span>
-          <span>Test Execution — “Nightly regression · 2026-03-27”</span>
+      <div class="ado-panel">
+        <div class="ado-head">
+          <span class="ado-logo">◆</span>
+          <span>Test Case — resultados de “Nightly regression · 2026-03-27”</span>
         </div>
         {#each results as r (r.testId)}
-          <div class="xray-row">
-            <span class="xray-key">{r.testId}</span>
-            <span class="xray-name">{r.methods.join(' / ')}</span>
+          <div class="ado-row">
+            <span class="ado-key">{r.testId}</span>
+            <span class="ado-name">{r.methods.join(' / ')}</span>
             {#if syncedOn}
               <span
                 class="tag"
@@ -419,10 +419,8 @@
         <strong>Honestidad del seed:</strong> esta sync automática existe pero viene
         apagada (<code>AUTO_SYNC=false</code>). La corrida siempre deja
         <code>atc_results.json</code>; con <code>AUTO_SYNC=true</code>,
-        <code>bun run test:sync</code> lo sube (<code>syncToXray()</code> en jira-xray,
-        <code>syncToJiraDirect()</code> en jira-native). En la regresión con Xray, CI
-        importa los mismos resultados por ATC (<code>bun run xray:payload</code> +
-        <code>bun xray import xray</code>) en lugar de llamar a <code>test:sync</code>.
+        <code>bun run test:sync</code> lo registra en Azure DevOps a través del MCP. Los
+        Test Runs nativos los publica el pipeline de CI con el JUnit de Playwright.
       </div>
     </section>
   </div>
@@ -432,9 +430,9 @@
     <h2>Quién escribe esos apuntes? El decorador</h2>
     <p>
       Nadie llama al reporter a mano. La magia vive en la primera línea del ATC: el
-      decorador <code>@atc('PROJ-101')</code> envuelve al método y, en cada ejecución,
+      decorador <code>@atc('12101')</code> envuelve al método y, en cada ejecución,
       etiqueta el reporte de <Term t="allure">Allure</Term> con el testId, agrega el link
-      al ticket de Jira y apunta la línea NDJSON al terminar. El ATC no sabe nada de todo
+      al work item de Azure DevOps y apunta la línea NDJSON al terminar. El ATC no sabe nada de todo
       esto — su código es negocio puro:
     </p>
   </section>
@@ -444,7 +442,7 @@
   <section class="prose">
     <div class="callout good">
       <strong>La recompensa.</strong> Escribes el caso una vez, lo reutilizas en cuantos
-      flujos quieras… y cada ticket de Jira recibe su propio veredicto, sin que ningún
+      flujos quieras… y cada Test Case de Azure DevOps recibe su propio veredicto, sin que ningún
       humano copie resultados a mano.
     </div>
     <h2>Y quién aprieta ▶ RUN cada noche?</h2>
@@ -927,14 +925,14 @@
     color: var(--text-2);
   }
 
-  /* ---------- panel estilo Jira/Xray ---------- */
-  .xray-panel {
+  /* ---------- panel estilo Azure DevOps ---------- */
+  .ado-panel {
     border: 1px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
     background: var(--surface-2);
   }
-  .xray-head {
+  .ado-head {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -944,10 +942,10 @@
     color: var(--text-1);
     font-weight: 600;
   }
-  .xray-logo {
+  .ado-logo {
     color: var(--a3);
   }
-  .xray-row {
+  .ado-row {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -955,16 +953,16 @@
     border-bottom: 1px solid var(--border);
     font-size: 0.82rem;
   }
-  .xray-row:last-child {
+  .ado-row:last-child {
     border-bottom: none;
   }
-  .xray-key {
+  .ado-key {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--a1);
     min-width: 78px;
   }
-  .xray-name {
+  .ado-name {
     color: var(--text-2);
     flex: 1;
     font-family: var(--font-mono);

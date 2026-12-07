@@ -4,7 +4,7 @@
 > **Total Tickets**: 1
 > **Total Items**: 4 TCs
 > **Created**: 2026-03-19
-> **Master Document**: `../feature-test-plan.md` (synced from the Jira Epic field; run `bun run context:hydrate` if absent). Worked example: [feature-test-planning.md, Worked example](../../../../../.agents/skills/sprint-testing/references/feature-test-planning.md#worked-example-ftp-upex-100-authentication)
+> **Master Document**: the FTP comment on the feature Epic (title `FTP: <EPIC_ID>: <feature>`, read with `wit_work_item` action `list_comments`); no local copy. Worked example: [feature-test-planning.md, Worked example](../../../../../.agents/skills/sprint-testing/references/feature-test-planning.md#worked-example-ftp-upex-100-authentication)
 
 ---
 

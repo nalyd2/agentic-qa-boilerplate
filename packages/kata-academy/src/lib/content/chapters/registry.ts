@@ -84,7 +84,7 @@ export const chapterMetas: ChapterMeta[] = [
     num: 6,
     title: 'El simulador',
     kicker: 'la ejecución por dentro',
-    summary: 'Corre el test y mira cada resultado viajar hasta Jira/Xray.',
+    summary: 'Corre el test y mira cada resultado viajar hasta Azure DevOps.',
     mnemonic: {
       anchor: 'El servicio',
       icon: '🍽️',

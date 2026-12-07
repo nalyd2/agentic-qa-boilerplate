@@ -442,7 +442,7 @@ table.tbl .mono{font-size:13px}
     <div class="row wrap mt-l" style="gap:11px">
       <span class="chip"><span class="dot" style="background:var(--accent)"></span><b>Regression</b> <span class="dim">(históricamente Stage 6)</span> · Smoke / Sanity</span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span>Execute → Analyze → Report</span>
-      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>gh CLI · Allure · /acli · /xray-cli</span>
+      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>gh CLI · Allure · azure-devops MCP · azure-devops MCP</span>
     </div>
     <p class="small dim2 mt-l mono">→ avanzar · O overview · S presentador · N notas · F pantalla completa</p>
     <div class="notes">Deck del workflow del skill regression-testing. Tres fases en orden fijo: Execute → Analyze → Report. Nunca saltar el análisis; nunca clasificar sin leer los logs del fallo.</div>
@@ -501,7 +501,7 @@ table.tbl .mono{font-size:13px}
       </div>
       <div class="wf-row">
         <span class="wf-lbl alt">ADYACENTES</span>
-        <div class="wf-node nogo"><small>NO-GO → <b>Jira Bug/Defect</b> vía /acli → fix → re-run ⟲ Fase 1</small></div>
+        <div class="wf-node nogo"><small>NO-GO → <b>Azure DevOps Bug/Defect</b> vía azure-devops MCP → fix → re-run ⟲ Fase 1</small></div>
         <div class="wf-node"><small>ENVIRONMENT → re-run tras infra-check (mismo RTR)</small></div>
         <div class="wf-node"><small>Clusters de fallos → <b>un worktree por cluster</b> (opcional)</small></div>
       </div>
@@ -524,7 +524,7 @@ table.tbl .mono{font-size:13px}
         <div class="wf-node hand"><small><b>/sprint-testing</b> verifica el fix del bug a mano</small></div>
       </div>
     </div>
-    <div class="notes">Este mapa es el índice mental: cada fila FASE corresponde a las secciones que siguen. Los caminos adyacentes — re-attach, re-run, filing en Jira y handoffs — también se cubren dentro de cada fase.</div>
+    <div class="notes">Este mapa es el índice mental: cada fila FASE corresponde a las secciones que siguen. Los caminos adyacentes — re-attach, re-run, filing en Azure DevOps y handoffs — también se cubren dentro de cada fase.</div>
   </section>
 
   <!-- 3. PREFLIGHT GATE -->
@@ -536,10 +536,10 @@ table.tbl .mono{font-size:13px}
       <tbody>
         <tr><td><b>gh CLI autenticado</b></td><td><span class="tag ok">REQUIRED</span></td><td>Todo el pipeline vive en <span class="mono">gh</span>: trigger, watch, download. Sin auth → STOP, el usuario corre <span class="mono">gh auth login</span>.</td></tr>
         <tr><td><b>Workflow files</b></td><td><span class="tag ok">REQUIRED</span></td><td><span class="mono">.github/workflows/</span> debe tener el YAML de la suite elegida con sus inputs.</td></tr>
-        <tr><td><b>GitHub Actions Secrets</b></td><td><span class="tag ok">REQUIRED</span></td><td>El runner usa <span class="mono">secrets.&lt;ENV&gt;_USER_EMAIL/_PASSWORD</span> + <span class="mono">XRAY_*</span>/<span class="mono">ATLASSIAN_*</span>. Verificar con <span class="mono">gh secret list</span> — el gap silencioso más común.</td></tr>
+        <tr><td><b>GitHub Actions Secrets</b></td><td><span class="tag ok">REQUIRED</span></td><td>El runner usa <span class="mono">secrets.&lt;ENV&gt;_USER_EMAIL/_PASSWORD</span> + el inicio de sesión de Azure DevOps (<span class="mono">az login</span> con <span class="mono">AZURE_DEVOPS_AUTH=azcli</span>). Verificar con <span class="mono">gh secret list</span> — el gap silencioso más común.</td></tr>
         <tr><td><b>Allure local</b></td><td><span class="tag ok">REQUIRED</span></td><td><span class="mono">bunx allure</span> resuelve (devDep, versión en package.json, sin install global) + <span class="mono">allurerc.mjs</span> presente para <span class="mono">bun allure:agent</span>.</td></tr>
         <tr><td><b>Env activo confirmado</b></td><td><span class="tag ok">REQUIRED</span></td><td>Confirmar el target antes de un run largo (default: <span class="mono">staging</span>).</td></tr>
-        <tr><td><b>[TMS_TOOL] · [ISSUE_TRACKER_TOOL]</b></td><td><span class="tag wr">OPTIONAL</span></td><td>TMS solo si <span class="mono">testing.tms_cli</span> está en <span class="mono">.agents/project.yaml</span>: entonces la Fase 1 crea el RTR antes del trigger (<span class="mono">/xray-cli</span> en jira-xray). <span class="mono">/acli</span> solo si el veredicto obliga a abrir issues.</td></tr>
+        <tr><td><b>[TMS_TOOL] · [ISSUE_TRACKER_TOOL]</b></td><td><span class="tag wr">OPTIONAL</span></td><td>TMS solo si <span class="mono">testing.tms_cli</span> está en <span class="mono">.agents/project.yaml</span>: entonces la Fase 1 crea el RTR antes del trigger (<span class="mono">azure-devops MCP</span> en Azure DevOps). <span class="mono">azure-devops MCP</span> solo si el veredicto obliga a abrir issues.</td></tr>
       </tbody>
     </table>
     <div class="callout mt-m"><h4>Dos leyes del gate</h4><p><b>args-as-answers</b> — suite, env y grep/test_file ya vienen como argumentos: pregunta solo los huecos. <b>probe, don't assume</b> — cada capacidad se prueba con un comando real. Gaps + REDs se presentan en UNA checklist; cualquier RED bloqueante → STOP.</p></div>
@@ -612,7 +612,7 @@ table.tbl .mono{font-size:13px}
       <div class="card acc">
         <span class="num">4</span>
         <h4>Variantes</h4>
-        <p><b>Cierre de sprint</b>: el objetivo es el STR <span class="mono">STR: Sprint#{N}: Regression Testing</span> (<span class="mono">testPlan</span> → STP y → RTP), con <span class="mono">N</span> dado por el usuario o por el STP, nunca inventado. <b>jira-native</b>: no hay RTR; el trigger va sin <span class="mono">execution_key</span>.</p>
+        <p><b>Cierre de sprint</b>: el objetivo es el STR <span class="mono">STR: Sprint#{N}: Regression Testing</span> (<span class="mono">testPlan</span> → STP y → RTP), con <span class="mono">N</span> dado por el usuario o por el STP, nunca inventado.</p>
       </div>
     </div>
     <div class="callout bad mt-m"><h4>Un RTR por veredicto, y nunca se reabre</h4><p>Un RTR cerrado no vuelve atrás (la transición <span class="mono">reactive</span> no se usa). Una corrida posterior al veredicto, por ejemplo el re-run de un NO-GO ya corregido, abre su propio RTR.</p></div>
@@ -639,7 +639,7 @@ table.tbl .mono{font-size:13px}
 <span class="p">$</span> RUN_ID=$(gh run list --workflow=regression.yml --limit=1 --json databaseId -q '.[0].databaseId')</pre>
     </div>
     <div class="cards c2 mt-m">
-      <div class="callout"><h4>Checkpoint crítico</h4><p>El <span class="mono">RUN_ID</span> se añade a <span class="mono">plan.md §Inputs</span>, junto al <span class="mono">RTR_KEY</span>, y <span class="mono">progress.md</span> registra ambos. Sin RUN_ID persistido no hay re-attach; sin RTR_KEY una sesión retomada no sabe en qué Execution importó CI. En jira-native se omite <span class="mono">execution_key</span> en todas las suites.</p></div>
+      <div class="callout"><h4>Checkpoint crítico</h4><p>El <span class="mono">RUN_ID</span> se añade a <span class="mono">plan.md §Inputs</span>, junto al <span class="mono">RTR_KEY</span>, y <span class="mono">progress.md</span> registra ambos. Sin RUN_ID persistido no hay re-attach; sin RTR_KEY una sesión retomada no sabe en qué Execution importó CI.</p></div>
       <div class="callout warn"><h4>Commit probado y artefactos</h4><p>Registra el commit probado en el reporte (<span class="mono">gh run view &lt;RUN_ID&gt; --json headSha</span>) y compara tendencias solo entre runs con commit conocido: commit distinto, baseline distinta. Y <span class="mono">video_record=true</span> infla mucho los artefactos: solo para depurar.</p></div>
     </div>
     <div class="notes">La condición de carrera es real: gh workflow run retorna antes de que el run exista en la API, de ahí la espera corta antes de gh run list. Los inputs que se muestran son los que declaran regression.yml, smoke.yml y sanity.yml en .github/workflows/. Video solo al depurar flakiness o capturar evidencia de un bug puntual.</div>
@@ -738,9 +738,9 @@ table.tbl .mono{font-size:13px}
   <!-- 11. FASE 2 · CATEGORÍA → ACCIÓN -->
   <section class="slide" data-title="Fase 2 · Categoría → acción">
     <p class="kicker">fase 2 · analyze — de la etiqueta a la acción</p>
-    <h2 class="h2">Solo dos categorías pueden llegar a Jira</h2>
+    <h2 class="h2">Solo dos categorías pueden llegar a Azure DevOps</h2>
     <table class="tbl mt-m">
-      <thead><tr><th>Categoría</th><th>Impacto</th><th>Acción</th><th>Issue en Jira?</th><th>Evidencia que debe citar</th></tr></thead>
+      <thead><tr><th>Categoría</th><th>Impacto</th><th>Acción</th><th>Issue en Azure DevOps?</th><th>Evidencia que debe citar</th></tr></thead>
       <tbody>
         <tr><td><b>KNOWN-BLOCKED</b></td><td><span class="tag bl">LOW</span></td><td>Excluir del gating, listar con su <span class="mono">{BUG-KEY}</span></td><td>No — el marker ya nombra el bug abierto</td><td>El tag <span class="mono">@blocked:{BUG-KEY}</span> del spec y su bug key</td></tr>
         <tr><td><b>REGRESSION</b></td><td><span class="tag no">HIGH</span></td><td>Bloquea el release, archivar y asignar</td><td><b>Sí</b> — Bug/Defect (Fase 3)</td><td>Ninguna: es el valor por defecto</td></tr>
@@ -754,7 +754,7 @@ table.tbl .mono{font-size:13px}
       <div class="callout warn"><h4>ENVIRONMENT no es chivo expiatorio</h4><p><span class="mono">ECONNREFUSED</span> a tu propia API suele significar que la app se cayó. Muchos tests sin relación rojos en el mismo host → ENVIRONMENT; UN test fallando en un endpoint que otros usan bien → probable REGRESSION disfrazada.</p></div>
       <div class="callout"><h4>Cláusula sdet CI-fallback</h4><p>Solo en suites integration-trunk: un rojo clase ENVIRONMENT en Sanity-CI puede autorizar merge <b>al trunk de integración</b> (nunca al PR final a main) si el cambio pasó en local + staging y el rojo existe sin el cambio. REGRESSION jamás califica.</p></div>
     </div>
-    <div class="notes">El triage decide SI se archiva; la doctrina de defect-management decide QUÉ tipo y con qué campos — son ejes separados. Regla compacta: nunca marcar KNOWN sin un ticket de Jira que vincule la supresión.</div>
+    <div class="notes">El triage decide SI se archiva; la doctrina de defect-management decide QUÉ tipo y con qué campos — son ejes separados. Regla compacta: nunca marcar KNOWN sin un ticket de Azure DevOps que vincule la supresión.</div>
   </section>
 
   <!-- 12. FASE 2 · SEVERIDAD -->
@@ -791,7 +791,7 @@ table.tbl .mono{font-size:13px}
       </div>
     </div>
     <div class="cards c2 mt-m">
-      <div class="callout bad"><h4>El veredicto no se mueve</h4><p>GO / CAUTION / NO-GO, las métricas, el RTR (o el STR de cierre de sprint) y toda escritura en Jira quedan con la conductora. Un worker arregla su cluster y reporta: no re-puntúa el run, no archiva el defecto, no transiciona el RTR.</p></div>
+      <div class="callout bad"><h4>El veredicto no se mueve</h4><p>GO / CAUTION / NO-GO, las métricas, el RTR (o el STR de cierre de sprint) y toda escritura en Azure DevOps quedan con la conductora. Un worker arregla su cluster y reporta: no re-puntúa el run, no archiva el defecto, no transiciona el RTR.</p></div>
       <div class="callout"><h4>Regla de silencio</h4><p>Si no hay transporte de orquestación, la skill no lo menciona: ni en el preflight, ni en el bloque de entorno, ni en el reporte. El <span class="mono">launch.txt</span> es el fallback y ya está escrito.</p></div>
     </div>
     <div class="notes">Fuente: SKILL.md §Fleet seam (optional). La flota es una opción para paralelizar arreglos, no para paralelizar el juicio. Un fix de regresión no está exento del gate de automatización: pasa por /test-automation como cualquier otro código de tests.</div>
@@ -819,14 +819,14 @@ table.tbl .mono{font-size:13px}
     <div class="notes">El veredicto y la apertura de issues quedan inline en el hilo principal — las decisiones de release nunca se delegan a un subagente.</div>
   </section>
 
-  <!-- 14. FASE 3 · DEFECTOS EN JIRA -->
-  <section class="slide" data-title="Fase 3 · Defectos en Jira">
+  <!-- 14. FASE 3 · DEFECTOS EN Azure DevOps -->
+  <section class="slide" data-title="Fase 3 · Defectos en Azure DevOps">
     <p class="kicker">fase 3 · report &amp; decide — archivar defectos (NO-GO / CAUTION con regressions)</p>
-    <h2 class="h2">Los quality issues van a Jira, no a GitHub</h2>
+    <h2 class="h2">Los quality issues van a Azure DevOps, no a GitHub</h2>
     <div class="cards c2 mt-m" style="align-items:start">
       <div class="card acc">
         <h4>1 · Gate + clasificación</h4>
-        <p>Solo <b>REGRESSION</b> y <b>NEW TEST confirmado</b> llegan a Jira. Tipo según el ciclo de vida de la FEATURE, no dónde falló: ya live sobre Staging → <b>Bug</b> · pre-release → <b>Defect</b> · comportamiento deseable más allá del AC → <b>Improvement</b>.</p>
+        <p>Solo <b>REGRESSION</b> y <b>NEW TEST confirmado</b> llegan a Azure DevOps. Tipo según el ciclo de vida de la FEATURE, no dónde falló: ya live sobre Staging → <b>Bug</b> · pre-release → <b>Defect</b> · comportamiento deseable más allá del AC → <b>Improvement</b>.</p>
       </div>
       <div class="card acc">
         <h4>2 · Matriz de campos obligatoria</h4>
@@ -837,8 +837,8 @@ table.tbl .mono{font-size:13px}
         <p>Parent = epic <b>QA Defect Management</b> (nunca un epic de producto) · issue-link causal → la Story que cubre el ATC regresionado · components = módulo de producto.</p>
       </div>
       <div class="card acc">
-        <h4>4 · Escritura vía /acli</h4>
-        <p>Cargar <span class="mono">/acli</span> primero (auth + sintaxis). Crear con <span class="mono">acli workitem create --from-json</span>; customfields sobre issue existente vía REST <span class="mono">PUT /rest/api/3/issue/{KEY}</span>. Filing gate de la doctrina antes de enviar; guardar la key para el reporte.</p>
+        <h4>4 · Escritura vía azure-devops MCP</h4>
+        <p>Cargar <span class="mono">azure-devops MCP</span> primero (auth + sintaxis). Crear con <span class="mono">wit_work_item_write create</span>; los campos de un work item existente con <span class="mono">wit_work_item_write</span> (<span class="mono">update</span>). Filing gate de la doctrina antes de enviar; guardar la key para el reporte.</p>
       </div>
     </div>
     <div class="callout mt-m"><h4>Canon</h4><p><span class="mono">agentic-qa-core/references/defect-management-doctrine.md</span> — la misma autoridad que usa <span class="mono">/sprint-testing</span>. FLAKY, ENVIRONMENT y KNOWN ISSUE nunca generan bug nuevo.</p></div>
@@ -870,7 +870,7 @@ table.tbl .mono{font-size:13px}
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <div class="callout"><h4>El registro durable</h4><p>Es el <b>RTR</b> en el TMS (el STR solo en la corrida de cierre de sprint) más el comentario GO / CAUTION / NO-GO publicado en él. El RTR se cierra vía <span class="mono">complete</span> <b>después</b> del comentario, nunca antes y nunca queda abierto. En <b>jira-native</b> no hay RTR: los resultados son escrituras de status por Test, el veredicto va al reporte local y a un comentario en el issue de Release si existe, con el skip declarado.</p></div>
+        <div class="callout"><h4>El registro durable</h4><p>Es el <b>RTR</b> en el TMS (el STR solo en la corrida de cierre de sprint) más el comentario GO / CAUTION / NO-GO publicado en él. El RTR se cierra vía <span class="mono">complete</span> <b>después</b> del comentario, nunca antes y nunca queda abierto.</p></div>
         <div class="callout warn"><h4>El reporte vive en una sola máquina</h4><p><span class="mono">.context/reports/</span> está en <span class="mono">.gitignore</span>: es salida <b>[LOCAL]</b> generada y solo existe donde corrió la suite. Nada downstream puede depender de ese archivo; sirve para leer el run en frío, no como entregable.</p></div>
         <div class="callout"><h4>Post-decisión</h4><p><b>GO</b> → candidato aprobado + smoke post-deploy · <b>CAUTION</b> → revisión con el lead, riesgos por escrito · <b>NO-GO</b> → bloquear, asignar issues, planificar re-run (con un RTR nuevo).</p></div>
         <div class="callout warn"><h4>Archive de sesión</h4><p>Tras el veredicto: <span class="mono">.session/regression-testing/&lt;scope&gt;/</span> → <span class="mono">.session/.archive/</span> + resumen a memoria. Con NO-GO, el archive espera a que termine la creación de issues.</p></div>
@@ -895,14 +895,14 @@ table.tbl .mono{font-size:13px}
 [ ] RTR en close vía complete, DESPUÉS del veredicto; nunca reactive
 [ ] Cierre de sprint: STR → STP y → RTP, cerrado tras el veredicto
 [ ] RTP intacto en ready
-[ ] jira-native: skip declarado + status por Test + reporte [LOCAL]
+[ ] skips declarados + status por Test + reporte [LOCAL]
 [ ] Slug sin mapear → fallback §4 (preguntado), nunca skip mudo</pre>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="callout"><h4>Bloque 1 · Screenshots (rutas relativas)</h4><p>Cada captura se nombra en el chat en el turno en que aparece, y al cierre va la lista completa: rutas relativas al repo, verificadas con <span class="mono">ls</span>, anotaciones de bugs primero. Aquí suelen ser la evidencia que se adjunta al defecto, sacada de <span class="mono">./analysis/evidence/</span>.</p></div>
-        <div class="callout"><h4>Bloque 2 · Session Footer, encuadre <b>Execution</b></h4><p>Skills cargadas, MCPs llamados y CLIs invocados de verdad (<span class="mono">gh</span>, <span class="mono">bunx allure</span>, <span class="mono">acli</span>...), más los niveles de la pirámide que la suite de CI ejercitó, con <b>"none"</b> explícito en los que no tocó, y la línea <span class="mono">Refinements proposed:</span> con lo que quedó propuesto en <span class="mono">refinements.md</span>.</p></div>
-        <div class="callout warn"><h4>Solo en el chat</h4><p>Ninguno de los dos bloques va a un comentario de Jira ni al cuerpo del RTR. Con subagentes, cada reporte de stage trae los cinco campos del footer y la conductora lo compila UNA vez al cierre.</p></div>
+        <div class="callout"><h4>Bloque 2 · Session Footer, encuadre <b>Execution</b></h4><p>Skills cargadas, MCPs llamados y CLIs invocados de verdad (<span class="mono">gh</span>, <span class="mono">bunx allure</span>, <span class="mono">azure-devops MCP</span>...), más los niveles de la pirámide que la suite de CI ejercitó, con <b>"none"</b> explícito en los que no tocó, y la línea <span class="mono">Refinements proposed:</span> con lo que quedó propuesto en <span class="mono">refinements.md</span>.</p></div>
+        <div class="callout warn"><h4>Solo en el chat</h4><p>Ninguno de los dos bloques va a un comentario de Azure DevOps ni al cuerpo del RTR. Con subagentes, cada reporte de stage trae los cinco campos del footer y la conductora lo compila UNA vez al cierre.</p></div>
       </div>
     </div>
     <div class="notes">Fuentes: agentic-qa-core/references/artifact-lifecycle.md §5, agentic-qa-core/references/session-footer-contract.md y SKILL.md §Post-decision actions y §Gotchas. El verificador existe para atrapar lo que se saltó en silencio, por ejemplo un RTR que quedó activo o un veredicto que solo existe en el archivo local. Los aprendizajes de la sesión se proponen en .session/regression-testing/&lt;scope&gt;/refinements.md y nunca se aplican a la skill viva.</div>
@@ -936,7 +936,7 @@ table.tbl .mono{font-size:13px}
       <div class="callout"><h4>Autonomía CSA <b>3</b>, y <b>4</b> para un GO limpio</h4><p>Decide dentro de límites declarados y escala fuera de ellos; con un GO sin fallos la supervisión es por monitoreo, no por aprobación. <b>Sin verificador separado</b>: el único stage que lo exige es Automation. Regression es la excepción deliberada al techo de 3 del pipeline: un run sin fallos no necesita aprobación humana para avanzar, mientras que todo CAUTION o NO-GO lo firma una persona.</p></div>
     </div>
     <div class="callout mt-m"><h4>Y después del GO viene <b>Observation</b></h4><p>El pipeline no termina cuando la suite pasa. <b>Observation</b> es el octavo stage: producción, capacidad <b>L4</b>. No tiene skill — su unidad operativa es una <b>rutina agéntica</b> que vigila SLOs, error budget, RUM y señales de canary, abre items al backlog y alimenta el próximo Shift-Left. La persona firma los SLOs, la política de error budget y la decisión de frenar releases. Está <b>declarado, no implementado</b>: sin skill propio (el estado vive en <span class="mono">agentic-qa-core/references/stage-gates.md</span>), y decirlo así es parte de la honestidad del método.</p></div>
-    <div class="notes">Sin nadie al teclado: un worker supervisado deja las puertas a su conductor; una rutina corre la suite, clasifica y escribe el reporte local, pero sin un brief que cubra las escrituras en Jira no crea el RTR y entrega el veredicto como listo para publicar. Fuente: agentic-qa-core/references/stage-gates.md — contrato agéntico por stage y escala CSA 0-5. El punto pedagógico: el DoD dice qué tiene que ser verdad; el contrato dice quién tuvo permiso de hacerlo. Un orquestador que avanza un stage sin honrar el contrato se salteó un gate exactamente igual que uno que tildó un DoD que no verificó. Y Observation existe para que nadie crea que el ciclo cierra en CI.</div>
+    <div class="notes">Sin nadie al teclado: un worker supervisado deja las puertas a su conductor; una rutina corre la suite, clasifica y escribe el reporte local, pero sin un brief que cubra las escrituras en Azure DevOps no crea el RTR y entrega el veredicto como listo para publicar. Fuente: agentic-qa-core/references/stage-gates.md — contrato agéntico por stage y escala CSA 0-5. El punto pedagógico: el DoD dice qué tiene que ser verdad; el contrato dice quién tuvo permiso de hacerlo. Un orquestador que avanza un stage sin honrar el contrato se salteó un gate exactamente igual que uno que tildó un DoD que no verificó. Y Observation existe para que nadie crea que el ciclo cierra en CI.</div>
   </section>
 
   <!-- 15c. INVOCACIÓN POR HOST -->
@@ -975,7 +975,7 @@ table.tbl .mono{font-size:13px}
       </div>
       <div class="card acc">
         <h4>Artefactos clave</h4>
-        <p><b>Entregable</b>: el RTR en el TMS con su comentario de veredicto (el STR solo al cierre del sprint) e issues Jira (Bug/Defect). <b>Salida local</b>: <span class="mono">.context/reports/regression-&lt;env&gt;-&lt;date&gt;.md</span> [LOCAL], <span class="mono">./analysis/</span> (artefactos CI), <span class="mono">plan.md + progress.md</span> (sesión).</p>
+        <p><b>Entregable</b>: el RTR en el TMS con su comentario de veredicto (el STR solo al cierre del sprint) e issues Azure DevOps (Bug/Defect). <b>Salida local</b>: <span class="mono">.context/reports/regression-&lt;env&gt;-&lt;date&gt;.md</span> [LOCAL], <span class="mono">./analysis/</span> (artefactos CI), <span class="mono">plan.md + progress.md</span> (sesión).</p>
       </div>
     </div>
     <div class="callout mt-m"><h4>Profundizar</h4><p><span class="mono">references/failure-classification.md</span> (catálogo de patrones de error) · <span class="mono">references/ci-cd-integration.md</span> (workflows, sharding, secrets, <span class="mono">execution_key</span>) · <span class="mono">references/github-pages-setup.md</span> (publicar los reportes Allure) · <span class="mono">references/private-hosting-setup.md</span> (portal privado). Antes de cualquier setup de Allure o Pages: el version-currency check.</p></div>

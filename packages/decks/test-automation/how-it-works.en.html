@@ -8,7 +8,7 @@
 /* ============================================================
    Self-contained deck — html-ppt assets inlined (fonts, base,
    tokyo-night theme, animations) + deck-local styles.
-   Source: ~/.agents/skills/html-ppt (examples/xray-explained-tokyo).
+   Source: ~/.agents/skills/html-ppt (examples/explained-tokyo).
    ============================================================ */
 
 /* ---- fonts.css ---- */
@@ -480,7 +480,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="wf-node m" style="grid-column:5;grid-row:2"><span class="n">Phase 3</span><h4>Review</h4><p>5 parallel subagents: 3 Verifiers (<span class="mono">test</span> · <span class="mono">types:check</span> · <span class="mono">lint:check</span>) + Spec reviewer + Standards reviewer.</p></div>
       <div class="wf-node m last" style="grid-column:6;grid-row:2"><span class="n">Accept</span><h4>Handoff</h4><p>Checkpoint + session archive. The skill stops here, no git.</p></div>
       <div class="wf-node side loop" style="grid-column:4/6;grid-row:3"><span class="n">reject</span><h4>STOP, no auto-fix</h4><p>Failed report verbatim; re-dispatch Code ONLY with your approval. Real bug → confirm and file the bug.</p></div>
-      <div class="wf-node side" style="grid-column:1/4;grid-row:3"><span class="n">explain mode · read-only</span><h4>Explain tests that already exist</h4><p>Reads the code and leaves an HTML with every assertion. No Plan → Code → Review, no session, no Jira.</p></div>
+      <div class="wf-node side" style="grid-column:1/4;grid-row:3"><span class="n">explain mode · read-only</span><h4>Explain tests that already exist</h4><p>Reads the code and leaves an HTML with every assertion. No Plan → Code → Review, no session, no Azure DevOps.</p></div>
       <div class="wf-node side next" style="grid-column:6;grid-row:3"><span class="n">→ next</span><h4><span class="mono">/git-flow-master</span></h4><p><span class="mono">test/*</span> branch and a PR against the base that <span class="mono">git_strategy:</span> declares. The merge follows <span class="mono">git_strategy.policy.merge_mode</span>: a person approves it only under <span class="mono">human-approves</span> and does it only under <span class="mono">manual</span>. Then <span class="mono">/regression-testing</span> (Regression) in CI.</p></div>
     </div>
     <p class="small dim2 mt-m">Each phase on the map = one section of this deck, in the same order.</p>
@@ -504,7 +504,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <span class="p">&gt;</span> <span class="c">/test-automation explain &lt;scope&gt;</span>     <span class="cmt"># explain</span></pre></div>
       <div class="card" style="margin:0"><h4>OpenCode and Codex</h4><p>They have no slash commands, so you ask in prose: <i>"Load the <span class="mono">test-automation</span> skill, <span class="mono">explain</span> mode, on <span class="mono">&lt;scope&gt;</span>"</i>. The <b>first token</b> that matches a mode IS the mode and the rest is forwarded; with no match, <span class="mono">automate</span> applies, and if the request could be either, the skill asks. In Pi: <span class="mono">/skill:test-automation explain &lt;scope&gt;</span>.</p></div>
     </div>
-    <div class="callout warn"><h4>explain touches nothing else</h4><p>Its only writes are those two report files (gitignored). No session state, no editing tests or product code, no regenerating <span class="mono">kata-manifest.json</span>, no Jira or TMS. Implementation is never inferred from a request to explain.</p></div>
+    <div class="callout warn"><h4>explain touches nothing else</h4><p>Its only writes are those two report files (gitignored). No session state, no editing tests or product code, no regenerating <span class="mono">kata-manifest.json</span>, no Azure DevOps or TMS. Implementation is never inferred from a request to explain.</p></div>
     <div class="notes">The explain scope can be a test file, an ATC id, a ticket key or a module. In chat it leaves three lines at most: what the scope tests in business terms, the counts and the relative path of the HTML; the detail lives on the page.</div>
   </section>
 
@@ -539,7 +539,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <tr><td><b>OpenAPI MCP + <span class="mono">api/schemas/</span></b></td><td>SCOPE · API</td><td>Needed already at PLAN time: explore endpoints to design ATCs and classify data</td></tr>
         <tr><td><b>DBHub MCP</b></td><td>SCOPE · data</td><td>PLAN time too: explore the schema to design data fixtures</td></tr>
         <tr><td><b>Business map per level touched</b></td><td>REQUIRED</td><td>E2E → <span class="mono">business-e2e-context</span>, API → <span class="mono">business-api-context</span>, data → <span class="mono">business-data-context</span>: <span class="mono">bun run context:map &lt;slug&gt; --list</span> must list sections. Placeholder? STOP → <span class="mono">project-context</span> mode <span class="mono">e2e</span> / <span class="mono">api</span> / <span class="mono">data</span></td></tr>
-        <tr><td><b>Issue tracker</b></td><td>SCOPE · ticket</td><td>Reads of the ATP + ACs via <span class="mono">bun run jira:sync-issues</span></td></tr>
+        <tr><td><b>Issue tracker</b></td><td>SCOPE · ticket</td><td>Reads of the ATP + ACs via <span class="mono">wit_work_item</span></td></tr>
       </tbody>
     </table>
     <div class="callout warn"><h4>Two laws</h4><p><b>args-as-answers</b>: what you already gave (scope, ticket, API vs E2E) is not asked again. <b>probe, don't assume</b>: verify, don't suppose. Gaps + REDs → ONE single question checklist; STOP on any blocking RED.</p></div>
@@ -568,8 +568,8 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <li><b><span class="mono">kata-manifest.json</span> (root).</b> Cross-check every TC ID against the existing <span class="mono">@atc</span> and every component name against the registry. Match? Reuse or extend, NEVER duplicate. Husky enforces it at pre-commit.</li>
       <li><b>KATA doctrine.</b> <span class="mono">references/kata-architecture.md</span> + <span class="mono">typescript-patterns.md</span>: layers, ATC identity, fixtures, aliases.</li>
       <li><b><span class="mono">tests/components/</span>.</b> The Api / Page / Steps shapes that already exist on disk: naming and patterns to follow.</li>
-      <li><b>The synced Story.</b> <span class="mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span> → read the WHOLE folder: ACs, scope, business rules AND <span class="mono">comments.md</span>. NEVER <span class="mono">acli view</span> for <span class="mono">customfield_*</span> (it returns null).</li>
-      <li><b>The ATP, by TMS modality</b> (<span class="mono">testing.tms_cli</span> in <span class="mono">.agents/project.yaml</span>). <b>jira-native:</b> the Story's <span class="mono">acceptance_test_plan</span> field, synced as <span class="mono">acceptance-test-plan.md</span>. <b>jira-xray:</b> the description of the "ATP: …" Test Plan (created by <span class="mono">/sprint-testing</span> in Planning), via <span class="mono">bun run jira:sync-issues get &lt;ATP_KEY&gt;</span> → <span class="mono">test-plans/ATP-&lt;KEY&gt;-&lt;slug&gt;.md</span>; per-TC results come from the TMS, not from the sync.</li>
+      <li><b>The synced Story.</b> <span class="mono">wit_work_item get &lt;KEY&gt;</span> → read the WHOLE folder: ACs, scope, business rules AND <span class="mono">comments.md</span>. Read the full work item with <span class="mono">wit_work_item get</span>.</li>
+      <li><b>The ATP</b>. <b>Azure DevOps:</b> the description of the "ATP: …" Test Plan (created by <span class="mono">/sprint-testing</span> in Planning), via <span class="mono">wit_work_item get &lt;ATP_KEY&gt;</span> → <span class="mono">test-plans/ATP-&lt;KEY&gt;-&lt;slug&gt;.md</span>; per-TC results come from the TMS, not from the sync.</li>
       <li><b><span class="mono">api/schemas/</span> + <span class="mono">.env</span>.</b> OpenAPI types (refresh with <span class="mono">bun run api:sync</span>); credentials via <span class="mono">config.testUser</span>, never hardcoded.</li>
     </ul>
     <div class="notes">Skipping the manifest produces duplicate Pages, repeated @atc IDs and lost reuse, all rejected in review. Reading only one field of the Story produces incomplete ATCs: the comments often hold the context that changes the plan.</div>
@@ -580,7 +580,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="kicker">phase 1 · plan: what gets written, and the human gate</p>
     <h2 class="h2" data-anim="fade-up">A plan that answers 5 questions, and <span class="grad">waits for your yes</span></h2>
     <div class="cols c2 mt-m">
-      <div class="card card-accent"><h4>Canonical artifacts (git)</h4><p><span class="mono">.context/PBI/epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/test-specs/&lt;scope&gt;/</span><br>→ <span class="mono">spec.md</span> · <span class="mono">automation-plan.md</span> · <span class="mono">atc/*.md</span><br>Hand-authored, NO-Jira. Different from the Story's <span class="mono">implementation-plan.md</span> (the DEV plan, synced, read-only).</p></div>
+      <div class="card card-accent"><h4>Canonical artifacts (git)</h4><p><span class="mono">.context/PBI/epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/test-specs/&lt;scope&gt;/</span><br>→ <span class="mono">spec.md</span> · <span class="mono">automation-plan.md</span> · <span class="mono">atc/*.md</span><br>Hand-authored, NO-Azure DevOps. Different from the Story's <span class="mono">implementation-plan.md</span> (the DEV plan, synced, read-only).</p></div>
       <div class="card"><h4>Session index</h4><p><span class="mono">.session/test-automation/&lt;scope&gt;/plan.md</span>: Goal, Inputs, Approach, phases, risks, verification. It cites the canonical files; it doesn't duplicate them. After approval: a checkpoint in <span class="mono">progress.md</span>.</p></div>
     </div>
     <ul class="blist mt-m">
@@ -717,7 +717,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <span class="kw">return this</span>.<span class="fn">apiGET</span>&lt;Order&gt;(<span class="str">`${this.baseEndpoint}/${id}`</span>);
   }
 
-  <span class="fn">@atc</span>(<span class="str">'UPEX-411'</span>)                        <span class="cmt">// ATC: mutates state, traced to the TMS</span>
+  <span class="fn">@atc</span>(<span class="str">'12411'</span>)                        <span class="cmt">// ATC: mutates state, traced to the TMS</span>
   <span class="kw">async</span> <span class="fn">createOrderSuccessfully</span>(payload: CreateOrderRequest) {
     <span class="kw">const</span> [response, body, sent] = <span class="kw">await this</span>.<span class="fn">apiPOST</span>(<span class="kw">this</span>.baseEndpoint, payload);
     <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">201</span>);   <span class="cmt">// FIXED assertion: lives in the ATC</span>
@@ -763,7 +763,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
     <div class="term mt-m">
       <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>handoff · sdet variant</span></div>
-<pre><span class="o">Local gate green. Ready for /git-flow-master: cut test/UPEX-411-checkout</span>
+<pre><span class="o">Local gate green. Ready for /git-flow-master: cut test/12411-checkout</span>
 <span class="o">from the integration trunk, push, Sanity-CI, PR into the trunk, merge --no-ff.</span></pre>
     </div>
     <p class="small dim2 mt-s">After that, in the pipeline: <span class="mono">/regression-testing</span> (Regression) runs the suites in CI and issues GO / CAUTION / NO-GO.</p>
@@ -786,8 +786,8 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="card"><h4>Signal 1 · no separate Test</h4><p>There is no separate "automated" Test: <span class="mono">@atc('&lt;TC_KEY&gt;')</span> is the TC's key, and every run is recorded on the TC itself. No second Test is created or linked.</p></div>
       <div class="card"><h4>Signal 2 · the labels</h4><p><b>+ automated</b> and <b>− automation-candidate</b> on the <span class="mono">Test</span>: they are mutually exclusive. They change at <span class="mono">merged</span>, when the TC truly reaches Automated, never on a merge into the trunk or the integration branch.</p></div>
     </div>
-    <div class="callout warn"><h4>Merging into the trunk or the integration branch is NOT Automated</h4><p>Transitions go out through <span class="mono">/test-documentation</span> + <span class="mono">[ISSUE_TRACKER_TOOL]</span>, with each slug resolved against <span class="mono">.agents/jira-workflows.json</span>. Unmapped slug? The <span class="mono">artifact-lifecycle.md</span> §4 fallback: list the live transitions, ask once, fire the live id with your OK. Never skipped silently.</p></div>
-    <div class="notes">Canon: agentic-qa-core/references/artifact-lifecycle.md §1, Test row. Before this skill, test-documentation left the TC in Candidate (approve_to_automate). In a batch fleet, these Jira writes belong to the conductor alone: two sessions transitioning the same TC leave a contradictory history.</div>
+    <div class="callout warn"><h4>Merging into the trunk or the integration branch is NOT Automated</h4><p>Transitions go out through <span class="mono">/test-documentation</span> + <span class="mono">[ISSUE_TRACKER_TOOL]</span>, with each slug resolved against <span class="mono">the Azure DevOps process definition</span>. Unmapped slug? The <span class="mono">artifact-lifecycle.md</span> §4 fallback: list the live transitions, ask once, fire the live id with your OK. Never skipped silently.</p></div>
+    <div class="notes">Canon: agentic-qa-core/references/artifact-lifecycle.md §1, Test row. Before this skill, test-documentation left the TC in Candidate (approve_to_automate). In a batch fleet, these Azure DevOps writes belong to the conductor alone: two sessions transitioning the same TC leave a contradictory history.</div>
   </section>
 
   <!-- 16c · BATCH FLEET -->
@@ -799,7 +799,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="card"><h4>Work Package = one <span class="mono">test-specs/&lt;ID&gt;/</span></h4><p>Its <span class="mono">spec.md</span> + <span class="mono">automation-plan.md</span> + <span class="mono">atc/*.md</span>. A batch is a list of WPs, never of files or TCs. Without a <span class="mono">spec.md</span>, the WP is not dispatched.</p></div>
       <div class="card"><h4>Partition by module, not by ticket</h4><p>A worker owns a module's components; WPs from the same module run in series inside it. Never two workers in one module: they share Pages, Apis and fixtures.</p></div>
       <div class="card"><h4>One worktree per worker</h4><p>This skill writes code, and two sessions in one checkout fight over the git index. The conductor creates the worktree and provisions it (<span class="mono">bun run worktree:provision</span>) before launching the worker.</p></div>
-      <div class="card"><h4>What stays with the conductor</h4><p><span class="mono">api:login</span>, <span class="mono">api:sync</span>, the Jira/TMS writes (transitions, labels, links) and <span class="mono">bun run kata:manifest</span> at each integration: the manifest is regenerated, never merged by hand. It integrates one branch at a time and re-runs the suite on the merged state.</p></div>
+      <div class="card"><h4>What stays with the conductor</h4><p><span class="mono">api:login</span>, <span class="mono">api:sync</span>, the Azure DevOps writes (transitions, labels, links) and <span class="mono">bun run kata:manifest</span> at each integration: the manifest is regenerated, never merged by hand. It integrates one branch at a time and re-runs the suite on the merged state.</p></div>
     </div>
     <div class="callout"><h4>With or without an orchestrator, the same payload</h4><p>The conductor always writes <span class="mono">launch.txt</span>: one self-contained line per worker. With an orchestrator those lines launch themselves; without one, the person pastes them into terminals. The absence of the orchestrator is not reported anywhere. With no live conductor, the batch runs here, WP by WP, in the order the partition would give.</p></div>
     <div class="notes">Full protocol (partition algorithm, collision table, per-worker brief, integration order, git rules per strategy): .agents/skills/test-automation/references/batch-fleet.md. The transport (launching, supervising, closing workers) lives in agent-orchestration, never in this skill. Conflicts in ApiFixture.ts / UiFixture.ts are resolved additively: both registrations are kept.</div>
@@ -842,7 +842,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <span class="o">- Unit: none</span>
 <span class="c">Refinements proposed: 0</span></pre>
     </div>
-    <div class="callout"><h4>This skill's framing: Authoring</h4><p>"Levels touched" means which levels received <b>new</b> automated coverage (Unit, API, E2E/UI) and on which KATA layer the code landed (L2 base, L3 component, Steps, fixture, spec). It never goes in a Jira comment or an ATR. Lessons are <b>proposed</b> in <span class="mono">.session/test-automation/&lt;scope&gt;/refinements.md</span>, never applied to the live skill.</p></div>
+    <div class="callout"><h4>This skill's framing: Authoring</h4><p>"Levels touched" means which levels received <b>new</b> automated coverage (Unit, API, E2E/UI) and on which KATA layer the code landed (L2 base, L3 component, Steps, fixture, spec). It never goes in a Azure DevOps comment or an ATR. Lessons are <b>proposed</b> in <span class="mono">.session/test-automation/&lt;scope&gt;/refinements.md</span>, never applied to the live skill.</p></div>
     <div class="notes">Canon: agentic-qa-core/references/session-footer-contract.md. With several subagents, each stage report carries the five fields (skills_loaded, mcps_used, clis_used, testing_levels_touched, screenshots_captured) and the orchestrator compiles the footer ONCE, at the end.</div>
   </section>
 

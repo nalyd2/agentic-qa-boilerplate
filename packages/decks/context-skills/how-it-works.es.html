@@ -8,7 +8,7 @@
 /* ============================================================
    Self-contained deck — html-ppt assets inlined (fonts, base,
    tokyo-night theme, animations) + deck-local styles.
-   Source: ~/.agents/skills/html-ppt (shell mirrored from packages/decks/xray-cli).
+   Source: ~/.agents/skills/html-ppt (shell mirrored from packages/decks/tooling).
    ============================================================ */
 
 /* ---- fonts.css ---- */
@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -454,7 +454,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <rect class="bx-acc" x="10" y="10" width="300" height="70" rx="10"/>
         <text class="t-l" x="26" y="32">PREGUNTA 1</text>
         <text class="t-s" x="26" y="54">Lo trae un script desde una</text>
-        <text class="t-s" x="26" y="71">fuente externa (Jira, OpenAPI, CI)?</text>
+        <text class="t-s" x="26" y="71">fuente externa (Azure DevOps, OpenAPI, CI)?</text>
         <path class="ln" d="M310 45H360" marker-end="url(#cs-a2)"/>
         <text class="yes" x="320" y="38">sí</text>
         <rect class="bx" x="362" y="10" width="268" height="70" rx="10"/>
@@ -493,7 +493,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <div class="card"><p class="lbl">Por qué una skill</p><p class="small mt-s">Ese conocimiento es autoral (lo escribe una IA, pero lo escribe) y tiene que llegar sin que nadie lo pida. Una skill se carga sola por su <span class="mono">description</span>; un archivo suelto en <span class="mono">.context/</span> espera a que alguien lo abra.</p></div>
       </div>
     </div>
-    <div class="notes">Este es el test de las tres preguntas de skill-scaffold.md §3. La caché de Jira (.context/PBI/) se reconstruye con context:hydrate y no se versiona; un ADR es del repo y sí se versiona. Lo que queda afuera de ambas, la síntesis del sistema bajo prueba y el juicio para leerla, es el territorio de las context skills.</div>
+    <div class="notes">Este es el test de las tres preguntas de skill-scaffold.md §3. La caché de Azure DevOps (.context/PBI/) se reconstruye con context:hydrate y no se versiona; un ADR es del repo y sí se versiona. Lo que queda afuera de ambas, la síntesis del sistema bajo prueba y el juicio para leerla, es el territorio de las context skills.</div>
   </section>
 
   <!-- 3. HECHO VS JUICIO -->
@@ -547,7 +547,7 @@ metadata:
           <tr><td class="mono">Rules</td><td class="small">juicio, cada regla fechada</td></tr>
           <tr><td class="mono">Not here</td><td class="small">qué pertenece a otra parte</td></tr>
         </table>
-        <div class="card card-accent"><p class="lbl">Alcance de escritura</p><p class="small mt-s"><span class="mono">metadata.writes</span> solo existe en una context skill y solo puede nombrar su propio <span class="mono">references/</span>. Lo controla <span class="mono">CONTEXT-WRITES</span>, que además exige <span class="mono">refresh.md</span> y prohíbe cualquier tag de escritura en Jira.</p></div>
+        <div class="card card-accent"><p class="lbl">Alcance de escritura</p><p class="small mt-s"><span class="mono">metadata.writes</span> solo existe en una context skill y solo puede nombrar su propio <span class="mono">references/</span>. Lo controla <span class="mono">CONTEXT-WRITES</span>, que además exige <span class="mono">refresh.md</span> y prohíbe cualquier tag de escritura en Azure DevOps.</p></div>
       </div>
     </div>
     <div class="notes">gotchas.md sigue el género medido: columnas # · Gotcha · Symptom · Fix · Measured · Verified against, y una sección "No longer true" adonde se mueven las filas que dejan de valer, sin borrarlas. requires_capabilities declara lo que la skill necesita al usarla: diagrams para redibujar una figura, db o api-schema según el aspecto.</div>
@@ -712,7 +712,7 @@ apply? (yes / no)</div>
       </div>
       <div class="stack" style="gap:14px">
         <div class="card card-accent"><p class="lbl">El silencio no aprueba</p><p class="small mt-s">Solo un <b>sí</b> aplica la edición. Sin evidencia no hay propuesta. Un subagente de una sola vuelta la pone en su reporte. Un worker supervisado se la manda al conductor, que sostiene el gate. Una rutina sin nadie pone la propuesta en su reporte y no aplica nada, salvo que el brief apruebe esa edición exacta.</p></div>
-        <div class="card"><p class="lbl">Dónde escribe</p><p class="small mt-s">Solo bajo su propio <span class="mono">references/</span>. Nunca Jira, nunca <span class="mono">.context/</span>, nunca otra skill, nunca código del producto. Y nunca corre una etapa del proceso.</p></div>
+        <div class="card"><p class="lbl">Dónde escribe</p><p class="small mt-s">Solo bajo su propio <span class="mono">references/</span>. Nunca Azure DevOps, nunca <span class="mono">.context/</span>, nunca otra skill, nunca código del producto. Y nunca corre una etapa del proceso.</p></div>
       </div>
     </div>
     <div class="notes">Paso 4 en detalle: releer la sección porque otra sesión pudo editarla, editar ese único bloque section, poner data-updated con la fecha de la edición, sumar a data-sources cualquier señal nueva y redibujar la figura solo si cambiaron sus hechos. Una regla de juicio (no un hecho) sigue el mismo camino de aprobación hacia gotchas.md o Rules.</div>
@@ -850,7 +850,7 @@ apply? (yes / no)</div>
       <tr><td style="padding:8px 16px"><b class="mono">C3</b></td><td style="padding:8px 16px" class="small">Regenerar un mapa entero, o reescribir una sección que nadie contradijo.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C4</b></td><td style="padding:8px 16px" class="small">Cambiar el id de una sección: una entidad renombrada es una sección nueva más una línea en <span class="mono">discovery-gaps</span>.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C5</b></td><td style="padding:8px 16px" class="small">Copiar contenido del mapa o de <span class="mono">.context/</span> dentro de su <span class="mono">SKILL.md</span>.</td></tr>
-      <tr><td style="padding:8px 16px"><b class="mono">C6</b></td><td style="padding:8px 16px" class="small">Escribir fuera de su propio <span class="mono">references/</span>: ni Jira, ni <span class="mono">.context/</span>, ni otra skill, ni código del producto.</td></tr>
+      <tr><td style="padding:8px 16px"><b class="mono">C6</b></td><td style="padding:8px 16px" class="small">Escribir fuera de su propio <span class="mono">references/</span>: ni Azure DevOps, ni <span class="mono">.context/</span>, ni otra skill, ni código del producto.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C7</b></td><td style="padding:8px 16px" class="small">Aplicar una edición sin un sí explícito, o proponerla sin evidencia medida.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C8</b></td><td style="padding:8px 16px" class="small">Tomar una sección más vieja que el código como respuesta: es una hipótesis a verificar.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C9</b></td><td style="padding:8px 16px" class="small">Publicar upstream una context skill del sistema bajo prueba.</td></tr>

@@ -877,7 +877,7 @@ npx playwright test --shard=<span class="tk-n">3</span>/<span class="tk-n">3</sp
       <pre class="code" style="font-size:clamp(.74rem,1.14vw,.93rem)">
 <span class="tk-k">class</span> LoginPage <span class="tk-k">extends</span> UiBase {
 
-  <span class="tk-d">@atc</span>(<span class="tk-s">"PROJ-111"</span>)
+  <span class="tk-d">@atc</span>(<span class="tk-s">"12111"</span>)
   <span class="tk-k">async</span> <span class="tk-f">loginSuccessfully</span>(creds) {
     <span class="tk-k">await</span> <span class="tk-k">this</span>.<span class="tk-f">fillAndSubmit</span>(creds);
     <span class="tk-k">await</span> <span class="tk-k">this</span>.page.<span class="tk-f">waitForURL</span>(
@@ -889,11 +889,11 @@ npx playwright test --shard=<span class="tk-n">3</span>/<span class="tk-n">3</sp
     </div>
     <div data-stagger>
       <div class="card"><h3>🎯 ATC = a complete test case</h3><p><b>A</b>cceptance <b>T</b>est <b>C</b>ase: not a loose click, but a whole <b>mini-flow</b> (precondition → action → fixed assertion).</p></div>
-      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("PROJ-111")</code></h3><p>The decorator ties the ATC to its Jira <b>ticket</b> 1:1. It gives traceability and automatic tracing. It is a method with a label.</p></div>
+      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12111")</code></h3><p>The decorator ties the ATC to its Azure DevOps <b>ticket</b> 1:1. It gives traceability and automatic tracing. It is a method with a label.</p></div>
       <div class="card" style="margin-top:.7rem"><h3>🧱 Atomic</h3><p>An ATC <b>never</b> calls another ATC. Reusable chains? That is a <b>Step</b> (layer 3.5).</p></div>
     </div>
   </div>
-  <div class="notes"><p>The ONLY truly new piece of KATA compared to what they already know: the ATC and the @atc decorator. Code adapted from tests/components/ui/LoginPage.ts (login ATC; ATC ids live in kata-manifest.json). Define ATC: a complete test case (mini-flow), not a single interaction. The @atc('TICKET') decorator ties it to Jira 1:1, giving traceability. Hard rules to mention without overwhelming: atomic ATC (it does not call another ATC), fixed assertions inside / business ones outside (the act 1 rule, now with a KATA name). A decorator is just "a method with a label that adds behavior". Do not get into the mechanics of decorators here.</p></div>
+  <div class="notes"><p>The ONLY truly new piece of KATA compared to what they already know: the ATC and the @atc decorator. Code adapted from tests/components/ui/LoginPage.ts (login ATC; ATC ids live in kata-manifest.json). Define ATC: a complete test case (mini-flow), not a single interaction. The @atc('TICKET') decorator ties it to Azure DevOps 1:1, giving traceability. Hard rules to mention without overwhelming: atomic ATC (it does not call another ATC), fixed assertions inside / business ones outside (the act 1 rule, now with a KATA name). A decorator is just "a method with a label that adds behavior". Do not get into the mechanics of decorators here.</p></div>
 </section>
 
 <!-- 23 · STEPPER: trace an ATC through the layers -->
@@ -903,7 +903,7 @@ npx playwright test --shard=<span class="tk-n">3</span>/<span class="tk-n">3</sp
   <div class="stepper" data-anim="fade-up">
     <div>
       <div class="st-code" id="kt-code">
-        <div class="cl" data-l="1"><span class="tk-f">test</span>(<span class="tk-s">"PROJ-111: login"</span>, <span class="tk-k">async</span> ({ ui }) => {</div>
+        <div class="cl" data-l="1"><span class="tk-f">test</span>(<span class="tk-s">"12111: login"</span>, <span class="tk-k">async</span> ({ ui }) => {</div>
         <div class="cl" data-l="2">  <span class="tk-k">await</span> ui.login.<span class="tk-f">goto</span>();</div>
         <div class="cl" data-l="3">  <span class="tk-k">await</span> ui.login.<span class="tk-f">loginSuccessfully</span>(creds);</div>
         <div class="cl" data-l="4">});</div>
@@ -944,14 +944,14 @@ npx playwright test --shard=<span class="tk-n">3</span>/<span class="tk-n">3</sp
     <div data-anim="slide-l">
       <pre class="code" style="font-size:clamp(.74rem,1.12vw,.92rem)">
 <span class="tk-c">// Pure API: does NOT open a browser (lazy)</span>
-<span class="tk-f">test</span>(<span class="tk-s">"PROJ-7: lists orders"</span>, <span class="tk-k">async</span> ({ api }) => {
+<span class="tk-f">test</span>(<span class="tk-s">"12007: lists orders"</span>, <span class="tk-k">async</span> ({ api }) => {
   <span class="tk-k">await</span> api.orders.<span class="tk-f">getOrders</span>({ limit: <span class="tk-n">10</span> });
 });</pre>
     </div>
     <div data-anim="fade-up" style="animation-delay:.2s">
       <pre class="code" style="font-size:clamp(.74rem,1.12vw,.92rem)">
 <span class="tk-c">// Hybrid: creates via API, verifies via UI</span>
-<span class="tk-f">test</span>(<span class="tk-s">"PROJ-9: shows up in the list"</span>, <span class="tk-k">async</span> ({ test }) => {
+<span class="tk-f">test</span>(<span class="tk-s">"12009: shows up in the list"</span>, <span class="tk-k">async</span> ({ test }) => {
   <span class="tk-k">const</span> [, o] = <span class="tk-k">await</span> test.api.orders.<span class="tk-f">create</span>(data);
   <span class="tk-k">await</span> test.ui.orders.<span class="tk-f">verifyVisible</span>(o.id);
 });</pre>
@@ -1037,7 +1037,7 @@ playwright.config.ts      <span class="tk-c">// workers, projects</span>
     </tbody>
   </table>
   <div class="callout" data-anim="fade-up" style="max-width:780px;margin:1.3rem auto 0"><span class="co-ico">🏆</span><p>You crossed the border between <b>writing tests</b> and <b>designing a test architecture</b>. The same thing a senior SDET does, now with a name and a shape.</p></div>
-  <div class="notes"><p>The at-a-glance recap: a table crossing pattern × pain × piece × place in KATA. Ask them to take a photo of it or paste it into Confluence, since it is the portable summary of the session. Name the exact achievement: they went from "writing tests" to "designing test architecture", which is the jump from QA to SDET. Get ready for the final score.</p></div>
+  <div class="notes"><p>The at-a-glance recap: a table crossing pattern × pain × piece × place in KATA. Ask them to take a photo of it or paste it into the team wiki, since it is the portable summary of the session. Name the exact achievement: they went from "writing tests" to "designing test architecture", which is the jump from QA to SDET. Get ready for the final score.</p></div>
 </section>
 
 <!-- 29 · Wrap-up / score -->

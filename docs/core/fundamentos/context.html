@@ -193,7 +193,7 @@
               .context/
             </text>
             <text x="518" y="94" font-size="11" style="fill: var(--text-2)">
-              caché de Jira (PBI)
+              caché de work items (PBI)
             </text>
             <rect
               x="506"
@@ -533,12 +533,15 @@
                 <code>scripts/context-map.ts</code>
               </td>
               <td>
-                Lo que un script baja de una fuente (la caché de Jira) va a <code>.context/</code>;
-                lo que una IA sintetiza (los mapas de datos, API, E2E, dominio e infraestructura) es
-                un HTML dentro de su context skill. Tú lo abres en el navegador; el agente lo lee
-                con <code>bun run context:map &lt;slug&gt;</code>, que quita SVG y estilos y deja
-                cada sección como texto (<code>--section &lt;id&gt;</code> trae una sola,
-                <code>--list</code> el índice). Así el agente carga una sección y no el mapa entero.
+                Lo que un script baja de una fuente (la caché de work items) va a
+                <code>.context/</code>; lo que una IA sintetiza (los mapas de datos, API, E2E,
+                dominio e infraestructura) es un HTML dentro de su context skill. Tú lo abres en el
+                navegador; el agente lo lee con <code>bun run context:map &lt;slug&gt;</code>, que
+                quita SVG y estilos y deja cada sección como texto (<code
+                  >--section &lt;id&gt;</code
+                >
+                trae una sola, <code>--list</code> el índice). Así el agente carga una sección y no
+                el mapa entero.
               </td>
             </tr>
             <tr>
@@ -552,12 +555,13 @@
             </tr>
             <tr>
               <td>Caché local con niveles</td>
-              <td><code>.context/PBI/</code>, <code>scripts/sync-jira-issues.ts</code></td>
+              <td><code>.context/PBI/</code></td>
               <td>
-                Cada archivo es <code>[SYNC]</code> (espejo de Jira, gitignored, se reconstruye con
-                <code>bun run context:hydrate</code>), <code>[COMMIT]</code> (versionado, como
-                <code>test-specs/</code>) o <code>[LOCAL]</code> (desechable, nada puede depender de
-                él). Un <code>[SYNC]</code> nunca se escribe a mano.
+                Cada archivo es <code>[SYNC]</code> (espejo de Azure DevOps, gitignored, se
+                reconstruye con <code>wit_work_item</code> (MCP <code>azure-devops</code>)),
+                <code>[COMMIT]</code> (versionado, como <code>test-specs/</code>) o
+                <code>[LOCAL]</code> (desechable, nada puede depender de él). Un
+                <code>[SYNC]</code> nunca se escribe a mano.
               </td>
             </tr>
             <tr>
@@ -628,7 +632,7 @@
           </li>
           <li>
             Editar a mano un archivo <code>[SYNC]</code> de <code>.context/PBI/</code>. El próximo
-            sync lo pisa. El cambio va a Jira y luego se sincroniza.
+            sync lo pisa. El cambio va a Azure DevOps y luego se sincroniza.
           </li>
           <li>
             Hacer depender un paso de un archivo <code>[LOCAL]</code>. En otra máquina no existe y

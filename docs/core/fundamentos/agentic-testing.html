@@ -289,20 +289,20 @@
 
       <h2 id="verificador">El verificador light al cerrar cada stage</h2>
       <p>
-        Un DoD puede quedar marcado mientras el artefacto sigue en el status donde Jira lo dejó al
-        crearlo. El verificador light existe para atrapar lo que se saltó en silencio. Sus líneas
-        son las de la sección "Light stage verifier" de
+        Un DoD puede quedar marcado mientras el artefacto sigue en el estado donde Azure DevOps lo
+        dejó al crearlo. El verificador light existe para atrapar lo que se saltó en silencio. Sus
+        líneas son las de la sección "Light stage verifier" de
         <code>.agents/skills/agentic-qa-core/references/artifact-lifecycle.md</code>, y el agente
         las responde con lo que ya hizo en el stage, más una sola lectura extra (un
-        <code>Get Issue</code> sobre la clave principal) para confirmar el status.
+        <code>wit_work_item</code> <code>get</code> sobre el id principal) para confirmar el status.
       </p>
       <pre data-lang="text"><code>Light stage verifier: &lt;Stage&gt;
-[ ] Artifacts exist: cada artefacto del stage, por KEY
+[ ] Artifacts exist: cada artefacto del stage, por id
 [ ] Links present
 [ ] Statuses: cada artefacto en su status esperado (transición disparada o motivo)
 [ ] Assignee puesto en cada artefacto CREADO en el stage
 [ ] Parent = el epic de proceso QA correcto; components puestos
-[ ] Jira fields / comments escritos (el cuerpo llegó, no solo el item)
+[ ] Campos / comentarios de Azure DevOps escritos (el cuerpo llegó, no solo el item)
 [ ] progress.md checkpoint agregado
 [ ] Session footer impreso en el chat</code></pre>
       <p>
@@ -437,52 +437,53 @@
       </figure>
 
       <p>
-        Dos reglas acompañan la tabla. El <code>assignee</code> se pone al crear: Xray rechaza
-        editar la membresía de un Test Plan que no es tuyo, y el bloqueo aparece mucho después. Y el
-        parent es siempre un epic de proceso QA (por ejemplo, QA Defect Management para bugs), nunca
-        un epic de producto. La historia de origen se enlaza con un issue link y el módulo afectado
-        va en components.
+        Dos reglas acompañan la tabla. El <code>assignee</code> se pone al crear: Azure DevOps puede
+        rechazar editar un work item asignado a otra persona, y el bloqueo aparece mucho después. Y
+        el parent es siempre un work item de proceso QA (por ejemplo, QA Defect Management para
+        bugs), nunca uno de producto. La historia de origen se enlaza con un link (
+        <code>wit_work_item_link_write</code>) y el módulo afectado va en el area path.
       </p>
 
-      <h2 id="fallback">Cuando el status no está mapeado</h2>
+      <h2 id="fallback">Cuando el estado no está mapeado</h2>
       <p>
-        Cada proyecto nombra sus status a su manera. Si el slug de transición que el agente necesita
-        no existe en el catálogo del proyecto, el protocolo es este:
+        Cada proceso de Azure DevOps (Agile, Scrum, CMMI o uno heredado) nombra sus estados a su
+        manera. Si el estado que el agente necesita no existe para ese tipo de work item, el
+        protocolo es este:
       </p>
       <ol class="steps">
         <li>
-          <strong>Resolver el slug</strong>
+          <strong>Leer el estado actual</strong>
           <p>
-            Si aparece en <code>.agents/jira-workflows.json</code>, el agente dispara la transición
-            por id y sigue.
+            Con <code>wit_work_item</code> (<code>get</code>) lee <code>System.State</code> y el
+            tipo del work item.
           </p>
         </li>
         <li>
-          <strong>Listar las transiciones reales</strong>
-          <p>Si no aparece, pide a Jira las transiciones disponibles desde el status actual.</p>
+          <strong>Consultar los estados reales</strong>
+          <p>
+            Si el estado deseado no es válido, consulta los estados del tipo con
+            <code>wit_work_item</code> (<code>get_type</code>).
+          </p>
         </li>
         <li>
           <strong>Hacer una sola pregunta</strong>
           <p>
             Propone el candidato más parecido según una tabla de sinónimos (por ejemplo, "In QA"
-            para
-            <code>in_test</code>) y espera tu respuesta: sí, elegir otro o saltar.
+            para un estado de prueba) y espera tu respuesta: sí, elegir otro o saltar.
           </p>
         </li>
         <li>
-          <strong>Ejecutar con el id vivo y recomendar el resync</strong>
+          <strong>Actualizar y dejar constancia</strong>
           <p>
-            Registra la transición en el checkpoint y te sugiere
-            <code>bun run jira:sync-workflows</code> seguido de <code>bun run jira:check</code>,
-            para que la próxima sesión la resuelva en el paso 1.
+            Cambia el estado con <code>wit_work_item_write</code> (<code>update</code>) y registra
+            el cambio en el checkpoint.
           </p>
         </li>
       </ol>
       <p>
         Un salto que tú elegiste queda como N/A con motivo en el verificador. Un salto que nadie vio
-        es exactamente el defecto que este protocolo evita. Si la transición existe pero Jira la
-        rechaza por un validador de campos, el agente reporta el error textual y no reintenta a
-        ciegas.
+        es exactamente el defecto que este protocolo evita. Si el estado existe pero Azure DevOps lo
+        rechaza por una regla de campos, el agente reporta el error textual y no reintenta a ciegas.
       </p>
 
       <h2 id="diseno">Doctrina de diseño de tests</h2>
@@ -629,8 +630,8 @@
             de Reporting le dice al equipo que la corrida sigue abierta.
           </li>
           <li>
-            Adivinar un id de transición o editar a mano <code>.agents/jira-workflows.json</code>.
-            El archivo se genera; el camino es preguntar y resincronizar.
+            Adivinar el nombre de un estado. El camino es leerlo del tipo de work item con
+            <code>wit_work_item</code> (<code>get_type</code>) y preguntar si no coincide.
           </li>
           <li>Dejar líneas del verificador en blanco. Un N/A sin motivo cuenta como fallo.</li>
         </ul>

@@ -43,7 +43,7 @@ We will master the Master Test Plan in the `QA Master Test Plan` Epic descriptio
 **Positive.**
 
 - One MTP per project, the same on every machine and in Jira, where the rest of the ladder already lives. The Epic summary cannot drift from the file because there is no file of record.
-- The cache joins `.context/PBI/`: recovered by `bun run context:hydrate`, never committed, never hand-written.
+- The cache joins `.context/PBI/`: recovered by a live `wit_work_item` read through the `azure-devops` MCP, never committed, never hand-written.
 - The budget enforces the ladder's altitudes instead of fighting them: the plan that fits is the product-altitude plan.
 
 **Negative / trade-offs.**

@@ -85,7 +85,7 @@
             </tr>
             <tr>
               <th>Herramientas</th>
-              <td>Playwright, GitHub Actions (o CI equivalente), Docker, Xray</td>
+              <td>Playwright, GitHub Actions (o CI equivalente), Docker, Azure DevOps</td>
             </tr>
           </tbody>
         </table>
@@ -99,7 +99,7 @@
         autonomía y los nombres de transición de las tablas de abajo son una copia para enseñar. La
         fuente vigente es
         <code>.agents/skills/agentic-qa-core/references/stage-gates.md</code> para el contrato y la
-        autonomía, y <code>.agents/jira-workflows.json</code> para las transiciones.
+        autonomía, y los estados de tu proceso de Azure DevOps para las transiciones.
       </p>
 
       <h3 id="stage-documentation">Documentation</h3>
@@ -156,7 +156,7 @@
               </td>
             </tr>
             <tr>
-              <th>Transiciones en Jira</th>
+              <th>Cambios de estado en Azure DevOps</th>
               <td>
                 TC: Draft → In Design (<em>start design</em>)<br />
                 TC: In Design → READY (<em>ready to run</em>)<br />
@@ -224,7 +224,7 @@
               <td>Métodos automatizados con su decorador de trazabilidad; pull request revisado</td>
             </tr>
             <tr>
-              <th>Transiciones en Jira</th>
+              <th>Cambios de estado en Azure DevOps</th>
               <td>
                 TC: Candidate → In Automation (<em>start automation</em>)<br />
                 TC: In Automation → Pull Request (<em>create PR</em>)<br />
@@ -246,7 +246,7 @@
             <tr>
               <th>Veredicto</th>
               <th>Qué pasa con el escenario</th>
-              <th>Estado del TC en Jira</th>
+              <th>Estado del TC en Azure DevOps</th>
             </tr>
           </thead>
           <tbody>
@@ -342,15 +342,12 @@
         </table>
       </div>
 
-      <h3 id="step-5">Step 5 depende de la modalidad del TMS</h3>
+      <h3 id="step-5">Step 5: documentar en Azure DevOps</h3>
       <p>
-        El verbo del step 5 cambia con la modalidad. En <code>jira-native</code> aquí se
-        <strong>crean</strong> los TC, porque un issue Test nativo ya es documentación y por eso
-        espera al gate de ROI. En <code>jira-xray</code> (la instancia de UPEX) los Test existen
-        desde Planning y aquí se <strong>enriquecen y promueven</strong>: Gherkin rico, label
-        <code>regression-candidate</code>, Test Set de la feature y Regression Test Plan. En los dos
-        casos la documentación es asíncrona a propósito: va después de ejecutar y reportar, nunca
-        antes.
+        En Azure DevOps los Test Cases existen desde Planning y aquí se
+        <strong>enriquecen y promueven</strong>: Gherkin rico, label
+        <code>regression-candidate</code>, Test Suite de la feature y Regression Test Plan. La
+        documentación es asíncrona a propósito: va después de ejecutar y reportar, nunca antes.
       </p>
       <p>
         El TC es el caso individual y vive en el TMS. Un ATC es lo que un TC es cuando nace de un
@@ -397,12 +394,12 @@
               </td>
             </tr>
             <tr>
-              <td>Xray</td>
+              <td>Azure DevOps Test Plans</td>
               <td><span class="badge accent">Adaptable</span></td>
               <td>
-                La modalidad con la que opera UPEX (<code>jira-xray</code>). El boilerplate arranca
-                en <code>jira-native</code> (<code>tms_cli: null</code>), también soportada. Otro
-                TMS (TestRail, Zephyr) se evalúa como adaptación.
+                El TMS con el que opera el boilerplate (<code>TMS_PROVIDER=azure-devops</code>), por
+                el MCP <code>azure-devops</code>. Otro TMS (TestRail, Zephyr) se evalúa como
+                adaptación.
               </td>
             </tr>
             <tr>
@@ -421,7 +418,7 @@
               </td>
             </tr>
             <tr>
-              <td>GitHub / GitLab, Jira, Slack / Teams</td>
+              <td>GitHub / GitLab, Azure DevOps, Slack / Teams</td>
               <td><span class="badge">Client-controlled</span></td>
               <td>Repositorio y PRs, tracker y canal de avisos: los trae el cliente.</td>
             </tr>
@@ -432,9 +429,9 @@
       <h2 id="set-first">Los casos primero, el plan después</h2>
       <p>
         El set de casos de la historia se crea antes que su plan y que su ejecución, porque los dos
-        derivan su lista de él. Y la cobertura en Jira la da el enlace del set a la historia, no el
-        del plan. El orden set-first es <strong>TC → ATS → ATP → ATR</strong>, y el diagrama muestra
-        cómo lo aplica <code>/sprint-testing</code> en la modalidad <code>jira-xray</code>.
+        derivan su lista de él. Y la cobertura en Azure DevOps la da el enlace del set a la
+        historia, no el del plan. El orden set-first es <strong>TC → ATS → ATP → ATR</strong>, y el
+        diagrama muestra cómo lo aplica <code>/sprint-testing</code>.
       </p>
       <figure>
         <div class="frame scroll on-dark">
@@ -564,8 +561,8 @@
       </div>
       <p>
         Contar los archivos de test como una capa más es el origen de los conteos de cinco y seis
-        capas que circulan. Un ejemplo de decorador es <code>@atc('PROJ-101')</code>: ata el método
-        a su caso en Jira.
+        capas que circulan. Un ejemplo de decorador es <code>@atc('12345')</code>: ata el método al
+        work item Test Case de Azure DevOps con ese id.
       </p>
 
       <h2 id="piramide">Dónde conviene poner el esfuerzo</h2>
@@ -648,7 +645,7 @@
               <td>El entorno reproducible: la suite corre igual en la máquina del QA que en CI.</td>
             </tr>
             <tr>
-              <td>Xray</td>
+              <td>Azure DevOps Test Plans</td>
               <td>
                 El TMS donde el caso vive, cambia de estado y se agrupa en el ATS de su historia.
               </td>

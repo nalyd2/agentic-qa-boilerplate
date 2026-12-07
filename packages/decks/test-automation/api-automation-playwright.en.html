@@ -853,7 +853,7 @@ if (errors.length === 0) {
       <pre class="code" style="font-size:clamp(.73rem,1.12vw,.92rem)">
 <span class="tk-k">class</span> OrdersApi <span class="tk-k">extends</span> ApiBase {
 
-  <span class="tk-d">@atc</span>(<span class="tk-s">"PROJ-201"</span>)
+  <span class="tk-d">@atc</span>(<span class="tk-s">"12201"</span>)
   <span class="tk-k">async</span> <span class="tk-f">createOrder</span>(data) {
     <span class="tk-k">const</span> [res, body] = <span class="tk-k">await</span> <span class="tk-k">this</span>.<span class="tk-f">apiPOST</span>(<span class="tk-s">"/orders"</span>, data);
 
@@ -867,11 +867,11 @@ if (errors.length === 0) {
     </div>
     <div data-stagger>
       <div class="card"><h3>🎯 ATC = one complete case</h3><p><b>A</b>cceptance <b>T</b>est <b>C</b>ase: a <b>mini-flow</b> rather than a loose call: request → fixed status → body shape → returns the tuple.</p></div>
-      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("PROJ-201")</code></h3><p>The decorator ties the ATC to its Jira <b>ticket</b> 1:1. Traceability and automatic tracing.</p></div>
+      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12201")</code></h3><p>The decorator ties the ATC to its Azure DevOps <b>ticket</b> 1:1. Traceability and automatic tracing.</p></div>
       <div class="card" style="margin-top:.7rem"><h3>⚖️ Fixed inside, business outside</h3><p>Status <code class="pill">201</code> and contract (always true) go <b>inside</b>. Business assertions go in the <b>test</b>.</p></div>
     </div>
   </div>
-  <div class="notes"><p>The only truly new piece: the API ATC and the @atc decorator. Real code, a mirror of the repo's LoginPage. Define ATC: a complete case (request + fixed assertions + returns the [response, body] tuple so the test can carry on), not an isolated call. The FIXED assertions (expected 201 status, contract shape) live inside because they are part of "the action finished well"; the BUSINESS ones (is the total correct? does it show up in the user's list?) go in the test. It's the same actions-vs-decision rule as on the UI side. Hard rules: an ATC is atomic (it never calls another ATC; chains are Steps), and @atc gives 1:1 traceability with Jira.</p></div>
+  <div class="notes"><p>The only truly new piece: the API ATC and the @atc decorator. Real code, a mirror of the repo's LoginPage. Define ATC: a complete case (request + fixed assertions + returns the [response, body] tuple so the test can carry on), not an isolated call. The FIXED assertions (expected 201 status, contract shape) live inside because they are part of "the action finished well"; the BUSINESS ones (is the total correct? does it show up in the user's list?) go in the test. It's the same actions-vs-decision rule as on the UI side. Hard rules: an ATC is atomic (it never calls another ATC; chains are Steps), and @atc gives 1:1 traceability with Azure DevOps.</p></div>
 </section>
 
 <!-- 21 · STEPPER: tracing an API ATC through the layers -->
@@ -881,7 +881,7 @@ if (errors.length === 0) {
   <div class="stepper" data-anim="fade-up">
     <div>
       <div class="st-code" id="kt-code">
-        <div class="cl" data-l="1"><span class="tk-f">test</span>(<span class="tk-s">"PROJ-201: creates an order"</span>, <span class="tk-k">async</span> ({ api }) => {</div>
+        <div class="cl" data-l="1"><span class="tk-f">test</span>(<span class="tk-s">"12201: creates an order"</span>, <span class="tk-k">async</span> ({ api }) => {</div>
         <div class="cl" data-l="2">  <span class="tk-k">await</span> api.orders.<span class="tk-f">createOrder</span>(data);</div>
         <div class="cl" data-l="3">});</div>
         <div class="cl" data-l="4"> </div>
@@ -921,14 +921,14 @@ if (errors.length === 0) {
     <div data-anim="slide-l">
       <pre class="code" style="font-size:clamp(.73rem,1.1vw,.91rem)">
 <span class="tk-c">// Pure API: does NOT open a browser (lazy)</span>
-<span class="tk-f">test</span>(<span class="tk-s">"PROJ-7: lists orders"</span>, <span class="tk-k">async</span> ({ api }) => {
+<span class="tk-f">test</span>(<span class="tk-s">"12007: lists orders"</span>, <span class="tk-k">async</span> ({ api }) => {
   <span class="tk-k">await</span> api.orders.<span class="tk-f">getOrders</span>({ limit: <span class="tk-n">10</span> });
 });</pre>
     </div>
     <div data-anim="fade-up" style="animation-delay:.2s">
       <pre class="code" style="font-size:clamp(.73rem,1.1vw,.91rem)">
 <span class="tk-c">// Hybrid: create through the API, verify through the UI</span>
-<span class="tk-f">test</span>(<span class="tk-s">"PROJ-9: shows up in the list"</span>, <span class="tk-k">async</span> ({ test }) => {
+<span class="tk-f">test</span>(<span class="tk-s">"12009: shows up in the list"</span>, <span class="tk-k">async</span> ({ test }) => {
   <span class="tk-k">const</span> [, o] = <span class="tk-k">await</span> test.api.orders.<span class="tk-f">createOrder</span>(data);
   <span class="tk-k">await</span> test.ui.orders.<span class="tk-f">verifyVisible</span>(o.id);
 });</pre>
@@ -1015,7 +1015,7 @@ playwright.config.ts      <span class="tk-c">// baseURL, workers</span>
     </tbody>
   </table>
   <div class="callout" data-anim="fade-up" style="max-width:800px;margin:1.3rem auto 0"><span class="co-ico">🏆</span><p>You crossed from <b>"testing through the screen"</b> to <b>testing the backend directly</b>: faster, more stable, deeper. That's what an API SDET does.</p></div>
-  <div class="notes"><p>The recap at a glance: a table crossing tool × pain × piece × place in KATA. Ask them to photograph it or paste it into Confluence, it's the portable summary. Name the achievement: they went from testing through the UI to testing the backend directly, which is the leap to API SDET. Set up the final score.</p></div>
+  <div class="notes"><p>The recap at a glance: a table crossing tool × pain × piece × place in KATA. Ask them to photograph it or paste it into the team wiki, it's the portable summary. Name the achievement: they went from testing through the UI to testing the backend directly, which is the leap to API SDET. Set up the final score.</p></div>
 </section>
 
 <!-- 27 · Closing / score -->

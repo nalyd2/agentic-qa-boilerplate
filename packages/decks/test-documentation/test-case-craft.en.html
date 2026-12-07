@@ -570,9 +570,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide" data-title="Cover">
   <p class="kicker run">how-it-works · agentic-qa · test-documentation</p>
   <h1 class="h1 anim-fade-up" data-anim="fade-up">The Art of Documenting <span class="grad">Test Cases</span></h1>
-  <p class="lede mt-m">Scopes, perfect naming, design techniques, parameterization and the art of prioritizing with ROI. The bridge between manual QA and automation, with or without Xray.</p>
+  <p class="lede mt-m">Scopes, perfect naming, design techniques, parameterization and the art of prioritizing with ROI. The bridge between manual QA and automation, with or without Azure DevOps Test Plans.</p>
   <div class="speaker"><div class="av"></div><div><b>Analyze → Prioritize → Document</b><span>the discipline that turns validated behavior into reliable regression</span></div></div>
-  <div class="deck-footer"><span class="mono">Jira · Xray · UPEX standard · /test-documentation</span><span class="slide-number" data-current="1" data-total="49"></span></div>
+  <div class="deck-footer"><span class="mono">Azure DevOps · Azure DevOps Test Plans · UPEX standard · /test-documentation</span><span class="slide-number" data-current="1" data-total="49"></span></div>
   <div class="notes">Framing: this skill takes behavior that is ALREADY validated (approved US, closed bug, finished exploratory session) and formalizes it in the TMS with traceability, priority and an automation verdict. It is NOT an exploration tool.</div>
 </section>
 
@@ -595,10 +595,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="agenda-row"><span class="anum">02</span><span class="at">Naming: the perfect title and the TC identity</span><span class="ad">how to name</span></div>
     <div class="agenda-row"><span class="anum">03</span><span class="at">Body: Gherkin vs Traditional, design techniques, parameterization</span><span class="ad">how to write</span></div>
     <div class="agenda-row"><span class="anum">04</span><span class="at">Prioritization: ROI and the art of Value/Cost/Risk</span><span class="ad">what to automate</span></div>
-    <div class="agenda-row"><span class="anum">05</span><span class="at">TMS: Xray vs Jira-native, statuses and traceability</span><span class="ad">where it lives</span></div>
+    <div class="agenda-row"><span class="anum">05</span><span class="at">TMS: Azure DevOps, statuses and traceability</span><span class="ad">where it lives</span></div>
   </div>
   <p class="qhint mt-l">4 interactive quizzes along the way. Click the answers.</p>
-  <div class="notes">The five parts map to the skill's real pipeline: Analyze (scopes) → naming/writing (documenting well) → Prioritize (ROI) → Document (TMS modality).</div>
+  <div class="notes">The five parts map to the skill's real pipeline: Analyze (scopes) → naming/writing (documenting well) → Prioritize (ROI) → Document (TMS).</div>
 </section>
 
 <!-- 4. THE BRIDGE -->
@@ -608,7 +608,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <div class="flow mt-m">
     <div class="stage"><div class="sx">1</div><div><h4>Analyze</h4><p>Identifies real scenarios (user flows) and separates what is cross-cutting (XSS, perf, a11y are validated INSIDE other TCs, they are not TCs).</p></div></div>
     <div class="stage"><div class="sx">2</div><div><h4>Prioritize (ROI)</h4><p>Every scenario passes 3 filters plus the ROI formula, which gives one verdict: Candidate, Manual or Deferred. It is never skipped.</p></div></div>
-    <div class="stage"><div class="sx">3</div><div><h4>Document</h4><p>Creates the TC/ATP/ATR in the TMS with full traceability, according to the modality (Xray or Jira-native).</p></div></div>
+    <div class="stage"><div class="sx">3</div><div><h4>Document</h4><p>Creates the TC/ATP/ATR in the TMS with full traceability, in Azure DevOps.</p></div></div>
   </div>
   <div class="callout warn mt-m"><h4>Hard prerequisite</h4><p>Only <b>already validated</b> behavior is documented (US <span class="mono">QA Approved</span>, closed bug, finished exploratory session). The TMS is a tool for documentation and regression protection, <b>not</b> for exploration.</p></div>
   <div class="notes">The Analyze→Prioritize→Document order is inviolable. If you cannot describe the expected behavior with confidence, the feature is not ready to be documented.</div>
@@ -666,7 +666,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide dense" data-title="Bug-driven">
   <p class="kicker">the golden rule</p>
   <h2 class="h2" data-anim="fade-up">Bug-driven: "Where There Is an Important Bug, There Must Be a Test"</h2>
-  <p class="lede mt-s">Not every bug becomes a regression TC. But if it IS regression-worthy, it <b>must</b> end up with a Test, in both modalities.</p>
+  <p class="lede mt-s">Not every bug becomes a regression TC. But if it IS regression-worthy, it <b>must</b> end up with a Test.</p>
   <div class="terminal mt-s">
     <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>bug-driven decision</span></div>
 <pre><span class="cmt"># 1. Is it a regression candidate? (Phase-0 filters + ROI; the prior-bug rule skews up)</span>
@@ -735,8 +735,8 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-soft"><h4><span class="mono">BEHAVIOR</span>: the behavior</h4><p class="dim">what the system does: <span class="mono">log in successfully</span>, <span class="mono">show an authentication error</span>, <span class="mono">create the order</span>.</p></div>
     <div class="card card-soft"><h4><span class="mono">CONDITION</span>: the distinguishing condition</h4><p class="dim"><span class="mono">when credentials are valid</span>, <span class="mono">when password is incorrect</span>, <span class="mono">when exceeding 5 failed attempts</span>.</p></div>
   </div>
-  <div class="callout mt-m"><h4>Structural rules</h4><p>Literal separator <span class="mono">: </span> (colon + space). The verb <span class="mono">should</span> opens the behavior; the connector <span class="mono">when</span> (or <span class="mono">if</span>) introduces the condition (optional, like a trailing <span class="mono">given &lt;precondition&gt;</span>). <span class="mono">TC#</span> = <span class="mono">TC</span> + number, no hyphen and no leading zeros (<span class="mono">TC1</span>, not <span class="mono">TC-01</span>). The prefix is <b>ALWAYS the US_ID</b> of the Story, in every modality; Test Set membership never goes in the prefix: it is a <span class="mono">TC→ATS</span> issue link in both modalities, and jira-xray adds the <b>Xray-internal</b> membership (GraphQL).</p></div>
-  <div class="notes">Format: {US_ID}: TC#: should <BEHAVIOR> [when/if <CONDITION>] [given <PRECONDITION>]. The prefix is ALWAYS the Story's US_ID in every modality; Test Set membership never goes in the prefix (TC→ATS link in both modalities; jira-xray adds the Xray-internal membership). The TC verb is should (BDD); Validate is reserved for the Set/Suite (next slide). The vocabulary comes from the domain map (business-domain-context): canonical terms.</div>
+  <div class="callout mt-m"><h4>Structural rules</h4><p>Literal separator <span class="mono">: </span> (colon + space). The verb <span class="mono">should</span> opens the behavior; the connector <span class="mono">when</span> (or <span class="mono">if</span>) introduces the condition (optional, like a trailing <span class="mono">given &lt;precondition&gt;</span>). <span class="mono">TC#</span> = <span class="mono">TC</span> + number, no hyphen and no leading zeros (<span class="mono">TC1</span>, not <span class="mono">TC-01</span>). The prefix is <b>ALWAYS the US_ID</b> of the Story; Test Set membership never goes in the prefix: it is a <span class="mono">TC→ATS</span> issue link, and Azure DevOps keeps the <b>Test Suite</b> membership.</p></div>
+  <div class="notes">Format: {US_ID}: TC#: should <BEHAVIOR> [when/if <CONDITION>] [given <PRECONDITION>]. The prefix is ALWAYS the Story's US_ID in every TMS; Test Set membership never goes in the prefix (TC→ATS link). The TC verb is should (BDD); Validate is reserved for the Set/Suite (next slide). The vocabulary comes from the domain map (business-domain-context): canonical terms.</div>
 </section>
 
 <!-- 12. GOOD VS BAD TITLES -->
@@ -791,14 +791,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <table class="dtable tight mt-s" style="font-size:13px">
     <thead><tr><th style="width:26%">Artifact</th><th style="width:38%">Format</th><th>Example</th></tr></thead>
     <tbody>
-      <tr><td>User Story</td><td><span class="mono">{KEY}-{n}</span></td><td><span class="mono">PROJ-123</span></td></tr>
-      <tr><td>ATP · Story Test Plan</td><td><span class="mono">ATP: {STORY-KEY}: {story title}</span></td><td><span class="mono">ATP: PROJ-123: Apply discount at checkout</span></td></tr>
-      <tr><td>ATR · Story Test Execution</td><td><span class="mono">ATR: {STORY-KEY}: Story Testing</span></td><td><span class="mono">ATR: PROJ-123: Story Testing</span></td></tr>
+      <tr><td>User Story</td><td><span class="mono">{KEY}-{n}</span></td><td><span class="mono">12123</span></td></tr>
+      <tr><td>ATP · Story Test Plan</td><td><span class="mono">ATP: {STORY-KEY}: {story title}</span></td><td><span class="mono">ATP: 12123: Apply discount at checkout</span></td></tr>
+      <tr><td>ATR · Story Test Execution</td><td><span class="mono">ATR: {STORY-KEY}: Story Testing</span></td><td><span class="mono">ATR: 12123: Story Testing</span></td></tr>
       <tr><td>STP · Sprint Test Plan</td><td><span class="mono">STP: Sprint#{N}: {goal}</span></td><td><span class="mono">STP: Sprint#30: Checkout hardening</span></td></tr>
       <tr><td>STR · Sprint Test Results</td><td><span class="mono">STR: Sprint#{N}: Regression Testing</span></td><td><span class="mono">STR: Sprint#30: Regression Testing</span></td></tr>
       <tr><td>RTP · Regression Test Plan</td><td><span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span></td><td><span class="mono">RTP: PROJ: Regression Test Plan</span></td></tr>
       <tr><td>RTR · Regression Test Results</td><td><span class="mono">RTR: {scope-id}: Regression Testing</span></td><td><span class="mono">RTR: staging-2026-09-23: Regression Testing</span></td></tr>
-      <tr><td><b>ATS</b> (coverage, mandatory per Story)</td><td><span class="mono">ATS: {US_ID}: {story title}</span></td><td><span class="mono">ATS: PROJ-123: Apply discount at checkout</span></td></tr>
+      <tr><td><b>ATS</b> (coverage, mandatory per Story)</td><td><span class="mono">ATS: {US_ID}: {story title}</span></td><td><span class="mono">ATS: 12123: Apply discount at checkout</span></td></tr>
       <tr><td><b>Feature-level Test Set</b> (groups, optional)</td><td><span class="mono">TS: {EPIC-KEY|module}: Validate &lt;feature&gt;</span></td><td><span class="mono">TS: GX-101: Validate credit card payment</span></td></tr>
       <tr><td><b>Test Case</b> (asserts)</td><td><span class="mono">{US_ID}: TC#: should &lt;BEHAVIOR&gt; when &lt;COND&gt;</span></td><td><span class="mono">GX-101: TC1: should log in successfully when…</span></td></tr>
       <tr><td>ReTesting (bug)</td><td><span class="mono">ReTest: {BUG-KEY}: {summary}</span></td><td><span class="mono">ReTest: GX-202: wrong error on bad password</span></td></tr>
@@ -806,7 +806,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </tbody>
   </table>
   <div class="callout mt-s"><h4>Two levels: <span class="mono">Validate</span> groups, <span class="mono">should</span> asserts</h4><p>The <b>Set</b> names the feature (<span class="mono">TS: GX-101: Validate login</span>) and under it each <b>TC</b> asserts one behavior: <span class="mono">should redirect to dashboard when credentials are valid</span>, <span class="mono">should show an error when password is incorrect</span>. The verb tells you the level: <span class="mono">Validate</span> = suite, <span class="mono">should</span> = case. The per-Story <b>ATS</b> carries the Story's title, not a Validate.</p></div>
-  <div class="notes">The naming embeds traceability: every Plan/Run carries a 3-letter acronym prefix (ATP/ATR/ATS/STP/STR/FTP/RTP/RTR) + the key of the thing under test; the per-Story ATS (mandatory) carries the Story's title and its link to the Story fills the coverage; the optional feature-level TS: groups (Validate <feature>); the TC asserts with should…when and ALWAYS carries the Story's US_ID prefix; Set membership never goes in the prefix (TC→ATS link in both modalities; jira-xray adds the Xray-internal membership). Validate = suite level, should = case level. Who creates each artifact: /sprint-testing creates the STP when the sprint opens; the STR is born at sprint close; /test-documentation feeds the RTP on promotion and it is a living document that is never completed; /regression-testing creates the RTR before the CI trigger, one per verdict, and the STR is left for sprint close. The acronym prefix (ATP/ATR/ATS/STP/STR/RTP/RTR/TS) reveals altitude and plan-vs-run in the first token.</div>
+  <div class="notes">The naming embeds traceability: every Plan/Run carries a 3-letter acronym prefix (ATP/ATR/ATS/STP/STR/FTP/RTP/RTR) + the key of the thing under test; the per-Story ATS (mandatory) carries the Story's title and its link to the Story fills the coverage; the optional feature-level TS: groups (Validate <feature>); the TC asserts with should…when and ALWAYS carries the Story's US_ID prefix; Set membership never goes in the prefix (TC→ATS link). Validate = suite level, should = case level. Who creates each artifact: /sprint-testing creates the STP when the sprint opens; the STR is born at sprint close; /test-documentation feeds the RTP on promotion and it is a living document that is never completed; /regression-testing creates the RTR before the CI trigger, one per verdict, and the STR is left for sprint close. The acronym prefix (ATP/ATR/ATS/STP/STR/RTP/RTR/TS) reveals altitude and plan-vs-run in the first token.</div>
 </section>
 
 <!-- 15. CODE-SIDE NAMING -->
@@ -1197,7 +1197,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <span class="cmt"># {mentor_id} → SELECT id FROM profiles WHERE role='mentor' AND is_verified=true LIMIT 1</span></pre>
   </div>
   <div class="callout mt-m"><h4>The only case where the literal DOES go</h4><p>When the AC itself defines the value: <span class="mono">Then the field must accept maximum 500 characters</span> or <span class="mono">Then the rating is displayed in "X.X/5.0" format</span>. Benefits: durability, portability, clarity, automation.</p></div>
-  <div class="notes">Key distinction: Examples (what varies, one per partition) vs Variables (how it is obtained, query). A parameterized TC typically has BOTH. Without Xray it is the same Gherkin text in the Description of the Test issue.</div>
+  <div class="notes">Key distinction: Examples (what varies, one per partition) vs Variables (how it is obtained, query). A parameterized TC typically has BOTH. Without Azure DevOps Test Plans it is the same Gherkin text in the Description of the Test issue.</div>
 </section>
 
 <!-- 22. QUIZ 3 -->
@@ -1300,10 +1300,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <tbody>
       <tr><td><b style="color:var(--good)">Candidate</b></td><td>ROI &gt; 3.0, OR (ROI 1.5-3.0 AND prior bug), OR critical happy path</td><td>Feeds <span class="mono">/test-automation</span>. Draft→In Design→READY→In Review→Candidate</td></tr>
       <tr><td><b style="color:var(--warn)">Manual</b></td><td>ROI 0.5-1.5 AND not automatable (human judgment, visual inspection)</td><td>Terminal: manual regression suite (<span class="mono">MANUAL</span> status). Not a dead end: it can go back to In Review, Candidate or AUTOMATED if the ROI changes</td></tr>
-      <tr><td><b style="color:var(--text-3)">Deferred</b></td><td>ROI &lt; 0.5, OR fails a Phase-0 filter, OR one-off validation</td><td>Terminal: does NOT enter regression. <b>jira-native</b>: no TC is created, it goes to the report. <b>jira-xray</b>: the sprint Test stays unpromoted</td></tr>
+      <tr><td><b style="color:var(--text-3)">Deferred</b></td><td>ROI &lt; 0.5, OR fails a Phase-0 filter, OR one-off validation</td><td>Terminal: does NOT enter regression. The sprint Test Case stays unpromoted</td></tr>
     </tbody>
   </table>
-  <div class="callout mt-m"><h4>The modality changes the verb, not the verdict</h4><p>The ROI verdict is identical in both modalities. <b>jira-native</b>: Phase 3 <i>creates</i> Tests for Candidate+Manual. <b>jira-xray</b>: the Tests already exist from the sprint; Phase 3 <i>promotes</i> them to the <b>Regression Test Plan (RTP)</b>, the project's long-lived <span class="mono">Test Plan</span>, and enriches them.</p></div>
+  <div class="callout mt-m"><h4>The TMS changes the verb, not the verdict</h4><p>The Tests already exist from the sprint; Phase 3 <i>promotes</i> them to the <b>Regression Test Plan (RTP)</b>, the project's long-lived <span class="mono">Test Plan</span>, and enriches them.</p></div>
   <div class="callout mt-m"><h4>The person signs the verdict</h4><p>The agent derives, scores the ROI and <b>proposes</b> Candidate / Manual / Deferred. <b>Every verdict is signed by the person</b>, along with the regression epic and the Test Set. CSA autonomy <b>2</b> (approval per plan or per batch) and a separate verifier <b>recommended</b>: a second agent re-reads the verdicts against the ATR. The &gt;50% alarm is answered, not ignored.</p></div>
   <div class="notes">Three buckets, there is no fourth. Golden rule: if >50% ends up Candidate/Manual, the Phase-0 filter was applied loosely. Most should be Deferred. The agentic contract of Documentation lives in agentic-qa-core/references/stage-gates.md.</div>
 </section>
@@ -1370,28 +1370,28 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide divider" data-title="Part 5">
   <div>
     <p class="part-no">PART 05</p>
-    <h1 class="h1">The TMS<br><span class="grad">Xray or Jira-native</span></h1>
-    <p class="lede">The same concepts (ATP, ATR, TC) live in different containers depending on the modality. Resolve it in Phase 0, before documenting.</p>
+    <h1 class="h1">The TMS<br><span class="grad">Azure DevOps</span></h1>
+    <p class="lede">The same concepts (ATP, ATR, TC) live in different containers depending on the TMS. Resolve it in Phase 0, before documenting.</p>
   </div>
-  <div class="notes">The user asked for "with Xray or without Xray, whichever". Here: the entity mapping, the two status fields, the state machine and traceability by modality.</div>
+  <div class="notes">The user asked for "with Azure DevOps Test Plans or without Azure DevOps Test Plans, whichever". Here: the entity mapping, the two status fields, the state machine and traceability by TMS.</div>
 </section>
 
 <!-- 32. MODALITY ENTITY MAP -->
 <section class="slide dense" data-title="Modalities">
   <p class="kicker">same concepts, different container</p>
-  <h2 class="h2" data-anim="fade-up">Xray vs Jira-native: the Mapping</h2>
+  <h2 class="h2" data-anim="fade-up">Azure DevOps: the Mapping</h2>
   <table class="dtable mt-s" style="font-size:13.5px">
-    <thead><tr><th>Artifact</th><th>jira-xray modality</th><th>jira-native modality</th></tr></thead>
+    <thead><tr><th>Artifact</th><th>Azure DevOps TMS</th></tr></thead>
     <tbody>
-      <tr><td><b>ATP</b></td><td><span class="mono">Test Plan</span> issue, linked to the Story (administrative link)</td><td>Same <span class="mono">Test Plan</span> issue <b>by preference</b> (native work type); fallback: <span class="mono">{{acceptance_test_plan}}</span> field → comment</td></tr>
-      <tr><td><b>ATR</b></td><td><span class="mono">Test Execution</span> issue with Test Runs per TC, Environment, dates</td><td>Same <span class="mono">Test Execution</span> issue; fallback: <span class="mono">{{acceptance_test_results}}</span> field → comment</td></tr>
-      <tr><td><b>TC</b></td><td><span class="mono">Test</span> issue (Manual / Cucumber / Generic)</td><td>Native <span class="mono">Test</span> issue type; Description carries the full template</td></tr>
-      <tr><td><b>ATS (Test Set) / Precondition</b></td><td>First-class Xray issue types; membership = <span class="mono">TC→ATS</span> link + the Xray-internal association (both, with the same list)</td><td>Work type present → same item, membership = <span class="mono">TC→ATS</span> links; absent → direct TC↔Story links</td></tr>
-      <tr><td><b>Results sync</b></td><td>CI imports JUnit/Cucumber → Test Runs update automatically</td><td>Custom script updates the Test Status field per TC</td></tr>
+      <tr><td><b>ATP</b></td><td><span class="mono">Test Plan</span> issue, linked to the Story (administrative link)</td></tr>
+      <tr><td><b>ATR</b></td><td><span class="mono">Test Execution</span> issue with Test Runs per TC, Environment, dates</td></tr>
+      <tr><td><b>TC</b></td><td><span class="mono">Test</span> issue (Manual / Cucumber / Generic)</td></tr>
+      <tr><td><b>ATS (Test Set) / Precondition</b></td><td>First-class work item types; membership = <span class="mono">TC→ATS</span> link + the Test Suite membership</td></tr>
+      <tr><td><b>Results sync</b></td><td>CI imports JUnit/Cucumber → Test Runs update automatically</td></tr>
     </tbody>
   </table>
-  <div class="callout mt-m"><h4>Resolve it first (Phase 0)</h4><p>Does the project have Xray installed and licensed? It auto-resolves by <span class="mono">{{TMS_CLI}}</span> (candidate) and then by evidence: the Xray API has to respond, the issue types alone do not decide. Only ask if neither decides. Sticky: do not re-resolve it mid-session.</p></div>
-  <div class="notes">One decision per project, never mixed (anti-pattern D5). Items-first in BOTH modalities: work type present → item; the Story field is a degraded fallback only when the work type does not exist in the instance. In xray the issues are also queryable by JQL and are the CI import target.</div>
+  <div class="callout mt-m"><h4>Resolve it first (Phase 0)</h4><p>Does the <span class="mono">azure-devops</span> MCP answer for the project? It resolves by <span class="mono">TMS_PROVIDER</span> (candidate) and then by evidence: <span class="mono">core_list_projects</span> has to list the project. Sticky: do not re-resolve it mid-session.</p></div>
+  <div class="notes">One decision per project, never mixed (anti-pattern D5). Items-first: work type present → item; the Story field is a degraded fallback only when the work type does not exist in the instance. In azure-devops the issues are also queryable by WIQL and are the CI import target.</div>
 </section>
 
 <!-- 33. TWO STATUS FIELDS -->
@@ -1403,7 +1403,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <h4>Test Status: the lifecycle</h4>
       <p class="dim mb-s">"Where is the TC in its documentation/automation life?" It persists between runs.</p>
       <div class="row wrap" style="gap:6px"><span class="tag">Draft</span><span class="tag">In Design</span><span class="tag">READY</span><span class="tag">In Review</span><span class="tag">Candidate</span><span class="tag">In Automation</span><span class="tag">Pull Request</span><span class="tag">AUTOMATED</span><span class="tag">MANUAL</span><span class="tag">DEPRECATED</span></div>
-      <p class="dim" style="font-size:12px;margin-top:6px">Real statuses in <span class="mono">.agents/jira-workflows.json</span> (regenerate with <span class="mono">bun run jira:sync-workflows</span>).</p>
+      <p class="dim" style="font-size:12px;margin-top:6px">Real statuses in <span class="mono">the Azure DevOps process definition</span> (regenerate with <span class="mono">wit_work_item get_type</span>).</p>
     </div>
     <div class="card card-accent">
       <h4>Execution Status: the run result</h4>
@@ -1411,7 +1411,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="row wrap" style="gap:6px"><span class="tag">TODO</span><span class="tag">EXECUTING</span><span class="tag ok">PASS</span><span class="tag no">FAIL</span><span class="tag warn">BLOCKED</span><span class="tag warn">ABORTED</span></div>
     </div>
   </div>
-  <div class="callout warn mt-m"><h4>They are two independent fields</h4><p><span class="mono">AUTOMATED</span> (workflow) + <span class="mono">FAIL</span> (last run) is a valid and common combination: the TC is alive in CI, but it failed on the last run. The ATR's PASSED/FAILED rollup comes from the <b>Execution Status</b>, not the Test Status. Confusing them is the #1 cause of bad dashboards and JQL.</p></div>
+  <div class="callout warn mt-m"><h4>They are two independent fields</h4><p><span class="mono">AUTOMATED</span> (workflow) + <span class="mono">FAIL</span> (last run) is a valid and common combination: the TC is alive in CI, but it failed on the last run. The ATR's PASSED/FAILED rollup comes from the <b>Execution Status</b>, not the Test Status. Confusing them is the #1 cause of bad dashboards and WIQL.</p></div>
   <div class="notes">The load-bearing distinction. Test Status = long life (planning/ROI/automation intake). Execution Status = per run (regression reporting, GO/NO-GO, CI health).</div>
 </section>
 
@@ -1440,7 +1440,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-soft"><h4 class="mono" style="font-size:14px">MANUAL is not final</h4><p class="dim">MANUAL can go back to In Review, Candidate or AUTOMATED if the ROI changes.</p></div>
     <div class="card card-soft"><h4 class="mono" style="font-size:14px">AUTOMATED is the goal</h4><p class="dim">Move as many as reasonable to AUTOMATED.</p></div>
   </div>
-  <div class="notes">The ROI verdict maps to statuses: Candidate→In Review→Candidate; Manual→for_manual. Same state machine in both modalities. Never skip statuses; rework uses back_from_*.</div>
+  <div class="notes">The ROI verdict maps to statuses: Candidate→In Review→Candidate; Manual→for_manual. Same state machine. Never skip statuses; rework uses back_from_*.</div>
 </section>
 
 <!-- 35. TRACEABILITY -->
@@ -1448,18 +1448,18 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <p class="kicker">how the artifacts hang together</p>
   <h2 class="h2" data-anim="fade-up">The Coverage Chain: US ← ATS ← TC</h2>
   <div class="terminal mt-s">
-    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>traceability model (jira-xray)</span></div>
-<pre>User Story (PROJ-123)
-   ├── <span class="gk">is tested by</span> ──→ ATS (ATS: PROJ-123: Apply discount at checkout)  <span class="cmt"># ← COVERAGE (verified live)</span>
-   ├── <span class="gk">is tested by</span> ──→ ATP (ATP: PROJ-123: Apply discount at checkout)  <span class="cmt"># administrative, does NOT fill coverage</span>
-   └── <span class="gk">is tested by</span> ──→ ATR (ATR: PROJ-123: Story Testing)              <span class="cmt"># administrative</span>
-            ATS <span class="fn">∋</span> [ TC-1, TC-2, … TC-N ]   <span class="cmt"># membership: TC→ATS link (both) + Xray GraphQL (jira-xray)</span>
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>traceability model (Azure DevOps)</span></div>
+<pre>User Story (12123)
+   ├── <span class="gk">is tested by</span> ──→ ATS (ATS: 12123: Apply discount at checkout)  <span class="cmt"># ← COVERAGE (verified live)</span>
+   ├── <span class="gk">is tested by</span> ──→ ATP (ATP: 12123: Apply discount at checkout)  <span class="cmt"># administrative, does NOT fill coverage</span>
+   └── <span class="gk">is tested by</span> ──→ ATR (ATR: 12123: Story Testing)              <span class="cmt"># administrative</span>
+            ATS <span class="fn">∋</span> [ TC-1, TC-2, … TC-N ]   <span class="cmt"># membership: TC→ATS link + Test Suite membership</span>
             <span class="cmt"># ATP/ATR lists derived from the ATS membership (Set-first)</span>
 <span class="cmt"># Cascade: TC→ATS→Story (primary) → TC→ATP→Story (placement) → direct TC→Story (last resort)</span></pre>
   </div>
   <div class="grid g2 mt-m">
-    <div class="card card-soft"><h4>jira-xray · Set-first</h4><p class="dim">The <b>ATS</b> groups the TCs (membership written twice: <span class="mono">TC→ATS</span> link via acli and Xray association via xray-cli) and its link to the Story is what fills the coverage panel. ATP and ATR link to the Story only as an administrative trace. Create the ATS <b>before</b> the first TC.</p></div>
-    <div class="card card-soft"><h4>jira-native</h4><p class="dim">With the Test Set work type → same model: ATS item, membership = <span class="mono">TC→ATS</span> links + <span class="mono">ATS→Story</span> link. Without the work type → the TC links directly to the Story via <span class="mono">is tested by</span>, a valid last resort of the cascade.</p></div>
+    <div class="card card-soft"><h4>Azure DevOps · Set-first</h4><p class="dim">The <b>ATS</b> groups the TCs (membership: <span class="mono">TC→ATS</span> link via the azure-devops MCP) and its link to the Story is what fills the coverage panel. ATP and ATR link to the Story only as an administrative trace. Create the ATS <b>before</b> the first TC.</p></div>
+    
   </div>
   <div class="notes">Set-first order: ATS→Story (coverage), ATP→Story and ATR→Story (administrative), ATP↔ATR 1:1, and the TCs come in through the ATS membership. Direct TC→Story is no longer an anti-pattern: it is the last step of the cascade. The defect is a TC with NO path to the Story (orphan). Every TC hangs from the «QA Test Repository» epic; the ATS, from the «QA Test Artifacts» epic.</div>
 </section>
@@ -1468,7 +1468,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide center tc" data-title="Closing">
   <div>
     <h1 class="h1"><span class="grad">Derive Broadly. Document the Repeatable. Automate the Few.</span></h1>
-    <p class="lede" style="margin:14px auto">Scope by the input → 4-segment title + one (precond, action) per TC → Gherkin with techniques and variables → ROI = Value/Cost skewed by Risk → the right TMS, with or without Xray.</p>
+    <p class="lede" style="margin:14px auto">Scope by the input → 4-segment title + one (precond, action) per TC → Gherkin with techniques and variables → ROI = Value/Cost skewed by Risk → the right TMS, with or without Azure DevOps Test Plans.</p>
     <p class="lede" style="margin:14px auto">← → navigate · S speaker notes · O overview · T theme</p>
   </div>
   <div class="notes">It closes by tying together the 5 disciplines. The TMS is regression protection, not a count store: every TC exists because it will be re-run.</div>

@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual de uso: comandos y herramientas MCP</title>
+    <meta
+      name="description"
+      content="Manual de uso del repo adaptado a Azure DevOps: qué comando ejecutar para cada tarea, cuándo usarlo, qué herramienta MCP corresponde a cada lectura o escritura del tracker, y qué hacer cuando algo falla."
+    />
+    <meta name="docs-order" content="20" />
+    <link rel="stylesheet" href="../assets/docs.css" />
+    <script src="../assets/docs.js"></script>
+  </head>
+  <body>
+    <article class="doc">
+      <header class="doc-header">
+        <nav class="breadcrumbs"><span>Azure DevOps</span><span>Manual de uso</span></nav>
+        <h1>Manual de uso: comandos y herramientas</h1>
+        <p class="lede">
+          Qué ejecutar para cada tarea y qué herramienta del servidor MCP hace cada lectura o
+          escritura en Azure DevOps. Si buscás la conexión inicial (organización, primer inicio de
+          sesión, variables), está en <a href="../core/setup/azure-devops.html">Azure DevOps</a>.
+        </p>
+        <div class="meta-row">
+          <span class="badge accent">Manual</span><span class="badge">CLI</span
+          ><span class="badge">MCP</span><span class="badge">KATA</span>
+        </div>
+      </header>
+
+      <nav class="toc">
+        <strong>En esta página</strong>
+        <ol>
+          <li><a href="#quien">Quién hace qué</a></li>
+          <li><a href="#arranque">Arranque: de cero a un test corriendo</a></li>
+          <li><a href="#comandos">Comandos por objetivo</a></li>
+          <li><a href="#mcp">Herramientas MCP y cuándo usar cada una</a></li>
+          <li><a href="#atc">Agregar un caso: la convención @atc</a></li>
+          <li><a href="#escenarios">Qué usar en cada escenario</a></li>
+          <li><a href="#limites">Lo que el MCP no puede hacer</a></li>
+          <li><a href="#problemas">Errores frecuentes</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="quien">Quién hace qué</h2>
+      <p>
+        Tres actores, tres formas de tocar Azure DevOps. Confundirlos es el origen de casi todos los
+        errores de uso.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Actor</th>
+            <th>Cómo entra</th>
+            <th>Para qué sirve</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>El agente</strong> (Claude, OpenCode, Codex, Pi)</td>
+            <td>
+              Servidor MCP <code>azure-devops</code>, arrancado por <code>scripts/ado-mcp.ts</code>
+            </td>
+            <td>
+              Leer historias, bugs y Test Plans; crear o actualizar Test Cases; comentar, vincular y
+              adjuntar evidencia; registrar resultados. Todo lo que pedís en lenguaje natural pasa
+              por acá.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Vos</strong></td>
+            <td>Los <code>bun run …</code> de esta página</td>
+            <td>
+              Correr tests, sincronizar resultados, mirar el tablero, generar mapas y evidencia, y
+              ejecutar los gates de calidad.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>CI</strong></td>
+            <td>
+              GitHub Actions: <code>azure/login</code> OIDC + <code>AZURE_DEVOPS_AUTH=azcli</code>
+            </td>
+            <td>Correr la suite y registrar resultados sin que nadie inicie sesión a mano.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        El repo <strong>no guarda tokens</strong>: el inicio de sesión es del servidor MCP. Los
+        métodos <code>pat</code>, <code>envvar</code> y <code>env</code> están rechazados a
+        propósito en el lanzador.
+      </p>
+
+      <h2 id="arranque">Arranque: de cero a un test corriendo</h2>
+      <ol>
+        <li><code>bun install</code> — dependencias (incluye el cliente MCP).</li>
+        <li>
+          <code>bun run setup</code> — preflight + instalador: escribe la configuración no secreta y
+          deja el repo listo. Si pedís la organización y el proyecto de Azure DevOps, son
+          <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code>.
+        </li>
+        <li>
+          <code>bun run pw:install</code> — navegador de Playwright para los tests de UI y e2e.
+        </li>
+        <li>
+          <code>bun run setup:doctor</code> — veredicto de salud. Tiene que decir
+          <em>MCP parity (5 servers x 4 harnesses) [ok]</em> y, cuando ya configuraste la
+          organización, dejar de avisar sobre <code>AZURE_DEVOPS_ORG</code>.
+        </li>
+        <li><code>bun run test:smoke</code> — primera corrida real: UI + API de humo.</li>
+      </ol>
+      <p class="note">
+        La primera vez que el agente toque Azure DevOps, el servidor MCP abre el navegador para que
+        inicies sesión con tu cuenta Microsoft. Eso se hace <strong>una vez por máquina</strong> y
+        no genera ningún archivo de credenciales en el repo.
+      </p>
+
+      <h2 id="comandos">Comandos por objetivo</h2>
+      <p>
+        La columna <em>Cuándo</em> es la parte que importa: casi ningún comando es “siempre”, y
+        varios cuestan minutos de suite completa.
+      </p>
+
+      <h3>Correr tests</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>Qué hace</th>
+            <th>Cuándo usarlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bun run test:smoke</code></td>
+            <td>Proyectos <code>smoke-ui</code> + <code>smoke-api</code></td>
+            <td>
+              En cada cambio de código; es la corrida barata que dice si rompiste algo grande.
+            </td>
+          </tr>
+          <tr>
+            <td><code>bun run test:integration</code></td>
+            <td>Proyecto <code>integration</code></td>
+            <td>Cuando tocaste API o contratos entre servicios.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:e2e</code></td>
+            <td>Proyecto <code>e2e</code>, navegador real</td>
+            <td>Antes de cerrar un sprint o cuando el cambio atraviesa UI + backend.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:headed</code></td>
+            <td>La misma suite con ventana visible</td>
+            <td>Para depurar a ojo un fallo de UI.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:ui</code></td>
+            <td>Playwright UI mode</td>
+            <td>Explorar selectores y reintentar casos sueltos.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:debug</code></td>
+            <td>Inspector paso a paso</td>
+            <td>Un solo test que falla y no entendés por qué.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:last-failed</code></td>
+            <td>Reejecuta solo lo que falló</td>
+            <td>Ciclo de corrección; ahorra la suite entera.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:retries</code></td>
+            <td>Suite con 2 reintentos</td>
+            <td>Confirmar si un fallo es intermitente antes de abrir bug.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:report</code></td>
+            <td>Abre el reporte de Playwright</td>
+            <td>Después de una corrida, para leer trazas y adjuntos.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:clean</code></td>
+            <td>Limpia resultados y artefactos</td>
+            <td>Cuando el reporte muestra corridas viejas mezcladas.</td>
+          </tr>
+          <tr>
+            <td><code>bun run test:env:check</code></td>
+            <td>Valida el entorno de test elegido</td>
+            <td>
+              Antes de correr contra <code>staging</code>: falla barato si falta una URL o una
+              credencial de prueba.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Registrar resultados en Azure DevOps</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>Qué hace</th>
+            <th>Cuándo usarlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bun run test:sync</code></td>
+            <td>
+              Toma <code>reports/atc_results.json</code> y registra cada resultado en su Test Case
+              por MCP (comentario estructurado; sin duplicados por run).
+            </td>
+            <td>
+              Después de una corrida, cuando querés que el estado quede en el tracker. Requiere
+              <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=azure-devops</code>; sin eso avisa
+              <code>[SKIP]</code> y sale 0.
+            </td>
+          </tr>
+          <tr>
+            <td><code>bun run allure:run</code></td>
+            <td>Corre la suite y regenera el reporte de Allure</td>
+            <td>Cuando el resultado que vas a compartir es el reporte, no la consola.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        <code>test:sync</code> acepta una ruta de reporte:
+        <code>bun run test:sync -- &lt;ruta&gt;</code>. La CI lo usa así para sincronizar por
+        separado los reportes de integración y de e2e.
+      </p>
+
+      <h3>Tablero de sprint</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>Qué hace</th>
+            <th>Cuándo usarlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bun run board new --sprint &lt;n&gt;</code></td>
+            <td>Crea el tablero del sprint y lo deja como actual</td>
+            <td>Al abrir un sprint.</td>
+          </tr>
+          <tr>
+            <td><code>bun run board sync</code></td>
+            <td>
+              Lee el tracker y refresca el tablero; <code>--discover</code> suma las filas cuyo QA
+              es el del tablero
+            </td>
+            <td>Cuando cambió algo en Azure DevOps y querés verlo reflejado.</td>
+          </tr>
+          <tr>
+            <td><code>bun run board status</code></td>
+            <td>Lanes en la terminal</td>
+            <td>Vistazo rápido sin abrir navegador.</td>
+          </tr>
+          <tr>
+            <td><code>bun run board snapshot</code></td>
+            <td>Un HTML autocontenido</td>
+            <td>Para mandar el estado del sprint a alguien.</td>
+          </tr>
+          <tr>
+            <td><code>bun run board:up</code></td>
+            <td>Sirve el tablero y sincroniza cada 10 minutos</td>
+            <td>Trabajo continuo de sprint con la página abierta.</td>
+          </tr>
+          <tr>
+            <td><code>bun run board:check</code></td>
+            <td>Valida el bloque <code>board:</code> y contra qué datos resuelve</td>
+            <td>
+              Después de tocar <code>.agents/project.yaml</code>, o cuando el tablero “no muestra
+              nada”.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Contexto, cobertura y evidencia</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>Qué hace</th>
+            <th>Cuándo usarlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bun run context:map &lt;slug&gt; --list</code></td>
+            <td>Lista las secciones del mapa de contexto de una skill</td>
+            <td>
+              Antes de planificar: si el mapa es un placeholder, cualquier plan sale de la nada.
+            </td>
+          </tr>
+          <tr>
+            <td><code>bun run context:coverage collect</code></td>
+            <td>Arma el inventario: manifest de ATC + inventario de Test Cases leído por MCP</td>
+            <td>
+              Al empezar un ciclo de cobertura; <code>--tms none</code> para trabajar solo con el
+              manifest.
+            </td>
+          </tr>
+          <tr>
+            <td><code>bun run context:coverage propose --grain gap|module</code></td>
+            <td>Propone Tech Stories de cobertura a partir de los huecos</td>
+            <td>Cuando querés convertir huecos en backlog.</td>
+          </tr>
+          <tr>
+            <td><code>bun run evidence build --pack &lt;pack.json&gt;</code></td>
+            <td>Valida el pack y construye la página de evidencia</td>
+            <td>Al cerrar un caso que necesita prueba visual.</td>
+          </tr>
+          <tr>
+            <td><code>bun run evidence attach --pack &lt;bug pack&gt;</code></td>
+            <td>
+              Adjunta la miniatura del bug y la muestra en un comentario, con lectura de vuelta
+            </td>
+            <td>
+              Cuando documentás un defecto. <code>--replace</code> se acepta pero
+              <strong>no borra nada</strong>: el MCP no tiene herramienta de borrado.
+            </td>
+          </tr>
+          <tr>
+            <td><code>bun run evidence link --pack &lt;pack&gt;</code></td>
+            <td>Vincula la página publicada al work item</td>
+            <td>Al final del flujo de evidencia, cuando ya tenés la URL.</td>
+          </tr>
+          <tr>
+            <td><code>bun run report:oneshot</code></td>
+            <td>Reporte de una corrida concreta</td>
+            <td>Para entregar el resultado de una sola ejecución.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Gates de calidad (correr antes de commitear)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>Qué verifica</th>
+            <th>Cuándo usarlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bun run repo:gates</code></td>
+            <td>
+              Los 16 gates: lint, variables, skills, router de instrucciones, registry, docs,
+              shared, installer, paridad MCP, schema, manifiesto KATA, board, tests de skills,
+              política git
+            </td>
+            <td>Antes de cada commit; es el veredicto que importa.</td>
+          </tr>
+          <tr>
+            <td><code>bun run repo:check</code></td>
+            <td>Formato + ESLint + tipos + gates</td>
+            <td>Cierre de una rama, antes del PR.</td>
+          </tr>
+          <tr>
+            <td><code>bun run repo:fix</code></td>
+            <td>Corrige formato, lint y regenera lo generado</td>
+            <td>Cuando un gate falla por formato o por un artefacto desactualizado.</td>
+          </tr>
+          <tr>
+            <td><code>bun run agents:compat:check</code></td>
+            <td>Que los 4 hosts declaren los mismos servidores MCP</td>
+            <td>
+              Después de tocar cualquier <code>.mcp.json</code>, <code>opencode.jsonc</code> o
+              <code>.codex/config.toml</code>.
+            </td>
+          </tr>
+          <tr>
+            <td><code>bun run agents:schema:check</code></td>
+            <td>
+              Que <code>.agents/project.schema.yaml</code> sea fixpoint de <code>project.yaml</code>
+            </td>
+            <td>Después de editar la configuración del proyecto.</td>
+          </tr>
+          <tr>
+            <td><code>bun run kata:manifest:check</code></td>
+            <td>Que el manifiesto KATA refleje los <code>@atc</code> del código</td>
+            <td>Después de agregar, renombrar o borrar casos.</td>
+          </tr>
+          <tr>
+            <td><code>bun run vars:check</code></td>
+            <td>Que cada <code>{{VAR}}</code> de la documentación esté declarado</td>
+            <td>Al escribir docs que nombran variables.</td>
+          </tr>
+          <tr>
+            <td><code>bun run instructions:check</code></td>
+            <td>Presupuesto, router y lock de <code>AGENTS.md</code></td>
+            <td>Al tocar <code>AGENTS.md</code> o <code>.agents/instructions/</code>.</td>
+          </tr>
+          <tr>
+            <td><code>bun run docs:check</code></td>
+            <td>Enlaces, rutas y scripts nombrados en la documentación</td>
+            <td>Al agregar o mover páginas, como esta.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Mirar la documentación</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Comando</th>
+            <th>Qué hace</th>
+            <th>Cuándo usarlo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bun run docs</code></td>
+            <td>Sirve este sitio en <code>http://127.0.0.1:4173</code></td>
+            <td>Para leer sin depender de rutas relativas.</td>
+          </tr>
+          <tr>
+            <td><code>bun run docs:build</code></td>
+            <td>Regenera <code>docs/manifest.json</code></td>
+            <td>Cuando agregás o reordenás una página.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="mcp">Herramientas MCP y cuándo usar cada una</h2>
+      <p>
+        El agente las recibe con el prefijo del servidor (<code>mcp__azure-devops__</code>). No
+        inventes nombres: si una herramienta no está en esta lista, no existe en este servidor.
+      </p>
+
+      <h3>Proyectos</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Herramienta</th>
+            <th>Cuándo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>core_list_projects</code></td>
+            <td>
+              Primera verificación de que la conexión y el inicio de sesión funcionan, o para
+              encontrar el nombre exacto del proyecto.
+            </td>
+          </tr>
+          <tr>
+            <td><code>core_list_project_teams</code></td>
+            <td>Cuando hay que asignar por equipo (capacidad, iteraciones del equipo).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Work Items: historias, bugs y Test Cases</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Herramienta (acción)</th>
+            <th>Cuándo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>wit_work_item</code> — <code>get</code></td>
+            <td>
+              Leer una historia, un bug o un Test Case puntual: título, estado, descripción, campos.
+            </td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item</code> — <code>get_batch</code></td>
+            <td>
+              Traer varios ids de una vez: el tablero, un sprint entero, o clasificar los vínculos
+              de un Test Case.
+            </td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item</code> — <code>list_for_iteration</code></td>
+            <td>Cargar el sprint actual sin escribir WIQL.</td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item</code> — <code>list_comments</code></td>
+            <td>
+              Leer lo que ya se documentó (ATP, ATR, resultados previos) antes de escribir otro
+              comentario.
+            </td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item</code> — <code>get_type</code></td>
+            <td>Obtener los estados reales del proceso; nunca supongas nombres de estado.</td>
+          </tr>
+          <tr>
+            <td><code>wit_query</code> — <code>wiql</code></td>
+            <td>
+              Consultas ad hoc: bugs abiertos, historias sin Test Case, casos sin automatizar. Es el
+              reemplazo de JQL.
+            </td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item_write</code> — <code>create</code></td>
+            <td>Crear un Test Case, un bug o una Tech Story de cobertura.</td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item_write</code> — <code>update</code></td>
+            <td>
+              Cambiar campos de un work item existente (estado, área, prioridad, descripción).
+            </td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item_write</code> — <code>update_batch</code></td>
+            <td>El mismo cambio en varios items (por ejemplo, mover un lote de bugs de estado).</td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item_comment_write</code> — <code>add</code></td>
+            <td>
+              Documentar un artefacto (ATP, ATR, STP, STR, RTR) o registrar el resultado de un caso.
+              Es la escritura principal del framework.
+            </td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item_comment_write</code> — <code>update</code></td>
+            <td>Corregir un comentario propio en lugar de agregar otro encima.</td>
+          </tr>
+          <tr>
+            <td><code>wit_work_item_link_write</code> — <code>link</code></td>
+            <td>
+              Trazabilidad: <code>tests</code> / <code>tested by</code> entre Test Case e historia,
+              <code>related</code> entre causas, <code>predecessor</code> para bloqueos.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>wit_work_item_attachment_upload</code> +
+              <code>wit_work_item_attachment_link</code>
+            </td>
+            <td>
+              Adjuntar una captura o un reporte y mostrarlo en el comentario. Van siempre en pareja.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Test Plans y Test Cases</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Herramienta (acción)</th>
+            <th>Cuándo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>testplan</code> — <code>list_plans</code></td>
+            <td>
+              Ver los planes del proyecto y encontrar el plan de regresión (el prefijo
+              <code>RTP:</code>).
+            </td>
+          </tr>
+          <tr>
+            <td><code>testplan</code> — <code>list_suites</code></td>
+            <td>Recorrer las suites de un plan: la ATS es una suite.</td>
+          </tr>
+          <tr>
+            <td><code>testplan</code> — <code>list_cases</code></td>
+            <td>Inventario de Test Cases de una suite: qué existe antes de proponer nada.</td>
+          </tr>
+          <tr>
+            <td><code>testplan_test_plan_write</code> — <code>create</code></td>
+            <td>Abrir un plan nuevo (poco frecuente: el plan de regresión es de largo plazo).</td>
+          </tr>
+          <tr>
+            <td>
+              <code>testplan_test_suite_write</code> — <code>create</code> /
+              <code>add_test_cases</code>
+            </td>
+            <td>Crear la suite que agrupa los casos de una historia y meterle sus Test Cases.</td>
+          </tr>
+          <tr>
+            <td><code>testplan_test_case_write</code> — <code>create</code></td>
+            <td>Documentar un caso nuevo con su título, prioridad y pasos.</td>
+          </tr>
+          <tr>
+            <td><code>testplan_test_case_write</code> — <code>update_steps</code></td>
+            <td>Actualizar los pasos de un caso que ya existe, en lugar de duplicarlo.</td>
+          </tr>
+          <tr>
+            <td><code>testplan_show_test_results_from_build_id</code></td>
+            <td><strong>Solo lectura</strong>: ver qué publicó un pipeline. No registra nada.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="atc">Agregar un caso: la convención <code>@atc</code></h2>
+      <p>
+        El id de un <code>@atc</code> es el <strong>id del Test Case</strong> en Azure DevOps, un
+        entero: <code>@atc('12345')</code>. Nunca claves tipo <code>PROJ-123</code>.
+      </p>
+      <ol>
+        <li>
+          Creá el Test Case en el plan del proyecto (el agente lo hace con
+          <code>testplan_test_case_write</code>).
+        </li>
+        <li>Anotá el id que devuelve Azure DevOps.</li>
+        <li>
+          Envolvé el método con <code>@atc('&lt;id&gt;')</code> y dejá el artefacto de documentación
+          enlazado con <code>tests</code>.
+        </li>
+        <li><code>bun run kata:manifest</code> — el manifiesto se regenera con el caso nuevo.</li>
+        <li>
+          <code>bun run test:smoke</code>, y después <code>bun run test:sync</code> con
+          <code>AUTO_SYNC=true</code> para que el primer resultado quede registrado.
+        </li>
+      </ol>
+      <p class="note">
+        El manifiesto KATA es lo que permite <code>bun run kata:manifest:check</code> y la
+        cobertura: si agregás un <code>@atc</code> y no lo regenerás, el gate lo marca. Un caso
+        borrado sin quitar su <code>@atc</code> también.
+      </p>
+
+      <h2 id="escenarios">Qué usar en cada escenario</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Estoy…</th>
+            <th>Uso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Empezando un sprint</td>
+            <td>
+              <code>board new</code> → <code>board:up</code>; el agente lee historias con
+              <code>wit_work_item list_for_iteration</code> y documenta con
+              <code>testplan_test_case_write</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>Documentando una historia</td>
+            <td>
+              Skill <code>/test-documentation</code>: lee la historia por MCP, escribe ATP/ATR como
+              comentarios y los casos en el plan.
+            </td>
+          </tr>
+          <tr>
+            <td>Planificando antes del sprint</td>
+            <td>
+              Skill <code>/shift-left-testing</code>: detecta huecos de aceptación y deja el plan
+              listo antes del código.
+            </td>
+          </tr>
+          <tr>
+            <td>Ejecutando el sprint</td>
+            <td>
+              Skill <code>/sprint-testing</code> +
+              <code>test:smoke</code>/<code>test:integration</code>; el resultado se registra con
+              <code>test:sync</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>Corriendo regresión</td>
+            <td>
+              Skill <code>/regression-testing</code>: arma el RTR, corre la suite y registra por
+              caso.
+            </td>
+          </tr>
+          <tr>
+            <td>Depurando un fallo</td>
+            <td>
+              <code>test:last-failed</code> → <code>test:debug</code>/<code>test:ui</code> →
+              <code>test:report</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>Cerrando un bug con evidencia</td>
+            <td>
+              <code>evidence build</code> → publicar → <code>evidence record</code> →
+              <code>evidence attach</code> → <code>evidence link</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>Antes de commitear</td>
+            <td>
+              <code>repo:gates</code>; si algo se regenera, <code>repo:fix</code> y volver a correr.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="limites">Lo que el MCP no puede hacer</h2>
+      <p>
+        El servidor oficial
+        <strong>no expone herramientas para crear Test Runs ni para registrar Test Results</strong>.
+        No es una decisión de este repo: no existe la herramienta. Por eso:
+      </p>
+      <ul>
+        <li>
+          Un resultado automatizado se registra como
+          <strong>comentario estructurado en su Test Case</strong>
+          (<code>wit_work_item_comment_write</code>), con un marcador que evita duplicados en la
+          misma corrida, y adjunto opcional como prueba.
+        </li>
+        <li>
+          Un <strong>Test Run nativo</strong> solo aparece si lo publica un pipeline: la suite ya
+          emite JUnit y el pipeline lo publica con su propia tarea de resultados.
+        </li>
+        <li>
+          Si necesitás un run nativo desde la máquina, la ruta es la CI, no el agente. Cualquier
+          documento que prometa “crear un Test Run por MCP” está equivocado.
+        </li>
+      </ul>
+
+      <h2 id="problemas">Errores frecuentes</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Síntoma</th>
+            <th>Causa</th>
+            <th>Qué hacer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>AZURE_DEVOPS_ORG is not set</code> al arrancar el servidor</td>
+            <td>Falta la organización, o pegaste la URL completa</td>
+            <td>
+              Poné el nombre (para <code>https://dev.azure.com/contoso</code> es
+              <code>contoso</code>) en <code>AZURE_DEVOPS_ORG</code> y volvé a abrir la sesión del
+              agente.
+            </td>
+          </tr>
+          <tr>
+            <td><code>AZURE_DEVOPS_PROJECT: required</code></td>
+            <td>El board o el sync no encuentran el proyecto</td>
+            <td>
+              Exportá <code>AZURE_DEVOPS_PROJECT</code> con el nombre del proyecto; después
+              <code>bun run board:check</code>.
+            </td>
+          </tr>
+          <tr>
+            <td><code>board:check</code> dice <em>not configured</em></td>
+            <td>Es el estado por defecto: <code>source: auto</code> sin query ni proyecto</td>
+            <td>
+              Configurá <code>board.wiql</code> y <code>AZURE_DEVOPS_PROJECT</code>, o dejá
+              <code>source: none</code> para apagar la lectura del tablero.
+            </td>
+          </tr>
+          <tr>
+            <td><code>test:sync</code> imprime <code>[SKIP]</code></td>
+            <td><code>AUTO_SYNC</code> o <code>TMS_PROVIDER</code> no habilitan el envío</td>
+            <td>
+              <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=azure-devops</code>. Es a propósito:
+              sin eso, la suite nunca escribe en el tracker.
+            </td>
+          </tr>
+          <tr>
+            <td>Un gate falla diciendo que un archivo generado está <em>stale</em></td>
+            <td>Regeneraste a mano, o el generador nunca corrió</td>
+            <td>
+              Corré el comando que el propio error nombra (<code>agents:schema</code>,
+              <code>kata:manifest</code>, <code>skills:registry</code>, <code>vars:schema</code>) y
+              volvé a correr el gate.
+            </td>
+          </tr>
+          <tr>
+            <td><code>skills:check</code> marca <code>STALE-PATH</code></td>
+            <td>Una skill cita un archivo que ya no existe</td>
+            <td>Corregí la ruta citada; no borres la regla.</td>
+          </tr>
+          <tr>
+            <td>Los tests de EDD fallan por <code>gh</code></td>
+            <td>El GitHub CLI no está instalado en la máquina</td>
+            <td>Instalá <code>gh</code> y volvé a correr; no es un problema del código.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="doc-footer">
+        <p>
+          Fuentes: <code>.agents/project.yaml</code>, <code>scripts/ado-mcp.ts</code>,
+          <code>tests/utils/adoSync.ts</code>, <code>.agents/skills/</code> y los
+          <code>--help</code> de <code>evidence</code>, <code>board</code> y
+          <code>context:coverage</code>. Conexión inicial:
+          <a href="../core/setup/azure-devops.html">Azure DevOps</a>. Documentación oficial del
+          servidor:
+          <a href="https://github.com/microsoft/azure-devops-mcp" target="_blank" rel="noopener"
+            >azure-devops-mcp</a
+          >.
+        </p>
+      </footer>
+    </article>
+  </body>
+</html>

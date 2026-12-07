@@ -4,7 +4,7 @@ import type { CodeSample } from '$lib/content/types';
  * Capítulo 6 — El simulador.
  *
  * Datos de la mini-suite que corre el simulador. Todo el shape del NDJSON,
- * la agregación conservadora y el payload a Xray vienen del dossier
+ * la agregación conservadora y el registro en Azure DevOps vienen del dossier
  * (CONTENT-SOURCE.md §4) — extraídos del boilerplate real.
  */
 
@@ -57,8 +57,8 @@ export const EXECUTIONS: SimExecution[] = [
   {
     order: 0,
     specId: 'A',
-    testTitle: 'UPEX-100: should be able to re-authenticate',
-    testId: 'PROJ-101',
+    testTitle: '12100: should be able to re-authenticate',
+    testId: '12101',
     methodName: 'authenticateSuccessfully',
     className: 'AuthApi',
     duration: 1835,
@@ -69,8 +69,8 @@ export const EXECUTIONS: SimExecution[] = [
   {
     order: 1,
     specId: 'A',
-    testTitle: 'UPEX-100: should create a resource with a fresh session',
-    testId: 'PROJ-121',
+    testTitle: '12100: should create a resource with a fresh session',
+    testId: '12121',
     methodName: 'createResourceSuccessfully',
     className: 'ExampleApi',
     duration: 612,
@@ -81,8 +81,8 @@ export const EXECUTIONS: SimExecution[] = [
   {
     order: 2,
     specId: 'B',
-    testTitle: 'UPEX-104: should land on dashboard after login',
-    testId: 'PROJ-101',
+    testTitle: '12104: should land on dashboard after login',
+    testId: '12101',
     methodName: 'authenticateSuccessfully',
     className: 'AuthApi',
     duration: 2201,
@@ -95,8 +95,8 @@ export const EXECUTIONS: SimExecution[] = [
   {
     order: 3,
     specId: 'B',
-    testTitle: 'UPEX-104: should reject invalid credentials',
-    testId: 'PROJ-112',
+    testTitle: '12104: should reject invalid credentials',
+    testId: '12112',
     methodName: 'loginWithInvalidCredentials',
     className: 'LoginPage',
     duration: 468,
@@ -163,7 +163,7 @@ export function aggregate(runs: { exec: SimExecution, failed: boolean }[]): Aggr
 export const ATC_SAMPLE: CodeSample = {
   title: 'tests/components/api/AuthApi.ts',
   sourcePath: 'tests/components/api/AuthApi.ts',
-  code: `@atc('PROJ-101')
+  code: `@atc('12101')
 async authenticateSuccessfully(
   credentials: LoginPayload,
 ): Promise<[APIResponse, TokenResponse, LoginPayload]> {

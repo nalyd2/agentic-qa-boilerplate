@@ -357,7 +357,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* Jira-issue style labels, large */
+  /* Azure DevOps-issue style labels, large */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -487,7 +487,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </table>
     <div class="grid g2 mt-m">
       <div class="card"><p class="lbl">What you said is the answer</p><p class="small mt-s"><span class="mono">/exploratory-testing module orders</span> already carries the mode, and so does "explore the orders module". If the request names no flow, module or sweep, or can be read two ways, the skill asks.</p></div>
-      <div class="card card-accent"><p class="lbl">With a ticket key, another skill</p><p class="small mt-s">If you name <span class="mono">PROJ-7123</span>, the job is testing that ticket against its ACs: that is <span class="mono">/sprint-testing</span>. This skill exists for what no ticket describes.</p></div>
+      <div class="card card-accent"><p class="lbl">With a ticket key, another skill</p><p class="small mt-s">If you name <span class="mono">19123</span>, the job is testing that ticket against its ACs: that is <span class="mono">/sprint-testing</span>. This skill exists for what no ticket describes.</p></div>
     </div>
     <div class="notes">A sweep starts read-only unless the charter says otherwise. If every business map is a placeholder, the sweep stops and asks for project-context e2e; a module can still go ahead, limited to what the code and the environment show, and it writes that down.</div>
   </section>
@@ -602,7 +602,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="grid g2 mt-m" style="align-items:start">
       <div class="card"><p class="lbl">One file per finding</p><p class="small mt-s"><span class="mono">findings/FNN-*.md</span> for the confirmed ones and for the refuted ones too: a documented false positive spares the next round the same dead end.</p></div>
       <div class="card"><p class="lbl">candidate-scenarios.md</p><p class="small mt-s">Each candidate with its behavior, coverage mark, precondition, action, what was observed, environment, result, oracle state, risk signal and evidence.</p></div>
-      <div class="card card-accent"><p class="lbl">The round's deck</p><p class="small mt-s">The oracle answers, which finding is reported or dropped, which Tech Story gets created and at what grain, and the module context harvest all go together in one <span class="mono">mkd</span> deck. A single small question goes through the question tool. If a routine is running, the deck is left unanswered, the session stays open and nothing is created in Jira.</p></div>
+      <div class="card card-accent"><p class="lbl">The round's deck</p><p class="small mt-s">The oracle answers, which finding is reported or dropped, which Tech Story gets created and at what grain, and the module context harvest all go together in one <span class="mono">mkd</span> deck. A single small question goes through the question tool. If a routine is running, the deck is left unanswered, the session stays open and nothing is created in Azure DevOps.</p></div>
       <div class="card"><p class="lbl">Each Test's anchor</p><p class="small mt-s">A coverable that already describes the behavior, the coverage Tech Story for a gap on the list, or a new proposal with the doctrine's fields. This skill does not create Tests or score ROI.</p></div>
     </div>
     <div class="notes">Bugs are drafted with the sprint-testing template (reporting-templates.md §1) and its human confirmation gate; the Related section cites the round instead of a story. Evidence that reaches a person goes through the evidence-artifact skill.</div>
@@ -644,7 +644,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <div class="card"><p class="lbl">Coverage</p><p class="small mt-s">The next <span class="mono">project-context coverage</span> run compares against the previous one and shows which gaps closed.</p></div>
       </div>
       <div class="grid g2 mt-m">
-        <div class="card"><p class="lbl">What a round leaves behind</p><p class="small mt-s"><span class="mono">charter.md</span>, <span class="mono">recon/</span>, <span class="mono">findings/</span>, <span class="mono">candidate-scenarios.md</span>, <span class="mono">session.md</span> and <span class="mono">evidence/</span> in <span class="mono">.session/exploratory-testing/&lt;scope&gt;/</span>; in Jira, only what you approved.</p></div>
+        <div class="card"><p class="lbl">What a round leaves behind</p><p class="small mt-s"><span class="mono">charter.md</span>, <span class="mono">recon/</span>, <span class="mono">findings/</span>, <span class="mono">candidate-scenarios.md</span>, <span class="mono">session.md</span> and <span class="mono">evidence/</span> in <span class="mono">.session/exploratory-testing/&lt;scope&gt;/</span>; in Azure DevOps, only what you approved.</p></div>
         <div class="card card-accent"><p class="lbl">Three golden rules</p><p class="small mt-s"><b>1</b> A weak cover is not coverage. <b>2</b> What was observed is not what was expected until someone confirms it. <b>3</b> A finding counts when whoever tried to knock it down couldn't.</p></div>
       </div>
       <p class="small dim mt-m">Try it: <span class="mono">/exploratory-testing module orders</span> · ← → navigate · S presenter · O overview</p>

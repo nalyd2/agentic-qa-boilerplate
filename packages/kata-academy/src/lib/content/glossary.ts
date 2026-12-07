@@ -71,7 +71,7 @@ export const glossary: GlossaryEntry[] = [
     term: 'decorador',
     aliases: ['decorator', '@atc', 'decoradores'],
     short:
-      'Una etiqueta que se pone encima de un método (@atc(\'PROJ-101\')) y le agrega superpoderes sin tocar su código: aquí, reportar su resultado con su ID de ticket.',
+      'Una etiqueta que se pone encima de un método (@atc(\'12101\')) y le agrega superpoderes sin tocar su código: aquí, reportar su resultado con su ID de ticket.',
   },
   {
     term: 'endpoint',
@@ -114,7 +114,7 @@ export const glossary: GlossaryEntry[] = [
   {
     term: 'tms',
     short:
-      'Test Management System: donde viven los casos de prueba como tickets (aquí, Jira con Xray). Cada ATC apunta a su ticket con el ID del decorador.',
+      'Test Management System: donde viven los casos de prueba como tickets (aquí, Azure DevOps). Cada ATC apunta a su Test Case con el ID del decorador.',
   },
   {
     term: 'locator',
@@ -123,14 +123,9 @@ export const glossary: GlossaryEntry[] = [
       'La “dirección” de un elemento en la pantalla para que Playwright lo encuentre: un botón, un campo de texto. En KATA se escriben dentro del propio ATC.',
   },
   {
-    term: 'jira',
+    term: 'azure-devops',
     short:
-      'El gestor de tickets del equipo: historias, bugs y casos de prueba viven ahí con un ID único (UPEX-123).',
-  },
-  {
-    term: 'xray',
-    short:
-      'La extensión de Jira para gestión de pruebas: guarda los casos de prueba y recibe los resultados de cada ejecución.',
+      'El gestor de trabajo del equipo: historias, bugs y casos de prueba viven ahí como work items con un ID numérico único (12345).',
   },
   {
     term: 'allure',

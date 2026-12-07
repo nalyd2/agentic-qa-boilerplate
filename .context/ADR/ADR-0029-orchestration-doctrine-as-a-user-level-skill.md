@@ -42,3 +42,9 @@ Router lock fingerprint for this change: `c42ccf96078c`.
 - `.agents/skills/agentic-qa-core/references/fleet-project-profile.md`, `fleet-launch-seam.md`, `fleet-provisioning.md`
 - `cli/install.ts` (`USER_LEVEL_SKILLS`), `cli/update-boilerplate.ts` (`RETIRED_SKILL_FILES`), `cli/doctor.ts`
 - ADR-0013 (the router lock), ADR-0017 (route adherence), ADR-0024 (permission posture)
+
+## Amendments
+
+Appended, never rewritten: the decision above stays as accepted, and each line records what changed after it.
+
+- 2026-12-03 (ADO MCP migration, T7): the Jira/Xray integration is replaced by Azure DevOps through the official `azure-devops` MCP server, so two ROUTER rows were reworded and the lock moves to router fingerprint `4a6353626141` (the fingerprint in the Decision above, `c42ccf96078c`, is the table as this decision accepted it). The row kinds did not change, only their cells: the row about a project-variable placeholder, an environment and the Jira host or fields now reads the Azure DevOps org/project/fields, and "Jira or Xray reads, `.context/PBI/`, sync" now reads Azure DevOps work items and test plans and points at `/test-documentation` and `/sprint-testing`, the skills that own those reads. L0 stays under the 20 KiB target (20 478 B, measured with `wc -c`). The routes moved, not the labels: `agent-local-context-pbi.md` gained `\btest ?(?:plan|suite)s?`, `\bhydrat`, `\bsprint sync\b` and a work-item-id form, `agent-tool-resolution.md` gained the MCP tool names (`wit_*`, `testplan*`, `core_list_*`), `agent-project-variables.md` and `agent-ticket-work.md` gained the Azure DevOps identity and User Story wording, and the labelled prompts of `cli/lib/fixtures/instruction-router-eval.json` were rewritten in Azure DevOps vocabulary for the same 80 cases: recall 100.0%, binding recall 98.4%, precision 96.1%.

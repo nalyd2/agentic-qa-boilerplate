@@ -80,7 +80,7 @@ Only items that `decision-protocol.md` lets reach a person count: the sweep neve
 
 Example: ❌ "Added `waitForResponse('**/api/auth/login')` before toast assertion." ✅ "Login flow passes reliably even on slow networks: missing wait-for-toast was root cause."
 
-**Visual mapping.** When content maps to a visual, the visual replaces the prose instead of decorating it. Use tables for comparisons, key/value and metrics; ASCII flows for sequences, pipelines and the KATA layer flow; trees for hierarchies and PBI structure; boxes for architecture and environments; state machines for Jira transitions and the bug lifecycle. Place it below the headline or inside a bullet, and skip it for single-concept answers, yes/no and linear narratives. When unsure of the terminal, use plain ASCII (`+--+`, `->`, `|`).
+**Visual mapping.** When content maps to a visual, the visual replaces the prose instead of decorating it. Use tables for comparisons, key/value and metrics; ASCII flows for sequences, pipelines and the KATA layer flow; trees for hierarchies and PBI structure; boxes for architecture and environments; state machines for work item transitions and the bug lifecycle. Place it below the headline or inside a bullet, and skip it for single-concept answers, yes/no and linear narratives. When unsure of the terminal, use plain ASCII (`+--+`, `->`, `|`).
 
 ---
 
@@ -112,16 +112,16 @@ Files live in `.agents/instructions/`. Rows are fixed request kinds, locked by `
 | any workflow task (onboard, shift-left, sprint, docs, automation, regression, maps, decisions, handoff, browser) or "which skill for X" | `agent-context-map.md` | §4 | the matched skill |
 | skills, tiers, modes, the skill table, MCP capabilities | `agent-skills-and-mcps.md` | §5 | `.agents/skills/REGISTRY.md` |
 | a `[TAG_TOOL]`, an MCP call, a TMS modality, or a mapped CLI | `agent-tool-resolution.md` | §6, §6.5 | the owning skill |
-| a `{{VAR}}`, an environment, the Jira host or fields, any project value | whenever any of these apply, read @.agents/project.yaml and `agent-project-variables.md`, NEVER hardcode identity, env URLs, Jira URL, project key, MCP names | §7 | - |
+| a `{{VAR}}`, an environment, the Azure DevOps org/project/fields, any project value | when any apply, read @.agents/project.yaml and `agent-project-variables.md`, NEVER hardcode identity, env URLs, org/project names, MCP names | §7 | - |
 | testing a story or bug, test design, defects, artifact lifecycle | `agent-ticket-work.md`, `agent-local-context-pbi.md` | §8, §9 | the stage skill |
-| Jira or Xray reads, `.context/PBI/`, sync | `agent-local-context-pbi.md`, `agent-project-variables.md` | §9, §7 | `/acli`, `/xray-cli` |
+| Azure DevOps work items and test plans, `.context/PBI/`, sync | `agent-local-context-pbi.md`, `agent-project-variables.md` | §9, §7 | `/test-documentation`, `/sprint-testing` |
 | writing or reviewing test code, KATA, `scripts/` paths | `agent-code-quickref.md` | §10 | `/test-automation` |
 | git: branch, commit, push, PR, conflict, strategy | `agent-git.md` | §11 | `/git-flow-master` |
 | orchestration detail: executors, workers, fleets, gates | `agent-orchestration-detail.md` | §3 | `/agent-orchestration` |
 | a script, a command, "how do I run X" | whenever any of these apply, read @package.json first, never a command quoted in a doc | Rule #11 | - |
 | anything specific to this project | `agent-project.md` | - | project context skills |
 <!-- router:end -->
-<!-- router:lock c42ccf96078c ADR-0029 -->
+<!-- router:lock 4a6353626141 ADR-0029 -->
 
 ---
 

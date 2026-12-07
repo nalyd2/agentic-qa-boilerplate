@@ -320,7 +320,7 @@
     <div class="speczone">
       <h3 class="col-title">El spec</h3>
       <div class="spec-frame">
-        <p class="spec-line">test('UPEX-100: …', async (<span
+        <p class="spec-line">test('12100: …', async (<span
             class="fx"
             class:flash={fixtureFlash}>{spec.fixtureParam}</span>) =&gt; &#123;</p>
 

@@ -73,14 +73,15 @@
             <tr>
               <td><strong>Framework</strong> (<code>core</code>)</td>
               <td>
-                Lo que lee el boilerplate. Casi todas están detrás de un interruptor: la sincronía
-                con Xray, el host de Jira, el portal privado de reportes.
+                Lo que lee el boilerplate. Casi todas están detrás de un interruptor: el registro de
+                resultados en Azure DevOps, el portal privado de reportes.
               </td>
               <td>
                 <code>TEST_ENV</code> (tiene default), <code>AUTO_SYNC</code>,
-                <code>ATLASSIAN_EMAIL</code> y <code>ATLASSIAN_API_TOKEN</code> (cuando el host de
-                Jira está en <code>.agents/project.yaml</code>), <code>XRAY_*</code> (cuando
-                <code>AUTO_SYNC=true</code>)
+                <code>TMS_PROVIDER</code> (<code>azure-devops</code> o <code>none</code>),
+                <code>AZURE_DEVOPS_ORG</code>, <code>AZURE_DEVOPS_PROJECT</code>,
+                <code>AZURE_DEVOPS_AUTH</code> y <code>AZURE_DEVOPS_TEST_PLAN_ID</code> (ninguna es
+                un secreto)
               </td>
               <td>
                 Un aviso del doctor mientras el interruptor esté encendido. El código detrás del
@@ -96,8 +97,8 @@
               <td>
                 <code>SLACK_WEBHOOK_URL</code>, <code>PORTAL_*</code> y <code>R2_*</code> (portal
                 privado, solo en GitHub Actions); <code>SLACK_MCP_*</code> (el bot de Slack, solo si
-                el proyecto lo usa). La búsqueda web, Postman y los logins de <code>acli</code> o
-                <code>resend</code> no son variables de este archivo.
+                el proyecto lo usa). La búsqueda web, Postman, el inicio de sesión de Azure DevOps y
+                el login de <code>resend</code> no son variables de este archivo.
               </td>
               <td>Una fila informativa. Nunca un bloqueo.</td>
             </tr>
@@ -122,9 +123,9 @@
         </table>
       </div>
       <p>
-        Los nombres de los interruptores también están en el manifest (<code>featureGate</code>): el
-        host de Atlassian en el yaml, <code>AUTO_SYNC</code>, la pareja <code>AUTO_SYNC</code> más
-        <code>TMS_PROVIDER=xray</code>, y la presencia de <code>PORTAL_URL</code>.
+        Los nombres de los interruptores también están en el manifest (<code>featureGate</code>):
+        <code>AUTO_SYNC</code>, la pareja <code>AUTO_SYNC</code> más
+        <code>TMS_PROVIDER=azure-devops</code>, y la presencia de <code>PORTAL_URL</code>.
       </p>
 
       <h2 id="varlock">Qué valida varlock y dónde</h2>
@@ -266,9 +267,9 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
         ahora las retira y <code>setup:doctor</code> las reporta. En Windows es igual: abres
         <code>claude</code>, <code>opencode</code>, <code>codex</code> o <code>pi</code> (o su app
         de escritorio) y cada MCP lee <code>.env</code> por su cuenta. Ningún secreto se exporta a
-        tu shell: los scripts de Bun (<code>bun run jira:*</code>, <code>bun run api:login</code>,
-        <code>bun xray</code>) leen <code>.env</code> con su propio autoload y <code>acli</code> usa
-        su login guardado.
+        tu shell: los scripts de Bun (<code>bun run test:sync</code>,
+        <code>bun run api:login</code>) leen <code>.env</code> con su propio autoload y el MCP
+        <code>azure-devops</code> usa su propio inicio de sesión.
       </p>
 
       <h2 id="punto-de-uso">Validar en el punto de uso</h2>
@@ -292,11 +293,13 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
           Un <code>TEST_ENV</code> que <code>envDataMap</code> no declara falla nombrando los
           entornos válidos, en lugar de romper más abajo con un <code>undefined</code>.
         </dd>
-        <dt>Jira y Xray</dt>
+        <dt>Azure DevOps</dt>
         <dd>
-          Cada script de sincronía y el CLI de Xray fallan por nombre cuando les falta la
-          credencial. La sincronía de resultados se valida solo cuando
-          <code>AUTO_SYNC=true</code>: en CI corta la corrida, en local avisa.
+          El lanzador del MCP (<code>scripts/ado-mcp.ts</code>) falla nombrando
+          <code>AZURE_DEVOPS_ORG</code> cuando falta la organización, o
+          <code>AZURE_DEVOPS_AUTH</code> cuando trae un método no soportado. No hay ningún token que
+          validar: el inicio de sesión es del propio MCP. El registro de resultados se valida solo
+          cuando <code>AUTO_SYNC=true</code>: en CI corta la corrida, en local avisa.
         </dd>
         <dt>El portal privado de reportes</dt>
         <dd>
@@ -426,17 +429,17 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
         Los CLIs se autentican solos y guardan su propia sesión. Nada de esto va en
         <code>.env</code>.
       </p>
-      <pre data-lang="bash"><code># Atlassian CLI: sesión persistente en ~/.config/acli/
-echo "$ATLASSIAN_API_TOKEN" | acli jira auth login \
-  --site "$(bun run --silent jira:url --slug)" --email "$ATLASSIAN_EMAIL" --token
+      <pre
+        data-lang="bash"
+      ><code># Azure CLI (solo si usas AZURE_DEVOPS_AUTH=azcli, por ejemplo en CI): sesión de la CLI
+az login
 
 # Resend CLI: guarda la key en el llavero del sistema
 resend login</code></pre>
       <p>
-        La pareja <code>ATLASSIAN_*</code> sigue en <code>.env</code> porque los scripts de
-        sincronía, el CLI de Xray y el proveedor de TMS la leen por REST; el login de
-        <code>acli</code> no los sustituye. <code>RESEND_API_KEY</code> no va en <code>.env</code>:
-        nada del repo la lee y el CLI de Resend guarda su propia sesión.
+        Con el método <code>interactive</code> (el de por defecto) no hace falta ningún login por
+        terminal: el MCP abre el navegador la primera vez. <code>RESEND_API_KEY</code> no va en
+        <code>.env</code>: nada del repo la lee y el CLI de Resend guarda su propia sesión.
       </p>
       <p>
         Si tu <code>.env</code> todavía tiene una clave retirada (la lista es
@@ -585,8 +588,8 @@ bun run setup:doctor --json   # env_var_scopes[] y harness_level_mcps para un ag
         ganando, y uno vacío ya no tapa el valor del vault porque el launcher de los scripts de test
         (<code>scripts/launch.ts</code>) lo descarta antes de llamar a varlock. Un plan personal no
         sirve para CI, porque un service account no puede leer un vault personal. Los pasos que
-        llaman a una herramienta directamente (<code>bun xray</code>, el publicador del portal)
-        siguen leyendo solo los secrets por variable.
+        llaman a una herramienta directamente (el publicador del portal) siguen leyendo solo los
+        secrets por variable.
       </p>
       <div class="callout warn">
         <span class="callout-title">Otros gestores</span>

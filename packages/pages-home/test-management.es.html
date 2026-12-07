@@ -6,7 +6,7 @@
     <title>Test Management Architecture — la escalera de artefactos QA</title>
     <meta
       name="description"
-      content="Cómo el boilerplate Agentic QA organiza la gestión de pruebas: la escalera MTP / RTP / FTP / STP / ATP con sus corredores RTR, STR y ATR, los cuatro epics de proceso en Jira, quién produce cada artefacto y cómo bajan al caché local."
+      content="Cómo el boilerplate Agentic QA organiza la gestión de pruebas: la escalera MTP / RTP / FTP / STP / ATP con sus corredores RTR, STR y ATR, los cuatro epics de proceso en Azure DevOps, quién produce cada artefacto y cómo bajan al caché local."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -365,8 +365,8 @@
       <p class="lede">
         Cómo este repositorio organiza la gestión de pruebas: la escalera MTP → RTP → FTP → STP →
         ATP con sus corredores RTR, STR y ATR, los cuatro epics de proceso que los sostienen en
-        Jira, qué skill produce cada artefacto y cómo bajan todos al caché local. Todo lo que sigue
-        está verificado contra el código, no contra la intención.
+        Azure DevOps, qué skill produce cada artefacto y cómo bajan todos al caché local. Todo lo
+        que sigue está verificado contra el código, no contra la intención.
       </p>
     </div>
 
@@ -394,8 +394,8 @@
             <desc id="tm-ladder-desc">
               Cinco bandas apiladas de alcance más amplio a más puntual: Master con el MTP,
               Regresión con el RTP y el RTR, Feature con el FTP, Sprint con el STP y el STR, y Story
-              con el ATP, el ATS y el ATR. Cada banda muestra su tipo de issue en Jira y quién lo
-              produce.
+              con el ATP, el ATS y el ATR. Cada banda muestra su tipo de issue en Azure DevOps y
+              quién lo produce.
             </desc>
 
             <rect width="1000" height="496" fill="#161b22" />
@@ -878,10 +878,10 @@
       </div>
     </section>
 
-    <!-- ══════════ 2 · JIRA POR DENTRO ══════════ -->
+    <!-- ══════════ 2 · Azure DevOps POR DENTRO ══════════ -->
     <section>
       <div class="wrap">
-        <p class="sec-eyebrow">02 · topología en Jira</p>
+        <p class="sec-eyebrow">02 · topología en Azure DevOps</p>
         <h2>Cuatro epics de proceso, y ningún artefacto de QA en un epic de producto</h2>
         <p>
           El modelo de tres ejes es la regla que evita que la trazabilidad se convierta en una sola
@@ -896,11 +896,11 @@
             class="fig"
             viewBox="0 0 1000 480"
             role="img"
-            aria-labelledby="tm-jira-title tm-jira-desc"
+            aria-labelledby="tm-azure-devops-title tm-azure-devops-desc"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <title id="tm-jira-title">Los cuatro epics de proceso QA en Jira</title>
-            <desc id="tm-jira-desc">
+            <title id="tm-azure-devops-title">Los cuatro epics de proceso QA en Azure DevOps</title>
+            <desc id="tm-azure-devops-desc">
               Cuadrícula de cuatro contenedores: QA Master Test Plan agrupa los Test Plan de toda
               altitud, QA Test Repository agrupa los Test, QA Test Artifacts agrupa Test Execution,
               Test Set y Precondition, y QA Defect Management agrupa bugs, defectos y mejoras.
@@ -1236,8 +1236,8 @@
             </text>
           </svg>
           <p class="caption">
-            Fig. 2 — verificado en vivo contra Xray: una historia enlazada solo a su Test Plan y su
-            Test Execution aparece como <em>UNCOVERED, 0 tests</em>.
+            Fig. 2 — verificado en vivo contra Azure DevOps Test Plans: una historia enlazada solo a
+            su Test Plan y su Test Execution aparece como <em>UNCOVERED, 0 tests</em>.
           </p>
         </div>
       </div>
@@ -1250,9 +1250,9 @@
         <h2>Qué skill crea cada artefacto, y cuándo</h2>
         <p>
           El traspaso que define la metodología es el primero. Antes del sprint, el plan de
-          aceptación vive <strong>solo en un campo</strong> de la historia; el issue de Jira recién
-          nace cuando la historia entra al sprint. Una historia que muere en el backlog no consume
-          ni un artefacto.
+          aceptación vive <strong>solo en un campo</strong> de la historia; el issue de Azure DevOps
+          recién nace cuando la historia entra al sprint. Una historia que muere en el backlog no
+          consume ni un artefacto.
         </p>
 
         <div class="fig-wrap">
@@ -1425,7 +1425,7 @@
               font-family="'JetBrains Mono', monospace"
               text-anchor="middle"
             >
-              sin issue de Jira
+              sin issue de Azure DevOps
             </text>
 
             <line
@@ -1745,10 +1745,12 @@
         <p class="sec-eyebrow">04 · caché local</p>
         <h2>Cómo bajan los artefactos al repositorio</h2>
         <p>
-          Jira es la fuente de verdad; <code>.context/PBI/</code> es un caché gitignoreado que
-          <code>bun run context:hydrate</code> reconstruye en un comando. La regla de diseño es que
+          Azure DevOps es la fuente de verdad; <code>.context/PBI/</code> es un caché gitignoreado
+          que <code>wit_work_item</code> (MCP <code>azure-devops</code>) reconstruye en un comando.
+          La regla de diseño es que
           <strong
-            >el nombre del archivo en disco lleve el mismo acrónimo que el título en Jira</strong
+            >el nombre del archivo en disco lleve el mismo acrónimo que el título en Azure
+            DevOps</strong
           >, para que la altitud se lea igual de rápido en un <code>ls</code> que en el backlog.
         </p>
 
@@ -1791,7 +1793,7 @@
                 nunca las alcanza
               </li>
               <li><code>pull</code> barre los hijos de los cuatro epics de proceso</li>
-              <li>Cero configuración nueva: la estructura ya existía en Jira</li>
+              <li>Cero configuración nueva: la estructura ya existía en Azure DevOps</li>
             </ul>
           </div>
           <div class="card">
@@ -1801,7 +1803,7 @@
                 Dentro de la historia: el cuerpo del plan y del resultado, como los lee quien testea
               </li>
               <li>En <code>test-plans/</code>: el issue completo, como lo ve quien audita</li>
-              <li>El item de Jira siempre gana sobre la copia del custom field</li>
+              <li>El item de Azure DevOps siempre gana sobre la copia del custom field</li>
             </ul>
           </div>
         </div>
@@ -1823,7 +1825,7 @@
         <p>
           El circuito cierra cuando el resultado de una corrida automatizada vuelve al issue del que
           salió el caso. Ese retorno es la parte que más fácil se rompe, porque entre el código y
-          Jira lo único que ata las dos puntas es que dos strings sean iguales.
+          Azure DevOps lo único que ata las dos puntas es que dos strings sean iguales.
         </p>
 
         <div class="fig-wrap">
@@ -1841,7 +1843,7 @@
               Cadena horizontal de seis etapas: criterio de aceptación, esquemas en el campo de la
               historia, Test más Test Set que aporta la cobertura, ejecución manual registrada en el
               resultado de aceptación, verdicto de ROI y decorador en el código, y el retorno de
-              resultados a Jira.
+              resultados a Azure DevOps.
             </desc>
 
             <rect width="1000" height="260" fill="#161b22" />
@@ -2113,7 +2115,7 @@
               font-family="'JetBrains Mono', monospace"
               text-anchor="middle"
             >
-              @atc('PROJ-101')
+              @atc('12101')
             </text>
 
             <rect
@@ -2157,8 +2159,8 @@
               stroke-width="0.8"
             />
             <text x="40" y="222" fill="#9aa6b2" font-size="9" font-family="'Inter', sans-serif">
-              El identificador del decorador ES la clave del issue de Jira. No hay traducción, no
-              hay mapa: son el mismo string.
+              El identificador del decorador ES la clave del issue de Azure DevOps. No hay
+              traducción, no hay mapa: son el mismo string.
             </text>
             <text x="40" y="242" fill="#6e7681" font-size="9" font-family="'Inter', sans-serif">
               Por eso el caso tiene que existir en el TMS antes de escribir el decorador — la
@@ -2185,7 +2187,7 @@
               <tr>
                 <th>Artefacto</th>
                 <th>Productor</th>
-                <th>Tipo en Jira</th>
+                <th>Tipo en Azure DevOps</th>
                 <th>Epic padre</th>
                 <th>Cardinalidad</th>
               </tr>
@@ -2261,10 +2263,9 @@
               <tr>
                 <td><strong>Test</strong> el caso</td>
                 <td>
-                  <code>sprint-testing</code> Planning (jira-xray) o
-                  <code>test-documentation</code> (jira-native), según
-                  <code>testing.tc_creation_stage</code>; el gate de ROI decide cuáles pasan a
-                  regresión
+                  <code>sprint-testing</code> Planning (Azure DevOps) o
+                  <code>test-documentation</code>, según <code>testing.tc_creation_stage</code>; el
+                  gate de ROI decide cuáles pasan a regresión
                 </td>
                 <td>Test</td>
                 <td>QA Test Repository</td>

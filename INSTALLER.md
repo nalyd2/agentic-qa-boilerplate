@@ -40,35 +40,25 @@ There are no questions inside this phase. The output of each program streams int
 
 ### Project
 
-Fills `.agents/project.yaml`: project identity, the Jira site, the environments and the default one. This is `agents:setup` absorbed into the run: the page (or the terminal) asks, and `agents-setup --non-interactive` writes. The example of each field is shown as a hint, never written as a value.
+Fills `.agents/project.yaml`: project identity, the Azure DevOps organization and project, the environments and the default one. This is `agents:setup` absorbed into the run: the page (or the terminal) asks, and `agents-setup --non-interactive` writes. The example of each field is shown as a hint, never written as a value.
 
 ### Credentials
 
 - Where secret values live: `.env` is the default and comes first. The step also offers a secret manager as the ADVANCED option (adapters live in `cli/lib/secret-providers.ts`). Choosing it records `secrets:` in `.agents/project.yaml` and writes `.env.provider.schema` once (references only, committed; never overwritten), then shows the one-time setup. See "Secret manager (advanced)" below.
 - `.env` population: discovers the variables each MCP server needs from the MCP config of every selected harness (the `.env` loader's `--filter` list, the same in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`; a legacy `${VAR}` / `{file:}` / `env_vars` / `bearer_token_env_var` reference is still read), then asks for the values not already set. A value already set in the shell that runs `bun setup` is never copied into `.env` by itself: an interactive run asks per variable, naming where it comes from, and an unattended one copies nothing and lists the names. A secret is a masked field; its value goes to `.env` (created with mode 600) and never into the page, the log or the saved summary. "Later" is a valid answer for every one of them.
-- Day-0 Atlassian credentials (`ATLASSIAN_EMAIL`, `ATLASSIAN_API_TOKEN`), and the API login only when its credentials exist and the API answers.
+- The Azure DevOps variables (`AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH`, optional `AZURE_DEVOPS_TEST_PLAN_ID`). None is a secret and no token is asked for: the `azure-devops` MCP server signs in by itself (interactive browser, or `az login` with `AZURE_DEVOPS_AUTH=azcli`). The API login runs only when its credentials exist and the API answers.
 
 After filling `.env`, restart the agent session (MCP servers read `.env` through the `.env` loader when the harness spawns them).
 
-### Jira
+### Azure DevOps
 
-- `acli` session: runs `acli jira auth login` with the token piped on stdin and `--site` from `bun run jira:url --slug`. Without `acli` on PATH the step is skipped (the preflight already warned) and the closing report says how to sign in later.
-- **Jira catalogs**: one question picks the catalog source for the whole project, then syncs custom fields and workflow statuses/transitions accordingly:
-  - **My own Jira workspace**: checks the credentials first (a rejected token shows a card that says what happened and takes a new one), then `jira:sync-fields --force` + `jira:sync-workflows --force`. **Requires Jira `Administer` permission** (global or project-scoped); without it the scripts exit 0 and the step records `state.postInstall.jiraSync* = "skipped-no-admin"`. The status and transition pickers of `jira:sync-workflows` are answered in the same run: the installer calls it with `--plan-json` (prints what is unresolved, writes nothing), asks each mapping as a card, and applies with `--answers <file>`.
-  - **UPEX-Galaxy standard**: `jira:sync-fields --upex --force` + `jira:sync-workflows --upex --force` + `jira:sync-link-types --upex`, downloading the reference catalogs from `upex-galaxy/agentic-qa-boilerplate@main` (no admin, no Jira API, just GitHub raw). It is the recommended option when the Atlassian site, email or token is missing.
-  - **Skip**: leaves the catalogs unconfigured.
-
-  Whatever the choice, the installer then writes an empty `{}` placeholder for any of `.agents/jira-fields.json` / `jira-workflows.json` / `jira-link-types.json` still missing on disk. This guarantees the SKILL.md-referenced paths exist, so the `lint-skills` STALE-PATH check never fails `repo:check` / the pre-push hook on a freshly bootstrapped project. The `{}` form is treated as "unpopulated": a later `bun run jira:sync-*` fills it without `--force`, and `bun run vars:check` reads it as not synced yet (one warning, no error), so the first commit's hook passes.
-- **Sprint Board statuses**: right after the catalogs, when a workflow catalog was synced, one question offers the suggested `board.statuses` buckets for every status no bucket lists yet, then `board.jql` (by default the project key's open-sprint stories). Buckets left empty are written as `[]`. The block is written only when `bun run board:check` would accept it, so a missing key or Atlassian site leaves the yaml as it was. Declined or skipped: `bun run agents:setup` asks the same later.
-- `jira:check`: validates `.agents/jira-required.yaml` against the workspace. Skipped when the sync was no-admin / skipped (the comparison would be against the UPEX catalog or empty placeholders, not the user's workspace).
-
-Set `INSTALL_SKIP_JIRA=1` to skip the whole phase (use only for non-Jira projects). The Jira steps record their outcome under `state.postInstall`; a re-run of `bun setup` asks again for whatever is not `completed`.
+- The MCP server `azure-devops` (`@azure-devops/mcp@2.11.1`) is declared in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.codex/config.toml` and started through `scripts/ado-mcp.ts`, behind the `.env` loader. The installer asks only for the non-secret values (organization, project, sign-in method); it stores no token and performs no login.
+- The first sign-in happens in the browser the first time the agent uses the MCP (`AZURE_DEVOPS_AUTH=interactive`, the default). On a headless machine or in CI, run `az login` and set `AZURE_DEVOPS_AUTH=azcli`.
+- To verify the connection after the restart, ask the agent to run the `core_list_projects` tool: it lists the projects of your organization.
 
 ### Sprint Board (optional)
 
-The Sprint Board (`bun run board:up`) reads the `board:` block of `.agents/project.yaml`. Untouched (every status bucket `null`), `bun run board:check` prints one INFO line and passes. Once a bucket is filled it validates the whole block and names each key still to fill: `board.jql` for a Jira source, a ticket key (`project.project_key`, or `board.ticket_key_pattern`), `issue_tracker.atlassian_url`, and every workflow status in exactly one bucket. `bug_jql`, `people`, `timezone` and `brand` are optional. `bun setup` (after the catalog sync) and `bun run agents:setup` fill the buckets and the query for you; the comments beside each key in the yaml say the rest.
-
-> **Link types**: `jira:sync-link-types` is auto-invoked only when you pick the **UPEX-Galaxy standard** source above (it downloads `.agents/jira-link-types.json --upex`). For the **own-workspace** source, refresh it by hand: `bun run jira:sync-link-types` (or `--upex` for the UPEX standard). USER-OK (no admin needed for either path).
+The Sprint Board (`bun run board:up`) reads the `board:` block of `.agents/project.yaml`. Untouched (every status bucket `null`), `bun run board:check` prints one INFO line and passes. Once a bucket is filled it validates the whole block and names each key still to fill: the query that selects the sprint's work items, a ticket id (`project.project_key`, or `board.ticket_key_pattern`), the tracker source (`issue_tracker: azure-devops`), and every workflow state in exactly one bucket. `people`, `timezone` and `brand` are optional. `bun run agents:setup` fills the buckets and the query for you; the comments beside each key in the yaml say the rest.
 
 ### GitHub
 
@@ -136,7 +126,7 @@ Every step writes an ISO timestamp to `state.steps[<key>]` in `.template/install
 | `INSTALL_FORCE_ALL=1`         | Same as `--force`                                   |
 | `INSTALL_FORCE_<UPPER_KEY>=1` | Same as `--force-step` (dashes become underscores)  |
 
-The step keys are the ones `.template/installer.state.json` records under `steps` (they keep their earlier names, such as `5-deps-install` or `8-skills-gentle-ai`, so older state files still gate a re-run). The preflight and the verification steps always re-run, since they probe live state. The Project and Jira steps (`agents:setup`, `acli` auth, `jira:sync-fields`, `jira:sync-workflows`, `jira:check`) track their status under `state.postInstall.*` rather than `state.steps`.
+The step keys are the ones `.template/installer.state.json` records under `steps` (they keep their earlier names, such as `5-deps-install` or `8-skills-gentle-ai`, so older state files still gate a re-run). The preflight and the verification steps always re-run, since they probe live state. The Project step (`agents:setup`) tracks its status under `state.postInstall.*` rather than `state.steps`.
 
 ---
 
@@ -150,17 +140,17 @@ The rows, their thresholds and their messages live in `runSetupPreflight` in `cl
 
 | Blocks the run (nothing is written until it is fixed) | Warns and goes on |
 | --- | --- |
-| **Bun** older than the floor `cli/preflight.ts` enforces, or missing | **acli** missing: the Jira phase is skipped and the report says how to sign in later |
+| **Bun** older than the floor `cli/preflight.ts` enforces, or missing | **playwright-cli** or **jq** missing: the owning skill reports it when it needs them |
 | **`node`** (the real binary) missing: the agent hooks run `node .agents/hooks/personality-reinject.mjs` | **engram** missing or too old: memory is not wired; install it and re-run `bun setup` |
 | **`git`** missing | git identity (`user.email`) unset: only the GitHub phase needs it |
 | **No AI agent**: none of Claude Code (`~/.claude/` or `claude` on PATH), OpenCode (`~/.config/opencode/` or `opencode` on PATH), Codex (`codex` on PATH, or `.codex/config.toml` in the repo), Pi (`~/.pi/agent/` or `pi` on PATH) | `gh` missing or not signed in: only the GitHub phase needs it |
 | No `package.json` in the folder: run `bun setup` from the project root | a project without the boilerplate's marker (fine when the scaffolder made it); the 1Password CLI, when you pick 1Password |
 | Free disk below the block threshold | free disk below the warning threshold |
-| A download host that does not answer while its download is still pending (`registry.npmjs.org`, `github.com`, `cdn.playwright.dev`) | the Atlassian site of `.agents/project.yaml` does not answer; on Linux, the one `sudo bunx playwright install-deps chromium` command the Chromium system libraries need (the installer never asks for sudo mid-run) |
+| A download host that does not answer while its download is still pending (`registry.npmjs.org`, `github.com`, `cdn.playwright.dev`) | `dev.azure.com` does not answer; on Linux, the one `sudo bunx playwright install-deps chromium` command the Chromium system libraries need (the installer never asks for sudo mid-run) |
 
 Three more rows are information only: Python 3.9+ with Pillow (only the evidence pages need it; the row names the Pillow command for your platform), a `.agents/project.yaml` that is still the boilerplate's own copy (it is reseeded from the template before anything writes to it), and a `.env` readable by others (its mode is fixed to 600 on the spot).
 
-The agent row is the gotcha that bites first-timers most often: a missing `gh` or `acli` only warns, but zero detected agents blocks. Install at least one of Claude Code, OpenCode, Codex, or Pi first, then run `bun setup`.
+The agent row is the gotcha that bites first-timers most often: a missing `gh` only warns, but zero detected agents blocks. Install at least one of Claude Code, OpenCode, Codex, or Pi first, then run `bun setup`.
 
 Before the installer even loads, the `--gate` part (the first half of `package.json` `setup`) checks Bun and the dependencies, and runs `bun install` itself when `node_modules` is missing. The scaffolder needs `git` and `tar` on PATH as well (`packages/create-agentic-qa/src/runners.ts`, `download.ts`).
 
@@ -193,14 +183,12 @@ CLI              Status      Purpose
 bun              found       Runtime for every script
 gh               missing     GitHub PR / Actions workflows (`/git-flow-master`, `/regression-testing`)
                             docs:  https://github.com/cli/cli#installation
-acli             missing     Jira/Confluence from terminal (`/acli`, ...)
-                            docs:  https://developer.atlassian.com/cloud/acli/guides/install-acli/
 playwright-cli   missing     Agent-driven browser automation (`/playwright-cli` skill)
                             quick: bun add -g @playwright/cli@latest
                             docs:  https://playwright.dev/agent-cli/introduction
 resend           missing     Email testing flows (`/resend-cli` skill)
                             docs:  https://resend.com/docs/cli
-jq               missing     JSON parsing in `acli` Jira pipelines (`acli ... --json | jq ...`)
+jq               missing     JSON parsing in CLI pipelines (`... --json | jq ...`)
                             quick: brew install jq   # or: apt install jq · winget install jqlang.jq
                             docs:  https://jqlang.org/
 ```
@@ -214,8 +202,8 @@ Missing per-skill CLIs do not exit the installer. Install them lazily when the o
 `cli/lib/variables-manifest.ts` declares the `VAR_MANIFEST` that the installer, `cli/doctor.ts` and the updater read. Every entry carries a `scope` (ADR-0005), and the scope decides how its absence is reported: never as a blocker.
 
 ```
-core      ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN → https://id.atlassian.com/manage-profile/security/api-tokens
-          (offered at day-0, skip is fine; needed once the Jira host is set with `bun run agents:setup`)
+core      TEST_ENV, TMS_PROVIDER, AUTO_SYNC, AZURE_DEVOPS_ORG, AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_AUTH, AZURE_DEVOPS_TEST_PLAN_ID
+          (none is a secret; Azure DevOps sign-in is done by the MCP server, never stored)
 project   API_BASE_URL, OPENAPI_SPEC_PATH, DBHUB_*, <ENV>_USER_* → your backend / database / test accounts
           (examples: rename or delete when you adapt the framework)
 tooling   CI-only secrets (Slack, private report portal) → GitHub Actions, pushed by `setup --variables --remote`
@@ -223,7 +211,7 @@ tooling   CI-only secrets (Slack, private report portal) → GitHub Actions, pus
 
 A value with a `#` must be quoted in `.env` (`PASSWORD="pass#word"`): varlock cuts an unquoted value at the first `#`.
 
-Not in `.env` at all: MCP servers that run at harness level (web search, Postman; connect them once per machine, see the installer's closing guidance) and CLI logins (`acli auth login`, `resend login`).
+Not in `.env` at all: MCP servers that run at harness level (web search, Postman; connect them once per machine, see the installer's closing guidance) and the Azure DevOps sign-in (browser, or `az login`) and CLI logins (`resend login`).
 
 ### Secret manager (advanced)
 
@@ -282,7 +270,7 @@ Exit code: `0` when everything is green, `1` when any pending action remains. JS
   "platform": "linux",
   "shell": "/usr/bin/bash",
   "is_tty": true,
-  "env_vars": { "ATLASSIAN_EMAIL": "set", "API_BASE_URL": "missing", ... },
+  "env_vars": { "AZURE_DEVOPS_ORG": "set", "API_BASE_URL": "missing", ... },
   "env_var_scopes": [ { "name": "API_BASE_URL", "status": "missing", "scope": "project", "feature_gate": null, "gate_on": null, "used_by": "openapi MCP request base; curl execution after bun run api:login", "verdict": "missing-optional" }, ... ],
   "harness_level_mcps": { "verdicts": [ { "id": "tavily", "capability": "web-search", "state": "not detectable", "hosts": [], "detail": "..." } ], "sources": [] },
   "pending_actions": [
@@ -300,13 +288,13 @@ Exit code: `0` when everything is green, `1` when any pending action remains. JS
 
 ### What an AI **cannot** do (hard limits)
 
-- **Generate API tokens** — Atlassian, Xray and every harness-level MCP key require an interactive web login + 2FA. The user creates them and types them into `.env` or the secret manager; the AI never sees the generation flow or the value.
+- **Generate API tokens** — Harness-level MCP keys (and an `az login` when you use `azcli`) require an interactive web login + 2FA. The user creates them and types them into `.env` or the secret manager; the AI never sees the generation flow or the value.
 - **Decide business config** — e.g. `TEST_ENV=local` vs `staging`, which modules to automate first, etc. The AI suggests; the user decides.
 - **Execute privileged installs cleanly** — `brew install`, `winget install`, `apt install` may show a sudo/admin prompt that lives outside the agent's terminal. The AI runs the command but the user clicks "allow".
 
 ### `bun setup --non-interactive` (or just `bun setup` without a TTY)
 
-The installer auto-detects no-TTY (an agent invoking it without a terminal) and switches to `--non-interactive`; an agent shell never opens the page (see [Where the run is shown](#where-the-run-is-shown)). Every question takes its default answer, and the Jira phase is skipped (nobody can type the credentials). The closing report starts with `Ask your human for these N keys` (names only, never values): the human writes them to `.env` (never through the chat), then restarts the agent session. Same data the doctor exposes. Use this path when the AI wants to run the full setup batch:
+The installer auto-detects no-TTY (an agent invoking it without a terminal) and switches to `--non-interactive`; an agent shell never opens the page (see [Where the run is shown](#where-the-run-is-shown)). Every question takes its default answer, (nobody can type credentials). The closing report starts with `Ask your human for these N keys` (names only, never values): the human writes them to `.env` (never through the chat), then restarts the agent session. Same data the doctor exposes. Use this path when the AI wants to run the full setup batch:
 
 ```bash
 INSTALL_AGENTS=claude-code,opencode,codex bun setup --non-interactive
@@ -325,7 +313,6 @@ The command carries no secret: the human fills the credentials afterwards in `.e
 | `INSTALL_SKIP_PLAYWRIGHT=1`   | Skip `bun run pw:install`        |
 | `INSTALL_SKIP_AGENTS_SETUP=1` | Skip the Project phase (`agents:setup`) |
 | `INSTALL_SKIP_COMMUNITY=1`    | Skip `bunx skills add` step      |
-| `INSTALL_SKIP_JIRA=1`         | Skip the Jira phase              |
 | `INSTALL_SKIP_API=1`          | Skip optional API auth bootstrap |
 | `INSTALL_SECRETS_PROVIDER=1password` | Opt in to the secret manager (default `.env`); pair with `INSTALL_SECRETS_VAULT=<vault>` |
 
@@ -346,7 +333,7 @@ The command carries no secret: the human fills the credentials afterwards in `.e
 
 ## Launching the agent after setup
 
-`.env` is the default source of credentials (a secret manager can hold them instead, see "Secret manager (advanced)"), and no harness gets a copy of it. Every MCP server that needs `.env` values starts through the same `.env` loader in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` (`varlock run`, run through `bunx -p` from the project devDep), so each server reads `.env` itself, and only its own variables, even on a bare or Dock launch. `bun run setup:doctor` reports any plaintext copy an older `bun run harness:env` left behind, and `bun run harness:env` retires it. After filling `.env`, restart the agent session (MCP servers read `.env` when the harness spawns them). `bun setup` closes with the commands below in its report. Nothing needs `.env` exported into your shell: the Bun scripts (`bun run jira:*`, `bun run api:login`, `bun xray`) read it through Bun's own autoload, `acli` uses its stored login (`acli jira auth login`) and `gh` its keyring.
+`.env` is the default source of credentials (a secret manager can hold them instead, see "Secret manager (advanced)"), and no harness gets a copy of it. Every MCP server that needs `.env` values starts through the same `.env` loader in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` (`varlock run`, run through `bunx -p` from the project devDep), so each server reads `.env` itself, and only its own variables, even on a bare or Dock launch. `bun run setup:doctor` reports any plaintext copy an older `bun run harness:env` left behind, and `bun run harness:env` retires it. After filling `.env`, restart the agent session (MCP servers read `.env` when the harness spawns them). `bun setup` closes with the commands below in its report. Nothing needs `.env` exported into your shell: the Bun scripts (`bun run test:sync`, `bun run api:login`) read it through Bun's own autoload, the `azure-devops` MCP server keeps its own sign-in and `gh` its keyring.
 
 Open the harness from the repo root, on Windows, macOS or Linux alike: `claude`, `opencode`, `codex` or `pi`, or the desktop app (Claude Desktop, Codex Desktop, OpenCode desktop) on the project folder. Pi is opened bare, `pi`, never inside a loader. No wrapper and no one-time setup beyond `bun install` (the `.env` loader is the `varlock` devDependency).
 
@@ -504,7 +491,7 @@ The agents you select are recorded in `.agents/project.yaml` as `harnesses:` (ad
 - **Skills.** Every committed skill lives in `.agents/skills/`, and the community project-level skills install into the same store. Claude Code reaches that tree through `.claude/skills`, a POSIX symlink (Windows junction) that is generated and gitignored: never committed, never hand-edited.
 - **Commands.** No harness gets command files. A skill is invoked by its own name plus a mode: `/<skill> <mode>` on Claude Code, the skill and the mode named in prose on OpenCode and Codex, `/skill:<name> <mode>` on Pi (see [Invoking a skill mode](#invoking-a-skill-mode)).
 - **Hook.** `.agents/hooks/personality-reinject.mjs` holds the contract text once. Claude and Codex run it as a command hook; OpenCode imports the constant from a thin plugin; Pi runs one plain-JS extension, `.pi/extensions/agentic-qa.js`, over the same emitter. `.agents/hooks/doc-contracts.mjs` is the boilerplate maintainers' edit-time reminder of the documentation contracts (ADR-0016): registered as a `PostToolUse` hook, it stays silent in your project.
-- **MCP.** The canonical server set is whatever `.mcp.json` declares (web search and Postman run at harness level, see `cli/lib/harness-level-mcps.ts`); every server there must exist in the other configs in use, and with no Claude Code the canonical set is the first declared harness's file. Parity is checked semantically: each native format is normalized before comparison and matched on the `.env` variables each server depends on and on its literal settings, so a server missing from one host, or present in one host only, is a failure. The boilerplate-known ids (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts`) additionally get a strict per-host shape check when the project declares them; any other server gets the generic check only, so a downstream project may add or drop servers freely. A local server that needs `.env` values starts through the same `.env` loader on every host, and its `--filter` list is the dependency set compared; nothing beside the loader takes names from the host (an ERROR in the boilerplate, a WARNING downstream that names the exact launch, because the MCP configs are never overwritten by a sync). The opt-in Atlassian MCP block for each host, and the parity contract in full, live in `.agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md`.
+- **MCP.** The canonical server set is whatever `.mcp.json` declares (web search and Postman run at harness level, see `cli/lib/harness-level-mcps.ts`); every server there must exist in the other configs in use, and with no Claude Code the canonical set is the first declared harness's file. Parity is checked semantically: each native format is normalized before comparison and matched on the `.env` variables each server depends on and on its literal settings, so a server missing from one host, or present in one host only, is a failure. The boilerplate-known ids (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts`) additionally get a strict per-host shape check when the project declares them; any other server gets the generic check only, so a downstream project may add or drop servers freely. A local server that needs `.env` values starts through the same `.env` loader on every host, and its `--filter` list is the dependency set compared; nothing beside the loader takes names from the host (an ERROR in the boilerplate, a WARNING downstream that names the exact launch, because the MCP configs are never overwritten by a sync). The parity contract in full lives in `cli/lib/agent-compatibility-contracts.ts`.
 - **Pi.** Two files: `.pi/mcp.json` (the MCP registry, same `mcpServers` shape as `.mcp.json`, the same `.env` loader lines, each server with `exposure: "deferred"` and a one-line `description`) and `.pi/extensions/agentic-qa.js` (one plain-JS adapter over the shared emitter). Detection reads those two files only; everything else under `.pi/` is runtime state, gitignored by an allowlist. User-level MCP servers live in `~/.pi/agent/mcp.json` (`pi mcp add`); claude.ai connectors do not exist on Pi. **Project trust:** without it a session gets `AGENTS.md` and nothing else (no skills, no MCP, no adapter). Run `/trust` inside Pi; `bun run setup:doctor` reports trust apart from file correctness, and a machine that runs workers trusts the parent folder. **Seatbelt, not a wall:** Pi has no deny config and no approval system, so bypass is its only state. The adapter refuses direct reads of `.env*` (not `.env.example` or the schemas), `.auth/**`, `.claude/settings.local.json` and the `printenv`-style commands, but shell variants such as `cat .env` pass, `pi-subagents` background children are untested, and it exists only where the adapter loads (an untrusted session, or a print or RPC session under `ask`, has none). Pi ships no subagents, question tool or plan mode: work runs inline or on a supervised worker, and questions use the numbered-list fallback. The adapter has no edit-time doc-contract hook; the pre-push gate covers it.
 
 ### Regenerating and verifying
@@ -560,7 +547,7 @@ Behaviour by area; the release history behind it is recorded in `.context/ADR/AD
 - **Converging rows for project-customized synced files.** `.husky/pre-commit`, `.husky/pre-push` and `.husky/commit-msg` are on the protected watchlist (project gates live there): delivered once when missing, never overwritten, one drift row per upstream change with the hunks as evidence. The rest of `.husky/` (the `_/` helpers) keeps syncing.
 - **`updater.protected_paths`.** A project lists any other synced file it merged by hand under `updater:` in `.agents/project.yaml` (repo-relative file paths, empty by default, documented in `.agents/README.md`). Listed paths join the watchlist at runtime with the same semantics, and the `.test.*` file next to each one is held back with it while the project's copy differs from upstream's. A path outside the repo, under `.git`, a directory or a non-string is reported at the start of the run and ignored. The row for an overwritten project edit ends with `add the path to updater.protected_paths in .agents/project.yaml so the next sync keeps your merge`, and the saved prompt repeats it under the row as the YAML to paste.
 - **Browser-profile rows, informational.** A `.playwright/cli.config.json` that still carries `"isolated": false` or a `userDataDir` gets one row (every session name would share one profile). A project skill, command or instruction (`.agents/skills/`, `.claude/skills/`, `.claude/commands/`, `.agents/instructions/`, `AGENTS.md`, `CLAUDE.md`) that opens a browser with `--persistent`, or with a `--profile` that is relative or inside the repo, gets one row per file naming each line. The updater never edits either; the doctrine and the cleanup command (`bun run browser:profiles`) are in `.agents/skills/agentic-qa-core/references/browser-sessions.md`.
-- **Identity files compare structure only.** `.agents/project.yaml` and `.agents/jira-required.yaml` (bootstrap-only, project-owned) fire an `informational` row listing the keys upstream added, and no row at all when only values differ. A whole top-level block missing from `.agents/project.yaml` is the one write: offered on an interactive run, inserted from the template with blank values by `--auto`, never an edit to a block the project has.
+- **Identity files compare structure only.** `.agents/project.yaml` (bootstrap-only, project-owned) fire an `informational` row listing the keys upstream added, and no row at all when only values differ. A whole top-level block missing from `.agents/project.yaml` is the one write: offered on an interactive run, inserted from the template with blank values by `--auto`, never an edit to a block the project has.
 - **Host-agnostic `cli/**`.** The boilerplate's own unit tests compile `cli/**` with a required `NODE_ENV` on `ProcessEnv` on every run, so the synced `cli/` code never breaks under a host that augments `ProcessEnv`.
 - **`UPEX_TEMPLATE_REPO`.** Points the updater at a fork (`OWNER/REPO`, via `gh`) or a local clone (absolute path or `file://`, via `git`, no `gh` session), which is how an unpublished branch is tested against a consumer.
 
@@ -573,7 +560,7 @@ Behaviour by area; the release history behind it is recorded in `.context/ADR/AD
 
 - **Guard scope.** The dirty-tree guard blocks only on uncommitted work the sync would overwrite: a synced component file, an ignore file, `package.json`, a deprecated file. Dirt anywhere else (`tests/` outside the synced helpers of component `tests-utils`, KATA code, a protected or bootstrap-only file) is listed as `N ruta(s) con cambios sin commitear fuera de lo que este updater escribe; no bloquean` and never aborts `--auto`.
 - **No overwritten-edit row for a path upstream added after the lock cursor.** A file with no base copy at the cursor cannot be told apart from one that arrived another way ; unknown is never reported as an edit.
-- **`.context/PBI/` still tracked in git.** One Componentes row (`N tracked path(s) still in git ...; migration recipe saved to .agents/prompts/pbi-cache-migration.md`); the recipe (tag, `git rm --cached`, commit, resync, push-to-Jira pass) lives in that gitignored file, never in the terminal. `--dry-run` shows the row without writing the file.
+- **`.context/PBI/` still tracked in git.** One Componentes row (`N tracked path(s) still in git ...; migration recipe saved to .agents/prompts/pbi-cache-migration.md`); the recipe (tag, `git rm --cached`, commit, resync, push to the tracker pass) lives in that gitignored file, never in the terminal. `--dry-run` shows the row without writing the file.
 - **A freshly protected path gets no residual row.** A path just declared in `updater.protected_paths` has its upstream marker seeded silently (one `sin fila esta vez` note); its drift row fires on the next upstream change.
 - **The `cli` lock cursor advances after a self-update.** The parent hands the sha it refreshed `cli/` to through `UPEX_UPDATER_SELF_UPDATED`; the re-exec child, which finds nothing left to sync there, settles the component at that sha instead of leaving `cli@<scaffold sha>` in the lock.
 - **The boilerplate's own tests stay in the boilerplate.** The unit tests of `cli/`, `scripts/` and the skills, their snapshots and test fixtures, and the maintainer-only scripts verify the boilerplate itself and never reach a project (`BOILERPLATE_TEST_PATTERNS` and `BOILERPLATE_TEST_PATHS` in `cli/lib/boilerplate-only.ts`, mirrored by the scaffold): no sync route delivers them, the self-update included. `scripts/api-login.test.ts` keeps travelling because it guards the project's own `scripts/api-login.project.ts`, and so does the runtime data in `fixtures/` folders that `instructions:check`, `board:check --demo` and `bun run evidence demo` read. A project that still holds them from an earlier sync loses upstream's unedited copies on the next `bun sync` (`--auto` included, `--dry-run` lists them): each goes to `.backups/update-<ts>/` first, and one informational row names what left. A copy the project edited, a protected path or the test next to one, and a copy whose upstream version cannot be read stay, one row each; a file upstream never had is the project's own and is left alone. On the first sync, which the project's previous updater runs, a copy that updater replaced is judged by the bytes it saved in its backup, so an edited one comes back and is kept. A `package.json` script the project has not changed since the last sync follows upstream's new value; a kept `bun test` script that would find no test file is a blocking row. Inert in the boilerplate's own checkout.
@@ -626,21 +613,21 @@ This is the most common point of confusion.
 | When                                                                    | Skill                                     |
 | ----------------------------------------------------------------------- | ----------------------------------------- |
 | Pre-sprint AC refinement on a batch of backlog Stories (Shift-Left)    | `/shift-left-testing` (batch-grooming)    |
-| Routine in-sprint QA on a Jira ticket (most cases)                      | `/sprint-testing` (ticket-driven)         |
+| Routine in-sprint QA on an Azure DevOps work item (most cases)                      | `/sprint-testing` (ticket-driven)         |
 | Authoring an automated test for a Candidate TC                          | `/test-automation` (Plan → Code → Review) |
 | Refactor of the boilerplate itself — KATA bases, fixtures, cli, scripts | `/framework-development`                  |
 
 ### When to reach for `/shift-left-testing`
 
-Pre-sprint, BEFORE the Story enters a sprint. The team grooms a batch of N backlog Stories (`Backlog` / `Shift-Left QA` / `Ready For Dev` status) and wants QA to refine ACs, surface gaps + ambiguities + edge cases, and draft an ATP outline so PO + Dev lead can judge each Story before the sprint. No execution — feature does not exist yet. Output: refined ACs in Jira, pre-sprint ATP (outline maturity) authored into the `{{jira.acceptance_test_plan}}` field (the Test Plan item is created later by `/sprint-testing` Planning), batch report to PO/Dev lead, the `AI Effort` field (Low / Medium / High: the effort of implementing AND verifying the whole Story in an agentic workflow, never a time or a token forecast; High only warns that the Story may need splitting, never blocks, and a PO may split it optionally), transition `backlog → shift_left_qa → ready_for_dev` (`refined`). Once each Story later reaches `Ready For QA`, `/sprint-testing` Planning short-circuits its Phases 1-3 (label `shift-left-reviewed` detected within the freshness window the skill declares).
+Pre-sprint, BEFORE the Story enters a sprint. The team grooms a batch of N backlog Stories (`Backlog` / `Shift-Left QA` / `Ready For Dev` status) and wants QA to refine ACs, surface gaps + ambiguities + edge cases, and draft an ATP outline so PO + Dev lead can judge each Story before the sprint. No execution — feature does not exist yet. Output: refined ACs in Azure DevOps, pre-sprint ATP (outline maturity) authored into the story's `Acceptance Test Plan` field (the Test Plan item is created later by `/sprint-testing` Planning), batch report to PO/Dev lead, the `AI Effort` field (Low / Medium / High: the effort of implementing AND verifying the whole Story in an agentic workflow, never a time or a token forecast; High only warns that the Story may need splitting, never blocks, and a PO may split it optionally), transition `backlog → shift_left_qa → ready_for_dev` (`refined`). Once each Story later reaches `Ready For QA`, `/sprint-testing` Planning short-circuits its Phases 1-3 (label `shift-left-reviewed` detected within the freshness window the skill declares).
 
-Example: "groom UPEX-100, 101, 102, 103 before next sprint planning." Stories are in `Backlog`, ACs are sparse, you want a single batch session that produces refined ACs + PO/Dev question set + ATP outlines per Story.
+Example: "groom work items 100, 101, 102, 103 before next sprint planning." Stories are in `Backlog`, ACs are sparse, you want a single batch session that produces refined ACs + PO/Dev question set + ATP outlines per Story.
 
 ### When to reach for `/sprint-testing`
 
-The default choice for normal sprint QA. You have a ready-for-QA Jira ticket, AC is reasonably clear, the change is bounded (one feature, one bug fix, one regression). You want the standard cycle: plan, execute trifuerza (UI/API/DB) exploration, run smoke + regression, file ATP/ATR + bug reports, transition the ticket. Nothing about the QA work requires multi-phase architectural design — a clear test plan is enough.
+The default choice for normal sprint QA. You have a ready-for-QA Azure DevOps work item, AC is reasonably clear, the change is bounded (one feature, one bug fix, one regression). You want the standard cycle: plan, execute trifuerza (UI/API/DB) exploration, run smoke + regression, file ATP/ATR + bug reports, transition the ticket. Nothing about the QA work requires multi-phase architectural design — a clear test plan is enough.
 
-Example: "Test UPEX-277 — empty states on the user-list filter." Ticket is `Ready For QA`, AC is 3 bullets, scope is one component plus one API. `/sprint-testing` drives the whole thing.
+Example: "Test 277 — empty states on the user-list filter." Ticket is `Ready For QA`, AC is 3 bullets, scope is one component plus one API. `/sprint-testing` drives the whole thing.
 
 ### When to reach for `/framework-development`
 
@@ -652,9 +639,6 @@ The right choice when the change is to the boilerplate's own infrastructure (KAT
 
 ## Troubleshooting
 
-- **`jira:sync-fields` / `jira:sync-workflows` skipped with "not an Administrator"** — your authenticated Jira user does not have `ADMINISTER` (global) or `ADMINISTER_PROJECTS` (project-scoped) permission. The scripts pre-flight `/rest/api/3/mypermissions` to avoid mid-run 403s. The installer records `state.postInstall.jiraSync* = "skipped-no-admin"` and ends the Jira catalogs step cleanly — repo stays usable (any missing catalog gets an empty `{}` placeholder, see below). Two recovery paths: (a) ask a Jira admin to run the scripts and commit the resulting `.agents/jira-*.json` to the team repo; (b) re-run `bun setup` (it asks the catalog source again while the sync is not `completed`) and pick the **UPEX-Galaxy standard** source — or run `bun run jira:sync-fields --upex && bun run jira:sync-workflows --upex` directly to pull the UPEX-standard catalog from `upex-galaxy/agentic-qa-boilerplate@main` (no admin, no Jira API calls — just a GitHub raw fetch).
-- **Pre-push rejected — `lint:skills` STALE-PATH: `.agents/jira-fields.json` / `jira-workflows.json` does not exist on disk** — the bootstrap scaffolder prunes those two catalogs from a fresh project, and a no-admin / skipped Jira sync left the SKILL.md-referenced paths dangling. Setup writes an empty `{}` placeholder for any missing catalog (Jira phase), so a fresh `bun setup` self-heals this. If you hit it on a project set up before that step existed, just create the files: `echo '{}' > .agents/jira-fields.json` and the same for `jira-workflows.json` (then optionally `bun run jira:sync-fields` to populate). The `{}` form is valid JSON, satisfies the lint, and is treated as "unpopulated" so a later sync fills it without `--force`.
-- **`--upex` flag** — every `jira:sync-*` script (`fields`, `workflows`, `link-types`) accepts `--upex` to download the UPEX-standard reference JSON from the upstream boilerplate repo. URL is hardcoded per script and pinned to `main`. Bypasses ATLASSIAN_* env vars, `project_key`, `jira-required.yaml` and all Jira REST calls; only network requirement is GitHub raw access. Useful when (a) you have no Jira admin, (b) you want a working catalog without setting up auth, or (c) you want to compare against the canonical UPEX standard before custom-syncing.
 - **engram not detected after install** — re-run `bun setup`. The preflight probes `which engram` plus `engram version`; if the binary is missing it warns and the run goes on without memory. Confirm the binary is on PATH (`which engram` should return a path under `/usr/local/bin/`, `~/bin/`, `~/go/bin/`, or a Homebrew prefix).
 - **`brew install` says `Refusing to load formula ... from untrusted tap`** — run `brew trust gentleman-programming/tap` first, then repeat the install.
 - **`mem_search` finds nothing you know was saved** — search is lexical: retry with two or three keywords from the memory's title, or with `match_mode: "any"`.
@@ -678,7 +662,7 @@ What you lose:
 
 - **Persistent memory (Engram)** — no cross-session recall, no `mem_save` / `mem_search`. Each session starts blind.
 
-What you keep: every skill committed in this repo and every MCP server `.mcp.json` declares. The Atlassian MCP is opt-in: `.agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md` has the block for each host. The repo is fully usable without Engram — the integration is additive.
+What you keep: every skill committed in this repo and every MCP server `.mcp.json` declares. The `azure-devops` MCP is declared in every host config and needs no secret. The repo is fully usable without Engram — the integration is additive.
 
 ---
 
@@ -687,7 +671,7 @@ What you keep: every skill committed in this repo and every MCP server `.mcp.jso
 - [AGENTS.md](./AGENTS.md) — the always-on instruction layer every harness loads; its ROUTER names the sections under `.agents/instructions/`, and `agent-harnesses.md` (§4.5) covers the multi-harness contract
 - [CONTEXT.md](./CONTEXT.md) — context-engineering strategy and the surface-by-harness map
 - [.agents/skills/agentic-qa-onboard/SKILL.md](./.agents/skills/agentic-qa-onboard/SKILL.md) — the orientation skill itself, entry point for `/agentic-qa-onboard`
-- `bun run docs` — the human documentation site (`docs/`); its Setup section covers [Jira and Xray](./docs/core/setup/jira-xray.html), [DBHub](./docs/core/setup/dbhub.html) and [OpenAPI](./docs/core/setup/openapi.html)
+- `bun run docs` — the human documentation site (`docs/`); its Setup section covers [Azure DevOps](./docs/core/setup/azure-devops.html), [DBHub](./docs/core/setup/dbhub.html) and [OpenAPI](./docs/core/setup/openapi.html)
 - `docs/` ownership — `docs/README.md` says which paths `bun sync` syncs; any other folder under `docs/` is yours and the updater never writes it
 
 ---

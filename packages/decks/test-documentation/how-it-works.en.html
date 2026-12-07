@@ -491,11 +491,11 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
     <span class="chip s">Exploratory session finished (ad-hoc)</span>
   </div>
   <div class="mainpath anim-stagger-list">
-    <div class="node"><span class="nb">G</span><h5>Preflight Gate</h5><p>/acli + [TMS_TOOL] operational</p><span class="br bad">blocking RED → STOP</span></div>
+    <div class="node"><span class="nb">G</span><h5>Preflight Gate</h5><p>azure-devops MCP + [TMS_TOOL] operational</p><span class="br bad">blocking RED → STOP</span></div>
     <span class="arr">→</span>
     <div class="node"><span class="nb">-1</span><h5>Resume check</h5><p><span class="mono">.session/…/progress.md</span></p><span class="br">resume · restart · abort</span></div>
     <span class="arr">→</span>
-    <div class="node"><span class="nb">0</span><h5>TMS modality</h5><p>gate: licensed Xray? + <span class="mono">{{TC_CREATION_STAGE}}</span></p><span class="br warn">jira-xray | jira-native</span></div>
+    <div class="node"><span class="nb">0</span><h5>TMS</h5><p>gate: Azure DevOps reachable? + <span class="mono">{{TC_CREATION_STAGE}}</span></p><span class="br warn">Azure DevOps</span></div>
     <span class="arr">→</span>
     <div class="node"><span class="nb">S</span><h5>Scope</h5><p>module · ticket · bug · discovery · ad-hoc</p><span class="br">plan.md written</span></div>
     <span class="arr">→</span>
@@ -505,19 +505,19 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
     <span class="arr">→</span>
     <div class="node"><span class="nb">3</span><h5>Document</h5><p>create / promote + link + RTP</p><span class="br">&gt;10 TCs → parallel</span></div>
     <span class="arr">→</span>
-    <div class="node"><span class="nb">✓</span><h5>Close</h5><p>reports, Deferred to Jira, verifier, footer</p><span class="br ok">archive + mem_session_summary</span></div>
+    <div class="node"><span class="nb">✓</span><h5>Close</h5><p>reports, Deferred to Azure DevOps, verifier, footer</p><span class="br ok">archive + mem_session_summary</span></div>
   </div>
   <div class="adjacent">
-    <div class="mini"><b>Gates.</b> Preflight with a blocking RED → STOP; the modality resolves itself from config and evidence, and asks only when neither decides.</div>
+    <div class="mini"><b>Gates.</b> Preflight with a blocking RED → STOP; the TMS resolves itself from config and evidence, and asks only when neither decides.</div>
     <div class="mini"><b>Fallbacks.</b> No <span class="mono">Test Plan</span>/<span class="mono">Test Execution</span> work type → ATP/ATR as Story fields; missing field → structured comment.</div>
     <div class="mini"><b>Loops.</b> Interrupted bulk create → resume dispatches only the missing chunks; TC rework via <span class="mono">back_from_&lt;state&gt;</span>.</div>
-    <div class="mini"><b>Handoffs.</b> Candidate → <span class="mono">/test-automation</span> · Manual → manual suite · Deferred → report + Jira comment (terminal).</div>
+    <div class="mini"><b>Handoffs.</b> Candidate → <span class="mono">/test-automation</span> · Manual → manual suite · Deferred → report + Azure DevOps comment (terminal).</div>
   </div>
   <div class="lane">
     <span class="lane-tag out">OUTPUT</span>
     <span class="chip s">Traceable TCs <b>US↔ATS↔ATP↔ATR↔TC</b></span>
     <span class="chip s">Candidates in the <b>RTP</b>, grouped into e2e flows</span>
-    <span class="chip s"><b>Deferred</b> comment in Jira</span>
+    <span class="chip s"><b>Deferred</b> comment in Azure DevOps</span>
     <span class="chip s">verdict per TC: C / M / D</span>
   </div>
   <div class="notes">This map is the deck's index: each node on the main path is a section that follows. Main path: Gate → Resume → Modality → Scope → Analyze → Prioritize → Document → Close. The adjacent paths (gates, fallbacks, loops, handoffs) are in the lower strip. This is document mode (the default); repair-traceability mode does not walk this path and has its own slide.</div>
@@ -535,13 +535,13 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
   <table class="dtable tight">
     <thead><tr><th>Host</th><th>How it is invoked</th></tr></thead>
     <tbody>
-      <tr><td><b>Claude Code</b></td><td><span class="mono">/test-documentation UPEX-101</span> · <span class="mono">/test-documentation repair-traceability UPEX-101</span> · <span class="mono">/test-documentation post-promotion</span></td></tr>
-      <tr><td><b>OpenCode · Codex</b></td><td>in prose: "load the <span class="mono">test-documentation</span> skill, <span class="mono">repair-traceability</span> mode, ticket UPEX-101" · "<span class="mono">post-promotion</span> mode"</td></tr>
-      <tr><td><b>Pi</b></td><td><span class="mono">/skill:test-documentation repair-traceability UPEX-101</span> · <span class="mono">/skill:test-documentation post-promotion</span></td></tr>
+      <tr><td><b>Claude Code</b></td><td><span class="mono">/test-documentation 12101</span> · <span class="mono">/test-documentation repair-traceability 12101</span> · <span class="mono">/test-documentation post-promotion</span></td></tr>
+      <tr><td><b>OpenCode · Codex</b></td><td>in prose: "load the <span class="mono">test-documentation</span> skill, <span class="mono">repair-traceability</span> mode, ticket 12101" · "<span class="mono">post-promotion</span> mode"</td></tr>
+      <tr><td><b>Pi</b></td><td><span class="mono">/skill:test-documentation repair-traceability 12101</span> · <span class="mono">/skill:test-documentation post-promotion</span></td></tr>
       <tr><td><b>Rule</b></td><td>the first token that matches a mode IS the mode and the rest is forwarded; no mode → <span class="mono">document</span> for documentation work; if the request could be more than one, it <b>asks</b></td></tr>
     </tbody>
   </table>
-  <div class="callout warn"><h4>A single ticket can't see the failure that matters most</h4><p>An inverted coverage link is invisible on its Story: the link exists and the panel stays empty. That's why, when auditing a ticket, the mode <b>also offers the project-wide sweep</b> for mixed direction (several keys or a JQL → a single worklist). Fixing direction means <b>delete before recreate</b>: Jira deduplicates pair + type, so adding the corrected link without deleting is a silent no-op. The plan you approve says which links get deleted, by id, and repairs toward the ATS path, never with direct TC→Story links in bulk.</p></div>
+  <div class="callout warn"><h4>A single ticket can't see the failure that matters most</h4><p>An inverted coverage link is invisible on its Story: the link exists and the panel stays empty. That's why, when auditing a ticket, the mode <b>also offers the project-wide sweep</b> for mixed direction (several keys or a WIQL → a single worklist). Fixing direction means <b>delete before recreate</b>: Azure DevOps deduplicates pair + type, so adding the corrected link without deleting is a silent no-op. The plan you approve says which links get deleted, by id, and repairs toward the ATS path, never with direct TC→Story links in bulk.</p></div>
   <div class="notes">Mode routing from SKILL.md. repair-traceability walks the cascade in order: ① TC in ATS and ATS→Story (fills the panel) ② TC only via ATP (placed, no coverage) ③ direct TC→Story (valid last resort) ④ no path (orphan). Direction canon, delete-before-recreate and the sweep: agentic-qa-core/references/traceability-linking.md §4 and §10. Missing credentials remain a hard STOP (Critical Rule #10).</div>
 </section>
 
@@ -551,46 +551,46 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
   <h2 class="h2" data-anim="fade-up">Nothing gets documented without passing the gates</h2>
   <div class="grid g3 mt-m anim-stagger-list">
     <div class="card"><h4>Hard prerequisite</h4><p class="small dim">Only behavior that is <b>already validated</b>: Story QA Approved, closed bug, or finished exploratory session. The TMS documents and protects regression, it is <b>not an exploration tool</b> (exploring belongs to <span class="mono">/sprint-testing</span>).</p></div>
-    <div class="card"><h4>Preflight Gate</h4><p class="small dim"><b>REQUIRED:</b> working issue tracker (<span class="mono">/acli</span>, validate with <span class="mono">bun run jira:check</span>) + a resolvable TMS modality (jira-xray → <span class="mono">/xray-cli</span> + <span class="mono">XRAY_*</span> creds). <b>OPTIONAL:</b> readable source repos. It never touches a live environment → no DB/API/browser probes. Gaps → ONE checklist; blocking RED → STOP.</p></div>
-    <div class="card"><h4>Phase -1 · Resume check</h4><p class="small dim">Reads <span class="mono">.session/test-documentation/&lt;scope&gt;/progress.md</span>. If it exists: shows scope, modality, last completed phase and pending chunks → <b>resumes</b> without asking and says so in the report. Restart (archives first) or abort only when the person says so, or the brief does.</p></div>
+    <div class="card"><h4>Preflight Gate</h4><p class="small dim"><b>REQUIRED:</b> working issue tracker (<span class="mono">azure-devops MCP</span>, validate with <span class="mono">core_list_projects</span>) + a resolvable TMS (Azure DevOps through the <span class="mono">azure-devops MCP</span>; no stored credentials). <b>OPTIONAL:</b> readable source repos. It never touches a live environment → no DB/API/browser probes. Gaps → ONE checklist; blocking RED → STOP.</p></div>
+    <div class="card"><h4>Phase -1 · Resume check</h4><p class="small dim">Reads <span class="mono">.session/test-documentation/&lt;scope&gt;/progress.md</span>. If it exists: shows scope, TMS, last completed phase and pending chunks → <b>resumes</b> without asking and says so in the report. Restart (archives first) or abort only when the person says so, or the brief does.</p></div>
   </div>
   <div class="callout warn"><h4>The resume case that matters most</h4><p>A Phase 3 bulk create interrupted mid-batch: <span class="mono">progress.md</span> records every completed chunk (one per subagent), so resume skips the TCs already created and dispatches <b>only the missing chunks</b>. With nobody at the keyboard, reversible work runs and every TMS write waits for a brief that covers it; an ambiguous mode or a repair-traceability without a ticket stops and reports.</p></div>
-  <div class="notes">The three locks run in order: the validated-behavior prerequisite (conceptual), the capability preflight (mechanical: acli + TMS), and session resume. The skill does not run against a live system; its gate focuses on being able to WRITE to the TMS.</div>
+  <div class="notes">The three locks run in order: the validated-behavior prerequisite (conceptual), the capability preflight (mechanical: azure-devops MCP + TMS), and session resume. The skill does not run against a live system; its gate focuses on being able to WRITE to the TMS.</div>
 </section>
 
 <!-- 5 · PHASE 0 MODALITY -->
-<section class="slide" data-title="Phase 0 · TMS modality">
+<section class="slide" data-title="Phase 0 · TMS">
   <p class="kicker">phase 0: mandatory gate, resolved ONCE</p>
-  <h2 class="h2" data-anim="fade-up">Licensed Xray? Same concepts, different <span class="grad">containers</span></h2>
+  <h2 class="h2" data-anim="fade-up">Licensed Azure DevOps Test Plans? Same concepts, different <span class="grad">containers</span></h2>
   <div class="steps s3 anim-stagger-list">
-    <div class="step"><div class="num">1</div><h4>Config</h4><p><span class="mono">{{TMS_CLI}}</span> = <span class="mono">bun xray</span> → jira-xray <b>candidate</b>, confirmed in step 2; <span class="mono">acli</span>-only or undefined → jira-native.</p></div>
-    <div class="step"><div class="num">2</div><h4>Evidence</h4><p>The Xray API answers via <span class="mono">/xray-cli</span> (auth status and a project read) → jira-xray. Work types alone never decide: they also exist natively in jira-native. No answer is never jira-xray: if the config named Xray, STOP per Rule #10 and name the <span class="mono">XRAY_*</span> variables.</p></div>
+    <div class="step"><div class="num">1</div><h4>Config</h4><p><span class="mono">TMS_PROVIDER</span> = <span class="mono">azure-devops</span> → Azure DevOps <b>candidate</b>, confirmed in step 2; <span class="mono">none</span> → no TMS configured.</p></div>
+    <div class="step"><div class="num">2</div><h4>Evidence</h4><p>The MCP answers (<span class="mono">core_list_projects</span> lists the project) → Azure DevOps. No answer is never a pass: STOP per Rule #10 and name <span class="mono">AZURE_DEVOPS_ORG</span> and the sign-in (browser, or <span class="mono">az login</span>).</p></div>
     <div class="step"><div class="num">3</div><h4>Ask</h4><p>Only if neither config nor evidence decides. Persist in <span class="mono">plan.md</span>; sticky; mid-session drift → STOP and ask.</p></div>
   </div>
   <table class="dtable tight">
-    <thead><tr><th>Artifact</th><th>jira-xray</th><th>jira-native (no Xray)</th></tr></thead>
+    <thead><tr><th>Artifact</th><th>Azure DevOps</th></tr></thead>
     <tbody>
-      <tr><td><b>ATP</b></td><td><b>Test Plan</b> issue "ATP: {STORY}: {title}"</td><td>Same Test Plan issue <b>by default</b>; fallback: Story field → comment</td></tr>
-      <tr><td><b>ATR</b></td><td><b>Test Execution</b> issue with Test Runs per TC</td><td>Same Test Execution issue; fallback: Story field → comment</td></tr>
-      <tr><td><b>TC</b></td><td>Xray <b>Test</b> (Manual / Cucumber / Generic)</td><td>Native <b>Test</b> issue type; the Description carries the full template</td></tr>
-      <tr><td><b>ATS (Test Set) / Pre-Condition</b></td><td>First-class; membership = <span class="mono">TC→ATS</span> link <b>+</b> the Xray-internal membership (GraphQL), never instead of the link</td><td>Work type present → same item, membership = the same <span class="mono">TC→ATS</span> links; absent → no ATS, direct TC→Story links</td></tr>
-      <tr><td><b>Result sync (CI)</b></td><td><span class="mono">Import Results</span> JUnit/Cucumber → automatic runs</td><td>Script updates Test Status + a comment per build</td></tr>
+      <tr><td><b>ATP</b></td><td><b>Test Plan</b> issue "ATP: {STORY}: {title}"</td></tr>
+      <tr><td><b>ATR</b></td><td><b>Test Execution</b> issue with Test Runs per TC</td></tr>
+      <tr><td><b>TC</b></td><td>Azure DevOps Test Plans <b>Test</b> (Manual / Cucumber / Generic)</td></tr>
+      <tr><td><b>ATS (Test Set) / Pre-Condition</b></td><td>First-class; membership = <span class="mono">TC→ATS</span> link <b>+</b> the Test Suite membership, never instead of the link</td></tr>
+      <tr><td><b>Result sync (CI)</b></td><td><span class="mono">Import Results</span> JUnit/Cucumber → automatic runs</td></tr>
     </tbody>
   </table>
-  <div class="notes">Items-first in BOTH modalities: Test Plan and Test Execution are native Jira work types, independent of Xray; the Story field is a degraded fallback only when the work type does not exist in the instance. Never mix modalities inside a single Story (anti-pattern D5). A TC in an ATS is always a TC→ATS link in both modalities (canon: traceability-linking.md §9).</div>
+  <div class="notes">Items-first: Test Plan and Test Execution are native Azure DevOps work types, independent of Azure DevOps Test Plans; the Story field is a degraded fallback only when the work type does not exist in the instance. Never mix modalities inside a single Story (anti-pattern D5). A TC in an ATS is always a TC→ATS link (canon: traceability-linking.md §9).</div>
 </section>
 
 <!-- 6 · PHASE 0 TC_CREATION_STAGE -->
 <section class="slide" data-title="Phase 0 · who creates the TCs">
   <p class="kicker">phase 0: the same gate resolves a second value</p>
   <h2 class="h2" data-anim="fade-up"><span class="mono">{{TC_CREATION_STAGE}}</span> picks the <span class="grad">verb</span> of Phase 3</h2>
-  <p class="lede">The modality says which TMS tool is alive. <span class="mono">testing.tc_creation_stage</span> in <span class="mono">.agents/project.yaml</span> says whether this skill <b>creates</b> the Candidate / Manual Tests or <b>refines and promotes</b> the ones <span class="mono">/sprint-testing</span> already made. Undefined or unrecognized → <span class="mono">auto</span>.</p>
+  <p class="lede">The TMS says which TMS tool is alive. <span class="mono">testing.tc_creation_stage</span> in <span class="mono">.agents/project.yaml</span> says whether this skill <b>creates</b> the Candidate / Manual Tests or <b>refines and promotes</b> the ones <span class="mono">/sprint-testing</span> already made. Undefined or unrecognized → <span class="mono">auto</span>.</p>
   <table class="dtable">
     <thead><tr><th>Resolved value</th><th>Phase 3 verb for a Candidate / Manual scenario</th></tr></thead>
     <tbody>
-      <tr><td><b><span class="mono">auto</span></b> (default)</td><td>jira-xray → <b>promote + enrich</b> an existing sprint Test · jira-native → <b>create</b> the Test here</td></tr>
-      <tr><td><b><span class="mono">sprint-testing</span></b></td><td><b>promote + enrich</b> in BOTH modalities: the items already exist and creating another duplicates the repository</td></tr>
-      <tr><td><b><span class="mono">test-documentation</span></b></td><td><b>create</b> in BOTH modalities: there are no sprint items to promote</td></tr>
+      <tr><td><b><span class="mono">auto</span></b> (default)</td><td><b>promote + enrich</b> an existing sprint Test; <b>create</b> it here when no sprint Test exists</td></tr>
+      <tr><td><b><span class="mono">sprint-testing</span></b></td><td><b>promote + enrich</b>: the items already exist and creating another duplicates the repository</td></tr>
+      <tr><td><b><span class="mono">test-documentation</span></b></td><td><b>create</b>: there are no sprint items to promote</td></tr>
     </tbody>
   </table>
   <div class="grid g2 mt-m">
@@ -614,7 +614,7 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
       <tr><td><b>Discovery-driven</b></td><td>a gap with no Story, anchored to a coverage Tech Story</td><td>1-10 per gap, 20-100+ per module</td><td>nothing marked "observed" reaches Candidate until a person confirms it is intentional; it enters from the gap list or from an exploratory round: COVERED is dropped with one line, WEAK is a proposal to strengthen the existing test, and the 50% alarm runs per chunk of a Tech Story</td></tr>
     </tbody>
   </table>
-  <div class="callout"><h4>Once the scope is confirmed, the AI writes the plan</h4><p><span class="mono">&lt;scope&gt;</span> = <span class="mono">&lt;JIRA-KEY&gt;</span> (ticket/bug) · <span class="mono">&lt;module-slug&gt;</span> · <span class="mono">&lt;YYYY-MM-DD&gt;-adhoc</span>. It writes <span class="mono">.session/test-documentation/&lt;scope&gt;/plan.md</span>: goal (scope + modality + expected number of TCs), inputs (PBI, ATP, prior bugs), phases, risks and a verification checklist, and records the checkpoint in <span class="mono">progress.md</span>.</p></div>
+  <div class="callout"><h4>Once the scope is confirmed, the AI writes the plan</h4><p><span class="mono">&lt;scope&gt;</span> = <span class="mono">&lt;WORK-ITEM-ID&gt;</span> (ticket/bug) · <span class="mono">&lt;module-slug&gt;</span> · <span class="mono">&lt;YYYY-MM-DD&gt;-adhoc</span>. It writes <span class="mono">.session/test-documentation/&lt;scope&gt;/plan.md</span>: goal (scope + TMS + expected number of TCs), inputs (PBI, ATP, prior bugs), phases, risks and a verification checklist, and records the checkpoint in <span class="mono">progress.md</span>.</p></div>
   <p class="foot-note">A Story ID → ticket-driven · a bug ID → bug-driven · a coverage Tech Story → discovery-driven · a module name → module-driven · session notes → ad-hoc.</p>
   <div class="notes">The scopes share the Analyze → Prioritize → Document pipeline; only the input source and the defaults change. Plan-first is mandatory (session contract): nothing is created in the TMS without a written plan.md.</div>
 </section>
@@ -625,7 +625,7 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
   <h2 class="h2" data-anim="fade-up">An important bug MUST end with a <span class="grad">Test</span></h2>
   <div class="flow anim-stagger-list">
     <div class="stage"><div class="sx">1</div><div><h4>Is it a regression candidate?</h4><p>Apply the Phase 0 filters + ROI (the prior bug biases it upward). <b>NO</b> → treat it as a failed test: the fix was already verified in sprint-testing → <b>Deferred, no new Test</b>. <b>YES</b> → step 2.</p></div></div>
-    <div class="stage"><div class="sx">2</div><div><h4>Did it come from an already executed Test that failed?</h4><p><b>YES</b> → <b>REUSE</b> that Test: link it to the bug (<span class="mono">tests / is tested by</span>) and promote it to regression, <b>never duplicate</b>. <b>NO</b> → <b>CREATE</b> + design the Test (native: <span class="mono">Test</span> issue; xray: Xray <span class="mono">Test</span> + Test Plan / Test Set).</p></div></div>
+    <div class="stage"><div class="sx">2</div><div><h4>Did it come from an already executed Test that failed?</h4><p><b>YES</b> → <b>REUSE</b> that Test: link it to the bug (<span class="mono">tests / is tested by</span>) and promote it to regression, <b>never duplicate</b>. <b>NO</b> → <b>CREATE</b> + design the Test (native: <span class="mono">Test</span> issue; azure-devops: Azure DevOps Test Plans <span class="mono">Test</span> + Test Plan / Test Set).</p></div></div>
   </div>
   <div class="grid g2 mt-m">
     <div class="callout warn" style="margin-top:0"><h4>Overrides "the bug is the test case"</h4><p>That phrase from <span class="mono">/sprint-testing</span> covers only the immediate retest in the sprint, NOT future regression. This rule decides whether a <i>persistent</i> Test must exist so the bug never silently comes back.</p></div>
@@ -643,13 +643,13 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
     <tbody>
       <tr><td><b>Story / Epic</b></td><td>the full synced folder: <span class="mono">story.md</span>, <span class="mono">acceptance-criteria.md</span>, scope, business rules, <span class="mono">comments.md</span></td><td>identify scenarios + risk signals</td></tr>
       <tr><td><b>Linked closed bugs</b></td><td>summary, root cause, fix area</td><td>prior-bug prioritization rule</td></tr>
-      <tr><td><b>Existing ATP / ATR</b></td><td>modality-aware read via <span class="mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span> → read the synced <span class="mono">.md</span></td><td>scenarios and results that already exist, don't reinvent or re-run</td></tr>
+      <tr><td><b>Existing ATP / ATR</b></td><td>TMS-aware read via <span class="mono">wit_work_item get &lt;KEY&gt;</span> → read the synced <span class="mono">.md</span></td><td>scenarios and results that already exist, don't reinvent or re-run</td></tr>
       <tr><td><b>Implementation plan + code</b></td><td>real files, APIs, test IDs</td><td>validate design vs implementation</td></tr>
       <tr><td><b><span class="mono">business-domain-context</span></b></td><td>canonical entity and process names (<span class="mono">bun run context:map business-domain-context</span>)</td><td>vocabulary for titles, steps and preconditions</td></tr>
     </tbody>
   </table>
   <div class="callout warn"><h4>Validation against source code: mandatory before documenting</h4><p>The ATP was written BEFORE the code existed. Grep for <span class="mono">data-testid=</span>, route handlers, API routes and text formats; every divergence goes into a <b>Refinement Notes</b> section of the TC. Skipping this step is the #1 cause of invalid automated tests later.</p></div>
-  <div class="notes">Detailed reads ALWAYS go through the sync script (acli view returns null on custom fields). Typical discrepancies: an assumed API that is really SSR/direct DB; "based on N reviews" vs the real "(N reviews)"; hardcoded IDs vs a variable pattern.</div>
+  <div class="notes">Detailed reads ALWAYS go through the sync script (wit_work_item get returns null on custom fields). Typical discrepancies: an assumed API that is really SSR/direct DB; "based on N reviews" vs the real "(N reviews)"; hardcoded IDs vs a variable pattern.</div>
 </section>
 
 <!-- 10 · PHASE 1 CRAFT: IDENTITY + CROSS-CUTTING -->
@@ -742,18 +742,18 @@ Component Value = ROI × (1 + 0.2 × N)
 <!-- 13 · PHASE 2 VERDICTS -->
 <section class="slide" data-title="Phase 2 · verdicts">
   <p class="kicker">phase 2: prioritize · exactly one of three, there is no fourth</p>
-  <h2 class="h2" data-anim="fade-up">Candidate · Manual · Deferred: the modality changes the <span class="grad">verb</span></h2>
+  <h2 class="h2" data-anim="fade-up">Candidate · Manual · Deferred: the TMS changes the <span class="grad">verb</span></h2>
   <table class="dtable tight">
-    <thead><tr><th>Verdict</th><th>Triggered by</th><th>Where it goes</th><th>Phase 3 (<span class="mono">auto</span>): jira-native</th><th>Phase 3 (<span class="mono">auto</span>): jira-xray</th></tr></thead>
+    <thead><tr><th>Verdict</th><th>Triggered by</th><th>Where it goes</th><th>Phase 3 (<span class="mono">auto</span>): Azure DevOps</th></tr></thead>
     <tbody>
-      <tr><td><b>Candidate</b></td><td>ROI &gt; 3.0 · OR 1.5-3.0 + prior bug · OR critical happy path</td><td>feeds <span class="mono">/test-automation</span></td><td rowspan="2">the <span class="mono">Test</span> work item is <b>CREATED</b> (C + M only)</td><td rowspan="2">the <span class="mono">Test</span> already exists (sprint-testing Planning) → it is <b>PROMOTED</b> to the <b>Regression Test Plan (RTP)</b> (+ optional feature <span class="mono">TS:</span>), label <span class="mono">regression-candidate</span>, and <b>ENRICHED</b> (rich Gherkin, parameterization, edge cases)</td></tr>
+      <tr><td><b>Candidate</b></td><td>ROI &gt; 3.0 · OR 1.5-3.0 + prior bug · OR critical happy path</td><td>feeds <span class="mono">/test-automation</span></td><td rowspan="2">the <span class="mono">Test</span> already exists (sprint-testing Planning) → it is <b>PROMOTED</b> to the <b>Regression Test Plan (RTP)</b> (+ optional feature <span class="mono">TS:</span>), label <span class="mono">regression-candidate</span>, and <b>ENRICHED</b> (rich Gherkin, parameterization, edge cases)</td></tr>
       <tr><td><b>Manual</b></td><td>ROI 0.5-1.5 and not automatable, or explicitly manual-only</td><td>manual regression suite (terminal)</td></tr>
-      <tr><td><b>Deferred</b></td><td>ROI &lt; 0.5 · OR failed a filter · OR one-time validation · OR fits none of the rows above (it is the default bucket)</td><td>out of regression (terminal, revisitable)</td><td><b>NOT created</b>: stays in the report and in the Jira comment</td><td>the sprint Test stays <b>unpromoted</b>; it is not deleted</td></tr>
+      <tr><td><b>Deferred</b></td><td>ROI &lt; 0.5 · OR failed a filter · OR one-time validation · OR fits none of the rows above (it is the default bucket)</td><td>out of regression (terminal, revisitable)</td><td>the sprint Test stays <b>unpromoted</b>; it is not deleted</td></tr>
     </tbody>
   </table>
   <div class="callout ok"><h4>Three layers, three counts: the healthy shape</h4><p><span class="grad"><b>analyzed 80 → documented 12 → automated 8</b></span>. A test enters the repository because it will be re-run, never to reach a count. If &gt;50% end up Candidate/Manual → reapply the filters more strictly: <b>most should be Deferred</b>.</p></div>
   <div class="callout"><h4>The agent scores. The person signs.</h4><p>The agent derives scenarios by technique, computes the ROI and <b>proposes</b> the verdict. <b>Every verdict is signed by the person</b>, same as the regression epic and the Test Set. CSA autonomy <b>2</b>, separate verifier <b>recommended</b>: a second agent re-reads the verdicts against the ATR. The &gt;50% Candidate/Manual alarm gets answered, not ignored.</p></div>
-  <div class="notes">The verdict (arithmetic) is identical in both modalities; what changes is the Phase 3 verb: with {{TC_CREATION_STAGE}} = auto, CREATE (native) vs PROMOTE + ENRICH (xray); the other two values fix the verb in both. Deferred is never a deletion. Anti-pattern D4: never skip ROI scoring. Agentic contract of the stage: agentic-qa-core/references/stage-gates.md.</div>
+  <div class="notes">The verdict (arithmetic) is identical; what changes is the Phase 3 verb: with {{TC_CREATION_STAGE}} = auto, CREATE (native) vs PROMOTE + ENRICH (azure-devops); the other two values fix the verb in both. Deferred is never a deletion. Anti-pattern D4: never skip ROI scoring. Agentic contract of the stage: agentic-qa-core/references/stage-gates.md.</div>
 </section>
 
 <!-- 14 · PHASE 3 CONTAINERS -->
@@ -761,12 +761,12 @@ Component Value = ROI × (1 + 0.2 × N)
   <p class="kicker">phase 3: document · container preflight</p>
   <h2 class="h2" data-anim="fade-up">Epic · Test Set · Test Plan: three different things</h2>
   <div class="grid g3 mt-m anim-stagger-list">
-    <div class="card"><h4>Regression Epic</h4><p class="small dim">= the <b>"QA Test Repository"</b> process epic. Resolved <i>found-or-created</i> by JQL (<span class="mono">type = Epic AND summary ~ "QA Test Repository"</span>); if missing, <b>ask before creating</b> and cache the key in <span class="mono">.agents/project.yaml</span>. Every documented TC is parented here, never to a product epic.</p><span class="tag mt-s">repository umbrella</span></div>
+    <div class="card"><h4>Regression Epic</h4><p class="small dim">= the <b>"QA Test Repository"</b> process epic. Resolved <i>found-or-created</i> by WIQL (<span class="mono">type = Epic AND summary ~ "QA Test Repository"</span>); if missing, <b>ask before creating</b> and cache the key in <span class="mono">.agents/project.yaml</span>. Every documented TC is parented here, never to a product epic.</p><span class="tag mt-s">repository umbrella</span></div>
     <div class="card"><h4>Test Set, two altitudes</h4><p class="small dim"><b>Per-Story ATS (mandatory)</b>: <span class="mono">ATS: {US_ID}: {story title}</span>, third artifact of the ATP/ATR/ATS family, parent "QA Test Artifacts", components inherited from the Story. Its <span class="mono">is tested by</span> link to the Story is what fills the coverage panel. <b>Feature-level <span class="mono">TS:</span> (optional)</b>: <span class="mono">TS: {EPIC|module}: Validate {feature}</span>, groups smoke/regression, components optional. Native without a Test Set work type → direct TC↔Story links.</p><span class="tag mt-s">coverage</span></div>
-    <div class="card"><h4>Test Plan</h4><p class="small dim"><b>Execution / regression scope</b>, the set of Tests that runs for a release or cycle. In jira-xray the ATP IS a Test Plan issue (parent: "QA Master Test Plan" epic). The <b>RTP</b> (<span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>) is the long-lived regression Test Plan under that same epic: destination of every TC promoted with the <span class="mono">regression-candidate</span> label, and it is never completed: each regular <span class="mono">/regression-testing</span> run writes its <b>RTR</b> (Test Execution <span class="mono">RTR: {scope-id}: Regression Testing</span>) against it; the STR is left for sprint close.</p><span class="tag mt-s">execution</span></div>
+    <div class="card"><h4>Test Plan</h4><p class="small dim"><b>Execution / regression scope</b>, the set of Tests that runs for a release or cycle. In Azure DevOps the ATP IS a Test Plan issue (parent: "QA Master Test Plan" epic). The <b>RTP</b> (<span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>) is the long-lived regression Test Plan under that same epic: destination of every TC promoted with the <span class="mono">regression-candidate</span> label, and it is never completed: each regular <span class="mono">/regression-testing</span> run writes its <b>RTR</b> (Test Execution <span class="mono">RTR: {scope-id}: Regression Testing</span>) against it; the STR is left for sprint close.</p><span class="tag mt-s">execution</span></div>
   </div>
   <div class="callout"><h4>Three-axis model (defect-management-doctrine.md)</h4><p><b>Parent</b> = QA process bucket (Test → "QA Test Repository" · ATP → "QA Master Test Plan" · ATR and ATS → "QA Test Artifacts") · <b>issue-link</b> = the originating Story · <b>components</b> = the affected product module. Three separate axes; the parent never carries the product trace.</p></div>
-  <div class="notes">People routinely merge these containers. Epic = the whole repository; ATS = the per-Story Set that gives coverage (optional TS: groups by feature); Test Plan = execution scope. In jira-native with the Test Set work type the ATS exists anyway (membership = TC→ATS links); without the work type, direct TC↔Story links + Regression Epic + label.</div>
+  <div class="notes">People routinely merge these containers. Epic = the whole repository; ATS = the per-Story Set that gives coverage (optional TS: groups by feature); Test Plan = execution scope.</div>
 </section>
 
 <!-- 15 · PHASE 3 LINKING + NAMING -->
@@ -784,12 +784,12 @@ Component Value = ROI × (1 + 0.2 × N)
      + ATP↔ATR link (plan/results, 1:1)
 4  for each TC:
      TC→ATS link (both modalities)
-     + xray: Xray-internal membership
+     + azure-devops: Test Suite membership
      ATP/ATR lists derived from the ATS
      direct TC→Story = valid last resort
 5  for each PROMOTED TC:
      FIRST title re-derived and verified
-     xray  → feature TS: (optional) + RTP
+     azure-devops  → feature TS: (optional) + RTP
              + regression-candidate label
      native→ feature/Epic label</div>
     <div>
@@ -800,33 +800,33 @@ Component Value = ROI × (1 + 0.2 × N)
           <tr><td><b>ATR</b></td><td><span class="mono">ATR: {STORY-KEY}: Story Testing</span></td></tr>
           <tr><td><b>ATS</b></td><td><span class="mono">ATS: {US_ID}: {story title}</span>, mandatory per Story, even with 1 TC</td></tr>
           <tr><td><b>RTP</b></td><td><span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>, long-lived regression plan, one per project: destination of every promoted TC</td></tr>
-          <tr><td><b>TC</b></td><td><span class="mono">{US_ID}: TC#: should &lt;outcome&gt; [when &lt;condition&gt;] [given &lt;pre&gt;]</span>, prefix ALWAYS the US key, in every modality</td></tr>
+          <tr><td><b>TC</b></td><td><span class="mono">{US_ID}: TC#: should &lt;outcome&gt; [when &lt;condition&gt;] [given &lt;pre&gt;]</span>, prefix ALWAYS the US key</td></tr>
           <tr><td><b>Grouping</b></td><td><span class="mono">TS: {EPIC|module}: Validate {feature}</span>, optional feature-level grouper (Test Set / <span class="mono">describe()</span>)</td></tr>
         </tbody>
       </table>
       <div class="callout warn" style="margin-top:12px"><h4>Orphan = a TC with NO path to the Story</h4><p>No ATS, no ATP, no direct link → <span class="mono">test-documentation</span> in <span class="mono">repair-traceability</span> mode verifies the cascade <span class="mono">TC→ATS→Story → TC→ATP→Story → TC→Story</span>. D7: an ATR is never linked to two ATPs (1:1). It rejects titles like "Login test", "Login - error", "TC1: Test form".</p></div>
     </div>
   </div>
-  <div class="notes">Coverage verified live: ONLY the ATS→Story link (or direct Test↔Story links) fills the panel; ATP→Story and ATR→Story links are administrative traceability. Resolution cascade: TC→ATS→Story (primary) → TC→ATP→Story (placement, does not cover the panel) → direct TC→Story (valid last resort; the defect is having no path at all). TC membership in an ATS is always a TC→ATS link in both modalities; jira-xray also writes the Xray-internal membership (GraphQL via /xray-cli), never instead of the link. TC in ATP / ATR stays Xray-internal. Canon: traceability-linking.md §9.</div>
+  <div class="notes">Coverage verified live: ONLY the ATS→Story link (or direct Test↔Story links) fills the panel; ATP→Story and ATR→Story links are administrative traceability. Resolution cascade: TC→ATS→Story (primary) → TC→ATP→Story (placement, does not cover the panel) → direct TC→Story (valid last resort; the defect is having no path at all). TC membership in an ATS is always a TC→ATS link. TC in ATP / ATR stays Test Suite. Canon: traceability-linking.md §9.</div>
 </section>
 
 <!-- 16 · PHASE 3 CREATE TCs -->
 <section class="slide" data-title="Phase 3 · create the TCs">
-  <p class="kicker">phase 3: document · the verb per modality, TC by TC</p>
-  <h2 class="h2" data-anim="fade-up">Creating the TCs: a matrix by modality</h2>
+  <p class="kicker">phase 3: document · the verb per TMS, TC by TC</p>
+  <h2 class="h2" data-anim="fade-up">Creating the TCs: a matrix by TMS</h2>
   <table class="dtable tight">
     <thead><tr><th>Stack</th><th>Manual test</th><th>Candidate (automatable)</th></tr></thead>
     <tbody>
-      <tr><td><b>Xray on Jira</b></td><td><b>Two steps</b>: (1) <span class="mono">Create Test type=Manual</span> <b>WITHOUT</b> inline steps (Xray Cloud silently drops them), (2) <span class="mono">Add Test Step</span> one by one (verify with <span class="mono">Get Test</span>), then <span class="mono">Update Issue</span> with the full Description</td><td><span class="mono">Create Test type=Cucumber gherkin=…</span> + <span class="mono">Update Issue</span> with the Description template</td></tr>
-      <tr><td><b>Jira native</b></td><td><span class="mono">Create Issue issueType=Test</span>, Description = steps table</td><td><span class="mono">Create Issue issueType=Test</span>, Description = Gherkin + full template</td></tr>
+      <tr><td><b>Azure DevOps Test Plans on Azure DevOps</b></td><td><b>Two steps</b>: (1) <span class="mono">Create Test type=Manual</span> <b>WITHOUT</b> inline steps (Azure DevOps silently drops them), (2) <span class="mono">Add Test Step</span> one by one (verify with <span class="mono">Get Test</span>), then <span class="mono">Update Issue</span> with the full Description</td><td><span class="mono">Create Test type=Cucumber gherkin=…</span> + <span class="mono">Update Issue</span> with the Description template</td></tr>
+      <tr><td><b>Azure DevOps native</b></td><td><span class="mono">Create Issue issueType=Test</span>, Description = steps table</td><td><span class="mono">Create Issue issueType=Test</span>, Description = Gherkin + full template</td></tr>
     </tbody>
   </table>
   <div class="grid g2 mt-m">
-    <div class="callout warn" style="margin-top:0"><h4>The Xray two-call rule</h4><p>One <span class="mono">Create Test</span> (registers in Xray) + one <span class="mono">Update Issue</span> (pastes the Description). Skipping the second leaves a TC with no readable documentation in Jira: the most common silent failure.</p></div>
-    <div class="callout" style="margin-top:0"><h4>Anti-patterns D1 · D6</h4><p><b>Never</b> hand-write ADF JSON: rich-text bodies (ATP, ATR, Test description) are written in Markdown, converted and validated with the <span class="mono">.agents/skills/acli/scripts/md-to-adf.ts</span> converter, and what gets published is the resulting ADF JSON; through the CLI, <span class="mono">acli</span> never converts Markdown on its own. <b>Never</b> invent a <span class="mono">customfield_NNNNN</span>: run <span class="mono">bun run jira:sync-fields --force</span> and resolve by <span class="mono">{{jira.&lt;slug&gt;}}</span>.</p></div>
+    <div class="callout warn" style="margin-top:0"><h4>The Azure DevOps Test Plans two-call rule</h4><p>One <span class="mono">Create Test</span> (registers in Azure DevOps Test Plans) + one <span class="mono">Update Issue</span> (pastes the Description). Skipping the second leaves a TC with no readable documentation in Azure DevOps: the most common silent failure.</p></div>
+    <div class="callout" style="margin-top:0"><h4>Anti-patterns D1 · D6</h4><p><b>Never</b> hand-build HTML for rich-text bodies (ATP, ATR, Test description): write Markdown and send it with <span class="mono">format: Markdown</span> so the MCP converts it, then read it back. <b>Never</b> invent a field reference name: read the work item type with <span class="mono">wit_work_item</span> (<span class="mono">get_type</span>).</p></div>
   </div>
   <p class="foot-note">Description always with the full template: Related Story · Priority · ROI · Prior bugs · Test Design (gherkin/steps) · Variables · Implementation Code · Architecture · Test IDs · Preconditions · Expected Results. Every TC created: parent "QA Test Repository", <b>components</b> = the affected product module, <b>assignee</b> = the session user, set at creation.</p>
-  <div class="notes">This phase's dispatch is the only parallel one: N &gt; 10 TCs → subagents in chunks of 5-10 (see the orchestration slide). Each subagent loads /xray-cli or /acli depending on modality and runs this serial flow for its chunk.</div>
+  <div class="notes">This phase's dispatch is the only parallel one: N &gt; 10 TCs → subagents in chunks of 5-10 (see the orchestration slide). Each subagent loads azure-devops MCP or azure-devops MCP depending on TMS and runs this serial flow for its chunk.</div>
 </section>
 
 <!-- 17 · PHASE 3 GHERKIN -->
@@ -835,10 +835,10 @@ Component Value = ROI × (1 + 0.2 × N)
   <h2 class="h2" data-anim="fade-up">High-quality Gherkin: <span class="grad">variables, never hard data</span></h2>
   <div class="grid g2t mt-m">
     <div class="terminal">
-      <div class="bar"><span class="td"></span><span class="td"></span><span class="td"></span><span>TC · UPEX-101.feature</span></div>
-<pre><span class="cmt">@critical @regression @automation-candidate @UPEX-101</span>
+      <div class="bar"><span class="td"></span><span class="td"></span><span class="td"></span><span>TC · 12101.feature</span></div>
+<pre><span class="cmt">@critical @regression @automation-candidate @12101</span>
 <span class="kw">Scenario Outline:</span> should show auth error when password is incorrect
-  <span class="cmt">"""  Bugs covered: UPEX-202 · Related Story: UPEX-101 · ROI: 4.0  """</span>
+  <span class="cmt">"""  Bugs covered: 12202 · Related Story: 12101 · ROI: 4.0  """</span>
   <span class="cmt"># === PRECONDITIONS ===</span>
   <span class="kw">Given</span> a verified user exists with <span class="str">{email}</span>
   <span class="cmt"># === ACTION ===</span>
@@ -870,13 +870,13 @@ Component Value = ROI × (1 + 0.2 × N)
     <tbody>
       <tr><td><b>Candidate</b></td><td><span class="mono">automation_review_from_ready</span> and then <span class="mono">approve_to_automate</span></td><td><span class="mono">candidate</span>: what <span class="mono">/test-automation</span> picks up</td></tr>
       <tr><td><b>Manual</b></td><td><span class="mono">for_manual</span>, <b>from <span class="mono">ready</span></b>, never via <span class="mono">in_review</span>: that edge does not exist in the catalog. A TC already in <span class="mono">candidate</span> goes down with <span class="mono">manual_execution_from_candidate</span></td><td><span class="mono">manual</span></td></tr>
-      <tr><td><b>Deferred</b></td><td>none</td><td><span class="mono">ready</span> (jira-xray: the unpromoted sprint Test · jira-native: no TC was created)</td></tr>
+      <tr><td><b>Deferred</b></td><td>none</td><td><span class="mono">ready</span> (Azure DevOps: the unpromoted sprint Test)</td></tr>
     </tbody>
   </table>
   <ul class="blist anim-stagger-list">
-    <li><b>Never skip states.</b> Rework only via <span class="mono">back_from_&lt;state&gt;</span>. Slugs come from <span class="mono">.agents/jira-workflows.json</span> (<span class="mono">{{jira.transition.test_case.&lt;slug&gt;}}</span>), never hardcoded literal names.</li>
+    <li><b>Never skip states.</b> Rework only via <span class="mono">back_from_&lt;state&gt;</span>. Slugs come from <span class="mono">the Azure DevOps process definition</span> (<span class="mono">{{azure-devops.transition.test_case.&lt;slug&gt;}}</span>), never hardcoded literal names.</li>
     <li><b>The ATS closes here.</b> <span class="mono">/sprint-testing</span> Reporting leaves it at <span class="mono">designing</span> on purpose as the hand-off marker; after the ROI verdict Documentation closes it via <span class="mono">done</span>.</li>
-    <li><b>Unmapped slug</b> (renamed states or an old catalog): fallback from <span class="mono">artifact-lifecycle.md</span> §4. List the live transitions, propose the closest synonym in ONE question, fire the live id if you say yes and recommend <span class="mono">bun run jira:sync-workflows</span>. A TC never stays in <span class="mono">draft</span> because of a slug that didn't resolve.</li>
+    <li><b>Unmapped slug</b> (renamed states or an old catalog): fallback from <span class="mono">artifact-lifecycle.md</span> §4. List the live transitions, propose the closest synonym in ONE question, fire the live id if you say yes and recommend <span class="mono">wit_work_item get_type</span>. A TC never stays in <span class="mono">draft</span> because of a slug that didn't resolve.</li>
     <li><b>Base labels per TC.</b> scope: <span class="mono">regression</span> almost always, <span class="mono">smoke</span> only for the critical path (10-20% of the suite), + <span class="mono">e2e</span>/<span class="mono">integration</span>/<span class="mono">functional</span> · state: <span class="mono">automation-candidate</span> ↔ <span class="mono">manual-only</span> mutually exclusive; on merge → <span class="mono">automated</span>.</li>
   </ul>
   <div class="notes">Two independent fields: Test Status (workflow: where it is in its life) vs Execution Status (the last run). "Candidate" with a last run of FAIL is a valid combination. Canon for the verdict → state map: agentic-qa-core/references/artifact-lifecycle.md §1 and §1.1.</div>
@@ -889,14 +889,14 @@ Component Value = ROI × (1 + 0.2 × N)
   <div class="steps s4 anim-stagger-list">
     <div class="step"><div class="num">1</div><h4>Re-derive</h4><p>The title comes from the TC's Precondition + Action + verifiable result, never from the wording of the sprint outline.</p></div>
     <div class="step"><div class="num">2</div><h4>Keep the prefix</h4><p><span class="mono">{US_ID}: TC#:</span> does not change. <span class="mono">#</span> is a stable index within the Story: if a sibling ended up Deferred, the gap stays.</p></div>
-    <div class="step"><div class="num">3</div><h4>Rewrite</h4><p>If the live summary differs, <span class="mono">[ISSUE_TRACKER_TOOL] Update Issue</span>: the summary is a Jira field, it never goes through <span class="mono">[TMS_TOOL]</span>.</p></div>
+    <div class="step"><div class="num">3</div><h4>Rewrite</h4><p>If the live summary differs, <span class="mono">[ISSUE_TRACKER_TOOL] Update Issue</span>: the summary is a Azure DevOps field, it never goes through <span class="mono">[TMS_TOOL]</span>.</p></div>
     <div class="step"><div class="num">4</div><h4>Verify, only then promote</h4><p>Valid title → <span class="mono">regression-candidate</span> label + RTP. The old → new change is recorded in <span class="mono">progress.md</span>.</p></div>
   </div>
   <div class="grid g2 mt-l">
-    <div class="card"><h4>The RTP, one per project</h4><p class="small dim"><span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>, parent "QA Master Test Plan", find-or-create (ask before creating). <b>Assignee = you at creation</b>: Xray rejects membership edits on a Test Plan that isn't yours; if you find someone else's, ask before reassigning. It moves to <span class="mono">ready</span> with the first promotion and <b>stays there</b>, never <span class="mono">complete</span>. Manual enters the same RTP with <span class="mono">manual-only</span>; Deferred never does. <span class="mono">/test-automation</span> and <span class="mono">/regression-testing</span> read from there: a Candidate outside the RTP does not exist downstream.</p></div>
+    <div class="card"><h4>The RTP, one per project</h4><p class="small dim"><span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>, parent "QA Master Test Plan", find-or-create (ask before creating). <b>Assignee = you at creation</b>: Azure DevOps Test Plans rejects membership edits on a Test Plan that isn't yours; if you find someone else's, ask before reassigning. It moves to <span class="mono">ready</span> with the first promotion and <b>stays there</b>, never <span class="mono">complete</span>. Manual enters the same RTP with <span class="mono">manual-only</span>; Deferred never does. <span class="mono">/test-automation</span> and <span class="mono">/regression-testing</span> read from there: a Candidate outside the RTP does not exist downstream.</p></div>
     <div class="card"><h4>Group into e2e flows</h4><p class="small dim">A group = one journey that a spec runs end to end, named as a journey ("Checkout, guest purchase", not "Checkout tests"). A TC used by 2+ flows is an atomic component (a Steps module in KATA): it is listed under each flow and its count is the <span class="mono">N</span> of the Component value. It is written in the <b>RTP description, <span class="mono">## Regression flows</span> section</b> (the durable copy) and as a column in <span class="mono">COVERAGE-MATRIX</span>. A Candidate with no flow is an alarm, not a category.</p></div>
   </div>
-  <div class="notes">"Title on promotion" and RTP handoff sections in SKILL.md. The title rule holds for every write path: jira-xray (a sprint Test selected into the RTP) and jira-native (a Stage 4 Test created from a sprint outline). In jira-native the promotion also travels in the Test's labels; /regression-testing describes how it reads that. Lifecycle: the RTP is born in planning, designed → ready, never complete; a feature TS stays in designing until its Epic closes; Preconditions stay in active.</div>
+  <div class="notes">"Title on promotion" and RTP handoff sections in SKILL.md. The title rule holds for every write path: Azure DevOps (a sprint Test selected into the RTP). Lifecycle: the RTP is born in planning, designed → ready, never complete; a feature TS stays in designing until its Epic closes; Preconditions stay in active.</div>
 </section>
 
 <!-- 20 · PHASE 3 REPORTS + DURABLE RECORD -->
@@ -925,11 +925,11 @@ Component Value = ROI × (1 + 0.2 × N)
     <ul class="blist" style="margin-top:0">
       <li><b>Neither report is a deliverable.</b> They exist only on the machine that ran the session; nothing downstream depends on them. A re-run on the same <span class="mono">&lt;scope&gt;</span> overwrites its own pair.</li>
       <li><b>Durable record.</b> Candidate and Manual: the Tests with their ROI comment. Deferred creates no item, so its list is mirrored in the comment on the left.</li>
-      <li><b><span class="mono">test-cases/</span> is a <span class="mono">[SYNC]</span> cache.</b> The skill runs <span class="mono">bun run jira:sync-issues get &lt;STORY_KEY&gt;</span> and READS <span class="mono">test-cases/TEST-&lt;KEY&gt;-&lt;slug&gt;.md</span>; it never writes there. It is recovered with <span class="mono">bun run context:hydrate</span>. What is Xray-internal (Preconditions, Test Set membership) is completed by <span class="mono">bun xray test enrich</span>.</li>
+      <li><b><span class="mono">test-cases/</span> is a <span class="mono">[SYNC]</span> cache.</b> The skill runs <span class="mono">wit_work_item get &lt;STORY_KEY&gt;</span> and READS <span class="mono">test-cases/TEST-&lt;KEY&gt;-&lt;slug&gt;.md</span>; it never writes there. It is recovered with <span class="mono">wit_work_item (MCP azure-devops)</span>. Test Suite membership is read with the <span class="mono">testplan</span> tool.</li>
       <li><b>Checkpoint + Archive.</b> Each phase and each parallel chunk is appended to <span class="mono">progress.md</span>; with both reports and the Deferred comment ready, the session is archived in <span class="mono">.session/.archive/…</span> + <span class="mono">mem_session_summary</span>. Partial failure (429s) → not archived: resume picks the chunks back up.</li>
     </ul>
   </div>
-  <div class="notes">&lt;scope&gt; is the same value as the session folder: &lt;JIRA-KEY&gt;, &lt;module-slug&gt; or &lt;YYYY-MM-DD&gt;-adhoc. .context/reports/README.md explains why the folder is ignored. bun xray test enrich is a /xray-cli command: load that skill before invoking it.</div>
+  <div class="notes">&lt;scope&gt; is the same value as the session folder: &lt;WORK-ITEM-ID&gt;, &lt;module-slug&gt; or &lt;YYYY-MM-DD&gt;-adhoc. .context/reports/README.md explains why the folder is ignored.</div>
 </section>
 
 <!-- 21 · STAGE CLOSE -->
@@ -955,9 +955,9 @@ Component Value = ROI × (1 + 0.2 × N)
     <div>
       <div class="terminal">
         <div class="bar"><span class="td"></span><span class="td"></span><span class="td"></span><span>footer, in the chat only</span></div>
-<pre><span class="o">Skills loaded: test-documentation, acli, xray-cli
+<pre><span class="o">Skills loaded: test-documentation, azure-devops MCP, azure-devops MCP
 MCPs used: none
-CLIs used: acli, bun (xray, jira:sync-issues)
+CLIs used: azure-devops MCP, bun (azure-devops, wit_work_item)
 Testing levels touched:
 - API: 6 Candidates
 - UI/E2E: 2 Candidates, 1 Manual
@@ -966,7 +966,7 @@ Refinements proposed: 0</span></pre>
       </div>
       <ul class="blist">
         <li><b>Framing: curation.</b> "Testing levels" says how the TCs processed in the session split by level; a level that was expected but not touched says <b>none</b>.</li>
-        <li><b>Screenshots</b>, if any: relative path, captured as they happen and consolidated at close. Footer and screenshots go <b>to the chat only</b>, never to a Jira comment or the ATR.</li>
+        <li><b>Screenshots</b>, if any: relative path, captured as they happen and consolidated at close. Footer and screenshots go <b>to the chat only</b>, never to a Azure DevOps comment or the ATR.</li>
         <li><b>Lessons</b> are proposed in <span class="mono">.session/test-documentation/&lt;scope&gt;/refinements.md</span>; they are never applied to the live skill.</li>
       </ul>
     </div>
@@ -979,16 +979,16 @@ Refinements proposed: 0</span></pre>
   <p class="kicker">who does what: command center + subagents</p>
   <h2 class="h2" data-anim="fade-up">The main thread decides; the subagents write</h2>
   <div class="grid g3 mt-m anim-stagger-list">
-    <div class="card"><h4>Inline (orchestrator)</h4><p class="small dim">Phases -1, 0, 1 and 2: resume, modality, analysis and verdicts live in the main thread; planning and deciding are not delegated.</p><span class="tag mt-s">judgment</span></div>
-    <div class="card"><h4>Parallel (Phase 3, N &gt; 10)</h4><p class="small dim">Chunks of ~5-10 TCs per subagent, <b>cap = 10 subagents</b> (Jira/Xray throttle and return 429; the cap is in SKILL.md §Subagent Dispatch). Each subagent loads <span class="mono">/xray-cli</span> or <span class="mono">/acli</span>. N ≤ 10 → inline.</p><span class="tag mt-s">fan-out</span></div>
+    <div class="card"><h4>Inline (orchestrator)</h4><p class="small dim">Phases -1, 0, 1 and 2: resume, TMS, analysis and verdicts live in the main thread; planning and deciding are not delegated.</p><span class="tag mt-s">judgment</span></div>
+    <div class="card"><h4>Parallel (Phase 3, N &gt; 10)</h4><p class="small dim">Chunks of ~5-10 TCs per subagent, <b>cap = 10 subagents</b> (Azure DevOps throttle and return 429; the cap is in SKILL.md §Subagent Dispatch). Each subagent loads <span class="mono">azure-devops MCP</span> or <span class="mono">azure-devops MCP</span>. N ≤ 10 → inline.</p><span class="tag mt-s">fan-out</span></div>
     <div class="card"><h4>Error protocol</h4><p class="small dim">Subagent failure → <b>STOP</b>, report the partial state (which TCs landed, which didn't, with keys/errors) and offer <b>retry / skip / abort</b>. No auto-fix, no rollback.</p><span class="tag mt-s">safety</span></div>
   </div>
   <table class="dtable tight">
     <thead><tr><th>Need</th><th>Tool</th><th>Note</th></tr></thead>
     <tbody>
-      <tr><td>Detailed reads (custom fields, ACs, ATP/ATR, comments)</td><td><span class="mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span></td><td>read the synced <span class="mono">.md</span>, <span class="mono">acli view</span> returns null on custom fields</td></tr>
-      <tr><td>TMS writes (Test / Plan / Execution / link / transition)</td><td><span class="mono">/xray-cli</span> (jira-xray) · <span class="mono">/acli</span> (jira-native + generic Jira)</td><td>load the skill BEFORE invoking the binary</td></tr>
-      <tr><td>Field / workflow IDs</td><td><span class="mono">bun run jira:sync-fields</span> + <span class="mono">{{jira.&lt;slug&gt;}}</span></td><td>anti-pattern D6</td></tr>
+      <tr><td>Detailed reads (custom fields, ACs, ATP/ATR, comments)</td><td><span class="mono">wit_work_item get &lt;KEY&gt;</span></td><td>read the synced <span class="mono">.md</span>, <span class="mono">wit_work_item get</span> returns null on custom fields</td></tr>
+      <tr><td>TMS writes (Test / Plan / Execution / link / transition)</td><td><span class="mono">azure-devops MCP</span> (Azure DevOps)</td><td>load the skill BEFORE invoking the binary</td></tr>
+      <tr><td>Field / workflow IDs</td><td><span class="mono">wit_work_item get_type</span> + <span class="mono">{{azure-devops.&lt;slug&gt;}}</span></td><td>anti-pattern D6</td></tr>
       <tr><td>Source code validation</td><td>Grep / Read on the repo</td><td>no live environment, code reading only</td></tr>
     </tbody>
   </table>
@@ -1001,25 +1001,25 @@ Refinements proposed: 0</span></pre>
   <h2 class="h2" data-anim="fade-up">A documentation run, end to end</h2>
   <div class="terminal mt-m">
     <div class="bar"><span class="td"></span><span class="td"></span><span class="td"></span><span>claude-code</span></div>
-<pre><span class="p">&gt; </span><span class="c">/test-documentation UPEX-202 (turn this closed bug into a regression test)</span>
+<pre><span class="p">&gt; </span><span class="c">/test-documentation 12202 (turn this closed bug into a regression test)</span>
 
-<span class="o">[Mode]       document (default). [Preflight] acli + xray-cli OK → GREEN.</span>
-<span class="o">[Phase -1]   No previous session for UPEX-202. [Phase 0] jira-xray ({{TMS_CLI}} = bun xray, the Xray API answers)</span>
+<span class="o">[Mode]       document (default). [Preflight] azure-devops MCP + azure-devops MCP OK → GREEN.</span>
+<span class="o">[Phase -1]   No previous session for 12202. [Phase 0] Azure DevOps (the azure-devops MCP answers)</span>
 <span class="o">            · TC_CREATION_STAGE auto → verb: promote. Both sticky in plan.md.</span>
-<span class="o">[Phase 1]    jira:sync-issues get UPEX-202 + Story UPEX-101 (--include-comments).</span>
+<span class="o">[Phase 1]    wit_work_item get 12202 + Story 12101 (--include-comments).</span>
 <span class="o">            Grep: data-testid="login-error" confirmed · route /api/auth/login.</span>
 <span class="o">[Phase 2]    F2 prior bug = YES. ROI = (4×5×4)/(2×1)/10 = 4.0 → CANDIDATE.</span>
 <span class="o">            Golden rule: it did not come from a failed Test → CREATE (noted in progress.md).</span>
-<span class="o">[Phase 3]    Plan: Cucumber Test "UPEX-101: TC2: should show auth error when password</span>
+<span class="o">[Phase 3]    Plan: Cucumber Test "12101: TC2: should show auth error when password</span>
 <span class="o">            is incorrect" · parent QA Test Repository · components Auth · assignee me</span>
-<span class="o">            · TC→ATS link UPEX-410 + Xray membership · tests → UPEX-202</span>
-<span class="o">            · RTP UPEX-12 + regression-candidate · flow "Login, registered user". Proceed?</span>
+<span class="o">            · TC→ATS link 12410 + Azure DevOps Test Plans membership · tests → 12202</span>
+<span class="o">            · RTP 12012 + regression-candidate · flow "Login, registered user". Proceed?</span>
 <span class="p">&gt; </span><span class="c">y</span>
-<span class="o">  UPEX-540 created (Create Test + Update Issue) · draft → … → candidate · RTP in ready.</span>
-<span class="o">  sync get UPEX-101 → test-cases/TEST-UPEX-540-….md read. [LOCAL] reports written;</span>
+<span class="o">  12540 created (Create Test + Update Issue) · draft → … → candidate · RTP in ready.</span>
+<span class="o">  sync get 12101 → test-cases/TEST-12540-….md read. [LOCAL] reports written;</span>
 <span class="o">  Deferred: none. Verifier: all YES or N/A · footer printed in the chat.</span></pre>
   </div>
-  <div class="notes">Every rule in the deck is visible here: mode, preflight, resume, modality gate + {{TC_CREATION_STAGE}}, plan-first, read via the sync script, code grep, the prior-bug rule, ROI with its /10, the reuse-or-create golden rule (and the promote-to-create fallback when there is no sprint Test), naming, parent + components + assignee, TC→ATS link plus the Xray membership, promotion to the RTP with an e2e flow, reading the synced cache, local reports, verifier and footer. All behind one confirmation before writing. ATS UPEX-410 already existed from /sprint-testing Planning.</div>
+  <div class="notes">Every rule in the deck is visible here: mode, preflight, resume, TMS gate + {{TC_CREATION_STAGE}}, plan-first, read via the sync script, code grep, the prior-bug rule, ROI with its /10, the reuse-or-create golden rule (and the promote-to-create fallback when there is no sprint Test), naming, parent + components + assignee, TC→ATS link plus the Azure DevOps Test Plans membership, promotion to the RTP with an e2e flow, reading the synced cache, local reports, verifier and footer. All behind one confirmation before writing. ATS 12410 already existed from /sprint-testing Planning.</div>
 </section>
 
 <!-- 24 · CLOSE -->

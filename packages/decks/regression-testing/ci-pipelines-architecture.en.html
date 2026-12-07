@@ -1015,11 +1015,11 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <div class="node q" data-j="int" style="left:0;top:20px"><div class="nm">IntegrationTests</div><div class="ds">bun run test:integration</div><div class="st">queued</div></div>
           <div class="node q" data-j="e2e" style="left:245px;top:20px"><div class="nm">E2ETests</div><div class="ds">bun run test:e2e · needs int</div><div class="st">queued</div></div>
           <div class="node q" data-j="allure" style="left:490px;top:0"><div class="nm">allure-report</div><div class="ds">merges + publishes</div><div class="st">queued</div></div>
-          <div class="node q" data-j="xray" style="left:490px;top:125px"><div class="nm">XrayImport</div><div class="ds">atc_results → RTR</div><div class="st">queued</div></div>
+          <div class="node q" data-j="azure-devops" style="left:490px;top:125px"><div class="nm">TmsSync</div><div class="ds">atc_results → RTR</div><div class="st">queued</div></div>
         </div>
         <div class="ctl mt-m"><button class="btn primary" id="jg-play">▶ normal night</button><button class="btn" id="jg-fail">▶ the API fails</button><button class="btn sm" id="jg-reset">reset</button></div>
         <div class="small dim mt-s" id="jg-log" style="min-height:52px;line-height:1.3"></div>
-        <div class="callout mt-s"><h4>Two that test, two that count</h4><p>The first two run Playwright and upload evidence. The last two test nothing: they <b>consume</b> the artifacts to produce the report (for humans) and the import (for the TMS). Separating them lets them run in parallel, run even if the suite failed, and each be switched off on its own: <code class="k">generate_allure=false</code> turns one off; <code class="k">TMS_PROVIDER=jira</code> turns the other off.</p></div>
+        <div class="callout mt-s"><h4>Two that test, two that count</h4><p>The first two run Playwright and upload evidence. The last two test nothing: they <b>consume</b> the artifacts to produce the report (for humans) and the import (for the TMS). Separating them lets them run in parallel, run even if the suite failed, and each be switched off on its own: <code class="k">generate_allure=false</code> turns one off; <code class="k">TMS_PROVIDER=azure-devops</code> turns the other off.</p></div>
       </div>
       <div>
         <table class="tbl tight">
@@ -1027,7 +1027,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <tr><td><b>IntegrationTests</b></td><td class="mono">integration-allure-results · integration-test-results</td><td>always (root of the graph)</td></tr>
           <tr><td><b>E2ETests</b></td><td class="mono">e2e-allure-results · e2e-test-results · e2e-playwright-report · e2e-failure-evidence</td><td>Integration finished <b>successfully</b></td></tr>
           <tr><td><b>allure-report</b></td><td class="mono">merged-allure-results-{env}</td><td>both finished (however) and <code class="k">generate_allure != 'false'</code></td></tr>
-          <tr><td><b>XrayImport</b></td><td>nothing: it writes to Xray</td><td>both finished (however) and <code class="k">vars.TMS_PROVIDER</code> is xray</td></tr>
+          <tr><td><b>TmsSync</b></td><td>nothing: it writes to Azure DevOps Test Plans</td><td>both finished (however) and <code class="k">vars.TMS_PROVIDER</code> is azure-devops</td></tr>
         </table>
       </div>
     </div>
@@ -1137,12 +1137,12 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
       <div class="trow"><span class="lb">int</span><div class="track"></div><div class="bar" data-j="int" data-w="17%" style="left:0">IntegrationTests · 6 min</div></div>
       <div class="trow"><span class="lb">e2e</span><div class="track"></div><div class="bar b2" data-j="e2e" data-w="71%" style="left:17%">E2ETests · 25 min</div></div>
       <div class="trow"><span class="lb">allure</span><div class="track"></div><div class="bar b3" data-j="allure" data-w="11%" style="left:88%">4 min</div></div>
-      <div class="trow"><span class="lb">xray</span><div class="track"></div><div class="bar b4" data-j="xray" data-w="8%" style="left:88%">3 min</div></div>
+      <div class="trow"><span class="lb">azure-devops</span><div class="track"></div><div class="bar b4" data-j="azure-devops" data-w="8%" style="left:88%">3 min</div></div>
       <div class="axis"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:35</span></div>
     </div>
     <div class="small dim log" id="tl-log" style="line-height:1.55"></div>
     <div class="cards c3 mt-m">
-      <div class="card acc"><h4>What is left at the end</h4><p>the artifacts in the Ch 7 table, with their retention · the report at <code class="k">/staging/regression/&lt;run&gt;/</code> (last 10) · the run summary with the link · the Test Runs updated in the Xray RTR.</p></div>
+      <div class="card acc"><h4>What is left at the end</h4><p>the artifacts in the Ch 7 table, with their retention · the report at <code class="k">/staging/regression/&lt;run&gt;/</code> (last 10) · the run summary with the link · the Test Runs updated in the Azure DevOps Test Plans RTR.</p></div>
       <div class="card acc2"><h4>What does NOT happen on its own</h4><p>Nobody classifies the failures or issues GO / NO-GO: the agent does that with <code class="k">/regression-testing</code>, reading the merged folder and <code class="k">--log-failed</code>. CI produces evidence; the verdict is human-assisted.</p></div>
       <div class="card acc3"><h4>What could also happen</h4><p>The Slack job is written and commented out at the end of the file: a webhook with the result per job and buttons to the run and the report. Uncommenting it is a team decision, not a technical change.</p></div>
     </div>
@@ -1184,7 +1184,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
     <div>
       <p class="part-no">Chapter 08</p>
       <h1 class="h1">From the runner to the TMS: <span class="grad">results and write-back</span></h1>
-      <p class="lede">Where each thing shows up when the run ends, and how the results flow back to Jira/Xray without anyone copying them by hand: the RTR, the <code class="k">execution_key</code> and the decision matrix that governs every import.</p>
+      <p class="lede">Where each thing shows up when the run ends, and how the results flow back to Azure DevOps without anyone copying them by hand: the RTR, the <code class="k">execution_key</code> and the decision matrix that governs every import.</p>
       <div class="goals"><span>Actions UI · artifacts · Allure · Playwright report · traces</span><span>RTR / STR · execution_key · AUTO_SYNC · TMS_PROVIDER</span></div>
     </div>
     <div class="notes">Ch 8. The write-back as it stands after the RTR ladder (ADR-0002).</div>
@@ -1203,7 +1203,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
       <tr><td><b>What happened on screen?</b></td><td>Playwright HTML report + traces</td><td class="mono">gh run download &lt;RUN_ID&gt; -n e2e-playwright-report</td><td>trace viewer: DOM, network, console step by step. <code class="k">trace: 'retain-on-failure'</code> in the config</td></tr>
       <tr><td><b>Evidence for the bug</b></td><td>failure artifact</td><td class="mono">gh run download &lt;RUN_ID&gt; -n e2e-failure-evidence -D ./analysis/evidence/</td><td>screenshots, traces, videos (if <code class="k">video_record=true</code>)</td></tr>
       <tr><td><b>The raw data to analyze</b></td><td>merged artifact</td><td class="mono">gh run download &lt;RUN_ID&gt; -n merged-allure-results-staging</td><td>one JSON per test: status, message, labels (testId = ATC, suite, severity)</td></tr>
-      <tr><td><b>What ended up in the TMS?</b></td><td>Jira / Xray</td><td>the run's RTR (Test Execution)</td><td>one Test Run per ATC with PASSED / FAILED, imported from <code class="k">reports/atc_results.json</code> with each Test's key</td></tr>
+      <tr><td><b>What ended up in the TMS?</b></td><td>Azure DevOps</td><td>the run's RTR (Test Execution)</td><td>one Test Run per ATC with PASSED / FAILED, imported from <code class="k">reports/atc_results.json</code> with each Test's key</td></tr>
     </table>
     <div class="callout mt-m"><h4>Order of truth for the analysis</h4><p><code class="k">/regression-testing</code> fixes the source of each thing: the <b>counts</b> come from <code class="k">reports/test-outcomes.json</code> (Allure only if the file is missing, and the report says so); the <b>detail of each failure</b> comes from <b>Allure results JSON &gt; Playwright <code class="k">results.json</code> &gt; logs</b>. Logs are the last resort, not the first. And Allure's <code class="k">suite</code> label derives from the Playwright tag that also chose the scope in CI: one taxonomy, zero reconciliation.</p></div>
     </div>
@@ -1217,15 +1217,15 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
     <h2 class="h2">Write-back: <span class="grad">the run record is born before the run</span></h2>
     <div class="flow even">
       <div class="fn k"><div class="t">1 · /regression-testing creates the RTR</div><div class="d">Test Execution <code class="k">RTR: staging-2026-09-23: Regression Testing</code>, parent "QA Test Artifacts", <code class="k">testPlan</code> → RTP, environment + assignee at creation.</div><div class="r">BEFORE the trigger</div></div><div class="fa">→</div>
-      <div class="fn"><div class="t">2 · fire with the key</div><div class="d"><code class="k">gh workflow run regression.yml -f environment=staging -f execution_key=UPEX-482</code></div><div class="r">workflow_dispatch input</div></div><div class="fa">→</div>
+      <div class="fn"><div class="t">2 · fire with the key</div><div class="d"><code class="k">gh workflow run regression.yml -f environment=staging -f execution_key=12482</code></div><div class="r">workflow_dispatch input</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">3 · the workflow receives it</div><div class="d"><code class="k">STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key || secrets.STP_EXECUTION_KEY }}</code></div><div class="r">regression.yml, env STP_EXECUTION_KEY · input wins over the secret</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">4 · KATA leaves atc_results.json</div><div class="d">Reporter <code class="k">KataReporter</code> → <code class="k">reports/atc_results.json</code> in each job; uploaded as <code class="k">*-atc-results</code>.</div><div class="r">tests/KataReporter.ts</div></div><div class="fa">→</div>
-      <div class="fn g"><div class="t">5 · XrayImport imports</div><div class="d"><code class="k">bun run xray:payload</code> (one entry per ATC, no <code class="k">testInfo</code>) and <code class="k">bun xray import xray</code> into <code class="k">${STP_EXECUTION_KEY}</code>. It never creates a Test.</div><div class="r">XrayImport job</div></div><div class="fa">→</div>
+      <div class="fn g"><div class="t">5 · TmsSync registers</div><div class="d"><code class="k">bun run test:sync</code> (one entry per ATC) comments on each Test Case through the <code class="k">azure-devops</code> MCP. It never creates a Test Case.</div><div class="r">TmsSync job</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">6 · the agent closes</div><div class="d">Comments GO / CAUTION / NO-GO ON the RTR and transitions it to close. The RTP is not touched.</div><div class="r">Phase 3 of the skill</div></div>
     </div>
     <div class="split eq mt-m">
       <ul class="blist" style="margin-top:0">
-        <li><b>Why before.</b> The Xray import only writes inside an Execution that already exists. If you give it just the project, it mints a new parentless Execution on every run (XrayImport job comment). Creating it first guarantees parent, plan and owner.</li>
+        <li><b>Why before.</b> The Azure DevOps Test Plans import only writes inside an Execution that already exists. If you give it just the project, it mints a new parentless Execution on every run (TmsSync job comment). Creating it first guarantees parent, plan and owner.</li>
         <li><b>One RTR per verdict.</b> Re-run for an environment failure before the verdict → same key. Re-run after a verdict → new RTR (<code class="k">#2</code>). A closed one is never reopened.</li>
         <li><b>The secret is the cron's fallback.</b> A scheduled run has no inputs; <code class="k">STP_EXECUTION_KEY</code> as a secret gives it a destination. The name stayed for compatibility; the semantics changed.</li>
       </ul>
@@ -1242,21 +1242,20 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
   <!-- 19. MATRIZ -->
   <section class="slide" data-title="The write-back matrix">
     <div class="body">
-    <p class="kicker">simulator: flip the three switches and see which steps really run</p>
-    <h2 class="h2">The matrix: <span class="grad">AUTO_SYNC × TMS_PROVIDER × execution_key</span></h2>
+    <p class="kicker">simulator: flip the two switches and see which steps really run</p>
+    <h2 class="h2">The matrix: <span class="grad">AUTO_SYNC × TMS_PROVIDER</span></h2>
     <div class="split" id="wbm" style="grid-template-columns:280px 1fr">
       <div>
         <div class="card"><h4>Run configuration</h4>
           <div class="tog on mt-s" id="wbm-auto"><span class="sw"></span><span><b>AUTO_SYNC</b> <span class="dim2">(secret)</span></span></div>
           <label class="small dim mt-m" style="display:block">TMS_PROVIDER <span class="dim2">(repo variable)</span></label>
-          <select class="sel mt-s" id="wbm-prov" style="width:100%"><option value="xray">xray (Test Executions)</option><option value="jira">jira (status per Test issue)</option></select>
-          <div class="tog on mt-m" id="wbm-key"><span class="sw"></span><span><b>execution_key</b> <span class="dim2">(input or secret)</span></span></div>
+          <select class="sel mt-s" id="wbm-prov" style="width:100%"><option value="azure-devops">azure-devops</option><option value="none">none</option></select>
         </div>
-        <div class="callout mt-m"><h4>Three switches, one idea</h4><p>Everything is <b>opt-in and non-blocking</b>: a repo without a TMS sees a notice, never a red. The suite is green or red because of the tests; the write-back never changes that color (<code class="k">continue-on-error</code> on the import).</p></div>
+        <div class="callout mt-m"><h4>Two switches, one idea</h4><p>Everything is <b>opt-in and non-blocking</b>: a repo without a TMS sees a notice, never a red. The suite is green or red because of the tests; the write-back never changes that color (<code class="k">continue-on-error</code> on the sync).</p></div>
       </div>
       <div>
         <div class="steps-out" id="wbm-out"></div>
-        <p class="small dim2 mt-s">The expressions are the file's own. Note the design detail: with xray, the "Sync … to TMS" steps in each job are skipped because XrayImport already imports the same <code class="k">reports/atc_results.json</code> (step comment: "two imports of the same runs is a double-import, not a safety net"). The <code class="k">test:sync</code> step reads <code class="k">reports/atc_results.json</code>, which KataReporter writes when Playwright exits: that is why it is a separate step and never a teardown.</p>
+        <p class="small dim2 mt-s">The expressions are the file's own. The <code class="k">test:sync</code> step reads <code class="k">reports/atc_results.json</code>, which KataReporter writes when Playwright exits: that is why it is a separate step and never a teardown.</p>
       </div>
     </div>
     </div>
@@ -1270,13 +1269,13 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
     <h2 class="h2">Where did the results go?</h2>
     <div class="quiz two">
       <div class="qitem">
-        <div class="qq"><span class="qn">Q5</span><span>You trigger smoke.yml by hand without <code class="k">execution_key</code>. <code class="k">AUTO_SYNC=true</code>, <code class="k">TMS_PROVIDER=xray</code>. What reaches Xray?</span></div>
+        <div class="qq"><span class="qn">Q5</span><span>You trigger smoke.yml by hand without <code class="k">execution_key</code>. <code class="k">AUTO_SYNC=true</code>, <code class="k">TMS_PROVIDER=azure-devops</code>. What reaches Azure DevOps Test Plans?</span></div>
         <div class="opts">
           <div class="opt"><span class="mk">A</span><span>The @critical tests are imported into the latest regression's RTR (secret STP_EXECUTION_KEY)</span></div>
           <div class="opt" data-correct="1"><span class="mk">B</span><span>Nothing: smoke does not read the secret, and without a key the sync step is skipped on purpose</span></div>
-          <div class="opt"><span class="mk">C</span><span>Xray creates a new Test Execution for the smoke</span></div>
+          <div class="opt"><span class="mk">C</span><span>Azure DevOps Test Plans creates a new Test Execution for the smoke</span></div>
         </div>
-        <div class="qexp"><b>Nothing, by design.</b> smoke.yml sets <code class="k">STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}</code> with no fallback to the secret, and the <code class="k">if</code> of the Sync Results to TMS step demands a key when the provider is xray. Importing the @critical tests into the RTR would flip Test Runs of a full verdict (<code class="k">env</code> block comment). Not C either: an import without a destination is avoided precisely because it would mint orphans.</div>
+        <div class="qexp"><b>Nothing, by design.</b> smoke.yml sets <code class="k">STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}</code> with no fallback to the secret, and the <code class="k">if</code> of the Sync Results to TMS step demands a key when the provider is azure-devops. Importing the @critical tests into the RTR would flip Test Runs of a full verdict (<code class="k">env</code> block comment). Not C either: an import without a destination is avoided precisely because it would mint orphans.</div>
       </div>
       <div class="qitem">
         <div class="qq"><span class="qn">Q6</span><span>Thursday's regression came out NO-GO, the bug was fixed and now you re-run. Which execution_key do you use?</span></div>
@@ -1369,7 +1368,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
         </ul>
       </div>
       <div>
-        <div class="callout warn"><h4>What changes in the write-back</h4><p>A run fired by the app does not go through <code class="k">/regression-testing</code>, so nobody created the RTR beforehand. Options: the app passes no key (the import is skipped with a ::warning, the Allure report is still published), or a previous step creates the RTR with <code class="k">bun xray</code> and passes it as an input. The second one preserves "one RTR per verdict".</p></div>
+        <div class="callout warn"><h4>What changes in the write-back</h4><p>A run fired by the app does not go through <code class="k">/regression-testing</code>, so nobody created the RTR beforehand. Options: the app passes no key (the import is skipped with a ::warning, the Allure report is still published), or a previous step creates the RTR with <code class="k">azure-devops MCP</code> and passes it as an input. The second one preserves "one RTR per verdict".</p></div>
         <div class="callout mt-m"><h4>What does NOT change</h4><p>Neither the suite's skeleton nor the report nor the failure classification. The trigger is the only line that moves. That is why it was worth learning the skeleton first.</p></div>
         <p class="small dim2 mt-s">Sources: GitHub docs <i>reuse-workflows</i>, <i>events-that-trigger-workflows</i> (repository_dispatch, deployment_status), <i>deploy-to-environment</i>; industry patterns: post-deploy E2E with dispatch (oneuptime, qaskills) and cross-trigger repos (AST-LW/math-operations-e2e).</p>
       </div>
@@ -2544,7 +2543,7 @@ $$('.trig').forEach(function(t){
     var html = '<span class="cm"># what the GitHub form sends, written with the gh CLI</span>\n<span class="p">$</span> ' + cmd.replace(/</g,'&lt;');
     html += '\n\n<span class="cm"># inside the workflow:</span>\n TEST_ENV = <span class="hi">' + env + '</span>   <span class="cm">(github.event.inputs.environment || \'staging\')</span>';
     html += '\n generate_allure = <span class="hi">' + (allure?'true':'false') + '</span>   <span class="cm">(arrives as a STRING in github.event.inputs)</span>';
-    html += '\n STP_EXECUTION_KEY = <span class="hi">' + (key||'\'\'') + '</span>   <span class="cm">' + (key?'(the Xray import DOES run)':'(empty → the "Sync Results to TMS" step is skipped on xray)') + '</span>';
+    html += '\n STP_EXECUTION_KEY = <span class="hi">' + (key||'\'\'') + '</span>   <span class="cm">' + (key?'(the Azure DevOps Test Plans import DOES run)':'(empty → the "Sync Results to TMS" step is skipped on azure-devops)') + '</span>';
     out.innerHTML = html;
   }
   $$('#dform select,#dform input').forEach(function(el){ el.addEventListener('input',render); el.addEventListener('change',render); });
@@ -2577,8 +2576,8 @@ $$('.cron').forEach(function(c){
       function(){ if(failInt){ set('int','fail','failure ✗'); say('<b>00:06</b> · IntegrationTests <b style="color:var(--bad)">fails</b>. Its <span class="mono">upload-artifact</span> run anyway (<span class="mono">if: always()</span>).'); } else { set('int','ok','success ✓'); say('<b>00:06</b> · IntegrationTests is green. Artifacts uploaded.'); } },
       function(){ if(failInt){ set('e2e','skip','skipped (needs failed)'); say('<b>00:06</b> · <span class="mono">E2ETests</span> has <span class="mono">needs: IntegrationTests</span> without <span class="mono">if: always()</span> → <b>skipped</b>. If the API is broken, we do not burn 60 min of browser.'); } else { set('e2e','run','in_progress'); say('<b>00:06</b> · <span class="mono">E2ETests</span> starts on a NEW runner (that is why it reinstalls bun and browsers).'); } },
       function(){ if(!failInt){ set('e2e','ok','success ✓'); say('<b>00:31</b> · E2E is green.'); } },
-      function(){ set('allure','run','in_progress'); set('xray','run','in_progress'); say('<b>'+(failInt?'00:07':'00:32')+'</b> · <span class="mono">allure-report</span> and <span class="mono">XrayImport</span> run in parallel: both <span class="mono">needs: [IntegrationTests, E2ETests]</span> + <span class="mono">if: always()</span>, so they run even if something failed or was skipped.'); },
-      function(){ set('allure','ok','success ✓'); set('xray','ok','success ✓'); say('<b>'+(failInt?'00:10':'00:35')+'</b> · Report published at <span class="mono">/staging/regression/</span>. Whatever JUnit exists is imported into the RTR (or skipped with a ::warning if there is no <span class="mono">execution_key</span>).'); }
+      function(){ set('allure','run','in_progress'); set('azure-devops','run','in_progress'); say('<b>'+(failInt?'00:07':'00:32')+'</b> · <span class="mono">allure-report</span> and <span class="mono">TmsSync</span> run in parallel: both <span class="mono">needs: [IntegrationTests, E2ETests]</span> + <span class="mono">if: always()</span>, so they run even if something failed or was skipped.'); },
+      function(){ set('allure','ok','success ✓'); set('azure-devops','ok','success ✓'); say('<b>'+(failInt?'00:10':'00:35')+'</b> · Report published at <span class="mono">/staging/regression/</span>. Whatever JUnit exists is imported into the RTR (or skipped with a ::warning if there is no <span class="mono">execution_key</span>).'); }
     ];
     var i=0; function next(){ if(i>=steps.length) return; steps[i++](); timer=setTimeout(next, 1100); } next();
   }
@@ -2639,33 +2638,23 @@ $$('.ifsim').forEach(function(box){
   sel.addEventListener('change',ev); ev();
 });
 
-/* ---- write-back matrix (AUTO_SYNC / TMS_PROVIDER / execution_key) ---- */
+/* ---- write-back matrix (AUTO_SYNC / TMS_PROVIDER) ---- */
 (function(){
   var box = $('#wbm'); if(!box) return;
-  var tAuto = $('#wbm-auto'), sProv = $('#wbm-prov'), tKey = $('#wbm-key'), out = $('#wbm-out');
+  var tAuto = $('#wbm-auto'), sProv = $('#wbm-prov'), out = $('#wbm-out');
   function on(t){ return t.classList.contains('on'); }
   function render(){
-    var auto = on(tAuto), prov = sProv.value, key = on(tKey);
+    var auto = on(tAuto), prov = sProv.value;
     var lines = [];
     function row(name, cond, runs, why){ lines.push('<div class="step-row '+(runs?'runs':'skips')+'"><span><span class="nm">'+name+'</span><span class="cond">'+cond+'</span></span><span>'+(runs?'runs':'skipped')+'</span></div>'+(why?'<div class="small dim2" style="margin:-2px 0 4px 4px">'+why+'</div>':''));  }
-    // smoke/sanity step
-    var s1 = auto && (prov!=='xray' || key);
-    row('Sync Results to TMS <span class="dim2">(smoke.yml · sanity.yml)</span>', 'always() &amp;&amp; AUTO_SYNC==\'true\' &amp;&amp; (TMS_PROVIDER!=\'xray\' || STP_EXECUTION_KEY!=\'\')', s1,
-      !auto ? 'AUTO_SYNC off: nothing reaches the TMS. It is the master switch (AUTO_SYNC secret).' : (prov==='xray' && !key ? 'xray mode without execution_key: skipped on purpose. A smoke cannot write inside the regression RTR.' : (prov==='xray' ? 'Xray + explicit key: imports the ATC runs into THAT execution.' : 'jira-native: writes one status per Test issue; no key needed.')));
-    // regression per-job sync
-    var s2 = auto && prov!=='xray';
-    row('Sync Integration/E2E Results to TMS <span class="dim2">(regression.yml, one step per job)</span>', 'always() &amp;&amp; AUTO_SYNC==\'true\' &amp;&amp; TMS_PROVIDER!=\'xray\'', s2,
-      prov==='xray' ? 'On xray it is skipped: the XrayImport job already imports the results per ATC; two imports = double import, not a safety net.' : (auto ? 'jira-native: each job writes its own results.' : ''));
-    // XrayImport job
-    var jobRuns = prov==='xray';
-    var imp = jobRuns && auto && key;
-    row('Job XrayImport <span class="dim2">(regression.yml)</span>', 'always() &amp;&amp; (vars.TMS_PROVIDER || \'xray\') == \'xray\'', jobRuns,
-      jobRuns ? '' : 'jira-native: the whole job is skipped SILENTLY (no annotation): a project without Xray must not see Xray noise.');
-    if(jobRuns) row('&nbsp;&nbsp;↳ gate steps · payload · Import Results to Xray', 'gates in bash: AUTO_SYNC · XRAY_CLIENT_* · STP_EXECUTION_KEY', imp,
-      !auto ? '::notice "Xray import skipped: AUTO_SYNC is not true" and exit 0 (never red).' : (!key ? '::warning "No execution key, so results were NOT imported". Importing without a destination would mint an orphan Test Execution per run.' : 'bun run xray:payload (one entry per integration + e2e ATC, no testInfo) and bun xray import xray into the RTR; an id that is not a Test key stops the job.'));
+    var runs = auto && prov==='azure-devops';
+    row('Sync Results to TMS <span class="dim2">(every suite workflow)</span>', 'always() &amp;&amp; AUTO_SYNC==\'true\' &amp;&amp; TMS_PROVIDER==\'azure-devops\'', runs,
+      !auto ? 'AUTO_SYNC off: nothing reaches the TMS. It is the master switch (AUTO_SYNC secret).' : (prov==='azure-devops' ? 'bun run test:sync: one structured comment per ATC on its Test Case, through the azure-devops MCP (CI signs in with az login and AZURE_DEVOPS_AUTH=azcli).' : 'TMS_PROVIDER is none: nothing is written, with a notice and never a red.'));
+    row('Native Test Runs <span class="dim2">(the CI pipeline publishing the JUnit)</span>', 'independent of AUTO_SYNC and of the MCP', true,
+      'The MCP has no tool to create Test Runs or record Test Results, so native runs come from the pipeline publishing the JUnit file Playwright already emits.');
     out.innerHTML = lines.join('');
   }
-  [tAuto,tKey].forEach(function(t){ t.addEventListener('click',function(){ t.classList.toggle('on'); render(); }); });
+  tAuto.addEventListener('click',function(){ tAuto.classList.toggle('on'); render(); });
   sProv.addEventListener('change',render); render();
 })();
 
@@ -2680,7 +2669,7 @@ $$('.ifsim').forEach(function(box){
       [0,'int','00:00 UTC: <span class="mono">schedule: cron \'0 0 * * *\'</span> wakes up <b>Regression Tests</b>. No inputs: <span class="mono">TEST_ENV</span> falls back to <span class="mono">\'staging\'</span>; <span class="mono">STP_EXECUTION_KEY</span> falls back to the secret.'],
       [1400,'e2e','~00:06: IntegrationTests finished green. E2ETests (<span class="mono">needs</span>) starts: new runner, checkout, bun, browsers, <span class="mono">bun run test:e2e</span>.'],
       [3600,'allure','~00:31: The last two jobs start in parallel. allure-report downloads both artifacts, merges them into <span class="mono">merged-allure-results</span> and publishes.'],
-      [3600,'xray','~00:31: XrayImport downloads <span class="mono">*-atc-results</span>, builds one entry per ATC and imports it into the RTR.'],
+      [3600,'azure-devops','~00:31: TmsSync downloads <span class="mono">*-atc-results</span>, builds one entry per ATC and imports it into the RTR.'],
       [5200,'','~00:35: Done. Job summary with the link <span class="mono">https://upex-galaxy.github.io/agentic-qa-boilerplate/staging/regression/</span>. Artifacts available for 10 days. The agent analyzes and issues GO / CAUTION / NO-GO (the how-it-works deck covers that).']
     ];
     script.forEach(function(s){ timer.push(setTimeout(function(){
@@ -2711,16 +2700,16 @@ $$('.ifsim').forEach(function(box){
     envs.split(',').forEach(function(e){ y += '          - '+e.trim()+'\n'; });
     if(video) y += '      video_record:\n        description: Enable Video Recording\n        required: true\n        default: false\n        type: boolean\n';
     y += '      generate_allure:\n        description: Generate Allure Report\n        required: true\n        default: true\n        type: boolean\n';
-    if(tms) y += '      execution_key:\n        description: \'Test Execution this run imports into (RTR / STR). Empty = Xray import skipped.\'\n        required: false\n        default: \'\'\n        type: string\n';
+    if(tms) y += '      execution_key:\n        description: \'Test Execution this run imports into (RTR / STR). Empty = Azure DevOps sync skipped.\'\n        required: false\n        default: \'\'\n        type: string\n';
     y += '\nconcurrency:\n  # Publishes to gh-pages: queue, never cancel (two overlapping deploys step on each other).\n  group: '+suite+'-${{ github.ref }}\n  cancel-in-progress: false\n\n';
     y += 'env:\n  CI: true\n  TEST_ENV: ${{ github.event.inputs.environment || \'staging\' }}\n';
     if(video) y += '  VIDEO: ${{ github.event.inputs.video_record || false }}\n';
     envs.split(',').forEach(function(e){ var E=e.trim().toUpperCase(); y += '  '+E+'_USER_EMAIL: ${{ secrets.'+E+'_USER_EMAIL }}\n  '+E+'_USER_PASSWORD: ${{ secrets.'+E+'_USER_PASSWORD }}\n'; });
-    if(tms) y += '  TMS_PROVIDER: ${{ vars.TMS_PROVIDER || \'xray\' }}\n  AUTO_SYNC: ${{ secrets.AUTO_SYNC || \'false\' }}\n  XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}\n  XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}\n  STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}\n';
+    if(tms) y += '  TMS_PROVIDER: ${{ vars.TMS_PROVIDER || \'azure-devops\' }}\n  AUTO_SYNC: ${{ secrets.AUTO_SYNC || \'false\' }}\n  AZURE_DEVOPS_ORG: ${{ secrets.AZURE_DEVOPS_ORG }}\n  AZURE_DEVOPS_PROJECT: ${{ secrets.AZURE_DEVOPS_PROJECT }}\n  STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key }}\n';
     y += '\njobs:\n  '+upper+'Test:\n    name: '+upper+' Test Suite\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    environment:\n      name: ${{ github.event.inputs.environment || \'staging\' }}\n\n    steps:\n';
     y += '      - name: Checkout Repo\n        uses: actions/checkout@v7\n        with:\n          fetch-depth: 1\n\n      - name: Setup Bun\n        uses: oven-sh/setup-bun@v2\n        with:\n          bun-version: latest\n\n      - name: Install Dependencies\n        run: bun install\n\n      - name: Validate Test Environment Variables\n        run: bun run test:env:check\n\n      - name: Install Playwright Browsers\n        run: bun run pw:install\n\n';
     y += '      - name: Run '+upper+' Tests on ${{ env.TEST_ENV }}\n        run: '+script+'\n\n';
-    if(tms) y += '      # After Playwright exits: reports/atc_results.json is written by KataReporter.onEnd()\n      - name: Sync Results to TMS\n        if: always() && env.AUTO_SYNC == \'true\' && (env.TMS_PROVIDER != \'xray\' || env.STP_EXECUTION_KEY != \'\')\n        run: bun run test:sync\n\n';
+    if(tms) y += '      # After Playwright exits: reports/atc_results.json is written by KataReporter.onEnd()\n      - name: Sync Results to TMS\n        if: always() && env.AUTO_SYNC == \'true\' && (env.TMS_PROVIDER != \'azure-devops\' || env.STP_EXECUTION_KEY != \'\')\n        run: bun run test:sync\n\n';
     y += '      - name: Upload Allure Results\n        if: always()\n        uses: actions/upload-artifact@v7\n        with:\n          name: '+suite+'-allure-results\n          path: allure-results/\n          retention-days: 10\n\n';
     y += '      - name: Upload Failure Evidence\n        if: failure()\n        uses: actions/upload-artifact@v7\n        with:\n          name: '+suite+'-failure-evidence\n          path: |\n            test-results/\n            playwright-report/\n          retention-days: 10\n\n';
     y += '      - name: Cleanup Workspace\n        if: always()\n        run: |\n          rm -rf node_modules allure-results test-results playwright-report\n';

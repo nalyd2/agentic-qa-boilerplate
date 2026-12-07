@@ -108,10 +108,10 @@
         </table>
       </div>
       <p>
-        Las tres comparten el mismo combustible: las variables de <code>.agents/project.yaml</code>
-        (nombre del proyecto, URLs por entorno, clave de Jira) y los catálogos de Jira en
-        <code>.agents/</code>. El agente los lee al empezar la sesión y resuelve los placeholders
-        <code>{{VAR}}</code> antes de actuar.
+        Las tres comparten el mismo combustible: las variables de
+        <code>.agents/project.yaml</code> (nombre del proyecto, URLs por entorno, organización y
+        proyecto de Azure DevOps). El agente las lee al empezar la sesión y resuelve los
+        placeholders <code>{{VAR}}</code> antes de actuar.
       </p>
       <div class="callout tip">
         <span class="callout-title">Con quién hablas</span>
@@ -178,8 +178,8 @@
             </tr>
             <tr>
               <td>
-                <code>gh</code>, <code>acli</code>, <code>playwright-cli</code>, <code>jq</code>,
-                <code>resend</code>, <code>rg</code>
+                <code>gh</code>, <code>playwright-cli</code>, <code>jq</code>, <code>resend</code>,
+                <code>rg</code>
               </td>
               <td>cualquiera</td>
               <td>
@@ -262,9 +262,9 @@ bun setup</code></pre>
             Antes de preguntar o escribir nada revisa la máquina: las herramientas, que haya al
             menos un agente, la carpeta del proyecto, la red y el disco. Cada fila sale como ok,
             aviso o bloqueo. Un bloqueo frena la corrida sin tocar nada (en la página, con un botón
-            "Volver a comprobar"); que falte <code>acli</code> o <code>engram</code> es solo un
-            aviso. Si faltan las dependencias, corre <code>bun install</code> por su cuenta. Cierra
-            con una única confirmación para empezar.
+            "Volver a comprobar"); que falte <code>engram</code> es solo un aviso. Si faltan las
+            dependencias, corre <code>bun install</code> por su cuenta. Cierra con una única
+            confirmación para empezar.
           </p>
         </li>
         <li>
@@ -299,17 +299,21 @@ bun setup</code></pre>
           <strong>Credenciales</strong>
           <p>
             Dónde viven los secretos: <code>.env</code> (por defecto) o un gestor (1Password, opción
-            avanzada). Luego las variables que usan los MCPs y las credenciales de Atlassian. Un
-            secreto que escribes en la página va enmascarado y solo llega a <code>.env</code>.
+            avanzada). Luego las variables que usan los MCPs. Azure DevOps no pide ningún secreto:
+            el inicio de sesión lo hace el propio MCP. Un secreto que escribes en la página va
+            enmascarado y solo llega a <code>.env</code>.
           </p>
         </li>
         <li>
-          <strong>Jira</strong>
+          <strong>Azure DevOps</strong>
           <p>
-            Autentica <code>acli</code>, sincroniza los catálogos (tu workspace, el estándar de
-            UPEX-Galaxy o saltarlo), te deja elegir los estados y transiciones del workflow que no
-            se resuelven solos y valida con <code>jira:check</code>. Si el login falla, una tarjeta
-            dice qué pasó y te deja reintentar.
+            Pide la organización y el proyecto (<code>AZURE_DEVOPS_ORG</code> y
+            <code>AZURE_DEVOPS_PROJECT</code>) y el método de inicio de sesión (<code
+              >interactive</code
+            >
+            o <code>azcli</code>). No guarda ningún token: el primer inicio de sesión ocurre en el
+            navegador, la primera vez que el agente usa el MCP <code>azure-devops</code>. La guía
+            está en <a href="setup/azure-devops.html">Setup</a>.
           </p>
         </li>
         <li>
@@ -399,7 +403,7 @@ bun setup</code></pre>
         </p>
       </div>
       <p>
-        Las conexiones con datos reales (Jira y Xray, la base de datos, la API) tienen su propia
+        Las conexiones con datos reales (Azure DevOps, la base de datos, la API) tienen su propia
         guía en <a href="setup/index.html">Setup</a>.
       </p>
 
@@ -432,13 +436,13 @@ bun setup</code></pre>
             <tr>
               <td>Ejemplos</td>
               <td>
-                <code>ATLASSIAN_API_TOKEN</code>, <code>XRAY_CLIENT_SECRET</code>,
-                <code>DBHUB_PASSWORD</code>; por ejemplo <code>LOCAL_USER_EMAIL</code> (nombre de
-                ejemplo del proyecto bajo prueba)
+                <code>DBHUB_PASSWORD</code>, <code>AZURE_DEVOPS_ORG</code> (no es secreto, pero es
+                config del runtime); por ejemplo <code>LOCAL_USER_EMAIL</code> (nombre de ejemplo
+                del proyecto bajo prueba)
               </td>
               <td>
                 <code>project.project_name</code>, URLs por entorno,
-                <code>issue_tracker.atlassian_url</code>
+                <code>issue_tracker</code> (<code>azure-devops</code>)
               </td>
             </tr>
             <tr>
@@ -455,10 +459,9 @@ bun setup</code></pre>
         </table>
       </div>
       <p>
-        La URL del sitio de Atlassian no va en <code>.env</code>: vive solo en
-        <code>.agents/project.yaml</code> y se lee con <code>bun run --silent jira:url</code>. Una
-        copia vieja en el entorno reconstruía la caché desde un Jira muerto sin avisar, por eso se
-        sacó de ahí.
+        Azure DevOps no tiene secretos en <code>.env</code>: solo el nombre de la organización, el
+        proyecto y el método de inicio de sesión. Ningún PAT ni token se guarda en el repo; el MCP
+        gestiona el inicio de sesión.
       </p>
 
       <h3 id="modelo-env">Cómo llega cada credencial a cada harness</h3>
@@ -560,8 +563,8 @@ pi         # Pi, pelado y nunca dentro de un loader</code></pre>
               <td><code>bun setup</code>, luego <code>.env</code> y reiniciar el agente</td>
               <td>
                 Dependencias, Engram, skills de la comunidad, MCPs cableados,
-                <code>.agents/project.yaml</code> relleno y los catálogos de Jira
-                (<code>jira-fields.json</code>, <code>jira-workflows.json</code>).
+                <code>.agents/project.yaml</code> relleno y el MCP <code>azure-devops</code>
+                registrado en cada harness.
               </td>
               <td>Clon nuevo o entorno reseteado.</td>
             </tr>
@@ -607,9 +610,8 @@ pi         # Pi, pelado y nunca dentro de un loader</code></pre>
               <td>
                 Docs al día (<code>bun run docs:check</code> y el cierre de cada skill), mapas
                 regenerados (<code>project-context</code> modos <code>data</code> /
-                <code>e2e</code> / <code>api</code> y <code>test-plan</code>), catálogos de Jira al
-                día (<code>jira:sync-*</code>, <code>jira:check</code>, <code>vars:check</code>) y
-                el framework actualizado con <code>bun sync</code>.
+                <code>e2e</code> / <code>api</code> y <code>test-plan</code>), variables validadas
+                (<code>vars:check</code>) y el framework actualizado con <code>bun sync</code>.
               </td>
               <td>Cuando aparece el drift. Trátalo como un warning del compilador.</td>
             </tr>
@@ -811,12 +813,10 @@ pi         # Pi, pelado y nunca dentro de un loader</code></pre>
               <td>
                 Los mapas HTML dentro de <code>business-data-context</code>,
                 <code>business-api-context</code> y <code>business-e2e-context</code>, y el Master
-                Test Plan, que se escribe en el Epic <code>QA Master Test Plan</code> de Jira. En
-                modo UPDATE rehace solo las secciones desactualizadas, muestra el diff y espera
-                aprobación. Tú abres un mapa en el navegador (carpeta "Mapas de contexto" de este
-                sitio); el agente lo lee con <code>bun run context:map &lt;slug&gt;</code> (<code
-                  >--section &lt;id&gt;</code
-                >
+                Test Plan, que se escribe en un Test Plan de Azure DevOps. En modo UPDATE rehace
+                solo las secciones desactualizadas, muestra el diff y espera aprobación. Tú abres un
+                mapa en el navegador (carpeta "Mapas de contexto" de este sitio); el agente lo lee
+                con <code>bun run context:map &lt;slug&gt;</code> (<code>--section &lt;id&gt;</code>
                 para una sola sección, <code>--list</code> para el índice), nunca el HTML crudo.
               </td>
             </tr>
@@ -836,7 +836,7 @@ pi         # Pi, pelado y nunca dentro de un loader</code></pre>
                                         |
                                         | el agente lo lee una vez por sesión
                                         v
-skills y plantillas con {{PROJECT_KEY}}, {{WEB_URL}}, {{jira.*}}
+skills y plantillas con {{PROJECT_KEY}}, {{WEB_URL}}
                                         |
                                         v
         valores reales antes de cada llamada a una herramienta</code></pre>
@@ -847,19 +847,6 @@ skills y plantillas con {{PROJECT_KEY}}, {{WEB_URL}}, {{jira.*}}
         <dd>
           Variable de sesión que calcula el skill en tiempo de ejecución (por ejemplo
           <code>&lt;&lt;ISSUE_KEY&gt;&gt;</code> a partir de la rama de git). Nunca se guarda.
-        </dd>
-        <dt><code>{{jira.&lt;slug&gt;}}</code></dt>
-        <dd>
-          Custom field portable de Jira. Se resuelve con <code>.agents/jira-required.yaml</code> y
-          el catálogo <code>.agents/jira-fields.json</code>.
-        </dd>
-        <dt>
-          <code>{{jira.work_type.*}}</code>, <code>{{jira.status.*}}</code>,
-          <code>{{jira.transition.*}}</code>
-        </dt>
-        <dd>
-          Referencias portables a tipos de issue, estados y transiciones, contra
-          <code>.agents/jira-workflows.json</code>.
         </dd>
       </dl>
       <p>
@@ -874,7 +861,7 @@ skills y plantillas con {{PROJECT_KEY}}, {{WEB_URL}}, {{jira.*}}
 subagente (contexto limpio)
    | carga el skill de la herramienta
    v
-/acli · /xray-cli · /playwright-cli · MCPs  --&gt;  ejecuta y reporta</code></pre>
+MCP azure-devops · /playwright-cli · otros MCPs  --&gt;  ejecuta y reporta</code></pre>
       <p>
         La conversación principal coordina y los subagentes hacen la lectura pesada. Cada briefing
         lleva siete partes: objetivo, docs de contexto, estándares del proyecto, skills a cargar,
@@ -925,10 +912,10 @@ subagente (contexto limpio)
         Claude Code, la config global de OpenCode, <code>codex mcp add</code> en Codex,
         <code>pi mcp add</code> en Pi) y los skills los resuelven por capacidad, sea cual sea el
         prefijo. Cómo conectarlos por harness:
-        <a href="variables-de-entorno.html#mcps">Variables de entorno</a>. El MCP de Atlassian
-        tampoco está: es opt-in y se documenta en
-        <code>.agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md</code>. Jira y Xray
-        se manejan con <code>acli</code> y <code>bun xray</code> (<a href="setup/jira-xray.html"
+        <a href="variables-de-entorno.html#mcps">Variables de entorno</a>. El MCP de Azure DevOps sí
+        viene declarado en el repo (<code>azure-devops</code>, arrancado por
+        <code>scripts/ado-mcp.ts</code>) y no lleva ningún secreto (<a
+          href="setup/azure-devops.html"
           >guía</a
         >).
       </p>
@@ -1076,7 +1063,7 @@ subagente (contexto limpio)
               <td><code>/sprint-conductor</code></td>
             </tr>
             <tr>
-              <td>Documentar tests en Jira/Xray con ROI</td>
+              <td>Documentar tests en Azure DevOps con ROI</td>
               <td><code>/test-documentation</code></td>
             </tr>
             <tr>
@@ -1096,30 +1083,19 @@ subagente (contexto limpio)
               <td>"publica la evidencia" (<code>evidence-artifact</code>)</td>
             </tr>
             <tr>
-              <td>Traer un issue de Jira con todos sus campos</td>
-              <td><code>bun run jira:sync-issues get &lt;KEY&gt; --include-comments</code></td>
+              <td>Traer un work item de Azure DevOps con todos sus campos</td>
+              <td>pídeselo al agente: usa <code>wit_work_item</code> (<code>get</code>)</td>
             </tr>
             <tr>
-              <td>Reconstruir la caché local de Jira</td>
-              <td><code>bun run context:hydrate</code></td>
+              <td>Registrar en Azure DevOps los resultados de una corrida</td>
+              <td><code>bun run test:sync</code></td>
             </tr>
             <tr>
               <td>Ver el mapa de cobertura y los huecos</td>
               <td><code>bun run tests:map</code></td>
             </tr>
             <tr>
-              <td>Catalogar campos, workflows o tipos de link de Jira</td>
-              <td>
-                <code>bun run jira:sync-fields</code> · <code>jira:sync-workflows</code> ·
-                <code>jira:sync-link-types</code>
-              </td>
-            </tr>
-            <tr>
-              <td>Verificar Jira contra el manifiesto</td>
-              <td><code>bun run jira:check</code></td>
-            </tr>
-            <tr>
-              <td>Validar los placeholders <code>{{VAR}}</code> y <code>{{jira.*}}</code></td>
+              <td>Validar los placeholders <code>{{VAR}}</code></td>
               <td><code>bun run vars:check</code></td>
             </tr>
             <tr>
@@ -1146,13 +1122,6 @@ subagente (contexto limpio)
               <td>
                 <code>bun run context:map &lt;slug&gt;</code> (<code>--list</code> ·
                 <code>--section &lt;id&gt;</code>)
-              </td>
-            </tr>
-            <tr>
-              <td>Sincronizar los Components de Jira o repuntar el repo a otra instancia</td>
-              <td>
-                <code>/jira-administration components</code> ·
-                <code>/jira-administration instance-migration</code>
               </td>
             </tr>
             <tr>
@@ -1295,9 +1264,9 @@ subagente (contexto limpio)
       <h3 id="skills-soporte">Setup, contexto, herramientas y soporte</h3>
       <p>
         El resto (onboarding, discovery, adaptación del framework, mapas de contexto, git,
-        administración de Jira, orquestación, revisión y los wrappers de CLI) son skills de soporte:
-        su fila en <code>.agents/skills/REGISTRY.md</code> dice cuándo se cargan y qué hacen. Las de
-        la comunidad las instala <code>bun setup</code> (listas <code>PROJECT_LEVEL_SKILLS</code> y
+        orquestación, revisión y los wrappers de CLI) son skills de soporte: su fila en
+        <code>.agents/skills/REGISTRY.md</code> dice cuándo se cargan y qué hacen. Las de la
+        comunidad las instala <code>bun setup</code> (listas <code>PROJECT_LEVEL_SKILLS</code> y
         <code>USER_LEVEL_SKILLS</code> en <code>cli/install.ts</code>).
       </p>
 
@@ -1345,10 +1314,10 @@ subagente (contexto limpio)
         copia). Se reconocen por prefijo: instalación, entorno y agentes (<code>setup</code>,
         <code>agents:*</code>, <code>harness:env</code> (retira copias viejas),
         <code>env:set</code>), instrucciones del agente (<code>instructions:*</code>), worktrees
-        (<code>worktree:*</code>), documentación (<code>docs*</code>), Jira, Xray y caché local
-        (<code>jira:*</code>, <code>xray</code>, <code>context:*</code>, <code>tests:map</code>),
-        tests y reportes (<code>test*</code>, <code>allure:*</code>), API y KATA
-        (<code>api:*</code>, <code>kata:*</code>), navegador (<code>browser:profiles</code>) y
+        (<code>worktree:*</code>), documentación (<code>docs*</code>), sincronización con Azure
+        DevOps y caché local (<code>test:sync</code>, <code>context:*</code>,
+        <code>tests:map</code>), tests y reportes (<code>test*</code>, <code>allure:*</code>), API y
+        KATA (<code>api:*</code>, <code>kata:*</code>), navegador (<code>browser:profiles</code>) y
         calidad del repo (<code>lint:*</code>, <code>format:*</code>, <code>types:check</code>,
         <code>vars:*</code>, <code>skills:*</code>, <code>repo:*</code>, <code>git:policy</code>).
         La lista por prefijo no es exhaustiva: hay scripts sueltos, como <code>sync</code> y
@@ -1446,8 +1415,8 @@ subagente (contexto limpio)
           rel="noopener"
         >
           <span class="badge">TMS</span>
-          <h3>xray-cli</h3>
-          <p>El workflow de Xray: Test, Plan, Execution e importaciones.</p>
+          <h3>Herramientas y MCP</h3>
+          <p>Cómo un skill llega a Azure DevOps, al navegador y a la web.</p>
         </a>
         <a
           class="card"
@@ -1499,9 +1468,9 @@ subagente (contexto limpio)
         </a>
         <div class="card">
           <span class="badge accent">Setup</span>
-          <h3><a href="setup/index.html">Conectar Jira, la base de datos y la API</a></h3>
+          <h3><a href="setup/index.html">Conectar Azure DevOps, la base de datos y la API</a></h3>
           <p>
-            Las tres guías: <a href="setup/jira-xray.html">Jira y Xray</a>,
+            Las tres guías: <a href="setup/azure-devops.html">Azure DevOps</a>,
             <a href="setup/dbhub.html">DBHub</a> y <a href="setup/openapi.html">OpenAPI</a>.
           </p>
         </div>

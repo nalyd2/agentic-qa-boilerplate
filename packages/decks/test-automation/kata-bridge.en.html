@@ -347,7 +347,7 @@ details.m-hint .hint-body p{font-size:.88rem;margin:.3rem 0}
   }
 
   <span class="tk-c">// login with valid credentials</span>
-  <span class="tk-f">@atc</span>(<span class="tk-s">'PROJ-111'</span>)
+  <span class="tk-f">@atc</span>(<span class="tk-s">'12111'</span>)
   <span class="tk-k">async</span> <span class="tk-f">loginSuccessfully</span>(credentials: LoginCredentials) {
     <span class="tk-k">await</span> <span class="tk-k">this</span>.<span class="tk-f">fillAndSubmitLoginForm</span>(credentials);
     <span class="tk-k">await</span> <span class="tk-f">expect</span>(<span class="tk-k">this</span>.page).not.<span class="tk-f">toHaveURL</span>(<span class="tk-c">/.*\/login.*/</span>);
@@ -357,11 +357,11 @@ details.m-hint .hint-body p{font-size:.88rem;margin:.3rem 0}
     </div>
     <div data-stagger>
       <div class="card hl"><h3>⚛️ ATC</h3><p><b>Acceptance Test Case</b>: a method that runs one <b>complete, atomic mini-flow</b>. Your usual <code class="pill">login()</code>, with an identity and rules.</p></div>
-      <div class="card" style="margin-top:.75rem"><h3>🏷️ PROJ-111</h3><p>Every ATC carries the <b>literal Jira key</b> of the ticket it covers: <b>traceability</b>, from the code to the documented test and back. Never a synthetic id or a template literal.</p></div>
+      <div class="card" style="margin-top:.75rem"><h3>🏷️ 12111</h3><p>Every ATC carries the <b>literal Azure DevOps key</b> of the ticket it covers: <b>traceability</b>, from the code to the documented test and back. Never a synthetic id or a template literal.</p></div>
       <div class="card" style="margin-top:.75rem"><h3>📦 An object instead of 2 params</h3><p>Look at the signature: <code class="pill">loginSuccessfully(credentials)</code> takes an object <code class="pill">{ email, password }</code>, and with 3+ values it's the house rule.</p></div>
     </div>
   </div>
-  <div class="notes"><p>ATC = the conceptual heart of KATA. The ATC IS the test case; @atc('PROJ-111') is its representation in code. It's their login() method from the whole series, elevated: identity (Jira key → traceability with the TMS), atomicity (rule on the next slide) and a signature convention. this.buildUrl("/login") shows the chain in action: UiBase builds the URL from config.baseUrl, which comes from TestContext. Zero hardcoded URLs. The term "atomic" is defined formally on the next slide; here "complete and independent" is enough.</p></div>
+  <div class="notes"><p>ATC = the conceptual heart of KATA. The ATC IS the test case; @atc('12111') is its representation in code. It's their login() method from the whole series, elevated: identity (Azure DevOps key → traceability with the TMS), atomicity (rule on the next slide) and a signature convention. this.buildUrl("/login") shows the chain in action: UiBase builds the URL from config.baseUrl, which comes from TestContext. Zero hardcoded URLs. The term "atomic" is defined formally on the next slide; here "complete and independent" is enough.</p></div>
 </section>
 
 <!-- 7 · ATC rules -->
@@ -454,12 +454,12 @@ details.m-hint .hint-body p{font-size:.88rem;margin:.3rem 0}
     <span class="tk-s">"api"</span>: [{
       <span class="tk-s">"name"</span>: <span class="tk-s">"AuthApi"</span>,
       <span class="tk-s">"relativePath"</span>: <span class="tk-s">"tests/components/api/AuthApi.ts"</span>,
-      <span class="tk-s">"atcs"</span>: [{ <span class="tk-s">"id"</span>: <span class="tk-s">"PROJ-101"</span>, <span class="tk-s">"method"</span>: <span class="tk-s">"authenticateSuccessfully"</span> }, …]
+      <span class="tk-s">"atcs"</span>: [{ <span class="tk-s">"id"</span>: <span class="tk-s">"12101"</span>, <span class="tk-s">"method"</span>: <span class="tk-s">"authenticateSuccessfully"</span> }, …]
     }],
     <span class="tk-s">"ui"</span>: [{
       <span class="tk-s">"name"</span>: <span class="tk-s">"LoginPage"</span>,
       <span class="tk-s">"relativePath"</span>: <span class="tk-s">"tests/components/ui/LoginPage.ts"</span>,
-      <span class="tk-s">"atcs"</span>: [{ <span class="tk-s">"id"</span>: <span class="tk-s">"PROJ-111"</span>, <span class="tk-s">"method"</span>: <span class="tk-s">"loginSuccessfully"</span> }, …]
+      <span class="tk-s">"atcs"</span>: [{ <span class="tk-s">"id"</span>: <span class="tk-s">"12111"</span>, <span class="tk-s">"method"</span>: <span class="tk-s">"loginSuccessfully"</span> }, …]
     }]
   }
 }</pre>
@@ -483,13 +483,13 @@ details.m-hint .hint-body p{font-size:.88rem;margin:.3rem 0}
       <div>├─ <span class="tr-dir">tests/e2e/</span> · <span class="tr-dir">tests/integration/</span> <span class="tr-c">← the specs</span></div>
       <div>├─ <span class="tr-dir">api/schemas/</span> <span class="tr-c">← TS types generated from the real OpenAPI</span></div>
       <div>├─ <span class="tr-star">kata-manifest.json</span> <span class="tr-c">← the civil registry</span></div>
-      <div>├─ <span class="tr-dir">.context/</span> <span class="tr-c">← local Jira cache (PBI) + ADRs + project config</span></div>
+      <div>├─ <span class="tr-dir">.context/</span> <span class="tr-c">← local Azure DevOps cache (PBI) + ADRs + project config</span></div>
       <div>├─ <span class="tr-dir">.agents/skills/</span> <span class="tr-c">← the AI's workflows</span></div>
       <div>└─ <span class="tr-file">package.json</span> <span class="tr-c">← scripts with bun (= npm, another engine)</span></div>
     </div>
     <div data-stagger>
       <div class="card"><h3>🔌 api/schemas/</h3><p>Remember /api/docs from the dojo? Here the OpenAPI contract becomes <b>TypeScript types</b>: your API test knows the exact shape of every response. A typo in a field = an error before you run anything.</p></div>
-      <div class="card" style="margin-top:.8rem"><h3>🗺️ Project context</h3><p>The maps of the business under test (domain, data, APIs, journeys) live as HTML inside their <b>context skills</b> in <code class="pill">.agents/skills/</code> and are read with <code class="pill">bun run context:map &lt;slug&gt;</code>. The master plan lives in Jira (the QA Master Test Plan epic). <code class="pill">.context/</code> holds the Jira cache and the decisions (ADRs). The project's "memory", yours and the AI's.</p></div>
+      <div class="card" style="margin-top:.8rem"><h3>🗺️ Project context</h3><p>The maps of the business under test (domain, data, APIs, journeys) live as HTML inside their <b>context skills</b> in <code class="pill">.agents/skills/</code> and are read with <code class="pill">bun run context:map &lt;slug&gt;</code>. The master plan lives in Azure DevOps (the QA Master Test Plan epic). <code class="pill">.context/</code> holds the Azure DevOps cache and the decisions (ADRs). The project's "memory", yours and the AI's.</p></div>
       <div class="card" style="margin-top:.8rem"><h3>⚡ bun</h3><p><code class="pill">bun install</code> = npm install · <code class="pill">bun run test</code> = npm run test. Same concept, faster engine.</p></div>
     </div>
   </div>

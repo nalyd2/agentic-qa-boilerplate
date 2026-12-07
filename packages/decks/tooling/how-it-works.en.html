@@ -356,7 +356,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Jira — grandes */
+  /* etiquetas tipo issue Azure DevOps — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -449,9 +449,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <section class="slide is-active" data-title="Cover">
     <p class="eyebrow" style="margin-bottom:20px">Agentic QA · Tooling</p>
     <h1 class="h1 anim-rise-in" data-anim="rise-in" style="font-size:86px;letter-spacing:-.02em">The harness <span class="grad">tools</span></h1>
-    <p class="lede mt-m">How a workflow skill reaches Jira, Xray, the browser or the web without knowing any tool's syntax: it writes a label, the repo resolves it, and the skill that owns the tool supplies the <b>how</b>.</p>
+    <p class="lede mt-m">How a workflow skill reaches Azure DevOps, the browser or the web without knowing any tool's syntax: it writes a label, the repo resolves it, and the skill that owns the tool supplies the <b>how</b>.</p>
     <div class="row wrap mt-l" style="gap:12px">
-      <span class="chip"><span class="dot" style="background:var(--accent)"></span>Utility skills: <span class="mono" style="font-size:17px">/acli</span> · <span class="mono" style="font-size:17px">/xray-cli</span></span>
+      <span class="chip"><span class="dot" style="background:var(--accent)"></span>Utility skills: <span class="mono" style="font-size:17px">azure-devops</span> MCP · <span class="mono" style="font-size:17px">/playwright-cli</span></span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span>Community skills: <span class="mono" style="font-size:17px">cli/install.ts</span></span>
       <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>MCP capabilities, by suffix</span>
     </div>
@@ -460,269 +460,135 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
   <!-- 2. MAPA -->
   <section class="slide" data-title="Map">
-    <p class="kicker">Map · 2 of 19</p>
+    <p class="kicker">Map · 2 of 14</p>
     <h2 class="h2" style="font-size:42px">From label to tool in <span class="grad">three hops</span></h2>
     <div class="wf-row mt-m">
       <div class="wf-node"><p class="n">Workflow skill</p><p class="t">Writes pseudocode</p><p class="c">[ISSUE_TRACKER_TOOL]<br>[TMS_TOOL] · [AUTOMATION_TOOL]</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node gate"><p class="n">agent-tool-resolution.md §6</p><p class="t">Resolves the label</p><p class="c">primary CLI · fallback MCP<br>by modality and capability</p></div>
+      <div class="wf-node gate"><p class="n">agent-tool-resolution.md §6</p><p class="t">Resolves the label</p><p class="c">primary tool · fallback<br>by capability</p></div>
       <span class="wf-arr">→</span>
       <div class="wf-node gate"><p class="n">agent-tool-resolution.md §6.5</p><p class="t">Loads the owning skill</p><p class="c">before invoking the binary<br>hard gate, not a suggestion</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">Tool</p><p class="t">Runs</p><p class="c">acli · bun xray · playwright-cli<br>an MCP resolved by suffix</p></div>
+      <div class="wf-node"><p class="n">Tool</p><p class="t">Runs</p><p class="c">azure-devops (MCP) · playwright-cli<br>an MCP resolved by suffix</p></div>
     </div>
     <p class="wf-lane">The three families this deck covers</p>
     <div class="wf-row">
-      <div class="wf-node alt"><p class="n">Utility · slides 4 to 12</p><p class="t">Repo skills</p><p class="c">metadata.kind: utility<br>list: .agents/skills/REGISTRY.md</p></div>
-      <div class="wf-node alt"><p class="n">Community · slides 13 to 15</p><p class="t">Installed at project level</p><p class="c">cli/install.ts<br>PROJECT_LEVEL_SKILLS</p></div>
-      <div class="wf-node alt"><p class="n">MCP · slides 16 to 18</p><p class="t">Capabilities</p><p class="c">mcp-capabilities.md<br>tool-name suffix</p></div>
+      <div class="wf-node alt"><p class="n">Utility · slides 4 to 7</p><p class="t">Repo skills</p><p class="c">metadata.kind: utility<br>list: .agents/skills/REGISTRY.md</p></div>
+      <div class="wf-node alt"><p class="n">Community · slides 8 to 10</p><p class="t">Installed at project level</p><p class="c">cli/install.ts<br>PROJECT_LEVEL_SKILLS</p></div>
+      <div class="wf-node alt"><p class="n">MCP · slides 11 to 13</p><p class="t">Capabilities</p><p class="c">mcp-capabilities.md<br>tool-name suffix</p></div>
     </div>
     <div class="notes">The indirection is the point: the methodology survives a change of tool because the HOW lives behind the label. If the TMS changes tomorrow, the resolution in .agents/instructions/agent-tool-resolution.md and the utility skill change, not the workflow skills.</div>
   </section>
 
-  <!-- 3. ETIQUETAS -->
+<!-- 3. ETIQUETAS -->
   <section class="slide compact" data-title="Who resolves what">
-    <p class="kicker">agent-tool-resolution.md §6 · 3 of 19</p>
+    <p class="kicker">agent-tool-resolution.md §6 · 3 of 14</p>
     <h2 class="h2">Every label has an <span class="grad">owner</span></h2>
     <table class="tt tight mt-m">
       <tr><th style="width:250px">Label</th><th>Primary</th><th>If it is missing</th></tr>
-      <tr><td class="mono">[ISSUE_TRACKER_TOOL]</td><td class="small"><span class="mono">/acli</span>: Story, Bug, Epic, transitions, comments, links</td><td class="small">Atlassian MCP, only if it was enabled (opt-in)</td></tr>
-      <tr><td class="mono">[TMS_TOOL] · jira-xray</td><td class="small"><span class="mono">/xray-cli</span>: Test, Test Plan, Test Execution, Test Set, Precondition</td><td class="small">no fallback MCP: broken Xray credentials = stop</td></tr>
-      <tr><td class="mono">[TMS_TOOL] · jira-native</td><td class="small"><span class="mono">/acli</span>: test artifacts are native Jira issues</td><td class="small">Atlassian MCP, opt-in</td></tr>
+      <tr><td class="mono">[ISSUE_TRACKER_TOOL]</td><td class="small"><span class="mono">azure-devops</span> MCP: Story, Bug, Epic, states, comments, links (<span class="mono">wit_work_item</span>, <span class="mono">wit_query</span>, <span class="mono">wit_work_item_write</span>)</td><td class="small">none: stop at the point of use (Rule #10)</td></tr>
+      <tr><td class="mono">[TMS_TOOL]</td><td class="small"><span class="mono">azure-devops</span> MCP: Test Plans, Test Suites and Test Cases (<span class="mono">testplan</span>, <span class="mono">testplan_test_case_write</span>, ...)</td><td class="small">no fallback and no REST: a failed sign-in = stop</td></tr>
       <tr><td class="mono">[AUTOMATION_TOOL]</td><td class="small"><span class="mono">/playwright-cli</span>, the only path (there is no browser MCP)</td><td class="small">none: stop at the point of use</td></tr>
       <tr><td class="mono">[DOCS_TOOL] · [WEB_SEARCH_TOOL]</td><td class="small"><span class="mono">library-docs</span> and <span class="mono">web-search</span> capabilities, by suffix</td><td class="small"><span class="mono">WebSearch</span> / <span class="mono">WebFetch</span> only if the user chooses it</td></tr>
       <tr><td class="mono">[ORCHESTRATION_TOOL]</td><td class="small"><span class="mono">/agent-orchestration</span>: workers, worktrees, runs, automations (if the <span class="mono">orca</span> binary is there and the runtime responds)</td><td class="small">one-shot subagents; the launch lines are pasted by hand into terminals</td></tr>
       <tr><td class="mono">[DB_TOOL] · [API_TOOL]</td><td class="small"><span class="mono">db</span> and <span class="mono">api-schema</span> capabilities (the schema); API execution is <span class="mono">curl</span></td><td class="small">per §6 (<span class="mono">.agents/instructions/agent-tool-resolution.md</span>)</td></tr>
     </table>
-    <p class="small dim mt-s"><span class="mono">/test-documentation</span> resolves the TMS modality once (Phase 0) and the rest of the flow inherits it; it is never re-decided midway. Full, current table: §6, in <span class="mono">.agents/instructions/agent-tool-resolution.md</span>.</p>
-    <div class="notes">General rule of §6: CLI first (fewer tokens), MCP only as a fallback. The two TMS rows show why modality matters: the same label goes to two different skills depending on whether the project has Xray or not.</div>
+    <p class="small dim mt-s"><span class="mono">/test-documentation</span> resolves the TMS once (Phase 0) and the rest of the flow inherits it; it is never re-decided midway. Full, current table: §6, in <span class="mono">.agents/instructions/agent-tool-resolution.md</span>.</p>
+    <div class="notes">The same label always goes to the same owner: the azure-devops MCP, registered once per harness. If the tracker changes tomorrow, the resolution in .agents/instructions/agent-tool-resolution.md changes, not the workflow skills.</div>
   </section>
 
   <!-- 4. AUTO-LOAD -->
-  <section class="slide compact" data-title="CLI → skill">
-    <p class="kicker">agent-tool-resolution.md §6.5 · 4 of 19</p>
+  <section class="slide compact" data-title="Before the tool">
+    <p class="kicker">agent-tool-resolution.md §6.5 · 4 of 14</p>
     <h2 class="h2">Before the binary, the <span class="grad">skill</span></h2>
     <div class="grid g2 mt-m" style="gap:28px;align-items:start">
       <div class="stack" style="gap:14px">
         <div class="card card-accent"><p class="lbl">The gate</p><p class="small mt-s">Before any Bash call that names one of these binaries, the AI checks that the matching skill is loaded. If it is not, it loads it first. Without it, the AI is blind on syntax, flags, auth and errors.</p></div>
-        <div class="card"><p class="lbl">The split</p><p class="small mt-s">The skill knows <b>when</b> and <b>what</b>; the binary runs the <b>how</b>. That is why a workflow skill never writes a literal <span class="mono">acli …</span> or <span class="mono">bun xray …</span>: it writes the label and loads the owning skill.</p></div>
+        <div class="card"><p class="lbl">The split</p><p class="small mt-s">The skill knows <b>when</b> and <b>what</b>; the tool runs the <b>how</b>. That is why a workflow skill never writes a literal tool call: it writes the label and the tool resolves it.</p></div>
       </div>
       <div class="stack" style="gap:10px">
         <p class="lbl">Mapping examples</p>
         <table class="tt tight">
-          <tr><th>Binary</th><th>Skill loaded first</th></tr>
-          <tr><td class="mono">acli</td><td class="small"><span class="mono">/acli</span></td></tr>
-          <tr><td class="mono">jq</td><td class="small"><span class="mono">/acli</span> (its main consumer)</td></tr>
-          <tr><td class="mono">bun xray</td><td class="small"><span class="mono">/xray-cli</span></td></tr>
+          <tr><th>Tool</th><th>What loads first</th></tr>
+          <tr><td class="mono">azure-devops (MCP)</td><td class="small">nothing to install: it is declared in every host config and signs in by itself</td></tr>
           <tr><td class="mono">playwright-cli</td><td class="small"><span class="mono">/playwright-cli</span> + <span class="mono">/playwright-best-practices</span></td></tr>
           <tr><td class="mono">resend</td><td class="small"><span class="mono">/resend-cli</span></td></tr>
         </table>
         <p class="small dim">Full mapping, with <span class="mono">gh</span>, <span class="mono">bunx allure</span>, <span class="mono">orca</span> and the rest: §6.5, in <span class="mono">.agents/instructions/agent-tool-resolution.md</span>.</p>
       </div>
     </div>
-    <div class="notes">The gate exists because these tools fail silently: a nonexistent acli subcommand exits with code 0, an Xray list gets truncated without a warning. The skill is the one that knows those traps.</div>
+    <div class="notes">The gate exists because these tools fail silently or with misleading errors. The skill is the one that knows those traps.</div>
   </section>
 
-  <!-- 5. ACLI -->
-  <section class="slide compact" data-title="/acli">
-    <p class="kicker">Utility · 5 of 19</p>
-    <h2 class="h2"><span class="mono">/acli</span>: the official <span class="grad">Atlassian</span> CLI</h2>
-    <div class="grid g2 mt-m" style="gap:28px;align-items:start">
+  <!-- 5. AZURE DEVOPS MCP -->
+  <section class="slide compact" data-title="azure-devops MCP">
+    <p class="kicker">The tracker and the TMS · 5 of 14</p>
+    <h2 class="h2">The <span class="mono">azure-devops</span> MCP: <span class="grad">one server</span> for tracker and TMS</h2>
+    <div class="grid g2 mt-m" style="gap:24px;align-items:start">
       <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">What it covers</p><p class="small mt-s"><span class="mono">[ISSUE_TRACKER_TOOL]</span> always, and <span class="mono">[TMS_TOOL]</span> only in <span class="mono">jira-native</span> modality. It covers Jira Cloud, Confluence and organization admin.</p></div>
-        <div class="card"><p class="lbl">The selector pattern</p><p class="small mt-s">Commands that mutate accept <span class="mono">--key</span>, <span class="mono">--jql</span>, <span class="mono">--filter</span> or <span class="mono">--from-file</span>. In a batch, <span class="mono">--yes</span> keeps it from hanging while it waits for stdin.</p></div>
-        <div class="card"><p class="lbl">Rich text</p><p class="small mt-s">Markdown → ADF with <span class="mono">acli/scripts/md-to-adf.ts</span>, which validates before publishing. Before writing, the serialized ADF is measured against a budget of <span class="mono">30000</span> characters (Jira counts the JSON, not the Markdown); afterwards the field is read back.</p></div>
-      </div>
-      <div class="stack" style="gap:10px">
-        <p class="lbl" style="color:var(--warn)">Traps the skill knows</p>
-        <table class="tt tight">
-          <tr><td class="small"><b>Pagination is opt-in.</b> Without <span class="mono">--paginate</span> or <span class="mono">--limit</span>, a search returns the first page and says nothing.</td></tr>
-          <tr><td class="small"><b>Exit 0 proves nothing.</b> A nonexistent subcommand falls back to the parent's help with code 0.</td></tr>
-          <tr><td class="small"><b><span class="mono">workitem edit</span></b> rejects custom fields and has no components flag: they are set at creation or through REST <span class="mono">PUT</span>.</td></tr>
-          <tr><td class="small"><b><span class="mono">--out</span> / <span class="mono">--in</span> are inverted</b> compared with Jira: after every link, list it and verify the direction.</td></tr>
-          <tr><td class="small"><b>Auth is per product.</b> <span class="mono">jira</span>, <span class="mono">confluence</span> and <span class="mono">admin</span> are separate sessions: verify before a batch.</td></tr>
-        </table>
-      </div>
-    </div>
-    <div class="notes">acli never converts Markdown: passing it Markdown stores the literal characters. The QA-specific parts (slugs, modality, the repo's anti-patterns) are not in acli/SKILL.md but in agentic-qa-core/references/acli-integration.md: the tool's skill stays agnostic and is shared across boilerplates. In a batch, --ignore-errors keeps one bad item from aborting everything. On a backend error, the trace id is the only clue and it is always captured. Custom field ids are never written literally: they are resolved by slug from .agents/jira-fields.json. If the ADF goes over the budget, stop and propose which sections to move to another field; never truncate and never split one value across two fields. With nobody at the keyboard, that cap is decided by the conductor if the session is a supervised worker; a routine without a brief that names the decision writes, converts, measures and reads back, makes no Jira write that depends on it, and reports the proposal with the sizes.</div>
-  </section>
-
-  <!-- 6. READS VS WRITES -->
-  <section class="slide compact snug" data-title="Reads vs writes">
-    <p class="kicker">Utility · 6 of 19</p>
-    <h2 class="h2">Detailed reads are not a job for <span class="grad"><span class="mono">acli</span></span></h2>
-    <table class="tt tight mt-m">
-      <tr><th style="width:300px">Operation</th><th>Tool</th><th>Why</th></tr>
-      <tr><td class="small"><b>Detailed read</b> (custom fields, ACs, ATP, ATR, comments)</td><td class="small mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</td><td class="small"><span class="mono">acli view</span> returns <span class="mono">null</span> in <span class="mono">customfield_*</span>; the sync resolves slugs, converts ADF to Markdown and writes one <span class="mono">.md</span> per field</td></tr>
-      <tr><td class="small"><b>Batch read</b></td><td class="small mono">bun run jira:sync-issues jql "&lt;query&gt;"</td><td class="small">the same materialization for every result</td></tr>
-      <tr><td class="small"><b>Write</b> (create, transition, comment, link, assign)</td><td class="small"><span class="mono">/acli</span> (or <span class="mono">/xray-cli</span> in jira-xray)</td><td class="small">the sync script only reads; every mutation stays in the tool</td></tr>
-      <tr><td class="small"><b>Trivial lookup</b> (summary, status, list of keys)</td><td class="small"><span class="mono">acli workitem view</span> / <span class="mono">search</span></td><td class="small">nothing needs to be materialized</td></tr>
-      <tr><td class="small"><b>Traceability</b> (link graph, run status)</td><td class="small"><span class="mono">/acli</span> · <span class="mono">/xray-cli</span></td><td class="small">the sync does not reflect Xray coverage or run status</td></tr>
-    </table>
-    <div class="card card-soft mt-s"><p class="small">What gets synced lives in <span class="mono">.context/PBI/</span>: a Jira cache, uncommitted and never edited by hand. <span class="mono">bun run context:hydrate</span> rebuilds the tree.</p></div>
-    <div class="card card-soft mt-s"><p class="small">The catalogs of fields, workflows and link types (<span class="mono">.agents/jira-*.json</span>) are refreshed with <span class="mono">bun run jira:sync-fields</span>, <span class="mono">jira:sync-workflows</span> and <span class="mono">jira:sync-link-types</span>. The current list of <span class="mono">jira:*</span> scripts is <span class="mono">package.json</span>.</p></div>
-    <div class="notes">A synced file is never written by hand: you publish the content to Jira and sync again. This is the reads-versus-writes exception in .agents/instructions/agent-tool-resolution.md. The short rule: if you need the content of a custom field, never acli view, sync it. The same idea is in acli-integration.md (Q6).</div>
-  </section>
-
-  <!-- 7. AUTH -->
-  <section class="slide compact" data-title="Auth and host">
-    <p class="kicker">Utility · 7 of 19</p>
-    <h2 class="h2">Credentials in <span class="mono">.env</span>, the host in <span class="grad">one place</span></h2>
-    <div class="grid g2 mt-m" style="gap:28px;align-items:start">
-      <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">The host is not an environment variable</p><p class="small mt-s">It lives in <span class="mono">.agents/project.yaml</span> → <span class="mono">issue_tracker.atlassian_url</span> and nowhere else locally. From the shell it is read with the accessor:</p>
-          <p class="small mono mt-s">bun run --silent jira:url<br>bun run --silent jira:url --slug</p>
-          <p class="small dim mt-s"><span class="mono">--slug</span> gives the bare host that <span class="mono">acli --site</span> asks for.</p></div>
+        <div class="card card-accent"><p class="lbl">What it is</p><p class="small mt-s">The official Microsoft server <span class="mono">@azure-devops/mcp@2.11.1</span>, registered as <span class="mono">azure-devops</span> in <span class="mono">.mcp.json</span>, <span class="mono">.pi/mcp.json</span>, <span class="mono">opencode.jsonc</span> and <span class="mono">.codex/config.toml</span>, and started through <span class="mono">scripts/ado-mcp.ts</span>, which reads <span class="mono">AZURE_DEVOPS_ORG</span> and <span class="mono">AZURE_DEVOPS_AUTH</span> and holds no auth logic.</p></div>
+        <div class="card"><p class="lbl">Domains</p><p class="small mt-s"><span class="mono">core</span>, <span class="mono">work-items</span> and <span class="mono">test-plans</span>. Verify the connection with <span class="mono">core_list_projects</span>.</p></div>
       </div>
       <div class="stack" style="gap:10px">
         <table class="tt tight">
-          <tr><th>Tool</th><th>Credentials</th><th>Login</th></tr>
-          <tr><td class="mono">acli</td><td class="small mono">ATLASSIAN_EMAIL<br>ATLASSIAN_API_TOKEN</td><td class="small">token through stdin to <span class="mono">acli jira auth login --site …</span> with the <span class="mono">--slug</span>; the CLI stores the session</td></tr>
-          <tr><td class="mono">bun xray</td><td class="small mono">XRAY_CLIENT_ID<br>XRAY_CLIENT_SECRET<br>+ the ATLASSIAN_* pair</td><td class="small"><span class="mono">bun xray auth login</span> with no arguments reads everything from <span class="mono">.env</span></td></tr>
+          <tr><th>To do this</th><th>Tool</th></tr>
+          <tr><td class="small">Read work items, comments, my items</td><td class="small mono">wit_work_item · wit_query</td></tr>
+          <tr><td class="small">Create / update work items, add children</td><td class="small mono">wit_work_item_write</td></tr>
+          <tr><td class="small">Link (parent, tests / tested by, related)</td><td class="small mono">wit_work_item_link_write</td></tr>
+          <tr><td class="small">Comment (Markdown) and attach evidence</td><td class="small mono">wit_work_item_comment_write · wit_work_item_attachment_*</td></tr>
+          <tr><td class="small">Plans, suites, Test Cases</td><td class="small mono">testplan · testplan_*_write</td></tr>
+          <tr><td class="small">Read the results of a build (read only)</td><td class="small mono">testplan_show_test_results_from_build_id</td></tr>
         </table>
-        <div class="card" style="border-color:var(--bad)"><p class="lbl" style="color:var(--bad)">Rule #10</p><p class="small mt-s">Missing or broken credential: stop. Name the variable, point to <span class="mono">.env</span> / <span class="mono">.env.example</span> and <b>restart the session</b>.</p></div>
       </div>
     </div>
-    <div class="notes">In bun xray auth login, the flags only serve to override a value from the environment (for example, another site during a migration). A stale copy of the host inherited from the shell once pointed the sync scripts at a dead site: that is why there is no second copy. bun run jira:check validates the Jira setup. The Xray token lasts 24 hours and is cached in ~/.xray-cli/: after that you have to re-authenticate, because an expired token produces silent 401s that look like network failures. No credential is ever mirrored into the versioned yaml; the host is, because it is a public hostname.</div>
+    <div class="notes">Tool names are the real ones probed from the live server. Each tool takes an action parameter (get, list_comments, create, update, link, ...). In Claude Code the prefix is mcp__azure-devops__. The MCP reads and writes work items; it never executes the app under test.</div>
   </section>
 
-  <!-- 8. XRAY-CLI -->
-  <section class="slide compact" data-title="/xray-cli">
-    <p class="kicker">Utility · 8 of 19</p>
-    <h2 class="h2"><span class="mono">/xray-cli</span>: two layers that <span class="grad">are never confused</span></h2>
-    <div class="grid g2 mt-m" style="gap:28px;align-items:start;grid-template-columns:1.2fr 1fr">
-      <svg class="dg dg-tall" viewBox="0 0 640 380" role="img" aria-label="Capa Jira y capa Xray">
-        <rect class="bx-acc" x="10" y="10" width="300" height="360" rx="12"/>
-        <text class="t-l" x="28" y="36">JIRA LAYER · ISSUE LINKS</text>
-        <text class="t-m" x="28" y="66">bun xray link create</text>
-        <text class="t-s" x="28" y="90">ATS → Story: the coverage</text>
-        <text class="t-s" x="28" y="112">TC → ATS: the membership IQL reads</text>
-        <text class="t-s" x="28" y="134">ATP → Story · ATR → Story:</text>
-        <text class="t-s" x="28" y="154">administrative traceability</text>
-        <rect class="bx-soft" x="28" y="186" width="264" height="74" rx="10"/>
-        <text class="t-b" x="44" y="212">Seen by the PBI sync</text>
-        <text class="t-s" x="44" y="236">and the coverage panel</text>
-        <text class="t-s" x="28" y="300">possible fallback: /acli or</text>
-        <text class="t-s" x="28" y="322">Jira REST with the ATLASSIAN_* pair</text>
-        <rect class="bx-good" x="330" y="10" width="300" height="360" rx="12"/>
-        <text class="t-l" x="348" y="36">XRAY LAYER · GRAPHQL</text>
-        <text class="t-m" x="348" y="66">set add-tests</text>
-        <text class="t-m" x="348" y="90">plan add-set · exec add-set</text>
-        <text class="t-s" x="348" y="116">Set, Plan and Execution membership</text>
-        <text class="t-s" x="348" y="138">runs, statuses, evidence</text>
-        <rect class="bx-soft" x="348" y="186" width="264" height="74" rx="10"/>
-        <text class="t-b" x="364" y="212">Invisible to a link</text>
-        <text class="t-s" x="364" y="236">read with test enrich or trace</text>
-        <text class="t-s" x="348" y="300">no fallback: only with</text>
-        <text class="t-s" x="348" y="322">XRAY_CLIENT_ID / SECRET</text>
-      </svg>
+  <!-- 6. AUTH -->
+  <section class="slide compact" data-title="Sign-in, no tokens">
+    <p class="kicker">Auth · 6 of 14</p>
+    <h2 class="h2">The server signs in; the repo <span class="grad">stores nothing</span></h2>
+    <div class="grid g2 mt-m" style="gap:24px;align-items:start">
       <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">Modality check</p><p class="small mt-s">Only in <span class="mono">jira-xray</span> (Jira Cloud with the Xray plugin). In <span class="mono">jira-native</span> this skill is not used: test artifacts go through <span class="mono">/acli</span>.</p></div>
-        <div class="card"><p class="lbl">ATS membership carries both</p><p class="small mt-s"><span class="mono">set add-tests</span> in Xray <b>and</b> one <span class="mono">link create &lt;TC&gt; &lt;ATS&gt; --type test</span> per member. Only the Xray one is invisible to IQL and to the sync.</p></div>
-        <div class="card"><p class="lbl">Capturing the key</p><p class="small mt-s">Every <span class="mono">create</span> ends with a bare <span class="mono">KEY &lt;PROJ-123&gt;</span> line and accepts <span class="mono">--json</span>. The decorated success line is never scraped.</p></div>
+        <div class="card card-accent"><p class="lbl">Locally: interactive</p><p class="small mt-s">The first tool call opens the browser for a Microsoft sign-in. The server keeps the session. <span class="mono">AZURE_DEVOPS_AUTH=interactive</span> is the default.</p></div>
+        <div class="card"><p class="lbl">In CI: azcli</p><p class="small mt-s">The pipeline runs <span class="mono">az login</span> and sets <span class="mono">AZURE_DEVOPS_AUTH=azcli</span>; the server reuses that session.</p></div>
+        <div class="card card-soft"><p class="lbl" style="color:var(--warn)">Never</p><p class="small mt-s">No PAT, no <span class="mono">pat</span> / <span class="mono">envvar</span> mode, no REST fallback. The launcher rejects them.</p></div>
+      </div>
+      <div class="stack" style="gap:10px">
+        <table class="tt tight">
+          <tr><th>Variable</th><th>What it holds</th></tr>
+          <tr><td class="mono">AZURE_DEVOPS_ORG</td><td class="small">organization name (not the URL)</td></tr>
+          <tr><td class="mono">AZURE_DEVOPS_PROJECT</td><td class="small">the project the skills work on</td></tr>
+          <tr><td class="mono">AZURE_DEVOPS_AUTH</td><td class="small">interactive | azcli</td></tr>
+          <tr><td class="mono">AZURE_DEVOPS_TEST_PLAN_ID</td><td class="small">optional default Test Plan</td></tr>
+        </table>
+        <p class="small dim">None is a secret. The setup guide is <span class="mono">docs/core/setup/azure-devops.html</span>.</p>
       </div>
     </div>
-    <div class="notes">Xray has no coverage mutation: requirement coverage is only a test-type issue link between the artifact and the Story, and link create is the only CLI command that writes it. The link type is passed as a slug resolved from .agents/jira-required.yaml (link_types), never as a literal name.</div>
+    <div class="notes">If the sign-in fails, Rule #10 applies: stop, name the variable or the step, no workaround. A missing secret value is not a concept here because there is no secret.</div>
   </section>
 
-  <!-- 9. FLUJO SET-FIRST -->
-  <section class="slide compact" data-title="Set-first flow">
-    <p class="kicker">Utility · 9 of 19</p>
-    <h2 class="h2">The canonical order: the <span class="grad">Test Set</span> first</h2>
+  <!-- 7. RESULTADOS -->
+  <section class="slide compact" data-title="Results and the limitation">
+    <p class="kicker">Results · 7 of 14</p>
+    <h2 class="h2">Results go on the <span class="grad">Test Case</span>; Test Runs come from CI</h2>
     <div class="wf-row mt-m">
-      <div class="wf-node"><p class="n">0 · Tests</p><p class="t">Create and add steps</p><p class="c">test create --type Manual<br>one test add-step per step</p></div>
+      <div class="wf-node"><p class="n">1 · Playwright</p><p class="t">reports/atc_results.json</p><p class="c">one entry per <span class="mono">@atc('12345')</span></p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node gate"><p class="n">1 · ATS</p><p class="t">Set with the TCs</p><p class="c">set create --tests …<br>link create TC ATS</p></div>
+      <div class="wf-node gate"><p class="n">2 · bun run test:sync</p><p class="t">adoSync.ts</p><p class="c">spawns scripts/ado-mcp.ts<br>over MCP stdio</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node gate"><p class="n">2 · Coverage</p><p class="t">ATS → Story</p><p class="c">link create ATS STORY<br>trace STORY</p></div>
-      <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">3 · ATP</p><p class="t">Derived Plan</p><p class="c">plan create<br>plan add-set PLAN --set ATS</p></div>
-      <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">4 · ATR</p><p class="t">Derived Execution</p><p class="c">exec create --environment<br>exec add-set EXEC --set ATS</p></div>
-      <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">5 · Results</p><p class="t">On the Execution</p><p class="c">import xray (per ATC)<br>run status</p></div>
+      <div class="wf-node"><p class="n">3 · On the Test Case</p><p class="t">Structured comment</p><p class="c">wit_work_item_comment_write<br>+ optional attachment</p></div>
     </div>
-    <div class="grid g3 mt-m" style="gap:22px">
-      <div class="card card-accent"><p class="lbl">One list, not three</p><p class="small mt-s">The ATS is the only source of which tests cover the Story. Plan and Execution <b>derive</b> their list with <span class="mono">plan add-set</span> and <span class="mono">exec add-set</span>; listing ids by hand is exactly the drift the doctrine forbids.</p></div>
-      <div class="card"><p class="lbl" style="color:var(--warn)">Manual steps</p><p class="small mt-s">Xray Cloud silently drops the steps passed when a test is created. Create it first, add one step per call and verify with <span class="mono">test get</span>.</p></div>
-      <div class="card"><p class="lbl">Mandatory environment</p><p class="small mt-s">Every ATR is pinned to a Test Environment, with the value of <span class="mono">active_env</span>, so results can be compared. If one slipped through without an environment: <span class="mono">exec set-environment</span>.</p></div>
+    <div class="grid g2 mt-m" style="gap:24px;align-items:start">
+      <div class="card card-accent"><p class="lbl" style="color:var(--warn)">The limitation, stated plainly</p><p class="small mt-s">The MCP has <b>no tool</b> to create Test Runs or record Test Results (upstream requests #851 and #1177 were closed without one). So the result lives as a comment on the Test Case, not as a native Test Result.</p></div>
+      <div class="card"><p class="lbl">Native Test Runs</p><p class="small mt-s">They come from the CI pipeline publishing the JUnit file that Playwright already emits. There is no REST fallback in this repo.</p></div>
     </div>
-    <p class="small dim mt-s">Names: <span class="mono">ATS: {US_ID}: {title}</span> for the per-Story Set; feature Sets carry <span class="mono">TS:</span>. Optional: <span class="mono">plan add-executions</span> associates the Execution with the Plan.</p>
-    <div class="notes">This is the flow the skill calls "Canonical End-to-End Flow". Steps 1 and 2 write Jira-layer links; the membership steps (set add-tests, plan add-set, exec add-set) belong to the Xray layer. If only the Jira layer got wired, runs come back empty and it is repaired with sync (slide 12).</div>
-  </section>
-
-  <!-- 10. DIRECCIÓN + TRACE -->
-  <section class="slide compact" data-title="Coverage and trace">
-    <p class="kicker">Utility · 10 of 19</p>
-    <h2 class="h2">The link direction is stated with the <span class="grad">raw field</span></h2>
-    <div class="grid g2 mt-m" style="gap:28px;align-items:start">
-      <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">The only measured sentence</p><p class="small mt-s">On a Story, the edge that counts for coverage is the <span class="mono">issuelinks</span> entry that carries the artifact under <span class="mono">inwardIssue</span>. <span class="mono">bun xray link create &lt;ARTIFACT&gt; &lt;STORY&gt;</span> produces exactly that shape. The opposite shape exists, looks like a link and covers <b>zero</b>.</p></div>
-        <div class="card"><p class="lbl">Repairing an inverted link</p><p class="small mt-s">Jira deduplicates by pair and type without looking at the direction: creating the correct one on top is a silent no-op. Read the link id with <span class="mono">trace --json</span>, look at it with <span class="mono">link delete --id … --dry-run</span>, delete it with <span class="mono">--yes</span> and recreate it.</p></div>
-      </div>
-      <div class="stack" style="gap:10px">
-        <p class="lbl"><span class="mono">bun xray trace</span>: the three-edge check</p>
-        <table class="tt tight">
-          <tr><th>Edge</th><th>What must hold</th></tr>
-          <tr><td class="mono">Story↔ATS</td><td class="small"><span class="mono">test</span> link with the Set under <span class="mono">inwardIssue</span>; the only one the panel counts</td></tr>
-          <tr><td class="mono">ATP↔Story</td><td class="small">same shape, from the Plan; administrative</td></tr>
-          <tr><td class="mono">ATR↔Story</td><td class="small">same shape, from the Execution; administrative</td></tr>
-          <tr><td class="mono">parity</td><td class="small">ATS membership = ATP list = ATR list</td></tr>
-        </table>
-        <p class="small dim">A failing edge prints the command that repairs it. With several keys or <span class="mono">--jql</span> it sweeps the project and returns a work list: an inverted link is invisible on one Story and only shows in the aggregate.</p>
-      </div>
-    </div>
-    <div class="notes">Verify against Xray's coverage (trace or the panel), never against Jira's link semantics: a list of links looks right in both directions. The descriptions "tests" / "is tested by" were read in opposite directions in practice; a field name cannot be read two ways. The measurement is in ADR-0006. trace does not compare the TC→ATS links against the membership: that reading is still manual.</div>
-  </section>
-
-  <!-- 11. RESULTADOS -->
-  <section class="slide compact" data-title="Runs and import">
-    <p class="kicker">Utility · 11 of 19</p>
-    <h2 class="h2">Results on an Execution that <span class="grad">already exists</span></h2>
-    <div class="grid g2 mt-m" style="gap:28px;align-items:start">
-      <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">Import</p><p class="small mt-s">JUnit, Cucumber or Xray JSON are imported with <span class="mono">--execution &lt;KEY&gt;</span>. With <span class="mono">--project</span>, the import API cannot set a parent and mints a new parentless Execution on every run, outside the QA artifacts epic.</p></div>
-        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)"><span class="mono">--plan</span> without <span class="mono">--execution</span></p><p class="small mt-s">It also creates a new Execution and associates it with the plan. It is the fallback path for the RTR; <span class="mono">/regression-testing</span> creates the RTR first and passes its key.</p></div>
-      </div>
-      <div class="stack" style="gap:14px">
-        <div class="card"><p class="lbl">Run statuses</p><p class="small mt-s"><span class="mono">TODO</span>, <span class="mono">EXECUTING</span>, <span class="mono">PASSED</span> and <span class="mono">FAILED</span> are the safe floor. <span class="mono">ABORTED</span> and <span class="mono">BLOCKED</span> are Xray defaults that a project may not have: the mutation is rejected. A blocked case goes to a status that exists, with the explanation in the comment; it never stays in <span class="mono">TODO</span>.</p></div>
-        <div class="card"><p class="lbl">Evidence and defects</p><p class="small mt-s"><span class="mono">run evidence</span> attaches files or a folder, <span class="mono">run step-evidence</span> goes to one step, <span class="mono">run defect</span> links bugs.</p></div>
-        <div class="card card-soft"><p class="lbl">ROI decides</p><p class="small mt-s">Never push results for TCs the ROI marked as terminal Manual.</p></div>
-      </div>
-    </div>
-    <div class="notes">Pushing results for a terminal Manual dirties the Candidate / Manual / Deferred report. With --dir, the CLI splits the folder into batches under Xray's size limit. Dry-run first: import and backup restore write irreversibly over hundreds of tests and runs. Before a batch import, check that the Execution or Plan exists (exec get / plan get): an orphan result aborts the whole import. Xray JSON payloads are never built by hand outside the CLI.</div>
-  </section>
-
-  <!-- 12. SYNC, ENRICH, BACKUP -->
-  <section class="slide compact" data-title="Sync, enrich and backup">
-    <p class="kicker">Utility · 12 of 19</p>
-    <h2 class="h2">When the layers <span class="grad">drift apart</span></h2>
-    <div class="grid g3 mt-m" style="gap:22px;align-items:start">
-      <div class="card card-accent">
-        <p class="lbl">Sync &amp; repair</p>
-        <p class="small mt-s">If a fallback path created the container without Xray authenticated, the Jira layer accepts it but Xray never registers the tests: runs come back empty.</p>
-        <p class="small mono mt-s">exec sync · plan sync · set sync<br>repair --project</p>
-        <p class="small dim mt-s">Dry-run by default, <span class="mono">--apply</span> to re-attach.</p>
-      </div>
-      <div class="card">
-        <p class="lbl">No fallback MCP</p>
-        <p class="small mt-s">The Atlassian MCP is opt-in and does not expose Xray entities. Without Xray credentials: Rule #10, stop. Operations on the Jira layer only (links, transitions, comments) can go through <span class="mono">/acli</span> or Jira REST, and then, once Xray is back, the sync is run.</p>
-      </div>
-      <div class="card">
-        <p class="lbl"><span class="mono">test enrich</span></p>
-        <p class="small mt-s">The PBI sync goes through REST and does not see what is internal to Xray. <span class="mono">bun xray test enrich</span> fetches it over GraphQL and writes <b>local files only</b>: preconditions inline in each <span class="mono">TEST-*.md</span> and an index per Set in <span class="mono">.context/PBI/test-sets/</span>. Run it after every sync that touches tests.</p>
-      </div>
-    </div>
-    <div class="card card-soft mt-m">
-      <p class="lbl">Backup, restore and site migration</p>
-      <p class="small mt-s">Between sites, restore with <span class="mono">--sync</span>, because Xray reassigns the numeric ids and the keys are kept, and close with <span class="mono">/jira-administration</span> mode <span class="mono">instance-migration</span>. Runbook: <span class="mono">xray-cli/references/migration-runbook.md</span>.</p>
-    </div>
-    <div class="notes">What is missing in the Jira layer is only reported: sync never deletes. backup export captures tests, preconditions, plans, sets and folders (runs with --include-runs). Between export and restore you have to re-authenticate, because the config stores one site at a time; instance-migration is needed because Jira field ids change too. A restore writes to the destination: with a person present you confirm after the dry-run, a supervised worker leaves the go-ahead to the conductor, and a routine with nobody present does the dry-run and reports unless its brief names the project and both sites. Sync requirement: Xray AND Jira credentials, because the Jira-layer view comes from Jira REST. test enrich is additive and safe for a pipeline: missing credentials or a test Xray does not know are reported and skipped, they never break the chain.</div>
+    <div class="notes">buildAdoResultEntries(report) is pure and unit-tested; the MCP client is thin. AUTO_SYNC=false by default: the run always leaves atc_results.json, the sync only writes when AUTO_SYNC=true or when test:sync is run by hand.</div>
   </section>
 
   <!-- 13. COMUNIDAD -->
   <section class="slide compact" data-title="Community skills">
-    <p class="kicker">Community · 13 of 19</p>
+    <p class="kicker">Community · 8 of 14</p>
     <h2 class="h2">Third-party skills, installed by <span class="grad"><span class="mono">cli/install.ts</span></span></h2>
     <div class="grid g2 mt-m" style="gap:28px;align-items:start;grid-template-columns:1fr 1.35fr">
       <div class="stack" style="gap:14px">
@@ -732,21 +598,21 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="stack" style="gap:10px">
         <p class="lbl">Examples and what they are for</p>
         <table class="tt tight">
-          <tr><td class="mono" style="width:220px">playwright-cli</td><td class="small">the <span class="mono">[AUTOMATION_TOOL]</span>: screenshots, traces, video, sessions, request mocks (slide 14)</td></tr>
+          <tr><td class="mono" style="width:220px">playwright-cli</td><td class="small">the <span class="mono">[AUTOMATION_TOOL]</span>: screenshots, traces, video, sessions, request mocks (slide 9)</td></tr>
           <tr><td class="mono">playwright-best-practices</td><td class="small">reference for flaky tests, POM, accessibility with axe-core, auth, fixtures, tags; loaded together with <span class="mono">/test-automation</span></td></tr>
           <tr><td class="mono">resend-cli</td><td class="small">email testing; goes with the <span class="mono">resend</span> binary, which has its own <span class="mono">resend login</span></td></tr>
           <tr><td class="mono">skill-creator</td><td class="small">the builder of every skill the repo creates: <span class="mono">/framework-development</span> and <span class="mono">project-context</span> mode <span class="mono">context-skill</span></td></tr>
-          <tr><td class="mono">diagram-design</td><td class="small">the diagrams in the context maps; it is the <span class="mono">diagrams</span> capability, with its own STOP (slide 17)</td></tr>
+          <tr><td class="mono">diagram-design</td><td class="small">the diagrams in the context maps; it is the <span class="mono">diagrams</span> capability, with its own STOP (slide 12)</td></tr>
           <tr><td class="mono">dbhub</td><td class="small">how the agent uses the DBHub MCP behind <span class="mono">[DB_TOOL]</span>: explore the schema first, then query</td></tr>
         </table>
       </div>
     </div>
-    <div class="notes">The installer never installs the Jira and test tooling binaries (acli, playwright-cli, jq, resend, etc.), with one optional exception, RTK, which it installs only when you say yes: for the rest it only checks that they are there and points to the official documentation, because the command depends on the operating system. User-level skills (USER_LEVEL_SKILLS in the same file) are a different list: the agent loads without asking the ones that a repo rule or your instructions name for that moment, and asks permission for any other.</div>
+    <div class="notes">The installer never installs the test tooling binaries (playwright-cli, jq, resend, etc.), with one optional exception, RTK, which it installs only when you say yes: for the rest it only checks that they are there and points to the official documentation, because the command depends on the operating system. User-level skills (USER_LEVEL_SKILLS in the same file) are a different list: the agent loads without asking the ones that a repo rule or your instructions name for that moment, and asks permission for any other.</div>
   </section>
 
   <!-- 14. PLAYWRIGHT-CLI -->
   <section class="slide compact" data-title="/playwright-cli">
-    <p class="kicker">Community · 14 of 19</p>
+    <p class="kicker">Community · 9 of 14</p>
     <h2 class="h2">Before the first <span class="mono">open</span>: <span class="grad">which login?</span></h2>
     <table class="tt tight mt-m">
       <tr><th style="width:230px">Case</th><th>When</th><th>Browser</th><th>How it ends</th></tr>
@@ -764,7 +630,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
   <!-- 15. ROLES, SECRETOS, WORKTREES -->
   <section class="slide compact" data-title="Roles, secrets and worktrees">
-    <p class="kicker">Community · 15 of 19</p>
+    <p class="kicker">Community · 10 of 14</p>
     <h2 class="h2">One identity per role, one space per <span class="grad">worktree</span></h2>
     <div class="grid g3 mt-m" style="gap:22px;align-items:start">
       <div class="card card-accent">
@@ -787,7 +653,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
   <!-- 16. CAPACIDADES -->
   <section class="slide compact" data-title="MCP capabilities">
-    <p class="kicker">MCP · 16 of 19</p>
+    <p class="kicker">MCP · 11 of 14</p>
     <h2 class="h2">The capability is declared, resolved by <span class="grad">suffix</span></h2>
     <div class="grid g2 mt-m" style="gap:28px;align-items:start;grid-template-columns:1fr 1.3fr">
       <div class="stack" style="gap:14px">
@@ -812,7 +678,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
   <!-- 17. STOP -->
   <section class="slide compact" data-title="STOP at the point of use">
-    <p class="kicker">MCP · 17 of 19</p>
+    <p class="kicker">MCP · 12 of 14</p>
     <h2 class="h2">No provider: <span class="grad">stop</span>, never substitute</h2>
     <div class="grid g2 mt-m" style="gap:28px;align-items:start;grid-template-columns:1.15fr 1fr">
       <svg class="dg dg-tall" viewBox="0 0 620 380" role="img" aria-label="Chequeo de capacidad en el punto de uso">
@@ -853,7 +719,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
   <!-- 18. DÓNDE VIVEN -->
   <section class="slide compact" data-title="Where MCPs live">
-    <p class="kicker">MCP · 18 of 19</p>
+    <p class="kicker">MCP · 13 of 14</p>
     <h2 class="h2">Local in the repo, remote in the <span class="grad">harness</span></h2>
     <div class="grid g2 mt-m" style="gap:28px;align-items:start">
       <div class="card card-accent">
@@ -878,21 +744,21 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
   <!-- 19. CIERRE -->
   <section class="slide compact" data-title="Closing">
-    <p class="kicker">Closing · 19 of 19</p>
+    <p class="kicker">Closing · 14 of 14</p>
     <h2 class="h2">Invocation and <span class="grad">handoffs</span></h2>
     <div class="grid g3 mt-m" style="gap:22px;align-items:start">
       <div class="card">
         <p class="lbl">How they are invoked</p>
-        <p class="small mt-s"><b>Claude Code:</b> <span class="mono">/acli</span>, <span class="mono">/xray-cli</span>, <span class="mono">/playwright-cli</span>.<br><b>OpenCode and Codex:</b> load the <span class="mono">acli</span> skill (or <span class="mono">xray-cli</span>, <span class="mono">playwright-cli</span>).<br><b>Pi:</b> <span class="mono">/skill:acli</span></p>
+        <p class="small mt-s"><b>Claude Code:</b> the MCP tools <span class="mono">mcp__azure-devops__*</span> and <span class="mono">/playwright-cli</span>.<br><b>OpenCode and Codex:</b> the <span class="mono">azure-devops</span> server and the <span class="mono">playwright-cli</span> skill.<br><b>Pi:</b> <span class="mono">pi mcp</span> and <span class="mono">/skill:playwright-cli</span></p>
         <p class="small mt-s">None of them has modes: the operation comes from the request. They are almost never invoked by hand: a workflow skill loads them when it resolves its label, or the §6.5 gate does when it sees the binary.</p>
       </div>
       <div class="card">
         <p class="lbl">Who loads them</p>
-        <p class="small mt-s"><a href="../sprint-testing/how-it-works.en.html"><span class="mono">/sprint-testing</span></a>: Jira, Xray and browser.<br><a href="../test-documentation/how-it-works.en.html"><span class="mono">/test-documentation</span></a>: resolves the modality.<br><a href="../test-automation/how-it-works.en.html"><span class="mono">/test-automation</span></a>: browser and best practices.<br><a href="../regression-testing/how-it-works.en.html"><span class="mono">/regression-testing</span></a>: the RTR and its results.<br><a href="../git-flow-master/how-it-works.en.html"><span class="mono">/git-flow-master</span></a>: <span class="mono">/acli</span> from a commit or PR.</p>
+        <p class="small mt-s"><a href="../sprint-testing/how-it-works.en.html"><span class="mono">/sprint-testing</span></a>: Azure DevOps and browser.<br><a href="../test-documentation/how-it-works.en.html"><span class="mono">/test-documentation</span></a>: resolves the TMS.<br><a href="../test-automation/how-it-works.en.html"><span class="mono">/test-automation</span></a>: browser and best practices.<br><a href="../regression-testing/how-it-works.en.html"><span class="mono">/regression-testing</span></a>: the RTR and its results.<br><a href="../git-flow-master/how-it-works.en.html"><span class="mono">/git-flow-master</span></a>: <span class="mono">azure-devops MCP</span> from a commit or PR.</p>
       </div>
       <div class="card">
         <p class="lbl">Where to read more</p>
-        <p class="small mt-s"><span class="mono">.agents/skills/acli/</span> y <span class="mono">agentic-qa-core/references/acli-integration.md</span><br><span class="mono">.agents/skills/xray-cli/</span> y <span class="mono">traceability-linking.md</span><br><span class="mono">agentic-qa-core/references/browser-sessions.md</span><br><span class="mono">agentic-qa-core/references/mcp-capabilities.md</span></p>
+        <p class="small mt-s"><span class="mono">docs/core/setup/azure-devops.html</span><br><span class="mono">scripts/ado-mcp.ts</span><br><span class="mono">agentic-qa-core/references/browser-sessions.md</span><br><span class="mono">agentic-qa-core/references/mcp-capabilities.md</span></p>
       </div>
     </div>
     <div class="card card-accent mt-m">
@@ -903,7 +769,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="notes">End of the tour. For a specific flow, continue to the deck of the matching workflow skill: it shows at which phase each tool comes in.</div>
   </section>
 
-  <div class="deck-footer"><span class="mono">tooling · /acli · /xray-cli · /playwright-cli · MCP</span><span class="slide-number" data-current="1" data-total="19"></span></div>
+  <div class="deck-footer"><span class="mono">tooling · azure-devops MCP · /playwright-cli · MCP</span><span class="slide-number" data-current="1" data-total="14"></span></div>
 </div>
 
 <!-- keyboard-nav hint (ported from defect-management deck) -->

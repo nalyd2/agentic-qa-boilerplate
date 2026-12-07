@@ -100,7 +100,7 @@
           <span></span><span></span><span></span><span></span>
         </div>
         <code class="piece-name">loginSuccessfully</code>
-        <span class="piece-id">@atc('PROJ-101')</span>
+        <span class="piece-id">@atc('12101')</span>
       </div>
 
       <div class="connectors" aria-hidden="true">
