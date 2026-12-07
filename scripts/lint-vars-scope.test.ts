@@ -20,7 +20,6 @@ function fixture(checks = ''): string {
     writeFileSync(join(root, rel), text);
   };
   write('.agents/project.yaml', PROJECT + checks);
-  write('.agents/jira-required.yaml', 'required: {}\noptional: {}\n');
   write('AGENTS.md', '# Agents\nName {{PROJECT_NAME}}.\nTypo {{PROJCT_NAME}} and {{environments.local.web_url}}.\n');
   write('.agents/skills/foreign/SKILL.md', '# Foreign\nScene {{SCENE_TITLE}} for {{PROJECT_KEY}} and {{CAMERA_ANGLE}}.\n');
   for (const rel of ['scripts/lint-vars.ts', 'cli/lib/check-scope.ts']) {
@@ -40,7 +39,6 @@ const INFO_TAIL = [
   '  - 5 bare {{VAR}} occurrences across 2 files',
   '  - 1 explicit {{environments.<env>.<var>}} occurrences (0 invalid)',
   '  - 0 distinct <<VAR>> session variables (0 occurrences)',
-  '  - 0 valid {{jira.*}} references (0 option-value refs, 0 cascading, 0 work_type refs, 0 status refs, 0 transition refs, 0 link_type refs); 0 invalid (errors above)',
   '  - 0 documentation meta-references skipped (allowlisted)',
 ];
 
@@ -49,9 +47,6 @@ const HEAD = [
   '==================',
   'Scanned: 2 files',
   'Declared in project.yaml:        3 flat + 1 env-scoped (across 1 envs: local) = 4 variables',
-  'Declared in jira-required.yaml:  0 slugs (0 required + 0 optional + 0 unmapped) + 0 work_type(s) + 0 link_type(s)',
-  'Catalog jira-fields.json:               absent (option-value checks skipped — run `bun run jira:sync-fields`)',
-  'Catalog jira-workflows.json:     absent (workflow checks skipped — run `bun run jira:sync-workflows`)',
   '',
 ];
 

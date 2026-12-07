@@ -65,11 +65,9 @@ function display(secret: boolean, value: string): string {
  * silently shadows a corrected `.env`, and a full application restart does not
  * clear it because the value is re-inherited every time.
  *
- * That is not hypothetical: a stale `ATLASSIAN_URL` made `jira:sync-issues`
- * overwrite `.context/PBI/` with content from a pre-migration Atlassian site
- * while reporting success (upex-bunkai-tms, 2026-08-10). Identity values are
- * anchored to `.agents/project.yaml` now (see `cli/lib/atlassian-instance.ts`),
- * but that fixes one variable. This rule attacks the whole class: ANY schema
+ * That is not hypothetical: a stale tracker host in the process environment
+ * once made a sync overwrite `.context/PBI/` with content from a pre-migration
+ * site while reporting success. This rule attacks the whole class: ANY schema
  * item whose process value disagrees with `.env` fails the check loudly. The
  * comparison is `cli/lib/env-drift.ts`, the same one `scripts/launch.ts` runs
  * as its preflight: varlock names the overridden items, the values are compared
@@ -89,7 +87,7 @@ function display(secret: boolean, value: string): string {
  * SEVERITY IS CALLER-CONTROLLED. Rules 1 and 2 describe the REPOSITORY and are
  * always fatal. Drift describes the DEVELOPER'S MACHINE, so making it fatal
  * everywhere would block a CSS fix from being pushed because a shell somewhere up
- * the ancestry carries a stale Jira host. Set `VARS_ENV_CHECK_DRIFT=warn` to
+ * the ancestry carries a stale Azure DevOps organization. Set `VARS_ENV_CHECK_DRIFT=warn` to
  * report drift without failing; `.husky/pre-push` does exactly that. Explicit
  * runs and `repo:check` leave it unset, so there it stays a hard error.
  */
@@ -183,7 +181,7 @@ function main(): void {
         warnings.push(
           `STALE_IN_ENV_FILE: '${spec.name}' still has a value in .env, but nothing reads it from `
           + 'there anymore. Delete the line — a leftover copy is exactly what goes stale after a '
-          + 'migration. Source of truth: .agents/project.yaml (`bun run --silent jira:url`).',
+          + 'migration. Source of truth: .agents/project.yaml.',
         );
       }
     }

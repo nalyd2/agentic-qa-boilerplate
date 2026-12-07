@@ -6,12 +6,9 @@
  * that adaptation is the point.
  *
  * The synced half is `config/variables.core.ts`. It holds the `.env` bootstrap,
- * the Atlassian instance-resolver wiring, and the TMS / browser / reporting
- * blocks that synced code reads. Those used to live here, which meant an
- * adapted copy of this file stopped receiving resolver fixes — and the resolver
- * feeds `config.tms.jira.url`, the host the Jira-Direct TMS provider WRITES
- * results back onto. A stale host there does not fail loudly; it writes to the
- * wrong site in silence.
+ * and the TMS / browser / reporting blocks that synced code reads. Those used
+ * to live here, which meant an adapted copy of this file stopped receiving
+ * upstream fixes.
  *
  * WHAT TO EDIT HERE: `Environment`, `envDataMap`, `userCredentialsMap`, and the
  * `auth` block. Everything else is imported and should be changed upstream.

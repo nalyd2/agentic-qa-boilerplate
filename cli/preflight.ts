@@ -271,9 +271,6 @@ const S = {
     agentFound: 'encontrado',
     agentMissing: 'no encontrado',
     agentOptional: 'No hace falta: elige solo los que usa tu equipo.',
-    acliMissing: 'La fase de Jira necesita la CLI de Atlassian: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Instálala y vuelve a comprobar, o sigue y Jira se salta.',
-    acliSkipped: 'INSTALL_SKIP_JIRA=1: Jira no se configura',
-    acliNotUsed: (tracker: string): string => `issue_tracker: ${tracker}: este proyecto no usa Jira`,
     ghTrackerMissing: 'El tracker de este proyecto es GitHub (issues y un GitHub Project): la CLI de GitHub hace falta. Instálala (cli.github.com) y corre <code>gh auth login</code>.',
     ghTrackerAuth: 'El tracker de este proyecto es GitHub y la CLI de GitHub no tiene sesión: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `La cuenta activa (${account}) no tiene el permiso <code>project</code> que necesita el tablero de GitHub Projects. Agrégalo con <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
@@ -288,7 +285,6 @@ const S = {
     githubMsg: (need: boolean): string => need ? 'GitHub no responde, y las skills de la comunidad se descargan de ahí. Revisa tu conexión o tu VPN y vuelve a comprobar.' : 'GitHub no responde: el paso de GitHub se va a saltar.',
     pwMsg: 'El servidor de descargas de Playwright no responde, y el navegador para los tests se descarga de ahí. Revisa tu conexión o tu proxy y vuelve a comprobar.',
     pwCached: 'ya descargado',
-    atlassianMsg: (site: string): string => `${site} no responde. Revisa el sitio en <code>.agents/project.yaml</code> (issue_tracker.atlassian_url).`,
     diskBlock: (free: string): string => `Solo quedan ${free} libres. El navegador y las dependencias necesitan cerca de 1,1 GB.`,
     diskWarn: (free: string): string => `Quedan ${free} libres; el navegador y las dependencias usan cerca de 1,1 GB. Alcanza, pero justo.`,
     free: 'libres',
@@ -317,9 +313,6 @@ const S = {
     agentFound: 'found',
     agentMissing: 'not found',
     agentOptional: 'Not needed: pick only the ones your team uses.',
-    acliMissing: 'The Jira phase needs the Atlassian CLI: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Install it and check again, or go on and Jira is skipped.',
-    acliSkipped: 'INSTALL_SKIP_JIRA=1: Jira is not configured',
-    acliNotUsed: (tracker: string): string => `issue_tracker: ${tracker}: this project does not use Jira`,
     ghTrackerMissing: 'This project\'s tracker is GitHub (issues and a GitHub Project), so GitHub CLI is needed. Install it (cli.github.com) and run <code>gh auth login</code>.',
     ghTrackerAuth: 'This project\'s tracker is GitHub and GitHub CLI has no session: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `The active account (${account}) lacks the <code>project</code> scope the GitHub Projects board needs. Add it with <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
@@ -334,7 +327,6 @@ const S = {
     githubMsg: (need: boolean): string => need ? 'GitHub does not answer, and the community skills download from it. Check your connection or VPN and check again.' : 'GitHub does not answer: the GitHub step will be skipped.',
     pwMsg: 'The Playwright download host does not answer, and the test browser downloads from it. Check your connection or proxy and check again.',
     pwCached: 'already downloaded',
-    atlassianMsg: (site: string): string => `${site} does not answer. Check the site in <code>.agents/project.yaml</code> (issue_tracker.atlassian_url).`,
     diskBlock: (free: string): string => `Only ${free} free. The browser and the dependencies need about 1.1 GB.`,
     diskWarn: (free: string): string => `${free} free; the browser and the dependencies use about 1.1 GB. Enough, but tight.`,
     free: 'free',
@@ -422,16 +414,15 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   const yamlPath = join(o.cwd, '.agents', 'project.yaml');
   const yamlText = existsSync(yamlPath) ? readFileSync(yamlPath, 'utf8') : '';
   const yaml = readYamlScalars(yamlText);
+  // The tracker is `azure-devops`, `github` or `none`, so no phase signs in to Jira: the
+  // readiness of an Azure DevOps organization is `bun run setup:doctor`'s row, next to the
+  // GitHub rows below (and the installer's own tracker phase, `INSTALL_SKIP_TRACKER`).
   const tracker = issueTrackerOf(yamlText).tracker;
-  const skipJiraEnv = truthyEnv(env.INSTALL_SKIP_JIRA);
-  const skipJira = skipJiraEnv || tracker !== 'jira';
   // Step keys of both installers (QA `9-skills-community-project`, Dev `communitySkillsProjectRanAt`).
   const skillsDone = Boolean(steps['9-skills-community-project'] || steps.communitySkillsProjectRanAt);
   const forceSkills = truthyEnv(env.INSTALL_FORCE_COMMUNITY) || truthyEnv(env.INSTALL_FORCE_COMMUNITY_SKILLS);
   const needsSkills = BRAND.setupDownloads.includes('skills') && !truthyEnv(env.INSTALL_SKIP_COMMUNITY) && (!skillsDone || forceSkills);
   const needsChromium = BRAND.setupDownloads.includes('chromium') && !truthyEnv(env.INSTALL_SKIP_PLAYWRIGHT) && !(steps['6-playwright'] && playwrightBrowsersInstalled());
-
-  const site = !skipJira && yaml.atlassianUrl ? yaml.atlassianUrl.replace(/\/+$/, '') : null;
 
   // Tools
   const bunV = process.versions.bun ?? '';
@@ -456,20 +447,6 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
     checks.push(email.ok && email.stdout && name.ok && name.stdout
       ? { id: 'git', group: L.tools, label: 'git', value: gitV, state: 'ok', neededBy: 'github' }
       : { id: 'git', group: L.tools, label: 'git', value: gitV, state: 'warn', msg: L.gitIdentity, neededBy: 'github', fix: 'git config --global user.email you@example.com' });
-  }
-
-  if (skipJiraEnv) {
-    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: L.acliSkipped, state: 'info', neededBy: 'jira' });
-  }
-  else if (skipJira) {
-    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: L.acliNotUsed(tracker), state: 'info', neededBy: 'jira' });
-  }
-  else if (onPath(run, 'acli')) {
-    const v = parseVersion(run('acli', ['--version'], { timeoutMs: 3000 }).stdout);
-    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: v ? v.join('.') : 'ok', state: 'ok', neededBy: 'jira' });
-  }
-  else {
-    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: '-', state: 'warn', msg: L.acliMissing, neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
   }
 
   if (truthyEnv(env.INSTALL_SKIP_ENGRAM) || truthyEnv(env.INSTALL_SKIP_GENTLE_AI)) {
@@ -600,11 +577,10 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
 
   // Network (owner answer Q2: the downloads run while questions are asked, so they must be able to succeed).
   // Probed together, after the command probes: those block the event loop and would inflate the timings.
-  const [npm, gh, pw, siteR] = await Promise.all([
+  const [npm, gh, pw] = await Promise.all([
     reach('https://registry.npmjs.org', 3000),
     reach('https://github.com', 3000),
     needsChromium ? reach('https://cdn.playwright.dev', 3000) : null,
-    site ? reach(`${site}/status`, 3000) : null,
   ]);
   checks.push(npm.ok
     ? { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: `${npm.ms} ms`, state: 'ok', neededBy: 'install' }
@@ -619,12 +595,6 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   }
   else if (BRAND.setupDownloads.includes('chromium')) {
     checks.push({ id: 'net-playwright', group: L.net, label: 'Chromium', value: L.pwCached, state: 'ok', neededBy: 'install' });
-  }
-  if (site && siteR) {
-    const host = site.replace(/^https?:\/\//, '');
-    checks.push(siteR.ok
-      ? { id: 'net-atlassian', group: L.net, label: host, value: `${siteR.ms} ms`, state: 'ok', neededBy: 'jira' }
-      : { id: 'net-atlassian', group: L.net, label: host, value: '-', state: 'warn', msg: L.atlassianMsg(host), neededBy: 'jira' });
   }
 
   const verdict = verdictOf(checks);

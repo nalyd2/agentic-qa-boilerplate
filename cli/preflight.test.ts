@@ -104,7 +104,6 @@ function machine(without: string[] = [], overrides: Record<string, CmdResult> = 
     'git --version': OK('git version 2.46.0'),
     'git config user.email': OK('qa@acme.dev'),
     'git config user.name': OK('QA'),
-    'acli --version': OK('acli version 1.3.4'),
     'engram version': OK('engram 3.1.0'),
     'gh auth status': OK(),
     'gh --version': OK('gh version 2.63.0'),
@@ -144,7 +143,7 @@ describe('checks for bun setup', () => {
   test('a ready machine is clear, every group present, the downloads reachable', async () => {
     const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG });
     // Chromium is a row only for a product that downloads it (BRAND.setupDownloads).
-    expect(r.checks.map(c => c.id)).toEqual(['bun', 'node', 'git', 'acli', 'engram', 'gh', ...(PYTHON ? ['python'] : []), 'agent-claude', 'agent-codex', 'agent-opencode', 'agent-pi', 'repo', 'disk', 'net-npm', 'net-github', ...(CHROMIUM ? ['net-playwright'] : [])]);
+    expect(r.checks.map(c => c.id)).toEqual(['bun', 'node', 'git', 'engram', 'gh', ...(PYTHON ? ['python'] : []), 'agent-claude', 'agent-codex', 'agent-opencode', 'agent-pi', 'repo', 'disk', 'net-npm', 'net-github', ...(CHROMIUM ? ['net-playwright'] : [])]);
     expect(r.verdict).toBe('clear');
     expect(new Set(r.checks.map(c => c.group))).toEqual(new Set(['Tools', 'AI agents', 'This machine', 'Network']));
   });
@@ -175,36 +174,38 @@ describe('checks for bun setup', () => {
     expect(exitCodeOf(r.verdict)).toBe(2);
   });
 
-  test('analysis §8 #1 and #5: a missing acli or Engram warns at once instead of stopping the run later', async () => {
-    const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['acli', 'engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG });
+  test('analysis §8 #1 and #5: a missing Engram warns at once instead of stopping the run later', async () => {
+    const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG });
     expect(r.verdict).toBe('warn');
-    expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
     expect(r.checks.find(c => c.id === 'engram')).toMatchObject({ state: 'warn', neededBy: 'install' });
-    const skip = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['acli']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1', INSTALL_SKIP_JIRA: '1' }, disk: BIG });
-    expect(skip.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'info' });
+    // No row asks for a Jira CLI any more: the tracker is azure-devops | github | none.
+    expect(r.checks.some(c => c.id === 'acli')).toBe(false);
+    const skip = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1', INSTALL_SKIP_ENGRAM: '1' }, disk: BIG });
+    expect(skip.checks.find(c => c.id === 'engram')).toMatchObject({ state: 'info' });
   });
 
-  describe('the issue tracker decides what the Jira and GitHub rows ask for', () => {
+  describe('the issue tracker decides what the GitHub row asks for', () => {
     const ENV = { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' };
-    const trackerYaml = (value: string): string => `project:\n  project_name: null\nissue_tracker:\n  issue_tracker: ${value}\n  atlassian_url: https://acme.atlassian.net\n`;
+    const trackerYaml = (value: string): string => `project:\n  project_name: null\nissue_tracker:\n  issue_tracker: ${value}\n`;
     const ghStatus = (scopes: string): CmdResult => OK(`github.com\n  ✓ Logged in to github.com account octo (keyring)\n  - Active account: true\n  - Token scopes: ${scopes}\n`);
     const probed: string[] = [];
     const reachRecord = async (url: string): Promise<{ ok: boolean, ms: number }> => { probed.push(url); return { ok: true, ms: 1 }; };
 
-    test.each(['null', 'Jira', 'JIRA', '\'Jira Cloud\'', 'Linear'])('issue_tracker %s keeps every Jira requirement on', async (value) => {
+    // Neither the default nor an unknown value brings a Jira requirement back (the removed `jira` tracker included).
+    test.each(['null', 'Jira', 'JIRA', '\'Jira Cloud\'', 'Linear', 'azure-devops', 'none'])('issue_tracker %s needs no Jira CLI and probes no Atlassian site', async (value) => {
       probed.length = 0;
-      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(['acli']), reach: reachRecord, env: ENV, disk: BIG });
-      expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
-      expect(r.checks.find(c => c.id === 'net-atlassian')).toMatchObject({ state: 'ok', neededBy: 'jira' });
-      expect(probed).toContain('https://acme.atlassian.net/status');
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(), reach: reachRecord, env: ENV, disk: BIG });
+      expect(r.checks.some(c => c.id === 'acli')).toBe(false);
+      expect(r.checks.some(c => c.id === 'net-atlassian')).toBe(false);
+      expect(probed.some(u => u.includes('atlassian'))).toBe(false);
       expect(r.checks.find(c => c.id === 'gh')).toMatchObject({ state: 'ok', value: '2.63.0' });
     });
 
-    test.each(['github', 'GitHub', 'none'])('issue_tracker %s needs neither acli nor the Atlassian site', async (value) => {
+    test.each(['github', 'GitHub'])('issue_tracker %s asks for GitHub Projects access and nothing else', async (value) => {
       probed.length = 0;
-      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(['acli'], { 'gh auth status': ghStatus('\'project\', \'repo\'') }), reach: reachRecord, env: ENV, disk: BIG });
-      const tracker = value.toLowerCase();
-      expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'info', neededBy: 'jira', value: `issue_tracker: ${tracker}: this project does not use Jira` });
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine([], { 'gh auth status': ghStatus('\'project\', \'repo\'') }), reach: reachRecord, env: ENV, disk: BIG });
+      expect(r.checks.find(c => c.id === 'gh')).toMatchObject({ state: 'ok', value: '2.63.0 · project' });
+      expect(r.checks.some(c => c.id === 'acli')).toBe(false);
       expect(r.checks.some(c => c.id === 'net-atlassian')).toBe(false);
       expect(probed.some(u => u.includes('atlassian'))).toBe(false);
       expect(r.checks.filter(c => c.state === 'warn')).toEqual([]);
@@ -236,10 +237,10 @@ describe('checks for bun setup', () => {
       expect(plainMsg(out.checks.find(c => c.id === 'gh')!.msg!)).toContain('tracker is GitHub');
     });
 
-    test('INSTALL_SKIP_JIRA keeps its own wording on a Jira project', async () => {
-      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('jira') }), lang: 'en', run: machine(), reach: reachAll, env: { ...ENV, INSTALL_SKIP_JIRA: '1' }, disk: BIG });
-      expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'info', value: 'INSTALL_SKIP_JIRA=1: Jira is not configured' });
-      expect(r.checks.some(c => c.id === 'net-atlassian')).toBe(false);
+    test('the removed INSTALL_SKIP_JIRA switch adds no tracker row back', async () => {
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('azure-devops') }), lang: 'en', run: machine(), reach: reachAll, env: { ...ENV, INSTALL_SKIP_JIRA: '1' }, disk: BIG });
+      expect(r.checks.some(c => c.id === 'acli' || c.id === 'net-atlassian')).toBe(false);
+      expect(r.verdict).toBe('clear');
     });
   });
 

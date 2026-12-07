@@ -14,10 +14,13 @@
  *             compatibility repair. The questions below are asked meanwhile.
  *   project   `.agents/project.yaml` identity and environments (agents:setup,
  *             absorbed: the page asks, `agents-setup --non-interactive` writes).
- *   creds     Where secrets live, MCP variables, day-0 Atlassian credentials,
- *             API login (only when its credentials exist and the API answers).
- *   jira      acli session, catalogs (workflow pickers through
- *             `jira:sync-workflows --plan-json` / `--answers`), manifest check.
+ *   creds     Where secrets live, MCP variables, day-0 Azure DevOps names
+ *             (organization, project: no secret), API login (only when its
+ *             credentials exist and the API answers).
+ *   jira      The tracker readiness check. The phase id keeps its old name
+ *             because the UI module's phase list is keyed by it. For Azure
+ *             DevOps it reports whether the MCP launcher has what it needs;
+ *             sign-in itself belongs to the MCP server, so nothing is asked.
  *   github    Optional repository + push (waits for the Install lane).
  *   verify    External CLIs (information only), state, plaintext copies.
  *   done      One report: what was done, what is pending, what to run next.
@@ -57,7 +60,7 @@
  *   INSTALL_FORCE_COMMUNITY=1             Re-run community skill install even if state shows it ran
  *   INSTALL_FORCE_GITHUB=1                Re-run GitHub remote setup even if a remote is already wired
  *   INSTALL_SKIP_COMMUNITY=1              Skip `bunx skills add`
- *   INSTALL_SKIP_JIRA=1                   Skip the Jira phase
+ *   INSTALL_SKIP_TRACKER=1                Skip the tracker readiness phase
  *   INSTALL_SKIP_API=1                    Skip the optional API login
  *   INSTALL_SECRETS_PROVIDER=1password    Opt in to a secret manager (default: .env); with
  *   INSTALL_SECRETS_VAULT=<vault>         the vault its references point at
@@ -84,12 +87,6 @@ import {
   SHADOWING_COMMANDS_BACKUP_DIR,
 } from './lib/agent-compatibility.ts';
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from './lib/agents-schema.ts';
-import {
-  resolveAtlassianInstance,
-  toSiteSlug,
-  writeAtlassianUrlToYaml,
-} from './lib/atlassian-instance.ts';
-import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from './lib/board-setup.ts';
 import { removeRetiredEnvLines, retiredEnvKeysIn } from './lib/env-schema.ts';
 import { CLI_LOGINS, HARNESS_LEVEL_MCPS } from './lib/harness-level-mcps.ts';
 import {
@@ -113,13 +110,12 @@ import {
   readSecretsConfig,
   SECRET_PROVIDERS,
 } from './lib/secret-providers.ts';
-import { missingClisFor, skipJiraPhase } from './lib/tracker-gating.ts';
 import * as tui from './lib/tui.ts';
 import { startInstallerUi } from './lib/ui/installer-run.ts';
 import { pickLang } from './lib/ui/strings.ts';
 import { devLinkedDestinations } from './lib/user-skills-update.ts';
 import { runVariablesFlow } from './lib/variables-flow.ts';
-import { criticalVars, nonCriticalVars, valueSourceOf, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
+import { criticalVars, nonCriticalVars, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
 import { runSetupPreflight } from './preflight.ts';
 
 // ============================================================================
@@ -196,7 +192,6 @@ interface InstallState {
     gentleAiInstalledAt?: string
     communitySkillsInstalledAt?: string
     githubRemoteWiredAt?: string
-    jiraBootstrap?: OptionalBootstrapStatus
     apiBootstrap?: OptionalBootstrapStatus
   }
   /**
@@ -228,10 +223,7 @@ interface InstallState {
   github?: GithubRemoteInfo
   postInstall: {
     agentsSetup: 'pending' | 'completed' | 'skipped-non-interactive' | 'failed'
-    acliAuth: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-binary' | 'skipped-no-auth' | 'failed'
-    jiraSyncFields: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-auth' | 'skipped-no-admin' | 'failed'
-    jiraSyncWorkflows: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-auth' | 'skipped-no-admin' | 'failed'
-    jiraCheck: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-prereq' | 'failed'
+    adoMcp: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-org'
   }
 }
 
@@ -311,14 +303,6 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     purpose: 'ripgrep — fast repo search. Bundled with Claude Code; OpenCode and Codex use the system binary',
   },
   {
-    // Promoted to the sole default tool for Jira/Confluence/TMS work
-    // (Atlassian MCP is opt-in via .agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md).
-    name: 'acli',
-    docs: 'https://developer.atlassian.com/cloud/acli/guides/install-acli/',
-    purpose: 'Atlassian (Jira/Confluence) CLI — used by /acli skill',
-    required: true,
-  },
-  {
     // Binary produced by @playwright/cli is `playwright-cli`, NOT
     // @playwright/test (devDep test runner library producing no global
     // binary).
@@ -331,7 +315,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     name: 'jq',
     install: 'brew install jq   # or: apt install jq · winget install jqlang.jq',
     docs: 'https://jqlang.org/',
-    purpose: 'JSON processor — required by /acli skill for parsing acli --json output',
+    purpose: 'JSON processor — used by shell snippets in the skills that pipe --json output',
   },
   {
     name: 'resend',
@@ -463,7 +447,7 @@ export async function addCommunitySkill(
  * the full skill set into the consumer repo, so a fresh clone has everything
  * needed. Skills authored by us (sprint-testing, test-automation,
  * agentic-qa-core, project-discovery, regression-testing, test-documentation,
- * agentic-qa-onboard, acli, xray-cli, git-flow-master) live committed under
+ * agentic-qa-onboard, git-flow-master) live committed under
  * .agents/skills/ and are NOT listed here.
  */
 export const PROJECT_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
@@ -657,16 +641,16 @@ const FORCE_ENGRAM = process.env.INSTALL_FORCE_ENGRAM === '1' || process.env.INS
 const SYNC_SKILLS = ARGV.includes('--sync-skills');
 const FORCE_COMMUNITY = process.env.INSTALL_FORCE_COMMUNITY === '1' || SYNC_SKILLS;
 const FORCE_GITHUB = process.env.INSTALL_FORCE_GITHUB === '1';
-const SKIP_JIRA_ENV = process.env.INSTALL_SKIP_JIRA === '1';
-let TRACKER: IssueTracker = 'jira';
-let SKIP_JIRA = SKIP_JIRA_ENV;
+const SKIP_TRACKER_ENV = process.env.INSTALL_SKIP_TRACKER === '1';
+let TRACKER: IssueTracker = 'azure-devops';
+let SKIP_TRACKER = SKIP_TRACKER_ENV;
 let GH_PROJECT_SCOPE_MISSING = false;
 let GH_PROJECT_SCOPE_OK = false;
 
 function applyTracker(): IssueTracker {
   try { TRACKER = issueTrackerOf(readFileSync(PROJECT_YAML_FILE, 'utf8')).tracker; }
-  catch { TRACKER = 'jira'; }
-  SKIP_JIRA = skipJiraPhase(TRACKER, SKIP_JIRA_ENV);
+  catch { TRACKER = 'azure-devops'; }
+  SKIP_TRACKER = SKIP_TRACKER_ENV || TRACKER !== 'azure-devops';
   return TRACKER;
 }
 const SKIP_API = process.env.INSTALL_SKIP_API === '1';
@@ -1656,7 +1640,7 @@ export async function appendVarsToEnv(vars: Record<string, string>): Promise<voi
   const existing = existsSync(ENV_PATH) ? await readFile(ENV_PATH, 'utf8') : '';
   // Upsert: replace an existing declaration of KEY in place — whether it is an
   // active `KEY=`, a commented-out `# KEY=`, or an `export KEY=` line — so re-runs
-  // and the acli retry loop never accumulate duplicate lines, and a commented
+  // and repeated runs never accumulate duplicate lines, and a commented
   // placeholder copied from `.env.example` is filled in place (uncommented)
   // instead of a second active copy being appended. Only genuinely-absent keys
   // are appended under the header.
@@ -1952,10 +1936,10 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
 /**
  * Day-0 credentials: the OFFERED set (manifest `critical: true`). The installer
  * OFFERS them and never requires one: skip is a first-class answer (ADR-0005).
- * The plain values go in one card (the Atlassian site and the email), each
- * secret in its own masked card. The site is persisted to `.agents/project.yaml`
- * (project identity), everything else to `.env`. TEST_ENV is written to its
- * manifest default WITHOUT a question.
+ * The plain values go in one card (the Azure DevOps organization and project
+ * names: not secrets), any secret in its own masked card. Everything goes to
+ * `.env`. No token is ever asked for: the Azure DevOps MCP server signs in on its
+ * own. TEST_ENV is written to its manifest default WITHOUT a question.
  */
 async function configureDayZeroCredentials(state: InstallState): Promise<void> {
   if (!existsSync(ENV_PATH)) {
@@ -1972,55 +1956,42 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
     newValues.TEST_ENV = nonCriticalVars().find(s => s.name === 'TEST_ENV')?.defaultValue ?? 'local';
   }
 
-  let atlassianSet = true;
-  try { resolveAtlassianInstance(); }
-  catch { atlassianSet = false; }
-
-  const tracked = (spec: { name: string }): boolean => TRACKER === 'jira' || !spec.name.startsWith('ATLASSIAN_');
-  const plain = criticalVars().filter(tracked).filter(spec => !spec.secret && (valueSourceOf(spec) === 'atlassian-instance' ? !atlassianSet : !has(spec.name)));
+  const tracked = (spec: { name: string }): boolean => TRACKER === 'azure-devops' || !spec.name.startsWith('AZURE_DEVOPS_');
+  const plain = criticalVars().filter(tracked).filter(spec => !spec.secret && !has(spec.name));
   const secrets = criticalVars().filter(tracked).filter(spec => spec.secret && !has(spec.name));
 
   if (plain.length > 0) {
     const fieldOf = (name: string): { label: string, short: string, placeholder?: string, prefix?: string, pattern?: string, patternMsg?: string } => {
-      if (name === 'ATLASSIAN_URL') {
-        return { label: tr('Sitio de Atlassian', 'Atlassian site'), short: tr('Sitio', 'Site'), prefix: 'https://', placeholder: 'acme.atlassian.net', pattern: '^(https?://)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+/?$', patternMsg: tr('Un nombre de sitio, por ejemplo acme.atlassian.net.', 'A site name, for example acme.atlassian.net.') };
+      if (name === 'AZURE_DEVOPS_ORG') {
+        return { label: tr('Organización de Azure DevOps', 'Azure DevOps organization'), short: tr('Organización', 'Organization'), prefix: 'dev.azure.com/', placeholder: 'contoso', pattern: '^[A-Za-z0-9][A-Za-z0-9-]*$', patternMsg: tr('Solo el nombre, sin https://: en dev.azure.com/contoso es contoso.', 'Just the name, without https://: in dev.azure.com/contoso it is contoso.') };
       }
-      if (name === 'ATLASSIAN_EMAIL') {
-        return { label: tr('Correo de tu cuenta Atlassian', 'Your Atlassian account email'), short: tr('Correo', 'Email'), placeholder: 'tu@acme.dev', pattern: '^\\S+@\\S+\\.\\S+$', patternMsg: tr('Escribe el correo con el que entras a Jira.', 'Type the email you sign in to Jira with.') };
+      if (name === 'AZURE_DEVOPS_PROJECT') {
+        return { label: tr('Proyecto de Azure DevOps', 'Azure DevOps project'), short: tr('Proyecto', 'Project'), placeholder: 'MyProject', pattern: '^\\S.*$', patternMsg: tr('El nombre del proyecto tal como aparece en Azure DevOps.', 'The project name as it appears in Azure DevOps.') };
       }
       return { label: name, short: name };
     };
     const values = await ask<string[]>({
       id: 'day0',
       kind: 'text',
-      kicker: 'Jira',
-      title: tr('Cuál es tu sitio de Atlassian y con qué correo entras?', 'What is your Atlassian site and which email do you sign in with?'),
-      g: 'jira',
-      why: tr('El sitio queda en <code>.agents/project.yaml</code> (no es secreto). El correo va a <code>.env</code>. Vacío = lo completas después y la fase de Jira se salta.', 'The site goes to <code>.agents/project.yaml</code> (it is not a secret). The email goes to <code>.env</code>. Empty = you fill it later and the Jira phase is skipped.'),
+      kicker: 'Azure DevOps',
+      title: tr('Cuáles son tu organización y tu proyecto de Azure DevOps?', 'What are your Azure DevOps organization and project?'),
+      g: 'mcp',
+      why: tr('Son solo nombres, no secretos: van a <code>.env</code>. No hay token que pegar: el servidor MCP de Azure DevOps abre tu navegador para iniciar sesión la primera vez. Vacío = lo completas después.', 'They are just names, not secrets: they go to <code>.env</code>. There is no token to paste: the Azure DevOps MCP server opens your browser to sign in the first time. Empty = you fill it later.'),
       spec: { fields: plain.map(spec => ({ id: spec.name, ...fieldOf(spec.name) })), cta: tr('Guardar', 'Save') },
       default: plain.map(() => ''),
     });
     plain.forEach((spec, i) => {
       const v = (values[i] ?? '').trim();
       if (!v) { return; }
-      if (valueSourceOf(spec) === 'atlassian-instance') {
-        try { writeAtlassianUrlToYaml(/^https?:\/\//.test(v) ? v : `https://${v}`); }
-        catch (err) { UI?.notice('warn', `${tr('No se pudo escribir el sitio de Atlassian', 'Could not write the Atlassian host')}: ${(err as Error).message}`); }
-      }
-      else {
-        newValues[spec.name] = v;
-        process.env[spec.name] = v;
-      }
+      newValues[spec.name] = v;
+      process.env[spec.name] = v;
     });
   }
 
   for (const spec of secrets) {
-    const isToken = spec.name === 'ATLASSIAN_API_TOKEN';
     const value = await askVar(spec.name, {
-      title: isToken ? tr('Pega tu token de API de Atlassian', 'Paste your Atlassian API token') : spec.name,
-      why: isToken
-        ? tr('Lo creas en <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Crear token de API. Copia el valor completo: Atlassian lo muestra una sola vez.', 'Create it at <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Create API token. Copy the whole value: Atlassian shows it only once.')
-        : spec.obtainHint,
+      title: spec.name,
+      why: spec.obtainHint,
     });
     if (value.length > 0) {
       newValues[spec.name] = value;
@@ -2408,10 +2379,10 @@ function verifyExternalClis(state: InstallState): CliResult[] {
     step.log(`– ${r.name}: ${installHintForOS(r)}  (${r.purpose})`);
   }
   const found = results.filter(r => r.status === 'found').length;
-  const missingRequired = EXTERNAL_CLIS.filter(cli => cli.required === true && state.externalClis[cli.name] !== 'found' && !SKIP_JIRA);
+  const missingRequired = EXTERNAL_CLIS.filter(cli => cli.required === true && state.externalClis[cli.name] !== 'found');
   step.end(found === results.length ? 'ok' : 'warn', tr(
-    `${found} de ${results.length} encontradas${missingRequired.length ? ` · falta ${missingRequired.map(c => c.name).join(', ')} (Jira)` : ''}`,
-    `${found} of ${results.length} found${missingRequired.length ? ` · ${missingRequired.map(c => c.name).join(', ')} missing (Jira)` : ''}`,
+    `${found} de ${results.length} encontradas${missingRequired.length ? ` · falta ${missingRequired.map(c => c.name).join(', ')}` : ''}`,
+    `${found} of ${results.length} found${missingRequired.length ? ` · ${missingRequired.map(c => c.name).join(', ')} missing` : ''}`,
   ));
   return results;
 }
@@ -2435,13 +2406,9 @@ async function loadPriorState(): Promise<InstallState | null> {
     // Back-fill postInstall for state files written before this field existed.
     parsed.postInstall ??= {
       agentsSetup: 'pending',
-      acliAuth: 'pending',
-      jiraSyncFields: 'pending',
-      jiraSyncWorkflows: 'pending',
-      jiraCheck: 'pending',
+      adoMcp: 'pending',
     };
-    parsed.postInstall.acliAuth ??= 'pending';
-    parsed.postInstall.jiraSyncWorkflows ??= 'pending';
+    parsed.postInstall.adoMcp ??= 'pending';
     return parsed;
   }
   catch {
@@ -2460,13 +2427,9 @@ export function buildInitialState(prior: InstallState | null): InstallState {
     prior.steps ??= {};
     prior.postInstall ??= {
       agentsSetup: 'pending',
-      acliAuth: 'pending',
-      jiraSyncFields: 'pending',
-      jiraSyncWorkflows: 'pending',
-      jiraCheck: 'pending',
+      adoMcp: 'pending',
     };
-    prior.postInstall.acliAuth ??= 'pending';
-    prior.postInstall.jiraSyncWorkflows ??= 'pending';
+    prior.postInstall.adoMcp ??= 'pending';
 
     // Migrate legacy step booleans into the new steps: Record<string, string> format.
     if (prior.legacySteps) {
@@ -2521,10 +2484,7 @@ export function buildInitialState(prior: InstallState | null): InstallState {
     pendingEnvVars: [],
     postInstall: {
       agentsSetup: 'pending',
-      acliAuth: 'pending',
-      jiraSyncFields: 'pending',
-      jiraSyncWorkflows: 'pending',
-      jiraCheck: 'pending',
+      adoMcp: 'pending',
     },
   };
 }
@@ -2757,21 +2717,20 @@ async function projectPhase(state: InstallState): Promise<void> {
     try { cur.name = (JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { name?: string }).name ?? ''; }
     catch { cur.name = ''; }
   }
-  const [name, keyRaw, domain] = await ask<string[]>({
+  const [name, domain] = await ask<string[]>({
     id: 'project-identity',
     kind: 'text',
     kicker: tr('Identidad', 'Identity'),
     title: tr('Cómo se llama el proyecto que vas a probar?', 'What is the project you are going to test called?'),
-    why: tr('La clave del proyecto es el prefijo de los tickets en Jira (en <code>ACME-123</code> es <code>ACME</code>).', 'The project key is the prefix of the Jira tickets (in <code>ACME-123</code> it is <code>ACME</code>).'),
+    why: tr('El nombre se usa en reportes y en el tablero. La organización y el proyecto de Azure DevOps se piden más adelante.', 'The name is used in reports and on the board. The Azure DevOps organization and project are asked later.'),
     spec: {
       fields: [
         { id: 'pname', label: tr('Nombre del proyecto', 'Project name'), short: tr('Nombre', 'Name'), placeholder: 'Acme Shop', value: cur.name, required: true },
-        { id: 'pkey', label: tr('Clave en Jira', 'Jira key'), short: tr('Clave', 'Key'), placeholder: 'ACME', value: cur.key, hint: tr('Letras y números, como en tus tickets. Vacío = lo completas después.', 'Letters and digits, like in your tickets. Empty = fill it later.'), pattern: '^[A-Za-z][A-Za-z0-9]{0,9}$', patternMsg: tr('Hasta 10 letras o números, empezando por letra (ej. ACME).', 'Up to 10 letters or digits, starting with a letter (e.g. ACME).') },
         { id: 'pdomain', label: tr('Dominio de la app', 'App domain'), short: tr('Dominio', 'Domain'), placeholder: 'acme.shop', value: cur.domain, hint: tr('Sin https://. Vacío si todavía no está publicada.', 'Without https://. Empty if it is not published yet.') },
       ],
       cta: tr('Guardar', 'Save'),
     },
-    default: [cur.name, cur.key, cur.domain],
+    default: [cur.name, cur.domain],
   });
   const [localRaw, stagingRaw] = await ask<string[]>({
     id: 'project-envs',
@@ -2805,10 +2764,9 @@ async function projectPhase(state: InstallState): Promise<void> {
 
   // agents-setup writes the yaml (comments, order, validation): seeded from the
   // answers only, never from stray variables of the parent shell.
-  const seedNames = new Set(['PROJECT_NAME', 'PROJECT_KEY', 'WEBAPP_DOMAIN', 'BACKEND_REPO', 'BACKEND_STACK', 'BACKEND_ENTRY', 'FRONTEND_REPO', 'FRONTEND_STACK', 'FRONTEND_ENTRY', 'DB_TYPE', 'ISSUE_TRACKER', 'ISSUE_TRACKER_CLI', 'DEFAULT_ENV', 'TMS_CLI']);
+  const seedNames = new Set(['PROJECT_NAME', 'PROJECT_KEY', 'WEBAPP_DOMAIN', 'BACKEND_REPO', 'BACKEND_STACK', 'BACKEND_ENTRY', 'FRONTEND_REPO', 'FRONTEND_STACK', 'FRONTEND_ENTRY', 'DB_TYPE', 'ISSUE_TRACKER', 'DEFAULT_ENV']);
   const seeds: Record<string, string> = { DEFAULT_ENV: defaultEnv };
   if (name) { seeds.PROJECT_NAME = name; }
-  if (keyRaw) { seeds.PROJECT_KEY = keyRaw.toUpperCase(); }
   if (domain) { seeds.WEBAPP_DOMAIN = domain.replace(/^https?:\/\//i, '').replace(/\/+$/, ''); }
   if (localRaw) { seeds.WEB_URL_LOCAL = withScheme(localRaw, 'http'); }
   if (stagingRaw) { seeds.WEB_URL_STAGING = withScheme(stagingRaw, 'https'); }
@@ -2828,7 +2786,7 @@ async function projectPhase(state: InstallState): Promise<void> {
 }
 
 // ============================================================================
-// Jira: acli session, catalogs, manifest check
+// Env reload
 // ============================================================================
 
 /**
@@ -2857,8 +2815,7 @@ export function reloadDotEnv(): void {
       // inherited from whatever spawned this process (an agent session, a parent
       // shell) would otherwise shadow a corrected `.env` in silence and survive an
       // application restart. `bun run vars:env:check` guards the same class
-      // repo-wide; see `cli/lib/atlassian-instance.ts` for the incident this comes
-      // from. Only an EMPTY file value defers to an already-populated process value.
+      // repo-wide. Only an EMPTY file value defers to an already-populated process value.
       if (k && (v !== '' || !process.env[k])) { process.env[k] = v; }
     }
   }
@@ -2867,447 +2824,36 @@ export function reloadDotEnv(): void {
   }
 }
 
-/** Asks for a new Atlassian token and writes it to `.env`. Empty = the person chose "later". */
-async function askNewToken(round: number): Promise<string> {
-  const token = await ask<string>({
-    id: `token-retry-${round}`,
-    kind: 'secret',
-    kicker: tr('Secreto', 'Secret'),
-    title: tr('Pega un token de API nuevo', 'Paste a new API token'),
-    g: 'token',
-    why: tr('Crea uno en <code>id.atlassian.com/manage-profile/security/api-tokens</code> con la misma cuenta del correo. El anterior se reemplaza en <code>.env</code>.', 'Create one at <code>id.atlassian.com/manage-profile/security/api-tokens</code> with the account of the email. The old one is replaced in <code>.env</code>.'),
-    spec: { varName: 'ATLASSIAN_API_TOKEN', label: tr('Token nuevo', 'New token'), cta: tr('Reintentar', 'Retry'), secondary: [{ value: '__later__', label: tr('Saltar Jira por ahora', 'Skip Jira for now') }] },
-    default: '__later__',
-  });
-  if (token === '__later__' || !token) { return ''; }
-  process.env.ATLASSIAN_API_TOKEN = token;
-  await appendVarsToEnv({ ATLASSIAN_API_TOKEN: token });
+/**
+ * The tracker readiness phase (phase id `jira` is a historical UI key). For Azure
+ * DevOps nothing is authenticated here: the MCP server signs in by itself the first
+ * time a tool runs (interactive browser, or `az login` when `AZURE_DEVOPS_AUTH=azcli`).
+ * The step only reports whether the launcher has the two names it needs.
+ */
+function adoReadinessStep(state: InstallState): void {
+  const title = tr('Servidor MCP de Azure DevOps', 'Azure DevOps MCP server');
   reloadDotEnv();
-  return token;
-}
-
-/** Probes `/rest/api/3/myself` with the `.env` pair; the host comes from `.agents/project.yaml`. */
-async function probeJira(): Promise<{ ok: boolean, reason: string, status?: number }> {
-  let url: string | null = null;
-  try { url = resolveAtlassianInstance().baseUrl; }
-  catch { url = null; }
-  const email = process.env.ATLASSIAN_EMAIL;
-  const token = process.env.ATLASSIAN_API_TOKEN;
-  const missing: string[] = [];
-  if (!url) { missing.push('issue_tracker.atlassian_url (.agents/project.yaml)'); }
-  if (!email) { missing.push('ATLASSIAN_EMAIL'); }
-  if (!token) { missing.push('ATLASSIAN_API_TOKEN'); }
-  if (missing.length > 0) { return { ok: false, reason: `${tr('Falta', 'Missing')}: ${missing.join(', ')}` }; }
-  try {
-    const auth = Buffer.from(`${email}:${token}`).toString('base64');
-    const res = await fetch(`${url!.replace(/\/$/, '')}/rest/api/3/myself`, {
-      method: 'GET',
-      headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (res.ok) { return { ok: true, reason: 'authenticated' }; }
-    return { ok: false, status: res.status, reason: `HTTP ${res.status} ${tr('de', 'from')} ${url}/rest/api/3/myself` };
-  }
-  catch (err) {
-    return { ok: false, reason: `${tr('Error de red', 'Network error')}: ${(err as Error).message}` };
-  }
-}
-
-/**
- * The card a failed Atlassian sign-in shows: what happened, how to fix it, and
- * what next. A rejected token (401/403) offers a new token; missing data or a
- * network error cannot be fixed with a token, so it offers the reference
- * catalog instead.
- */
-async function atlassianFail(what: string, round: number, rejected = true): Promise<'retry' | 'upex' | 'skip'> {
-  const choice = await UI!.fail({
-    id: `jira-fail-${round}`,
-    step: 'jira',
-    title: rejected
-      ? tr('Atlassian rechazó las credenciales', 'Atlassian rejected the credentials')
-      : tr('No pudimos entrar a tu Jira', 'We could not sign in to your Jira'),
-    what,
-    how: rejected
-      ? [
-          tr('Abre <code>id.atlassian.com/manage-profile/security/api-tokens</code> con la cuenta de <b>ATLASSIAN_EMAIL</b>.', 'Open <code>id.atlassian.com/manage-profile/security/api-tokens</code> with the <b>ATLASSIAN_EMAIL</b> account.'),
-          tr('Crea un token nuevo y copia el valor entero.', 'Create a new token and copy the whole value.'),
-          tr('Elige reintentar y pégalo en la tarjeta siguiente.', 'Choose retry and paste it in the next card.'),
-        ]
-      : [
-          tr('El sitio va en <code>.agents/project.yaml</code> (<code>bun run agents:setup</code>); el correo y el token, en <code>.env</code>.', 'The site goes in <code>.agents/project.yaml</code> (<code>bun run agents:setup</code>); the email and the token, in <code>.env</code>.'),
-          tr('Mientras tanto, el catálogo de referencia de UPEX deja el repositorio usable; después corres <code>bun run jira:sync-fields</code> contra tu Jira.', 'Meanwhile the UPEX reference catalog keeps the repository usable; later run <code>bun run jira:sync-fields</code> against your Jira.'),
-        ],
-    actions: rejected
-      ? [{ value: 'retry', label: tr('Reintentar con un token nuevo', 'Retry with a new token') }, { value: 'skip', label: tr('Saltar Jira por ahora', 'Skip Jira for now') }]
-      : [{ value: 'upex', label: tr('Usar el catálogo de referencia', 'Use the reference catalog') }, { value: 'skip', label: tr('Saltar Jira por ahora', 'Skip Jira for now') }],
-  });
-  return choice === 'retry' ? 'retry' : choice === 'upex' ? 'upex' : 'skip';
-}
-
-/**
- * Stderr marker emitted by `scripts/sync-jira-fields.ts` and
- * `scripts/sync-jira-workflows.ts` when the authenticated Jira user does not
- * have Administer permission. The script exits 0 in that case (lack of admin
- * is not a failure — the user can still use the repo with the boilerplate's
- * bundled JSON), so we rely on this marker to distinguish a true success from
- * a graceful skip.
- */
-const JIRA_SKIP_NO_ADMIN_MARKER = '[JIRA_SYNC_SKIPPED_NO_ADMIN]';
-
-/** Exit code of `jira:sync-workflows --plan-json`: questions are pending and nothing was written. */
-const JIRA_PLAN_PENDING_EXIT = 10;
-
-type JiraOutcome = 'completed' | 'failed' | 'skipped-no-admin';
-
-function jiraOutcome(r: StreamResult): JiraOutcome {
-  if (r.stderr.includes(JIRA_SKIP_NO_ADMIN_MARKER)) { return 'skipped-no-admin'; }
-  return r.code === 0 ? 'completed' : 'failed';
-}
-
-async function runJiraSync(script: string, args: string[], title: string): Promise<JiraOutcome> {
-  const step = UI!.step({ phase: 'jira', title });
-  const r = await runStreamed('bun', ['run', script, '--', ...args], { step, timeoutMs: 300_000 });
-  const outcome = jiraOutcome(r);
-  step.end(outcome === 'completed' ? 'ok' : 'warn', outcome === 'skipped-no-admin'
-    ? tr('Tu usuario de Jira no es administrador: queda el catálogo que trae el repo (sirve igual).', 'Your Jira user is not an administrator: the catalog the repo ships stays (it works).')
-    : outcome === 'failed' ? tr('falló; el instalador sigue', 'failed; the installer goes on') : undefined);
-  return outcome;
-}
-
-/** One picker of `jira:sync-workflows --plan-json` (its `PlanQuestion`; `cli/` cannot import from `scripts/`). */
-interface WorkflowQuestion {
-  id: string
-  workType: string
-  kind: 'status' | 'transition'
-  slug: string
-  reason: 'missing' | 'collision' | 'mismatch'
-  description?: string
-  expects?: { from: string, to: string }
-  options: { value: string, label: string }[]
-}
-
-function workflowQuestionTitle(q: WorkflowQuestion): string {
-  return q.kind === 'status'
-    ? tr(`Qué estado de tu Jira es "${q.slug}" para ${q.workType}?`, `Which status of your Jira is "${q.slug}" for ${q.workType}?`)
-    : tr(`Qué transición de tu Jira es "${q.slug}" para ${q.workType}?`, `Which transition of your Jira is "${q.slug}" for ${q.workType}?`);
-}
-
-function workflowQuestionWhy(q: WorkflowQuestion): string {
-  const reason = q.reason === 'missing'
-    ? tr('Ningún nombre de tu Jira coincide con el que espera la metodología.', 'No name in your Jira matches the one the methodology expects.')
-    : q.reason === 'collision'
-      ? tr('Varios nombres de tu Jira coinciden; elige el correcto.', 'Several names in your Jira match; pick the right one.')
-      : tr(`La que coincide conecta estados distintos de los esperados (${q.expects?.from ?? 'any'} → ${q.expects?.to ?? 'any'}).`, `The one that matches connects different statuses than expected (${q.expects?.from ?? 'any'} → ${q.expects?.to ?? 'any'}).`);
-  return `${reason}${q.description ? ` ${q.description}` : ''}`;
-}
-
-/**
- * `jira:sync-workflows` own mode: the status and transition pickers become
- * cards (owner answer Q5). Pass one plans (`--plan-json`): when every mapping
- * resolves by itself it writes the catalog and exits 0; when some need a person
- * it writes nothing and exits 10 with the questions. Pass two applies the
- * answers (`--answers`).
- */
-async function runJiraWorkflowsOwn(): Promise<JiraOutcome> {
-  const dir = mkdtempSync(join(tmpdir(), 'upex-jira-'));
-  const planPath = join(dir, 'plan.json');
-  const answersPath = join(dir, 'answers.json');
-  try {
-    const title = tr('Flujos y estados', 'Workflows and statuses');
-    const step = UI!.step({ phase: 'jira', title });
-    const plan = await runStreamed('bun', ['run', 'jira:sync-workflows', '--', '--force', '--plan-json', planPath], { step, timeoutMs: 300_000 });
-    if (plan.code !== JIRA_PLAN_PENDING_EXIT) {
-      const outcome = jiraOutcome(plan);
-      step.end(outcome === 'completed' ? 'ok' : 'warn', outcome === 'skipped-no-admin' ? tr('sin permiso de administrador: queda el catálogo del repo', 'no administrator permission: the repo catalog stays') : outcome === 'failed' ? tr('falló; el instalador sigue', 'failed; the installer goes on') : undefined);
-      return outcome;
-    }
-    const questions = (JSON.parse(readFileSync(planPath, 'utf8')) as { questions?: WorkflowQuestion[] }).questions ?? [];
-    step.end('ok', tr(`${questions.length} mapeo(s) necesitan tu elección`, `${questions.length} mapping(s) need your choice`));
-    const answers: Record<string, string> = {};
-    for (const q of questions) {
-      answers[q.id] = await ask<string>({
-        id: `wf-${q.id}`,
-        kind: 'select',
-        kicker: tr('Flujos de Jira', 'Jira workflows'),
-        title: workflowQuestionTitle(q),
-        why: workflowQuestionWhy(q),
-        spec: {
-          options: q.options.map(o => o.value === '__skip__'
-            ? { value: o.value, label: tr('Dejarlo sin mapear', 'Leave it unmapped'), desc: tr('La skill que lo use te lo va a pedir.', 'The skill that uses it will ask you for it.') }
-            : { value: o.value, label: o.label }),
-          cta: tr('Elegir', 'Choose'),
-        },
-        default: q.options[0]?.value,
-      });
-    }
-    writeFileSync(answersPath, JSON.stringify(answers), { mode: 0o600 });
-    const apply = UI!.step({ phase: 'jira', title: tr('Guardar flujos y estados', 'Save workflows and statuses') });
-    const r = await runStreamed('bun', ['run', 'jira:sync-workflows', '--', '--force', '--answers', answersPath], { step: apply, timeoutMs: 300_000 });
-    const outcome = jiraOutcome(r);
-    apply.end(outcome === 'completed' ? 'ok' : 'warn', outcome === 'failed' ? tr('falló; el instalador sigue', 'failed; the installer goes on') : undefined);
-    return outcome;
-  }
-  finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-/**
- * Jira catalog JSON files referenced by SKILL.md bodies. The lint-skills
- * STALE-PATH check (ERROR severity) fails repo:check / the pre-push hook when
- * any of these is missing on disk. The bootstrap scaffolder
- * (packages/create-agentic-qa) deletes jira-fields.json + jira-workflows.json
- * so a fresh project never inherits UPEX's cached catalogs — which leaves the
- * SKILL.md path references dangling until the user runs a sync.
- */
-const JIRA_CATALOG_PLACEHOLDERS = [
-  '.agents/jira-fields.json',
-  '.agents/jira-workflows.json',
-  '.agents/jira-link-types.json',
-] as const;
-
-/**
- * Write an empty `{}` placeholder for any Jira catalog still missing on disk
- * after the sync phase (skip, no-auth, no-admin, or a failed fetch). This:
- *   - satisfies the STALE-PATH lint check (the file now exists), and
- *   - is treated as "not yet populated" by sync-jira-*.ts, which only refuse to
- *     overwrite a file that is NOT the empty `{}` placeholder — so a later
- *     `bun run jira:sync-*` populates it cleanly without needing --force.
- */
-async function ensureJiraCatalogPlaceholders(): Promise<string[]> {
-  const written: string[] = [];
-  for (const rel of JIRA_CATALOG_PLACEHOLDERS) {
-    const abs = join(REPO_ROOT, rel);
-    if (!existsSync(abs)) {
-      await writeFile(abs, '{}\n', 'utf8');
-      written.push(rel);
-    }
-  }
-  return written;
-}
-
-/** Recovery command for a manual acli login; the syntax differs per shell. */
-const MANUAL_ACLI_LOGIN = process.platform === 'win32'
-  ? '$env:ATLASSIAN_API_TOKEN | acli jira auth login --site (bun run --silent jira:url --slug) --email $env:ATLASSIAN_EMAIL --token'
-  : 'echo "$ATLASSIAN_API_TOKEN" | acli jira auth login --site "$(bun run --silent jira:url --slug)" --email "$ATLASSIAN_EMAIL" --token';
-
-async function acliAuthStep(state: InstallState): Promise<void> {
-  const title = tr('Sesión de la CLI de Atlassian (acli)', 'Atlassian CLI session (acli)');
-  if (state.postInstall.acliAuth === 'completed') { UI!.step({ phase: 'jira', title }).end('skipped', tr('ya iniciada en una corrida anterior', 'already started in an earlier run')); return; }
-  if (!which('acli')) {
-    state.postInstall.acliAuth = 'skipped-no-binary';
+  const org = (process.env.AZURE_DEVOPS_ORG ?? '').trim();
+  const project = (process.env.AZURE_DEVOPS_PROJECT ?? '').trim();
+  const auth = (process.env.AZURE_DEVOPS_AUTH ?? '').trim() || 'interactive';
+  if (org === '') {
+    state.postInstall.adoMcp = 'skipped-no-org';
     saveState(state);
-    UI!.step({ phase: 'jira', title }).end('skipped', tr('acli no está instalada (aviso del chequeo previo)', 'acli is not installed (preflight warning)'));
+    UI!.step({ phase: 'jira', title }).end('skipped', tr('falta <code>AZURE_DEVOPS_ORG</code> en <code>.env</code> (solo el nombre de la organización). Después: <code>bun setup --variables</code>', '<code>AZURE_DEVOPS_ORG</code> is missing in <code>.env</code> (just the organization name). Later: <code>bun setup --variables</code>'));
     return;
   }
-  reloadDotEnv();
-  const missing: string[] = ['ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN'].filter(v => !(process.env[v] ?? '').trim());
-  // `--site` wants the BARE host: the yaml value carries a scheme acli rejects.
-  let site = '';
-  try { site = toSiteSlug(resolveAtlassianInstance().baseUrl); }
-  catch { missing.unshift('issue_tracker.atlassian_url (.agents/project.yaml)'); }
-  if (missing.length > 0) {
-    state.postInstall.acliAuth = 'skipped-no-auth';
+  if (auth !== 'interactive' && auth !== 'azcli') {
+    state.postInstall.adoMcp = 'skipped-no-org';
     saveState(state);
-    UI!.step({ phase: 'jira', title }).end('skipped', `${tr('Falta', 'Missing')}: ${missing.join(', ')}`);
+    UI!.step({ phase: 'jira', title }).end('warn', tr(`<code>AZURE_DEVOPS_AUTH=${auth}</code> no es válido: usa <code>interactive</code> o <code>azcli</code>`, `<code>AZURE_DEVOPS_AUTH=${auth}</code> is not valid: use <code>interactive</code> or <code>azcli</code>`));
     return;
   }
-  const step = UI!.step({ phase: 'jira', title: tr(`Iniciar sesión en ${site}`, `Sign in to ${site}`) });
-  // Probe an existing session: a read-only search exits 0 when one exists.
-  const probe = await runStreamed('acli', ['jira', 'workitem', 'search', '--jql', 'created >= -1d', '--limit', '1', '--json'], { timeoutMs: 8000 });
-  if (probe.code === 0) {
-    state.postInstall.acliAuth = 'completed';
-    saveState(state);
-    step.end('ok', tr('sesión existente', 'existing session'));
-    return;
-  }
-  const email = process.env.ATLASSIAN_EMAIL ?? '';
-  let token = process.env.ATLASSIAN_API_TOKEN ?? '';
-  let current = step;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    // The token goes on stdin, never on argv.
-    const login = await runStreamed('acli', ['jira', 'auth', 'login', '--site', site, '--email', email, '--token'], { step: current, input: token, timeoutMs: 15_000 });
-    if (login.code === 0) {
-      state.postInstall.acliAuth = 'completed';
-      saveState(state);
-      current.end('ok', tr(`sesión iniciada como ${email}`, `signed in as ${email}`));
-      return;
-    }
-    current.end('failed');
-    if (attempt === 3 || NON_INTERACTIVE) { break; }
-    const what = tr(`<code>acli jira auth login</code> terminó con ${login.code ?? 'error'}: el correo existe, pero el token no corresponde a esa cuenta, se copió incompleto o fue revocado.`, `<code>acli jira auth login</code> exited with ${login.code ?? 'error'}: the email exists, but the token does not belong to that account, was copied incomplete or was revoked.`);
-    if (await atlassianFail(what, attempt) === 'skip') { break; }
-    token = await askNewToken(attempt);
-    if (!token) { break; }
-    current = UI!.step({ phase: 'jira', title: tr(`Iniciar sesión en ${site} (intento ${attempt + 1})`, `Sign in to ${site} (attempt ${attempt + 1})`) });
-  }
-  // Recorded, never fatal: the catalogs below still write their placeholders.
-  state.postInstall.acliAuth = 'failed';
+  state.postInstall.adoMcp = 'completed';
   saveState(state);
-  UI!.notice('warn', `${tr('acli sin sesión. A mano', 'acli has no session. By hand')}: <code>${MANUAL_ACLI_LOGIN}</code>`);
-}
-
-async function jiraCatalogsStep(state: InstallState): Promise<void> {
-  const done = state.postInstall.jiraSyncFields === 'completed' && state.postInstall.jiraSyncWorkflows === 'completed';
-  if (done) { UI!.step({ phase: 'jira', title: tr('Catálogos de Jira', 'Jira catalogs') }).end('skipped', tr('ya sincronizados', 'already synced')); return; }
-  let key = '';
-  try { key = readProjectValues().key; }
-  catch { key = ''; }
-  // Without the site or the pair there is no own catalog to read: the reference one is the useful default.
-  reloadDotEnv();
-  let siteKnown = true;
-  try { resolveAtlassianInstance(); }
-  catch { siteKnown = false; }
-  const credsReady = siteKnown && Boolean((process.env.ATLASSIAN_EMAIL ?? '').trim()) && Boolean((process.env.ATLASSIAN_API_TOKEN ?? '').trim());
-  let mode = await ask<'own' | 'upex' | 'skip'>({
-    id: 'jira-catalogs',
-    kind: 'select',
-    kicker: tr('Catálogos', 'Catalogs'),
-    title: tr('De dónde traemos los campos y flujos de Jira?', 'Where do we get the Jira fields and workflows from?'),
-    g: 'jira',
-    why: tr('Las skills mueven tickets entre estados y llenan campos. Necesitan saber cómo se llaman en tu Jira.', 'The skills move tickets between statuses and fill fields. They need to know what they are called in your Jira.'),
-    spec: {
-      options: [
-        { value: 'own', label: key ? tr(`De mi proyecto ${key}`, `From my ${key} project`) : tr('De mi propio Jira', 'From my own Jira'), desc: credsReady ? tr('Lee tu Jira real. Necesita permiso de administrador del proyecto.', 'Reads your real Jira. Needs project administrator permission.') : tr('Lee tu Jira real. Faltan el sitio, el correo o el token de Atlassian.', 'Reads your real Jira. The Atlassian site, email or token is missing.'), rec: credsReady },
-        { value: 'upex', label: tr('El catálogo de referencia de UPEX', 'The UPEX reference catalog'), desc: tr('Se descarga de GitHub. Sin permiso de administrador.', 'Downloads from GitHub. No administrator permission.'), rec: !credsReady },
-        { value: 'skip', label: tr('Saltar', 'Skip'), desc: tr('Lo corres después con <code>bun run jira:sync-fields</code>.', 'Run it later with <code>bun run jira:sync-fields</code>.') },
-      ],
-      cta: tr('Traer catálogos', 'Get catalogs'),
-    },
-    default: credsReady ? 'own' : 'upex',
-  });
-  if (mode === 'own') {
-    // own — live-fetch from the person's site: credentials first.
-    for (let round = 1; ; round++) {
-      const r = await probeJira();
-      if (r.ok) { break; }
-      const rejected = r.status === 401 || r.status === 403;
-      const what = rejected
-        ? tr(`El sitio respondió <code>${r.status}</code>: el correo existe, pero el token no corresponde a esa cuenta, se copió incompleto o fue revocado.`, `The site answered <code>${r.status}</code>: the email exists, but the token does not belong to that account, was copied incomplete or was revoked.`)
-        : r.reason;
-      const next = round > 5 || NON_INTERACTIVE ? 'skip' : await atlassianFail(what, 100 + round, rejected);
-      if (next === 'upex') { mode = 'upex'; break; }
-      if (next === 'skip' || !(await askNewToken(100 + round))) { mode = 'skip'; break; }
-    }
-  }
-  if (mode === 'skip') {
-    state.postInstall.jiraSyncFields = 'skipped-no-auth';
-    state.postInstall.jiraSyncWorkflows = 'skipped-no-auth';
-    saveState(state);
-    UI!.step({ phase: 'jira', title: tr('Catálogos de Jira', 'Jira catalogs') }).end('skipped', tr('Después: <code>bun run jira:sync-fields</code> (agrega <code>--upex</code> para el estándar de UPEX)', 'Later: <code>bun run jira:sync-fields</code> (add <code>--upex</code> for the UPEX standard)'));
-    return;
-  }
-  if (mode === 'upex') {
-    // --upex downloads the reference catalogs from GitHub raw: no auth needed.
-    // --force overwrites the bootstrap-pruned/stale copy unconditionally.
-    state.postInstall.jiraSyncFields = await runJiraSync('jira:sync-fields', ['--upex', '--force'], tr('Campos personalizados (UPEX)', 'Custom fields (UPEX)'));
-    saveState(state);
-    state.postInstall.jiraSyncWorkflows = await runJiraSync('jira:sync-workflows', ['--upex', '--force'], tr('Flujos y estados (UPEX)', 'Workflows and statuses (UPEX)'));
-    saveState(state);
-    await runJiraSync('jira:sync-link-types', ['--upex'], tr('Tipos de vínculo (UPEX)', 'Link types (UPEX)'));
-    return;
-  }
-
-  // --force: a stale bootstrap copy is refreshed; the script's own populated-file
-  // guard protects user edits in later sessions.
-  const fields = await runJiraSync('jira:sync-fields', ['--force'], tr('Campos personalizados', 'Custom fields'));
-  state.postInstall.jiraSyncFields = fields;
-  saveState(state);
-  if (fields === 'skipped-no-admin') {
-    state.postInstall.jiraSyncWorkflows = 'skipped-no-admin';
-    UI!.step({ phase: 'jira', title: tr('Flujos y estados', 'Workflows and statuses') }).end('skipped', tr('mismo motivo (sin administrador). Con el estándar: <code>bun run jira:sync-workflows --upex</code>', 'same reason (no administrator). With the standard: <code>bun run jira:sync-workflows --upex</code>'));
-  }
-  else if (fields !== 'completed') {
-    state.postInstall.jiraSyncWorkflows = 'skipped-no-auth';
-    UI!.step({ phase: 'jira', title: tr('Flujos y estados', 'Workflows and statuses') }).end('skipped', tr('los campos no terminaron (mismas credenciales)', 'the fields did not finish (same credentials)'));
-  }
-  else {
-    state.postInstall.jiraSyncWorkflows = await runJiraWorkflowsOwn();
-  }
-  saveState(state);
-}
-
-/**
- * The Sprint Board's status buckets, offered right after the catalogs are
- * synced: before that no workflow is known, and the Project phase (which runs
- * earlier) could never suggest one. One confirmation for every suggested
- * bucket, then the ticket query. Written only when `board:check` accepts the
- * result (`fillBoardIfValid`), so a missing key or host leaves the yaml alone.
- */
-async function boardStatusesStep(): Promise<void> {
-  const title = tr('Estados del Sprint Board', 'Sprint Board statuses');
-  const catalogs = loadSyncedCatalogs(REPO_ROOT);
-  const text = existsSync(PROJECT_YAML_FILE) ? readFileSync(PROJECT_YAML_FILE, 'utf8') : '';
-  const plan = boardStatusPlan(text, catalogs.workflows);
-  if (plan.suggestions.length === 0) {
-    UI!.step({ phase: 'jira', title }).end('skipped', plan.note ?? tr('cada estado ya está en una columna', 'every status already has a bucket'));
-    return;
-  }
-  const byBucket = new Map<string, string[]>();
-  for (const sg of plan.suggestions) { byBucket.set(`${sg.domain}.${sg.bucket}`, [...(byBucket.get(`${sg.domain}.${sg.bucket}`) ?? []), sg.slug]); }
-  const listing = [...byBucket].map(([bucket, slugs]) => `<code>${bucket}</code>: ${slugs.join(', ')}`).join('<br>');
-  const go = await ask<boolean>({
-    id: 'board-statuses',
-    kind: 'confirm',
-    kicker: tr('Opcional', 'Optional'),
-    title: tr(`Ordenamos los ${plan.suggestions.length} estados de tu Jira en las columnas del Sprint Board?`, `Sort your Jira's ${plan.suggestions.length} statuses into the Sprint Board buckets?`),
-    g: 'jira',
-    why: tr(`Sugerido por la categoría y el nombre de cada estado. Las columnas que queden vacías se escriben como <code>[]</code>.<br>${listing}`, `Suggested from each status's category and name. Buckets left empty are written as <code>[]</code>.<br>${listing}`),
-    spec: { yes: tr('Sí, ordenarlos', 'Yes, sort them'), no: tr('Después', 'Later') },
-    default: false,
-  });
-  if (!go) {
-    UI!.step({ phase: 'jira', title }).end('skipped', tr('Después: <code>bun run agents:setup</code>', 'Later: <code>bun run agents:setup</code>'));
-    return;
-  }
-  let jql: string | null = null;
-  if (plan.needsJql) {
-    let key = '';
-    try { key = readProjectValues().key; }
-    catch { key = ''; }
-    const fallback = defaultBoardJql(key) ?? '';
-    const values = await ask<string[]>({
-      id: 'board-jql',
-      kind: 'text',
-      kicker: tr('Sprint Board', 'Sprint Board'),
-      title: tr('Qué tickets muestra el Sprint Board?', 'Which tickets does the Sprint Board show?'),
-      g: 'jira',
-      why: tr('Una consulta JQL: por defecto, las historias del sprint abierto de tu proyecto.', 'A JQL query: by default, the stories of your project\'s open sprint.'),
-      spec: { fields: [{ id: 'jql', label: 'board.jql', short: 'JQL', placeholder: 'project = PROJ AND sprint in openSprints() AND issuetype = Story' }], cta: tr('Guardar', 'Save') },
-      default: [fallback],
-    });
-    jql = (values[0] ?? '').trim() || null;
-  }
-  const step = UI!.step({ phase: 'jira', title });
-  const result = fillBoardIfValid(text, { suggestions: plan.suggestions, jql }, catalogs);
-  if (!result.ok) {
-    step.end('warn', `${tr('Sin escribir: <code>bun run board:check</code> lo rechazaría', 'Not written: <code>bun run board:check</code> would refuse it')} (${result.errors[0]}). ${tr('Completa eso y corre <code>bun run agents:setup</code>.', 'Fill that in, then run <code>bun run agents:setup</code>.')}`);
-    return;
-  }
-  writeFileSync(PROJECT_YAML_FILE, result.text, 'utf8');
-  step.end('ok', tr(`${plan.suggestions.length} estados en sus columnas${jql ? ', board.jql escrito' : ''} · <code>bun run board:check</code>`, `${plan.suggestions.length} statuses bucketed${jql ? ', board.jql written' : ''} · <code>bun run board:check</code>`));
-}
-
-async function jiraCheckStep(state: InstallState): Promise<void> {
-  const title = tr('Manifiesto de Jira', 'Jira manifest');
-  if (state.postInstall.jiraCheck === 'completed') { UI!.step({ phase: 'jira', title }).end('skipped', tr('ya validado', 'already validated')); return; }
-  if (state.postInstall.jiraSyncFields === 'skipped-no-admin' || state.postInstall.jiraSyncWorkflows === 'skipped-no-admin') {
-    state.postInstall.jiraCheck = 'skipped-prereq';
-    saveState(state);
-    UI!.step({ phase: 'jira', title }).end('skipped', tr('compararía contra el catálogo de referencia, no el tuyo', 'it would compare against the reference catalog, not yours'));
-    return;
-  }
-  if (state.postInstall.jiraSyncFields !== 'completed' || state.postInstall.jiraSyncWorkflows !== 'completed') {
-    state.postInstall.jiraCheck = 'skipped-prereq';
-    saveState(state);
-    UI!.step({ phase: 'jira', title }).end('skipped', tr('faltan campos y flujos. Después: <code>bun run jira:check</code>', 'fields and workflows are missing. Later: <code>bun run jira:check</code>'));
-    return;
-  }
-  const step = UI!.step({ phase: 'jira', title });
-  const r = await runStreamed('bun', ['run', 'jira:check'], { step, timeoutMs: 120_000 });
-  state.postInstall.jiraCheck = r.code === 0 ? 'completed' : 'failed';
-  saveState(state);
-  step.end(r.code === 0 ? 'ok' : 'warn', r.code === 0 ? undefined : tr('Revisa la salida; después: <code>bun run jira:check</code>', 'Check the output; later: <code>bun run jira:check</code>'));
+  UI!.step({ phase: 'jira', title }).end('ok', tr(
+    `${org}${project ? `/${project}` : ''} · inicio de sesión: ${auth === 'azcli' ? '<code>az login</code>' : 'navegador, la primera vez que una skill use el MCP'}`,
+    `${org}${project ? `/${project}` : ''} · sign-in: ${auth === 'azcli' ? '<code>az login</code>' : 'browser, the first time a skill uses the MCP'}`,
+  ));
 }
 
 function githubTrackerStep(): void {
@@ -3333,38 +2879,16 @@ function githubTrackerStep(): void {
     : tr('no pudimos leer los permisos del token; revisa <code>gh auth status</code>', 'the token\'s scopes could not be read; check <code>gh auth status</code>'));
 }
 
-async function jiraPhase(state: InstallState): Promise<void> {
-  if (SKIP_JIRA) {
-    const skipped = SKIP_JIRA_ENV ? 'skipped-non-interactive' : 'skipped-tracker';
-    state.postInstall.acliAuth = skipped;
-    state.postInstall.jiraSyncFields = skipped;
-    state.postInstall.jiraSyncWorkflows = skipped;
-    state.postInstall.jiraCheck = skipped;
+async function trackerPhase(state: InstallState): Promise<void> {
+  if (SKIP_TRACKER) {
+    const skipped = SKIP_TRACKER_ENV ? 'skipped-non-interactive' : 'skipped-tracker';
+    state.postInstall.adoMcp = skipped;
     saveState(state);
-    UI!.step({ phase: 'jira', title: 'Jira' }).end('skipped', SKIP_JIRA_ENV ? 'INSTALL_SKIP_JIRA=1' : tr(`issue_tracker: ${TRACKER}: este proyecto no usa Jira`, `issue_tracker: ${TRACKER}: this project does not use Jira`));
-    if (!SKIP_JIRA_ENV && TRACKER === 'github') { githubTrackerStep(); }
+    UI!.step({ phase: 'jira', title: tr('Tracker', 'Tracker') }).end('skipped', SKIP_TRACKER_ENV ? 'INSTALL_SKIP_TRACKER=1' : tr(`issue_tracker: ${TRACKER}: este proyecto no usa Azure DevOps`, `issue_tracker: ${TRACKER}: this project does not use Azure DevOps`));
+    if (!SKIP_TRACKER_ENV && TRACKER === 'github') { githubTrackerStep(); }
     return;
   }
-  if (NON_INTERACTIVE) {
-    // Nobody typed the credentials (no TTY): nothing to authenticate with.
-    for (const k of ['acliAuth', 'jiraSyncFields', 'jiraSyncWorkflows', 'jiraCheck'] as const) {
-      if (state.postInstall[k] !== 'completed') { (state.postInstall as Record<string, string>)[k] = 'skipped-non-interactive'; }
-    }
-    saveState(state);
-    UI!.step({ phase: 'jira', title: 'Jira' }).end('skipped', tr('modo no interactivo. Después: <code>bun setup</code> en una terminal', 'non-interactive mode. Later: <code>bun setup</code> in a terminal'));
-    const written = await ensureJiraCatalogPlaceholders();
-    if (written.length > 0) { UI!.notice('info', `${tr('Catálogos vacíos escritos', 'Empty catalogs written')}: ${written.join(', ')}`); }
-    return;
-  }
-  await acliAuthStep(state);
-  await jiraCatalogsStep(state);
-  await boardStatusesStep();
-  // Safety net (anti STALE-PATH): every Jira catalog the skills reference exists.
-  const written = await ensureJiraCatalogPlaceholders();
-  if (written.length > 0) {
-    UI!.step({ phase: 'jira', title: tr('Catálogos vacíos para después', 'Empty catalogs for later') }).end('ok', `${written.join(', ')} · ${tr('<code>bun run jira:sync-*</code> los llena', '<code>bun run jira:sync-*</code> fills them')}`);
-  }
-  await jiraCheckStep(state);
+  adoReadinessStep(state);
 }
 
 // ============================================================================
@@ -3373,8 +2897,7 @@ async function jiraPhase(state: InstallState): Promise<void> {
 
 /**
  * OFFERED manifest vars with no value yet, by NAME. Mirrors the day-0 step's
- * own test: `.env` or the process for an env-file var, the yaml resolver for the
- * Atlassian host. Never returns a value.
+ * own test: `.env` or the process for an env-file var. Never returns a value.
  */
 function missingCriticalVarNames(): string[] {
   let envValues: Record<string, string> = {};
@@ -3382,11 +2905,7 @@ function missingCriticalVarNames(): string[] {
     try { envValues = parseEnvFile(readFileSync(ENV_PATH, 'utf8')); }
     catch { /* unreadable .env → treat all as empty */ }
   }
-  return criticalVars().filter(spec => TRACKER === 'jira' || !spec.name.startsWith('ATLASSIAN_')).filter((spec) => {
-    if (valueSourceOf(spec) === 'atlassian-instance') {
-      try { resolveAtlassianInstance(); return false; }
-      catch { return true; }
-    }
+  return criticalVars().filter(spec => TRACKER === 'azure-devops' || !spec.name.startsWith('AZURE_DEVOPS_')).filter((spec) => {
     return (envValues[spec.name] ?? process.env[spec.name] ?? '').trim().length === 0;
   }).map(spec => spec.name);
 }
@@ -3440,14 +2959,8 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   if (GH_PROJECT_SCOPE_MISSING) {
     next.push({ title: tr('Dale a gh el permiso del tablero', 'Give gh the board scope'), text: tr('El tracker es GitHub: <code>gh project</code> necesita el permiso <code>project</code> en la cuenta activa. Lo corre el dueño de la cuenta, una vez.', 'The tracker is GitHub: <code>gh project</code> needs the <code>project</code> scope on the active account. The account owner runs it once.'), cmd: GH_PROJECT_SCOPE_FIX });
   }
-  if (!SKIP_JIRA && state.postInstall.acliAuth !== 'completed') {
-    next.push({ title: tr('Inicia sesión en acli', 'Sign in to acli'), text: tr('La skill /acli la necesita. La sesión queda en <code>~/.config/acli/</code>.', 'The /acli skill needs it. The session lives in <code>~/.config/acli/</code>.'), cmd: MANUAL_ACLI_LOGIN });
-  }
-  if (!SKIP_JIRA && (state.postInstall.jiraSyncFields !== 'completed' || state.postInstall.jiraSyncWorkflows !== 'completed')) {
-    next.push({ title: tr('Sincroniza los catálogos de Jira', 'Sync the Jira catalogs'), text: tr('Agrega <code>--upex</code> a cada uno para el estándar de UPEX si no eres administrador. Después corre <code>bun run agents:setup</code>: ordena los estados del Sprint Board en sus columnas.', 'Add <code>--upex</code> to each for the UPEX standard if you are not an administrator. Then run <code>bun run agents:setup</code>: it sorts the Sprint Board statuses into their buckets.'), cmd: 'bun run jira:sync-fields && bun run jira:sync-workflows' });
-  }
-  else if (!SKIP_JIRA && state.postInstall.jiraCheck !== 'completed') {
-    next.push({ title: tr('Valida el manifiesto de Jira', 'Validate the Jira manifest'), cmd: 'bun run jira:check' });
+  if (!SKIP_TRACKER && state.postInstall.adoMcp !== 'completed') {
+    next.push({ title: tr('Completa tu organización de Azure DevOps', 'Fill in your Azure DevOps organization'), text: tr('El servidor MCP <code>azure-devops</code> necesita <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code> (solo nombres, ningún token). El inicio de sesión se abre en tu navegador la primera vez que una skill lo use.', 'The <code>azure-devops</code> MCP server needs <code>AZURE_DEVOPS_ORG</code> and <code>AZURE_DEVOPS_PROJECT</code> (just names, no token). Sign-in opens in your browser the first time a skill uses it.'), cmd: 'bun setup --variables' });
   }
   const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : 'pi';
   next.push({ title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún valor llega al shell del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no value reaches the agent\'s shell.'), cmd: opener });
@@ -3465,7 +2978,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   else if (!state.github) {
     next.push({ title: tr('Cuando quieras, crea el repositorio', 'When you like, create the repository'), cmd: 'gh repo create --source=. --remote=origin --push' });
   }
-  const missingClis = missingClisFor(TRACKER, state.externalClis);
+  const missingClis = Object.entries(state.externalClis).filter(([, status]) => status === 'missing').map(([name]) => name);
   if (missingClis.length > 0) {
     next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map(n => `<code>${n}</code>: ${EXTERNAL_CLIS.find(c => c.name === n)?.docs ?? ''}`).join('<br>') });
   }
@@ -3477,7 +2990,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   next.push({ title: tr('Tu flujo de git', 'Your git flow'), text: tr('El proyecto heredó la estrategia de git del boilerplate. Dile a tu agente "set up our git strategy" para definir la tuya.', 'The project inherited the boilerplate\'s git strategy. Tell your agent "set up our git strategy" to define your own.') });
   next.push({ title: tr('Revisa la salud de EDD', 'Check EDD readiness'), text: tr('Verifica contrato, descubrimiento de tests, firmantes, ramas y políticas del host sin bloquear.', 'Checks the contract, test discovery, signers, branches and host policies without blocking.'), cmd: 'bun run edd doctor' });
 
-  const pending = askHuman.length > 0 || state.postInstall.agentsSetup !== 'completed' || (!SKIP_JIRA && state.postInstall.acliAuth !== 'completed');
+  const pending = askHuman.length > 0 || state.postInstall.agentsSetup !== 'completed' || (!SKIP_TRACKER && state.postInstall.adoMcp !== 'completed');
   const tone: 'good' | 'warn' | 'bad' = failed > 0 ? 'bad' : (pending || warned > 0) ? 'warn' : 'good';
   const title = failed > 0
     ? tr(`${projectName}: la instalación terminó con ${failed} paso(s) fallido(s).`, `${projectName}: the install finished with ${failed} failed step(s).`)
@@ -3807,9 +3320,9 @@ async function main(): Promise<void> {
   ui.phaseEnd('project');
 
   // ── creds ──────────────────────────────────────────────────────────────
-  ui.phase('creds', TRACKER === 'jira'
-    ? tr('Las skills necesitan entrar a Jira en tu nombre. Te pedimos solo lo que se usa hoy; el resto lo cargas cuando lo necesites.', 'The skills need to sign in to Jira on your behalf. We ask only for what is used today; the rest you add when you need it.')
-    : tr('Te pedimos solo las claves que se usan hoy; el resto lo cargas cuando lo necesites. Este proyecto no usa Jira: nada de Atlassian.', 'We ask only for the keys used today; the rest you add when you need it. This project does not use Jira: nothing from Atlassian.'));
+  ui.phase('creds', TRACKER === 'azure-devops'
+    ? tr('Las skills hablan con Azure DevOps a través de su servidor MCP, que inicia sesión por su cuenta. Te pedimos solo los nombres que se usan hoy; el resto lo cargas cuando lo necesites.', 'The skills talk to Azure DevOps through its MCP server, which signs in on its own. We ask only for the names used today; the rest you add when you need it.')
+    : tr('Te pedimos solo las claves que se usan hoy; el resto lo cargas cuando lo necesites. Este proyecto no usa Azure DevOps.', 'We ask only for the keys used today; the rest you add when you need it. This project does not use Azure DevOps.'));
   {
     const step = ui.step({ phase: 'creds', title: tr('Variables retiradas en <code>.env</code>', 'Retired keys in <code>.env</code>') });
     await cleanRetiredEnvKeys(stepOut(step));
@@ -3825,10 +3338,10 @@ async function main(): Promise<void> {
   ui.phase('jira', TRACKER === 'github'
     ? tr('Este proyecto usa GitHub como tracker: comprobamos que gh pueda mover el tablero de GitHub Projects.', 'This project uses GitHub as its tracker: we check that gh can move the GitHub Projects board.')
     : TRACKER === 'none'
-      ? tr('Este proyecto no usa tracker: no hay nada de Jira que conectar.', 'This project uses no tracker: there is no Jira to connect.')
-      : tr('Iniciamos sesión con la herramienta de Atlassian y traemos los campos y flujos de tu proyecto, para que las skills hablen el mismo idioma que tu Jira. [[jira|Para qué?]]', 'We sign in with the Atlassian tool and bring your project\'s fields and workflows, so the skills speak the same language as your Jira. [[jira|What for?]]'));
-  await jiraPhase(state);
-  ui.phaseEnd('jira', !SKIP_JIRA_ENV && TRACKER === 'github' ? (GH_PROJECT_SCOPE_OK ? 'done' : 'warn') : SKIP_JIRA || NON_INTERACTIVE ? 'skipped' : state.postInstall.jiraSyncFields === 'completed' ? 'done' : 'warn');
+      ? tr('Este proyecto no usa tracker: no hay nada que conectar.', 'This project uses no tracker: there is nothing to connect.')
+      : tr('Comprobamos que el servidor MCP de Azure DevOps tenga lo que necesita. No hay token: inicia sesión por su cuenta. [[mcp|Qué es?]]', 'We check that the Azure DevOps MCP server has what it needs. There is no token: it signs in on its own. [[mcp|What is it?]]'));
+  await trackerPhase(state);
+  ui.phaseEnd('jira', !SKIP_TRACKER_ENV && TRACKER === 'github' ? (GH_PROJECT_SCOPE_OK ? 'done' : 'warn') : SKIP_TRACKER || NON_INTERACTIVE ? 'skipped' : state.postInstall.adoMcp === 'completed' ? 'done' : 'warn');
 
   // ── github (needs the whole tree: the pre-push hooks lint what the lane wrote) ──
   ui.phase('github', tr('Opcional. Crea el repositorio remoto y sube este primer commit, para que el equipo y CI lo vean.', 'Optional. Creates the remote repository and pushes this first commit, so the team and CI see it.'));

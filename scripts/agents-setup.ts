@@ -12,8 +12,6 @@
  *
  * Companion to:
  *   - `scripts/lint-vars.ts`          (linter for {{VAR}} / <<VAR>> usage)
- *   - `scripts/sync-jira-fields.ts`   (Jira custom-fields catalog)
- *   - `scripts/check-jira-setup.ts`   (manifest vs catalog validator)
  *
  * ============================================================================
  * VARIABLE MODEL (S8)
@@ -24,7 +22,7 @@
  *   - FLAT vars        — top-level sections (project, backend, frontend,
  *                        database, issue_tracker, testing). Each leaf is a
  *                        single value. Skills reference them as bare
- *                        {{PROJECT_KEY}}, {{ATLASSIAN_URL}}, etc.
+ *                        {{PROJECT_KEY}}, {{WEBAPP_DOMAIN}}, etc.
  *
  *   - ENV-SCOPED vars  — under `environments:`. Each environment (local,
  *                        staging, production, …) owns the same four leaves:
@@ -56,13 +54,8 @@
  *     BACKEND_REPO, BACKEND_STACK, BACKEND_ENTRY
  *     FRONTEND_REPO, FRONTEND_STACK, FRONTEND_ENTRY
  *     DB_TYPE
- *     ISSUE_TRACKER, ISSUE_TRACKER_CLI
- *
- *   NOT seedable from the environment: `issue_tracker.atlassian_url`. It is the
- *   source of truth for the Atlassian host, so accepting `ATLASSIAN_URL` here
- *   would let a stale value inherited from the parent shell overwrite the
- *   versioned one on every --non-interactive run.
- *     DEFAULT_ENV, TMS_CLI
+ *     ISSUE_TRACKER
+ *     DEFAULT_ENV
  *
  *   ENV-SCOPED — pattern <KEY>_<ENV>, where KEY is the env-scoped leaf and
  *   ENV is the upper-cased environment name. The CLI scans process.env for
@@ -78,12 +71,14 @@
  * Fields without a corresponding env var keep their current value. Validation
  * is identical to the interactive flow; failures print to stderr and exit 1.
  *
- * BOARD STATUSES: when `.agents/jira-workflows.json` exists and the board source is
- * a Jira one, the workflow statuses no `board.statuses` bucket lists yet are shown
- * with a suggested bucket (from the status category and its name,
- * `cli/lib/sprint-source/suggest-statuses.ts`). The interactive flow asks once and
- * appends the accepted ones to their bucket lines; --non-interactive only prints
- * them. No catalog yet: one line says to run `bun run jira:sync-workflows` first.
+ * BOARD STATUSES: when Azure DevOps is named (`AZURE_DEVOPS_ORG` and
+ * `AZURE_DEVOPS_PROJECT` in `.env`), the work item states no `board.statuses`
+ * bucket lists yet are shown with a suggested bucket (from the state category and
+ * its name, `cli/lib/sprint-source/suggest-statuses.ts`), read live with
+ * `wit_work_item` action `get_type` through the Azure DevOps MCP server (no token,
+ * no REST). The interactive flow asks once and appends the accepted ones to their
+ * bucket lines; --non-interactive only prints them. Without that connection one
+ * line says the states were not read, and `board.statuses` is filled by hand.
  *
  * ============================================================================
  * EXIT CODES
@@ -96,7 +91,8 @@
  * ============================================================================
  */
 
-import type { StatusSuggestion } from '../cli/lib/sprint-source/suggest-statuses.ts';
+import type { AdoState } from '../cli/lib/sprint-source/ado.ts';
+import type { StatusDomain, StatusSuggestion } from '../cli/lib/sprint-source/suggest-statuses.ts';
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -105,7 +101,8 @@ import { confirm, input, select } from '@inquirer/prompts';
 import { parse as parseYaml } from 'yaml';
 
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
-import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from '../cli/lib/board-setup.ts';
+import { boardStatusPlan, defaultBoardWiql, fillBoardIfValid, STATUS_WORK_TYPES, statesByDomain } from '../cli/lib/board-setup.ts';
+import { readStates, withAdo } from '../cli/lib/sprint-source/ado.ts';
 import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
 import { remoteSlug } from './lib/edd/git.ts';
 import { commitSigners, seedAllowedSigners, seedWarns } from './lib/edd/signers.ts';
@@ -125,7 +122,7 @@ const DEFAULT_ENVS = ['local', 'staging'];
 const ENV_CHOICES = ['local', 'staging', 'production', 'dev', 'qa', 'uat'];
 
 // ============================================================================
-// COLORS / OUTPUT (mirrors scripts/sync-jira-fields.ts)
+// COLORS / OUTPUT
 // ============================================================================
 
 const colors = {
@@ -170,10 +167,9 @@ interface FlatFieldSpec {
    * UPPER_SNAKE_CASE env-var name that seeds this field in non-interactive
    * mode, or `null` for a field that must NEVER be seeded from the environment.
    *
-   * `null` is not a missing feature. `atlassian_url` uses it because seeding
-   * that field from `ATLASSIAN_URL` inverts the precedence the yaml exists to
-   * establish: a stale host inherited from the parent shell would overwrite the
-   * correct versioned value on any `--non-interactive` run, which is the exact
+   * `null` is not a missing feature: seeding a value the yaml owns from a stale
+   * variable inherited from the parent shell would overwrite the correct
+   * versioned one on every `--non-interactive` run, which is the exact
    * corruption the anchor was introduced to stop.
    */
   envVar: string | null
@@ -205,15 +201,13 @@ const FLAT_FIELDS: FlatFieldSpec[] = [
   { section: 'database', key: 'db_type', envVar: 'DB_TYPE', validator: 'non_empty' },
 
   { section: 'issue_tracker', key: 'issue_tracker', envVar: 'ISSUE_TRACKER', validator: 'non_empty' },
-  { section: 'issue_tracker', key: 'issue_tracker_cli', envVar: 'ISSUE_TRACKER_CLI', validator: 'non_empty' },
-  // envVar: null — see FlatFieldSpec.envVar. This field is the source of truth
-  // for the Atlassian host; seeding it from the environment would let a stale
-  // inherited value overwrite the versioned one.
-  { section: 'issue_tracker', key: 'atlassian_url', envVar: null, validator: 'url' },
+
+  // The project's own WIQL, prompted (never seeded): the board section derives a default from
+  // the project name with `defaultBoardWiql` instead of reading it from the environment.
+  { section: 'board', key: 'wiql', envVar: null, validator: 'non_empty' },
 
   // default_env is special: validated against the live env list at write time.
   { section: 'testing', key: 'default_env', envVar: 'DEFAULT_ENV', validator: 'env_select' },
-  { section: 'testing', key: 'tms_cli', envVar: 'TMS_CLI', validator: 'non_empty' },
 ];
 
 /** The four leaves that exist under EVERY environment. */
@@ -297,7 +291,7 @@ VARIABLE MODEL:
 
     FLAT       — top-level sections (project, backend, frontend, database,
                  issue_tracker, testing). Skills reference them as bare
-                 {{PROJECT_KEY}}, {{ATLASSIAN_URL}}, etc.
+                 {{PROJECT_KEY}}, {{WEBAPP_DOMAIN}}, etc.
 
     ENV-SCOPED — under \`environments:\`. Each environment owns the same four
                  leaves: web_url, api_url, db_mcp, api_mcp. Skills reference
@@ -330,12 +324,8 @@ ENV-VAR MAPPING (--non-interactive):
     BACKEND_REPO, BACKEND_STACK, BACKEND_ENTRY
     FRONTEND_REPO, FRONTEND_STACK, FRONTEND_ENTRY
     DB_TYPE
-    ISSUE_TRACKER, ISSUE_TRACKER_CLI
-
-  NOT seedable from the environment: issue_tracker.atlassian_url (source of
-  truth for the Atlassian host — a stale ATLASSIAN_URL must never overwrite it).
-  Set it interactively, or via the installer's day-0 prompt.
-    DEFAULT_ENV, TMS_CLI
+    ISSUE_TRACKER
+    DEFAULT_ENV
 
   ENV-SCOPED — pattern <KEY>_<ENV>:
     WEB_URL_LOCAL, WEB_URL_STAGING, …       -> environments.<env>.web_url
@@ -353,9 +343,10 @@ VALIDATION RULES:
   all others                non-empty
 
 BOARD STATUSES:
-  Workflow statuses no board.statuses bucket lists yet are shown with a suggested
+  The work item states no board.statuses bucket lists yet are shown with a suggested
   bucket; interactive mode asks once and appends the accepted ones, --non-interactive
-  only prints them. Needs .agents/jira-workflows.json (bun run jira:sync-workflows).
+  only prints them. Read live from Azure DevOps (AZURE_DEVOPS_ORG + AZURE_DEVOPS_PROJECT);
+  with no such connection, one line says so and board.statuses is filled by hand.
 
 OUTPUT:
   .agents/project.yaml is rewritten in place, values only (ADR-0025): every
@@ -1190,21 +1181,21 @@ async function runInteractive(loaded: LoadedConfig, dryRun: boolean): Promise<vo
 }
 
 // ============================================================================
-// BOARD STATUSES — suggested buckets for the workflow statuses no bucket lists
+// BOARD STATUSES — suggested buckets for the work item states no bucket lists
 // ============================================================================
 
 function printStatusSuggestions(suggestions: readonly StatusSuggestion[]): void {
   log.header('[board.statuses]');
-  log.info(`${suggestions.length} workflow status(es) are in no bucket yet; a ticket or bug in one fails the board snapshot. Suggested from the status category and its name:`);
+  log.info(`${suggestions.length} work item state(s) are in no bucket yet; a ticket or bug in one fails the board snapshot. Suggested from the state category and its name:`);
   for (const s of suggestions) {
     err(`  ${s.domain.padEnd(8)} ${s.slug.padEnd(28)} ${(s.category ?? '?').padEnd(14)} -> ${s.bucket}`);
   }
 }
 
 /** What the interactive run decided for the `board:` block; `write: false` leaves it untouched. */
-interface BoardChoice { suggestions: StatusSuggestion[], jql: string | null, write: boolean }
+interface BoardChoice { suggestions: StatusSuggestion[], wiql: string | null, write: boolean }
 
-const NO_BOARD_CHANGE: BoardChoice = { suggestions: [], jql: null, write: false };
+const NO_BOARD_CHANGE: BoardChoice = { suggestions: [], wiql: null, write: false };
 
 /** Whether any ticket or bug bucket is already filled (the board is adopted). */
 function boardAdopted(rawText: string): boolean {
@@ -1215,45 +1206,68 @@ function boardAdopted(rawText: string): boolean {
   catch { return false; }
 }
 
+/** `AZURE_DEVOPS_PROJECT`: the name every work item call and `board.wiql` use. */
+function azureDevOpsProject(): string | null {
+  const project = (process.env.AZURE_DEVOPS_PROJECT ?? '').trim();
+  return project === '' ? null : project;
+}
+
 /**
- * Interactive: show the suggested buckets and ask once; then, for a Jira source
- * whose `board.jql` is still null, ask the ticket query (default built from the
- * project key typed in this run). Also asked when the board is already adopted
- * and only the query is missing.
+ * The work item states of this project's process, read live through the Azure DevOps
+ * MCP server (no token, no REST), or `null` when there is no connection to read them
+ * from: a project not connected yet, or a sign-in that did not complete. A `null` is
+ * never an error — the person then fills `board.statuses` by hand.
+ */
+async function readBoardStates(project: string): Promise<Record<StatusDomain, AdoState[]> | null> {
+  try {
+    const workItemTypes = [...STATUS_WORK_TYPES.tickets, ...STATUS_WORK_TYPES.bugs];
+    return statesByDomain(await withAdo({}, call => readStates(call, project, workItemTypes)));
+  }
+  catch (err) {
+    log.warn(`board.statuses: the work item states could not be read from ${project} (${(err as Error).message}); fill them by hand.`);
+    return null;
+  }
+}
+
+/**
+ * Interactive: show the suggested buckets and ask once; then, while `board.wiql` is
+ * still null, ask the ticket query (default built from the Azure DevOps project).
+ * Also asked when the board is already adopted and only the query is missing.
  */
 async function promptBoard(rawText: string, projectKey: string | null): Promise<BoardChoice> {
-  const plan = boardStatusPlan(rawText, loadSyncedCatalogs(REPO_ROOT).workflows);
+  const project = azureDevOpsProject();
+  const plan = boardStatusPlan(rawText, project === null ? null : await readBoardStates(project));
   if (plan.note !== null) { log.warn(plan.note); }
   let suggestions: StatusSuggestion[] = [];
   if (plan.suggestions.length > 0) {
     printStatusSuggestions(plan.suggestions);
-    const accept = await confirm({ message: 'Add these statuses to their suggested buckets? (empty buckets become [], bun run board:check validates the result)', default: true });
+    const accept = await confirm({ message: 'Add these states to their suggested buckets? (empty buckets become [], bun run board:check validates the result)', default: true });
     if (!accept) { return NO_BOARD_CHANGE; }
     suggestions = plan.suggestions;
   }
   else if (!boardAdopted(rawText)) {
     return NO_BOARD_CHANGE;
   }
-  let jql: string | null = null;
-  if (plan.needsJql) {
-    const fallback = defaultBoardJql(projectKey);
-    const answer = await input({ message: 'Sprint Board ticket query (board.jql):', ...(fallback !== null ? { default: fallback } : {}) });
-    jql = answer.trim() === '' ? null : answer.trim();
+  let wiql: string | null = null;
+  if (plan.needsWiql) {
+    const fallback = defaultBoardWiql(project ?? projectKey);
+    const answer = await input({ message: 'Sprint Board ticket query (board.wiql):', ...(fallback !== null ? { default: fallback } : {}) });
+    wiql = answer.trim() === '' ? null : answer.trim();
   }
-  return { suggestions, jql, write: true };
+  return { suggestions, wiql, write: true };
 }
 
 /** Write the board choice, only if `board:check` would accept the result; otherwise the text stays as it was. */
 function withBoard(text: string, choice: BoardChoice): string {
   if (!choice.write) { return text; }
-  const result = fillBoardIfValid(text, choice, loadSyncedCatalogs(REPO_ROOT));
+  const result = fillBoardIfValid(text, { suggestions: choice.suggestions, wiql: choice.wiql });
   if (!result.ok) {
     log.warn('board: not written, because bun run board:check would refuse the result:');
     for (const e of result.errors) { log.dim(`  ${e}`); }
     log.dim('Fill what it names, then run bun run agents:setup again.');
     return text;
   }
-  log.success(`board: ${choice.suggestions.length} status(es) bucketed, empty buckets set to []${choice.jql !== null ? ', board.jql set' : ''}. Check it with bun run board:check.`);
+  log.success(`board: ${choice.suggestions.length} state(s) bucketed, empty buckets set to []${choice.wiql !== null ? ', board.wiql set' : ''}. Check it with bun run board:check.`);
   return result.text;
 }
 
@@ -1261,10 +1275,11 @@ function withBoard(text: string, choice: BoardChoice): string {
 // FLOW: NON-INTERACTIVE
 // ============================================================================
 
-function runNonInteractive(loaded: LoadedConfig, dryRun: boolean): void {
+async function runNonInteractive(loaded: LoadedConfig, dryRun: boolean): Promise<void> {
   log.header('agents-setup — non-interactive mode');
   // Suggested board buckets are printed, never written without a person confirming them.
-  const { suggestions, note } = boardStatusPlan(loaded.rawText, loadSyncedCatalogs(REPO_ROOT).workflows);
+  const project = azureDevOpsProject();
+  const { suggestions, note } = boardStatusPlan(loaded.rawText, project === null ? null : await readBoardStates(project));
   if (note !== null) { log.warn(note); }
   if (suggestions.length > 0) {
     printStatusSuggestions(suggestions);
@@ -1401,9 +1416,10 @@ function gitOrigin(): string | null {
 /**
  * Replace a `.agents/project.yaml` copied from the boilerplate with the blank
  * template, BEFORE any field is read: every value in that file is the
- * maintainers' (their Jira, their URLs, their chosen push authorization), so
- * nothing of this project's is lost. Asks once; `--non-interactive` needs
- * `--reseed` as its consent; a refusal exits 1 before anything else runs.
+ * maintainers' (their project, their tracker, their URLs, their chosen push
+ * authorization), so nothing of this project's is lost. Asks once;
+ * `--non-interactive` needs `--reseed` as its consent; a refusal exits 1
+ * before anything else runs.
  */
 async function reseedCopiedTemplate(flags: CliFlags): Promise<boolean> {
   if (!existsSync(PROJECT_YAML_PATH)) { return false; }
@@ -1417,7 +1433,7 @@ async function reseedCopiedTemplate(flags: CliFlags): Promise<boolean> {
     process.exit(1);
   }
 
-  log.warn('.agents/project.yaml is the boilerplate maintainers\' own copy (GitHub "Use this template" carried it over): their project, their Jira, their standing push authorization.');
+  log.warn('.agents/project.yaml is the boilerplate maintainers\' own copy (GitHub "Use this template" carried it over): their project, their tracker, their standing push authorization.');
   if (flags.dryRun) {
     log.info(`Dry run: would replace it with the blank template from ${SCHEMA_FILE}. Nothing written.`);
     return false;
@@ -1484,7 +1500,7 @@ async function main(): Promise<void> {
   }
 
   if (flags.nonInteractive) {
-    runNonInteractive(loaded, flags.dryRun);
+    await runNonInteractive(loaded, flags.dryRun);
     return;
   }
 

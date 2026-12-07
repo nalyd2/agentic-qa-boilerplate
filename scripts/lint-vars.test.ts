@@ -1,75 +1,61 @@
 /**
- * @fileoverview Tests for the Jira-slug reverse check in `scripts/lint-vars.ts`.
- *
- * The forward direction — a skill referencing a slug the manifest does not
- * declare — already fails the lint and is exercised every run. The REVERSE
- * direction is the one that needs a test, because on this repo it correctly
- * reports zero: every declared slug is consumed. A check that is green on the
- * only repo it ever runs against is indistinguishable from a check that cannot
- * fire, so the discrimination is pinned here instead.
- *
- * Importing this module must not run the linter: `main()` sits behind
- * `import.meta.main` for exactly that reason.
+ * @fileoverview `scripts/lint-vars.ts` validates `{{VAR}}`, `{{environments.<env>.<var>}}` and
+ * `<<VAR>>` only. The tracker-specific `{{jira.*}}` syntax and its catalogs are gone: the linter
+ * must neither need a tracker manifest on disk nor flag text shaped like the old references.
  */
 
-import { describe, expect, test } from 'bun:test';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 
-import { asSyncedCatalog, slugUsedAsIdentifier } from './lint-vars.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
 
-describe('slugUsedAsIdentifier', () => {
-  // The three shapes that are real consumption. `scripts/sync-jira-issues.ts`
-  // uses the first two for all 25 manifest slugs, which is why the reverse
-  // check finds no orphans on this repo — and why a substring match would have
-  // been useless in the other direction too.
-  test('a quoted key counts', () => {
-    expect(slugUsedAsIdentifier('  mockup: \'mockup\',', 'mockup')).toBe(true);
-    expect(slugUsedAsIdentifier('const f = { a: "story_points" };', 'story_points')).toBe(true);
-    expect(slugUsedAsIdentifier('const f = `weblink`;', 'weblink')).toBe(true);
-  });
-
-  test('a property access counts', () => {
-    expect(slugUsedAsIdentifier('CUSTOM_FIELDS.out_of_scope,', 'out_of_scope')).toBe(true);
-  });
-
-  test('a {{jira.*}} template inside a TS string counts', () => {
-    expect(slugUsedAsIdentifier('const t = "{{jira.acceptance_criteria}}";', 'acceptance_criteria')).toBe(true);
-  });
-
-  // The failure the first implementation had. Half these slugs are ordinary
-  // English, so `text.includes(slug)` matched a comment somewhere for every
-  // candidate and the check reported zero findings forever — coverage-shaped,
-  // and worth nothing.
-  test('prose that merely mentions the word does NOT count', () => {
-    expect(slugUsedAsIdentifier('// the workflow for this is documented above', 'workflow')).toBe(false);
-    expect(slugUsedAsIdentifier('// out of scope for this release', 'scope')).toBe(false);
-    expect(slugUsedAsIdentifier('// attach the evidence to the ticket', 'evidence')).toBe(false);
-    expect(slugUsedAsIdentifier('/** fix the caller */', 'fix')).toBe(false);
-  });
-
-  test('a longer slug containing this one does not count as a use of it', () => {
-    expect(slugUsedAsIdentifier('x = \'feature_test_plan\';', 'test_plan')).toBe(false);
-  });
-
-  test('a slug with regex metacharacters is matched literally, not as a pattern', () => {
-    expect(slugUsedAsIdentifier('x = \'a.b\';', 'a.b')).toBe(true);
-    expect(slugUsedAsIdentifier('x = \'axb\';', 'a.b')).toBe(false);
-  });
+const REPO = resolve(import.meta.dir, '..');
+const roots: string[] = [];
+afterEach(() => {
+  for (const root of roots.splice(0)) { rmSync(root, { recursive: true, force: true }); }
 });
 
-describe('asSyncedCatalog', () => {
-  // The installer writes `{}` for every catalog no sync has filled yet. Read as a
-  // real catalog it made every option reference an ERROR and blocked the first
-  // commit of a new project, so the placeholder must read exactly like a missing file.
-  test('the empty placeholder reads as absent', () => {
-    expect(asSyncedCatalog({})).toBeNull();
+function fixture(skill: string): string {
+  const root = mkdtempSync(join(tmpdir(), 'lint-vars-tracker-'));
+  roots.push(root);
+  const write = (rel: string, text: string): void => {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+  };
+  write('.agents/project.yaml', 'project:\n  project_name: demo\nenvironments:\n  local:\n    web_url: x\n');
+  write('AGENTS.md', '# Agents\nName {{PROJECT_NAME}} at {{environments.local.web_url}}.\n');
+  write('.agents/skills/demo/SKILL.md', skill);
+  for (const rel of ['scripts/lint-vars.ts', 'cli/lib/check-scope.ts']) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    copyFileSync(join(REPO, rel), join(root, rel));
+  }
+  symlinkSync(join(REPO, 'node_modules'), join(root, 'node_modules'));
+  return root;
+}
+
+function run(root: string): { code: number, out: string } {
+  const result = Bun.spawnSync(['bun', 'scripts/lint-vars.ts'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+  return { code: result.exitCode ?? 1, out: result.stdout.toString() + result.stderr.toString() };
+}
+
+describe('vars:check without a tracker manifest', () => {
+  test('lints clean with no .agents/*.json or *.yaml tracker catalog on disk', () => {
+    const { code, out } = run(fixture('# Demo\nOpen {{PROJECT_NAME}}.\n'));
+    expect(code).toBe(0);
+    expect(out).toContain('ERRORS (0):\n  <none>\n');
+    expect(out).not.toContain('FATAL');
   });
 
-  test('a missing catalog stays absent', () => {
-    expect(asSyncedCatalog(null)).toBeNull();
+  test('text shaped like the retired {{jira.<slug>}} syntax is not a variable and not an error', () => {
+    const { code, out } = run(fixture('# Demo\nOld {{jira.severity}} and {{jira.work_type.story}} text, {{PROJECT_NAME}}.\n'));
+    expect(code).toBe(0);
+    expect(out).toContain('ERRORS (0):\n  <none>\n');
   });
 
-  test('a populated catalog is returned unchanged', () => {
-    const catalog = { severity: { id: 'customfield_1', options: { minor: '1' } } };
-    expect(asSyncedCatalog(catalog)).toBe(catalog);
+  test('an undeclared UPPER_SNAKE reference is still an error', () => {
+    const { code, out } = run(fixture('# Demo\nTypo {{PROJCT_NAME}}.\n'));
+    expect(code).toBe(1);
+    expect(out).toContain('  - UNDECLARED: {{PROJCT_NAME}} at .agents/skills/demo/SKILL.md:2');
   });
 });

@@ -30,7 +30,7 @@ function spec(overrides: Partial<VarSpec> & { name: string }): VarSpec {
   };
 }
 
-const off: GateContext = { env: {}, atlassianHostSet: false };
+const off: GateContext = { env: {} };
 
 describe('envVarVerdict', () => {
   test('a set value is set, whatever the scope', () => {
@@ -44,12 +44,13 @@ describe('envVarVerdict', () => {
   });
 
   test('a core var behind a gate is a warning only while the gate is on', () => {
-    const atlassian = spec({ name: 'ATLASSIAN_API_TOKEN', scope: 'core', featureGate: 'atlassian-url', required: true });
-    expect(envVarVerdict(atlassian, false, off)).toBe('missing-optional');
-    expect(envVarVerdict(atlassian, false, { env: {}, atlassianHostSet: true })).toBe('missing-gated');
-    const xray = spec({ name: 'XRAY_CLIENT_ID', scope: 'core', featureGate: 'tms-xray' });
-    expect(envVarVerdict(xray, false, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'jira' } })).toBe('missing-optional');
-    expect(envVarVerdict(xray, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-gated');
+    const org = spec({ name: 'AZURE_DEVOPS_ORG', scope: 'core', featureGate: 'tms-ado', required: true });
+    expect(envVarVerdict(org, false, off)).toBe('missing-optional');
+    expect(envVarVerdict(org, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-gated');
+    // The default TMS_PROVIDER is azure-devops, so only an explicit "none" turns the gate off again.
+    const plan = spec({ name: 'AZURE_DEVOPS_TEST_PLAN_ID', scope: 'core', featureGate: 'tms-ado' });
+    expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'none' } })).toBe('missing-optional');
+    expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-gated');
   });
 
   test('only an ungated, required core var with no default can block', () => {
@@ -59,7 +60,7 @@ describe('envVarVerdict', () => {
   });
 
   test('the real manifest has no var that could block the doctor, even with every switch on', () => {
-    const allOn: GateContext = { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'xray', PORTAL_URL: 'https://x' }, atlassianHostSet: true };
+    const allOn: GateContext = { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'azure-devops', PORTAL_URL: 'https://x' } };
     const blocking = varsFor('local').filter(s => envVarVerdict(s, false, allOn) === 'missing-required').map(s => s.name);
     expect(blocking).toEqual([]);
     // And the manifest as a whole declares every scope the doctor prints.

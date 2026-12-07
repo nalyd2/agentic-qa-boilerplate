@@ -644,11 +644,11 @@ export function isChangedDefaultExempt(path: string): boolean {
  *
  * The null/non-null default only works while the boilerplate's own yaml stays
  * empty, and it does not: the maintainers dogfood the boilerplate, so this
- * file carries a real project name, Jira host, environment URLs and cached
- * QA epic keys. Under the default alone a filled Atlassian host tripped the
- * leak gate and refused to generate, and a filled project name or URL passed
- * the gate and shipped silently to every consumer. So identity is DECLARED
- * here, by block, and blanked back to the template's `null`.
+ * file carries a real project name, webapp domain, environment URLs and cached
+ * QA epic ids. Under the default alone a filled host tripped the leak gate and
+ * refused to generate, and a filled project name or URL passed the gate and
+ * shipped silently to every consumer. So identity is DECLARED here, by block,
+ * and blanked back to the template's `null`.
  *
  * Declared by block rather than by leaf on purpose: a key added later under
  * `project:` or `environments.<env>:` is identity from the day it lands,
@@ -663,8 +663,7 @@ export const IDENTITY_PATHS: readonly string[] = [
   'database.*',
   'issue_tracker.*',
   'testing.default_env',
-  'testing.tms_cli',
-  'qa.qa_epics.*.key',
+  'qa.qa_epics.*.id',
   'environments.*.*',
   // Which harnesses THIS repo runs on: the boilerplate checks every harness, a
   // project declares its own or leaves it null to detect (ADR-0012).
@@ -673,8 +672,7 @@ export const IDENTITY_PATHS: readonly string[] = [
   // file, test status map and evidence hosts are methodology and travel; the
   // query, the status buckets (this repo's workflow slugs), people and brand
   // are this project's own.
-  'board.jql',
-  'board.bug_jql',
+  'board.bug_wiql',
   'board.ticket_key_pattern',
   'board.timezone',
   'board.statuses.tickets.*',
@@ -750,10 +748,10 @@ export function distinctiveValues(sourceText: string): string[] {
  * lands here saying who does. Silence stops being an option.
  */
 export const FILLED_ELSEWHERE: Readonly<Record<string, string>> = {
-  'qa.qa_epics.master_test_plan_epic.key': 'discovered or created at runtime by the QA skills, then cached',
-  'qa.qa_epics.test_repository_epic.key': 'discovered or created at runtime by the QA skills, then cached',
-  'qa.qa_epics.test_artifacts_epic.key': 'discovered or created at runtime by the QA skills, then cached',
-  'qa.qa_epics.defect_epic.key': 'discovered or created at runtime by the QA skills, then cached',
+  'qa.qa_epics.master_test_plan_epic.id': 'discovered or created at runtime by the QA skills, then cached',
+  'qa.qa_epics.test_repository_epic.id': 'discovered or created at runtime by the QA skills, then cached',
+  'qa.qa_epics.test_artifacts_epic.id': 'discovered or created at runtime by the QA skills, then cached',
+  'qa.qa_epics.defect_epic.id': 'discovered or created at runtime by the QA skills, then cached',
   'git_strategy.branches.integration': 'the git-flow-master Strategy Setup questionnaire',
   'git_strategy.branches.ephemeral_pattern': 'the git-flow-master Strategy Setup questionnaire',
   'git_strategy.meta.created': 'stamped by the git-flow-master Strategy Setup questionnaire',
@@ -765,8 +763,7 @@ export const FILLED_ELSEWHERE: Readonly<Record<string, string>> = {
   'secrets.onepassword.account': 'the secret-manager choice of `bun setup` (optional: null = the 1Password CLI default account)',
   'harnesses': 'the agent selection of `bun setup` (`recordHarnessSelection` in cli/install.ts; null = detect from the files present, ADR-0012)',
   ...Object.fromEntries([
-    'board.jql',
-    'board.bug_jql',
+    'board.bug_wiql',
     'board.ticket_key_pattern',
     'board.timezone',
     'board.statuses.tickets.not_ready',

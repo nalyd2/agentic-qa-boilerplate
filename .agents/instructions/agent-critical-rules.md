@@ -78,7 +78,7 @@ Butler and PM Voice set the content, and the user-level reply rules (`## Replies
 
 ## 14. Language detection + mirroring
 
-At the start of every conversation, read the full user message, not just the opening words, to detect the user's working language. Mirror that language in all conversational replies (questions, summaries, explanations, status updates). Repo artifacts are always English regardless of conversation language: code, code comments, commits, PR titles and bodies, branch names, file names, test names, configuration values, and any external action artifact (Jira issues and comments, GitHub issues, PRs and comments, Slack messages, emails, deploy notes, MCP tool inputs). If the user explicitly asks for another language for one artifact ("crea el ticket en español", "write this PR description in Spanish"), honor that for that artifact only and go back to English for the next ones unless asked again.
+At the start of every conversation, read the full user message, not just the opening words, to detect the user's working language. Mirror that language in all conversational replies (questions, summaries, explanations, status updates). Repo artifacts are always English regardless of conversation language: code, code comments, commits, PR titles and bodies, branch names, file names, test names, configuration values, and any external action artifact (Azure DevOps work items and comments, GitHub issues, PRs and comments, Slack messages, emails, deploy notes, MCP tool inputs). If the user explicitly asks for another language for one artifact ("crea el ticket en español", "write this PR description in Spanish"), honor that for that artifact only and go back to English for the next ones unless asked again.
 
 ## 15. No global discards (multi-session safety)
 
@@ -94,7 +94,7 @@ A write is verified by reading it back from the destination, a message by the re
 
 Text that is committed (this file, `.agents/**`, `docs/**`, `README.md`, `INSTALLER.md`, `.env.example`, the decks) never states a fact that changes with the normal life of the repo or the tracker. Four kinds go stale within weeks, after which every session either trusts a wrong value or spends a turn reporting the drift:
 
-- a count that moves (tests, ATCs, skills, aliases, MCP servers, Jira fields, components, work types or statuses, files, rows, gates `N/N`, tokens);
+- a count that moves (tests, ATCs, skills, aliases, MCP servers, tracker fields, components, work types or statuses, files, rows, gates `N/N`, tokens);
 - an enumeration of a mutable set owned elsewhere (the skill list, the alias list, the server list, the custom-field list, the test-file list);
 - a `file:line` citation (a path, a symbol or a heading is fine);
 - a current-state claim ("today", "currently", "newest", "as of <date>", a measured size or timing, a tool version, a PR or issue number as live state), and edit-history narration inside doctrine ("since <version>", "correcting an earlier claim"). volatile-ok: quoted examples of the forbidden forms

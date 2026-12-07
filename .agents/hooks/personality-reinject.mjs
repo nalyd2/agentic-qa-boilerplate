@@ -227,11 +227,11 @@ export const FLEET_PROMPT_PATTERN
   = /^\/([a-z][a-z0-9-]*)\s+([A-Za-z0-9][\w.-]{0,59})\s+fleet worker\b/;
 
 /**
- * Outside a fleet, a workflow skill plus an issue key in the first prompt
- * names the session `<KEY>-<workflow>`.
+ * Outside a fleet, a workflow skill plus an Azure DevOps work item id in the first prompt
+ * names the session `<ID>-<workflow>`.
  */
 export const WORKFLOW_PROMPT_PATTERN
-  = /(sprint-testing|test-automation|shift-left-testing|regression-testing|framework-development)\s+([A-Z][A-Z0-9]+-\d+)/;
+  = /(sprint-testing|test-automation|shift-left-testing|regression-testing|framework-development)\s+#?(\d+)(?![\w-])/;
 
 const EXPLICIT_NAME_PATTERN = /--name[\s=]+(?:"([^"\n]{1,60})"|([^\s"]{1,60}))/;
 

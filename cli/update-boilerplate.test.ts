@@ -201,12 +201,12 @@ describe('component registry', () => {
     expect(testsUtils).toMatchObject({ type: 'file-list', paths: ['tests/utils'] });
     expect(testsUtils?.bootstrapOnly).toBeUndefined();
     const owned = COMPONENTS.flatMap(c => componentOwnedPaths(c));
-    for (const helper of ['testOutcomes.ts', 'knownDefect.ts', 'xrayResults.ts', 'testOutcomes.test.ts', 'xrayResults.test.ts']) {
+    for (const helper of ['testOutcomes.ts', 'knownDefect.ts', 'adoSync.ts', 'testOutcomes.test.ts', 'adoSync.test.ts']) {
       expect(testsUtils?.files).toContain(helper);
       // Every listed file exists upstream: a stale name would deliver nothing, silently.
       expect(existsSync(join(import.meta.dir, '..', 'tests/utils', helper))).toBe(true);
     }
-    for (const kept of ['tests/utils/decorators.ts', 'tests/utils/jiraSync.ts', 'tests/utils/allure.ts', 'tests/KataReporter.ts', 'tests/e2e/login.test.ts']) {
+    for (const kept of ['tests/utils/decorators.ts', 'tests/utils/allure.ts', 'tests/KataReporter.ts', 'tests/e2e/login.test.ts']) {
       expect(isRepoOnlyPath(kept, owned)).toBe(false);
     }
   });
@@ -286,7 +286,7 @@ describe('protected watchlist', () => {
     expect(warnings).toEqual([]);
     const byPath = Object.fromEntries(watchlist.map(e => [e.path, e]));
     expect(byPath['AGENTS.md']).toMatchObject({ markerPath: '.template/claude-md.upstream.sha', source: 'upstream' });
-    for (const p of ['allurerc.mjs', 'playwright.config.ts', 'config/variables.ts', 'tests/components/TestContext.ts', 'tests/components/api/ApiBase.ts', 'scripts/api-login.ts', '.github/workflows/regression.yml', 'tsconfig.json', 'eslint.config.js', 'tests/KataReporter.ts', 'tests/utils/decorators.ts', 'tests/utils/jiraSync.ts']) {
+    for (const p of ['allurerc.mjs', 'playwright.config.ts', 'config/variables.ts', 'tests/components/TestContext.ts', 'tests/components/api/ApiBase.ts', 'scripts/api-login.ts', '.github/workflows/regression.yml', 'tsconfig.json', 'eslint.config.js', 'tests/KataReporter.ts', 'tests/utils/decorators.ts']) {
       expect(byPath[p]).toBeDefined();
     }
     for (const p of ['.mcp.json', 'opencode.jsonc', '.codex/config.toml', '.claude/settings.json']) {
@@ -300,7 +300,6 @@ describe('protected watchlist', () => {
       expect(byPath[hook]?.reason).toContain('.husky/framework-gates.sh');
     }
     expect(byPath['.agents/project.yaml']?.structural).toBe(true);
-    expect(byPath['.agents/jira-required.yaml']?.structural).toBe(true);
     expect(byPath['.claude/settings.json']?.structural).toBeUndefined();
     expect(watchlist.every(e => e.source === 'upstream')).toBe(true);
     // The husky component still owns the directory: the hooks are protected by path, not unsynced.
@@ -429,7 +428,7 @@ describe('flags', () => {
     expect(parseArgs(['--interactive', '--dry-run'])).toMatchObject({ interactive: true, dryRun: true, auto: false, noGates: false });
     expect(parseArgs(['-i', '--force', '--strict'])).toMatchObject({ interactive: true, force: true, strict: true });
     expect(parseArgs([])).toMatchObject({ auto: false, force: false, noGates: false, interactive: false, strict: false, skills: null, listSkills: false });
-    expect(parseArgs(['skills', '--skill', 'acli, xray-cli'])).toMatchObject({ commands: ['skills'], skills: ['acli', 'xray-cli'] });
+    expect(parseArgs(['skills', '--skill', 'sprint-testing, test-documentation'])).toMatchObject({ commands: ['skills'], skills: ['sprint-testing', 'test-documentation'] });
     expect(parseArgs(['--list'])).toMatchObject({ listSkills: true });
   });
 

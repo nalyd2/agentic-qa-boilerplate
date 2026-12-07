@@ -52,7 +52,7 @@ The file is `bootstrapOnly`: the sync never overwrites it because it holds proje
 The yaml holds values only and the schema carries every comment (ADR-0025): the yaml is imported into every Claude Code session start, the schema into none. A new key goes in both files, the schema with its comment and the yaml with the value only. `bun run agents:schema` syncs the schema's values down from this repo's yaml, which is filled for dogfooding, so the command:
 
 - blanks every identity leaf back to `null` (`IDENTITY_PATHS` in `cli/lib/agents-schema.ts`: project, stacks, tracker, environments, cached QA epic keys), keeps the methodology defaults, and replaces this repo's own git-strategy values (its standing push authorization, its dates) with the safe ones in `GENERIC_RULES`;
-- refuses to emit the file when a real date, ruleset, Atlassian host or one of this repo's own URLs or issue keys survives, in a value or a comment.
+- refuses to emit the file when a real date, ruleset, Azure DevOps organization or one of this repo's own URLs or work item ids survives, in a value or a comment.
 
 Every seed and insertion into a project's yaml strips the comments (`stripYamlComments`, twinned in the scaffolder). The yaml's first line is a `MAINTAINER COPY:` sentinel, its only comment. A repo made with GitHub "Use this template" inherits the filled file; `bun run agents:setup` detects the sentinel and reseeds from the schema after one confirm, and `setup:doctor` warns on it. `bun run agents:schema:check` gates the pair in `repo:check` and pre-commit: the schema must be a fixpoint (regenerating changes nothing), so a key on one side only, or a value out of sync, fails the commit by name. `agents:schema` runs only in the boilerplate: downstream the schema is a plainly synced file, and regenerating it would write the project's own values over the template.
 
@@ -60,7 +60,7 @@ Three consumers read the difference, at three severities. `bun sync` offers to i
 
 Keys are compared to full depth with `environments.*` wildcarded, so a project running `uat` and no `qa` is not nagged. Values are never written back: a methodology value the project changed is only listed (`<path>: yours <x>, upstream default <y>`) by `bun sync` and `setup:doctor`, with identity, `GENERIC_RULES` leaves and the blocks of `CHANGED_DEFAULTS_EXEMPT` excluded. Project-only keys are silent, and an unparseable yaml says so. A project that deliberately deleted a block silences it with `updater.schema_exempt: [<block>]` in its own yaml.
 
-Every write is a parser-located string splice, re-parsed to verify. Do not call `parseDocument(...).toString()` on a file under `.agents/`: it rewraps folded scalars and rewrites `[main]` as `[ main ]`, and on `jira-required.yaml` it grows the file by kilobytes while changing nothing (ADR-0006). `.agents/jira-required.yaml` keeps its two hand-written back-fill hooks and the 2-level walk, because its shape is richer. (Rule #8)
+Every write is a parser-located string splice, re-parsed to verify. Do not call `parseDocument(...).toString()` on a file under `.agents/`: it rewraps folded scalars and rewrites `[main]` as `[ main ]`, and on a large yaml it grows the file by kilobytes while changing nothing (ADR-0006). (Rule #8)
 
 ### The compatibility check
 

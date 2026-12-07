@@ -92,7 +92,7 @@ function fillEveryIdentityLeaf(source: string): { text: string, values: string[]
   for (const path of walk.entries.keys()) {
     if (containers.has(path) || !isIdentityPath(path)) { continue; }
     const located = locateLeaf(source, path.split('.'))!;
-    const value = path.endsWith('.key') ? `LEAK-${900 + i}` : `https://leak-${i}.acme-corp.io`;
+    const value = /\.(?:key|id)$/.test(path) ? `LEAK-${900 + i}` : `https://leak-${i}.acme-corp.io`;
     values.push(value);
     edits.push({ range: located.value, text: value });
     if (located.trailingComment) {
@@ -376,14 +376,14 @@ describe('identity is blanked, whatever this repo filled in', () => {
   test('IDENTITY_PATHS matches segment by segment, * being one key name', () => {
     expect(isIdentityPath('project.project_name')).toBe(true);
     expect(isIdentityPath('environments.uat.web_url')).toBe(true);
-    expect(isIdentityPath('qa.qa_epics.defect_epic.key')).toBe(true);
+    expect(isIdentityPath('qa.qa_epics.defect_epic.id')).toBe(true);
     expect(isIdentityPath('qa.qa_epics.defect_epic.name')).toBe(false);
     expect(isIdentityPath('testing.tc_creation_stage')).toBe(false);
     expect(isIdentityPath('environments.local')).toBe(false);
   });
 
   test('an identity leaf blanks even when filled', () => {
-    expect(ruleFor('issue_tracker.atlassian_url', 'https://acme.atlassian.net')).toBe('blank');
+    expect(ruleFor('issue_tracker.issue_tracker', 'azure-devops')).toBe('blank');
   });
 
   test.skipIf(!MAINTAINER_CHECKOUT)('every pattern covers at least one leaf of the real file: a stale pattern is a silent no-op', () => {
@@ -453,10 +453,11 @@ describe('identity is blanked, whatever this repo filled in', () => {
     expect(env.undocumented).toContain('environments.local.web_url');
   });
 
-  test.skipIf(!MAINTAINER_CHECKOUT)('a real Atlassian host no longer refuses generation: it is blanked first', () => {
-    const src = edit(realSource(), /atlassian_url: [^\n]*/, 'atlassian_url: https://acme-corp.atlassian.net');
+  test.skipIf(!MAINTAINER_CHECKOUT)('a real webapp domain no longer refuses generation: it is blanked first', () => {
+    const src = edit(realSource(), /webapp_domain: [^\n]*/, 'webapp_domain: staging-acme-corp.vercel.app');
     const result = generateSchema(src, committedSchema());
     expect(result.error).toBeNull();
+    expect(result.schema).toContain('  webapp_domain: null #');
     expect(result.schema).not.toContain('acme-corp');
   });
 });
@@ -500,7 +501,7 @@ describe('the maintainer copy and the template route', () => {
   // still caught, which is the leak gate's whole reason to scan comments.
   // Review fix D3: a comment naming the project without quoting a whole value.
   test('identity tokens: the project name, the key and the own host labels, never template vocabulary', () => {
-    const src = 'project:\n  project_name: Acmeware\n  project_key: AW\n  webapp_domain: acmeware-app.vercel.app\nissue_tracker:\n  atlassian_url: https://acmeteam.atlassian.net\ntesting:\n  default_env: staging\nenvironments:\n  local:\n    web_url: http://localhost:3000\n';
+    const src = 'project:\n  project_name: Acmeware\n  project_key: AW\n  webapp_domain: acmeware-app.vercel.app\ntesting:\n  default_env: staging\nenvironments:\n  local:\n    web_url: http://localhost:3000\n  production:\n    web_url: https://acmeteam.acme-qa.io\n';
     expect(identityTokens(src).map(t => t.token).sort()).toEqual(['AW', 'Acmeware', 'acmeteam', 'acmeware-app'].sort());
     const flagged = (line: string): boolean => identityTokens(src).some(t => t.re.test(line));
     expect(flagged('# owned by the acmeware team')).toBe(true);
@@ -509,7 +510,7 @@ describe('the maintainer copy and the template route', () => {
   });
 
   test.skipIf(!MAINTAINER_CHECKOUT)('a bare project name or host label pasted into a schema COMMENT refuses', () => {
-    for (const token of ['Bunkai', 'upexgalaxy74', 'upexbunkai']) {
+    for (const token of ['Bunkai', 'upexbunkai', 'staging-upexbunkai']) {
       const leaked = edit(committedSchema(), '# release / default branch', `# release / default branch of ${token}`);
       expect(checkSchema(realSource(), leaked).ok).toBe(false);
       expect(generateSchema(realSource(), leaked).error).toContain('identity leak');
@@ -541,7 +542,8 @@ describe('the maintainer copy and the template route', () => {
     const walk = yamlLeafWalk(reseeded)!;
     expect(walk.entries.get('project.project_name')).toBeNull();
     expect(walk.entries.get('project.project_key')).toBeNull();
-    expect(walk.entries.get('issue_tracker.atlassian_url')).toBeNull();
+    expect(walk.entries.get('project.webapp_domain')).toBeNull();
+    expect(walk.entries.get('issue_tracker.issue_tracker')).toBeNull();
     // git-flow-master §"Bootstrap trigger" case (b): strategy set, strategy_source
     // not `chosen`, project_name null -> OFFER Strategy Setup.
     expect(walk.entries.get('git_strategy.strategy')).not.toBeNull();

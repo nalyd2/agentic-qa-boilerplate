@@ -51,9 +51,9 @@ One row per section file, so a reader finds a topic's home without opening every
 | `agent-context-map.md` | the task to skill to context map for every workflow request |
 | `agent-skills-and-mcps.md` | skill tiers, the skill trigger router, modes and the MCP capability rules |
 | `agent-tool-resolution.md` | `[TAG_TOOL]` resolution, TMS modalities and the CLI to skill mapping |
-| `agent-project-variables.md` | `{{VAR}}` resolution, environments and the Jira instance-identity anchor |
+| `agent-project-variables.md` | `{{VAR}}` resolution, environments and the Azure DevOps identity (organization, project, sign-in method) |
 | `agent-ticket-work.md` | AI behaviour while testing a story or bug: test design, defects, artifact lifecycle |
-| `agent-local-context-pbi.md` | the `.context/PBI/` cache of Jira: tiers, tree, sync and reads |
+| `agent-local-context-pbi.md` | Azure DevOps as the source of truth and the local-only `.context/PBI/` files: tiers, tree and reads |
 | `agent-code-quickref.md` | the KATA quick reference for writing or reviewing test code |
 | `agent-git.md` | git workflow and the pointer to the project's `git_strategy:` |
 | `agent-orchestration-detail.md` | executors, dispatch patterns, value provenance, fail-closed gates, session material |

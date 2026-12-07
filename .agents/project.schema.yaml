@@ -33,28 +33,21 @@ database:
   db_type: null # TODO: Database engine (e.g. PostgreSQL)
 
 issue_tracker:
-  issue_tracker: null # TODO: Issue tracking tool (e.g. Jira)
-  issue_tracker_cli: null # TODO: CLI command to query tickets (e.g. acli (Jira) / gh issue (GitHub))
-  # SOURCE OF TRUTH for the Atlassian instance. Every jira:sync-* script resolves the
-  # host from HERE first and uses .env's ATLASSIAN_URL only as a fallback (see
-  # cli/lib/atlassian-instance.ts). Inverse of project_key, on purpose: the host is
-  # project identity, not a per-developer override, and it is the value that goes stale
-  # after a site migration — a stale host silently overwrites .context/PBI/ and the
-  # .agents/*.json catalogs with another site's content. ATLASSIAN_URL is NOT a .env
-  # variable (.agents/instructions/agent-project-variables.md): if a stale copy is loose in the environment, the yaml wins
-  # and the scripts print a warning naming both values.
-  atlassian_url: null # TODO: Atlassian site base URL (e.g. https://company.atlassian.net)
+  issue_tracker: null # TODO: Issue tracking tool: azure-devops (the Azure DevOps MCP server) | github | none
+  # The Azure DevOps organization and project are NOT stored here: they live in .env as
+  # AZURE_DEVOPS_ORG and AZURE_DEVOPS_PROJECT (non-secret names), read by the MCP launcher
+  # (scripts/ado-mcp.ts), `bun run test:sync` and the sprint board. Nothing in this repo is
+  # a credential: sign-in belongs to the Azure DevOps MCP server (interactive browser
+  # sign-in or an `az login` session), never to a token kept in a file.
 
 testing:
   default_env: null # TODO: Default testing environment — must match a key under `environments:` (e.g. staging)
-  tms_cli: null # TODO: Test management CLI command (e.g. bun xray)
   # Which stage turns a test case into a `Test` work item in the TMS. One of:
-  # auto | sprint-testing | test-documentation. `auto` (the shipped default) follows the
-  # TMS modality resolved from `tms_cli`: jira-xray -> /sprint-testing Stage 1 (Xray's
-  # `Test` IS the execution unit, so the item must exist during the sprint for the Test
-  # Execution, coverage panel and Test Plan membership to work); jira-native -> Stage 4
-  # /test-documentation (a native `Test` issue IS documentation, so creating one per sprint
-  # outline fills the regression repository with cases that were never ROI-gated).
+  # auto | sprint-testing | test-documentation. `auto` (the shipped default) is
+  # /sprint-testing Stage 1: an Azure DevOps `Test Case` work item is the unit that carries
+  # the per-case result comment, the `tests` link to its Story and the Test Plan suite
+  # membership, so it has to exist during the sprint. `test-documentation` defers creation
+  # to Stage 4 for a project that wants a Test Plan holding only ROI-gated cases.
   # Override only when the project weighs repository cleanliness against in-sprint
   # traceability differently — the cost of each override is stated in
   # `.agents/skills/sprint-testing/SKILL.md` §"Which stage creates the TCs".
@@ -84,29 +77,29 @@ harnesses: null # e.g. [claude]
 
 qa:
   formal_blocked_gate: true # When true and the substrate exposes a `blocked` story status, FAILED stories dispatch `defect_reported` (in_test -> blocked). When false (or no `blocked` slug), the skill leaves the story in `in_test` with the linked bug — non-strict fallback. See sprint-testing/references/sprint-orchestration.md Briefing 4 Step 5.
-  # Jira LABEL that marks an Epic as a QA-artifact bucket rather than a product Epic.
-  # `sync-jira-issues` keeps labelled Epics out of `.context/PBI/epics/` (which is the product
-  # tree, one folder per Epic with its Stories nested) and indexes them in `qa-artifacts/`
-  # instead. Without it, `QA Test Repository` and friends land beside real product Epics as
-  # near-empty folders, because a Story query against them returns nothing.
-  # A label is used rather than the epic name because a product Epic may legitimately start
-  # with "QA ", and rather than the cached `qa_epics.*.key` below because those are `null`
-  # until a skill discovers them — the label works from the first sync.
+  # Azure DevOps TAG (System.Tags) that marks an Epic as a QA-artifact bucket rather than a
+  # product Epic. Tagged Epics stay out of the product tree under `.context/PBI/epics/` and
+  # are indexed in `qa-artifacts/` instead. Without it, `QA Test Repository` and friends land
+  # beside real product Epics as near-empty folders, because a Story query against them
+  # returns nothing.
+  # A tag is used rather than the epic name because a product Epic may legitimately start
+  # with "QA ", and rather than the cached `qa_epics.*.id` below because those are `null`
+  # until a skill discovers them — the tag works from the first query.
   # Whoever creates a QA-artifact Epic must apply it; the AI does so automatically.
   qa_artifact_label: QA-Artifact
   # Shift-right deferral: a Story signed off, after the owner's explicit OK, with in-scope cases
-  # an external block left unobserved carries this Jira LABEL until every deferred case PASSED.
+  # an external block left unobserved carries this Azure DevOps TAG until every deferred case PASSED.
   # null or absent = the skill asks once and never invents one.
   # Read directly by skills (not a {{VAR}} token) -> skipped by vars:check.
   # Doctrine: .agents/skills/sprint-testing/references/shift-right-deferral.md
   deferral:
-    label: not-fully-tested # no spaces (Jira label); added next to the Story's labels and read back
+    label: not-fully-tested # no semicolons (Azure DevOps tag); added next to the Story's tags and read back
   # QA process epics — buckets that hold QA artifacts so they never pollute product epics/roadmap.
   # FOUR QA-process epics form the QA-governance cluster: Test Plans parent to `master_test_plan_epic`;
   # Test (TC) issues parent to `test_repository_epic`; Test Executions/Preconditions/Test Sets parent to
   # `test_artifacts_epic`; Bug/Defect/Improvement parent to `defect_epic`.
   # Skills resolve the epic by NAME (the methodology convention shipped below) and find-or-create it,
-  # caching the discovered `*.key` here. NEVER parent a quality issue to a product/dev epic.
+  # caching the discovered work item `*.id` here (a plain integer, e.g. 1234). NEVER parent a quality issue to a product/dev epic.
   # Read directly by skills (not {{VAR}} tokens) → skipped by vars:check, like git_strategy leaves.
   # Doctrine: .agents/skills/agentic-qa-core/references/defect-management-doctrine.md (Part 4).
   qa_epics:
@@ -114,16 +107,16 @@ qa:
       name: QA Master Test Plan # the MTP — parent of every Test Plan (FTP/STP/ATP and the long-lived RTP); its description IS
       # the plan (section `## Master Test Plan`, cached at .context/PBI/qa-artifacts/master-test-plan.md) + points to the
       # official QA repo; cross-linked to the 3 sibling QA epics
-      key: null # discovered/created at runtime, then cached here (e.g. PROJ-100)
+      id: null # discovered/created at runtime, then cached here (e.g. 100)
     test_repository_epic:
       name: QA Test Repository # convention name; holds every Test (TC) issue
-      key: null # discovered/created at runtime, then cached here (e.g. PROJ-456)
+      id: null # discovered/created at runtime, then cached here (e.g. 456)
     test_artifacts_epic:
       name: QA Test Artifacts # holds every Test Execution (STR/ATR and the per-verdict RTR), Precondition, Test Set
-      key: null # discovered/created at runtime, then cached here (e.g. PROJ-789)
+      id: null # discovered/created at runtime, then cached here (e.g. 789)
     defect_epic:
       name: QA Defect Management # convention name; the `QA ` prefix marks a process epic, not product
-      key: null # discovered/created at runtime, then cached here (e.g. PROJ-123)
+      id: null # discovered/created at runtime, then cached here (e.g. 123)
   # How THIS project runs the IQL. Read by the shipped `iql-context` skill (the methodology
   # index) and, through it, by every workflow skill that asks "which stages does this project
   # run and how strict are its gates". The skill body syncs verbatim from upstream; these
@@ -153,20 +146,19 @@ qa:
 # DERIVED, never repeated here: the ticket key from project.project_key, the
 # environment from testing.default_env, the mainline branch from
 # git_strategy.branches.production, the required approvals from
-# git_strategy.policy.require_pr_reviews, the Jira host from
-# issue_tracker.atlassian_url, and (with `source: auto`) the TMS modality from
-# testing.tms_cli. Only what has no other home lives in this block.
+# git_strategy.policy.require_pr_reviews, and the Azure DevOps organization and project
+# from issue_tracker.azure_devops (or AZURE_DEVOPS_ORG / AZURE_DEVOPS_PROJECT in .env).
+# Only what has no other home lives in this block.
 board:
-  source: auto # auto | jira-xray | jira-native | none. auto follows testing.tms_cli (bun xray = jira-xray, anything else = jira-native); none = the tickets_file below
+  source: auto # auto | azure-devops | none. auto follows issue_tracker.issue_tracker (azure-devops reads the sprint through the Azure DevOps MCP server; none / github = the tickets_file below)
   tickets_file: .context/sprint/tickets.yaml # read by the `none` source only: with no tracker this versioned file IS the system of record
-  jql: null # ticket query for the jira sources (e.g. project = PROJ AND sprint in openSprints() AND issuetype = Story)
-  bug_jql: null # the sprint's own bug rows (Bugs view); null = derived from jql, its issuetype clause swapped for the bug types (e.g. project = PROJ AND sprint in openSprints() AND issuetype in (Bug, Defect))
-  ticket_key_pattern: null # null = derived ^<project_key>-\d+$; override when tickets span keys (e.g. '^(PROJ|OPS)-\d+$')
+  wiql: null # WIQL ticket query for the azure-devops source (e.g. SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.IterationPath] = @currentIteration AND [System.WorkItemType] = 'User Story')
+  bug_wiql: null # the sprint's own bug rows (Bugs view); null = derived from wiql, its work item type clause swapped for Bug (e.g. SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.IterationPath] = @currentIteration AND [System.WorkItemType] = 'Bug')
+  ticket_key_pattern: null # null = derived ^\d+$ (Azure DevOps work item ids are plain integers, e.g. 12345); override only for a non-default id shape
   timezone: null # IANA zone for day boundaries and report times (e.g. America/New_York); null = the machine's zone
-  # Every status a ticket or bug can hold, in exactly ONE bucket. Jira sources use
-  # the workflow slugs of .agents/jira-workflows.json (tickets: story and tech_story;
-  # bugs: bug and defect), each domain checked against its own work types; the
-  # none source uses the strings of tickets_file. A status in no bucket FAILS the
+  # Every status a ticket or bug can hold, in exactly ONE bucket. The azure-devops source
+  # uses the lower-cased, underscored `System.State` values of the process template
+  # (tickets: User Story; bugs: Bug); the none source uses the strings of tickets_file. A status in no bucket FAILS the
   # snapshot instead of being counted; `bun run board:check` warns about workflow
   # statuses no bucket lists yet. [] = no status belongs there.
   statuses:
@@ -182,8 +174,8 @@ board:
       resolved: null # retested and closed (e.g. [closed])
       discarded: null # not a defect after all (e.g. [rejected, duplicated])
     # Raw test outcome -> PASSED | FAILED | NOT RUN | BLOCKED | DEFERRED. The shipped
-    # lists are Xray's built-in run statuses and the jira-native test_status options
-    # (.agents/jira-required.yaml); an aborted Xray run was not observed, so NOT RUN.
+    # lists are the Azure DevOps test outcomes (Passed, Failed, NotExecuted, Blocked, ...);
+    # an aborted run was not observed, so NOT RUN.
     # BLOCKED and DEFERRED are reasons a test is NOT RUN, never executed outcomes:
     # DEFERRED is the discovery-driven doctrine's DEFERRED (execution), a QA deferral
     # recorded with its follow-up, and never the ROI Deferred verdict. It exists in
@@ -194,7 +186,7 @@ board:
       NOT RUN: [TODO, EXECUTING, ABORTED, n_r]
       BLOCKED: [blocked]
       DEFERRED: []
-  people: null # who the board names: e.g. [{ name: Jane Doe, role: qa, language: en, jira: Jane Doe }]
+  people: null # who the board names: e.g. [{ name: Jane Doe, role: qa, language: en, tracker: Jane Doe }]
   evidence:
     allowed_hosts: [claude.ai] # bare hosts an evidence link may point at; the hosted Claude artifact is the default
   brand:
@@ -328,7 +320,7 @@ orchestration:
 # ignored. Empty by default. Read directly by the updater (not a {{VAR}} source): the
 # nested list is skipped by vars:check like git_strategy and qa.qa_epics.
 updater:
-  protected_paths: [] # e.g. [scripts/lint-vars.ts, .agents/skills/acli/SKILL.md]
+  protected_paths: [] # e.g. [scripts/lint-vars.ts, .agents/skills/sprint-testing/SKILL.md]
   # Upstream deny rules this project does NOT want appended to `.claude/settings.json`.
   # `bun sync` appends every upstream `permissions.deny` entry the project lacks (after a
   # backup; nothing removed or reordered); an entry listed here, by its exact text, is left

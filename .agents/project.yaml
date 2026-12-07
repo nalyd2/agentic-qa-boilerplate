@@ -19,13 +19,10 @@ database:
   db_type: Supabase Postgres
 
 issue_tracker:
-  issue_tracker: Jira
-  issue_tracker_cli: acli
-  atlassian_url: https://upexgalaxy74.atlassian.net
+  issue_tracker: azure-devops
 
 testing:
   default_env: staging
-  tms_cli: bun xray
   tc_creation_stage: auto
   browser:
     pair_mode: null
@@ -40,16 +37,16 @@ qa:
   qa_epics:
     master_test_plan_epic:
       name: QA Master Test Plan
-      key: BK-514
+      id: null
     test_repository_epic:
       name: QA Test Repository
-      key: BK-70
+      id: null
     test_artifacts_epic:
       name: QA Test Artifacts
-      key: BK-515
+      id: null
     defect_epic:
       name: QA Defect Management
-      key: BK-183
+      id: null
   methodology:
     stages: [shift-left, planning, execution, reporting, documentation, automation, regression]
     gate_mode: strict
@@ -58,9 +55,9 @@ qa:
 board:
   source: auto
   tickets_file: .context/sprint/tickets.yaml
-  jql: project = BK AND sprint in openSprints() AND issuetype = Story
-  bug_jql: null
-  ticket_key_pattern: null
+  wiql: null
+  bug_wiql: null
+  ticket_key_pattern: ^\d+$
   timezone: null
   statuses:
     tickets:

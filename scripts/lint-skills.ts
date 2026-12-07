@@ -61,7 +61,7 @@
  *      one passes here AND in an adapted repo. `.context/` is checked too,
  *      with a kind-scoped rule: inside a `metadata.kind: context` skill every
  *      `.context/` cite must exist (a context skill citing a dead map is the
- *      failure mode the check exists for; only the gitignored Jira cache
+ *      failure mode the check exists for; only the gitignored Azure DevOps cache
  *      `.context/PBI/` is exempt), while in every other skill the outputs the
  *      generators write per project, plus the legacy discovery outputs a
  *      project may still hold (CONTEXT_GENERATED_PREFIXES: project-config.md,
@@ -335,12 +335,13 @@ const SKILL_AGGREGATE_FILES = new Set<string>(['REGISTRY.md']);
 const SESSION_RETROFITTED_SKILLS: Record<string, RegExp | null> = {
   'project-discovery': null,
   'framework-development': /^[a-z0-9][a-z0-9-]*$/,
-  'test-automation': /^([A-Z]+-\d+|[a-z0-9][a-z0-9-]*)$/,
-  'sprint-testing': /^([A-Z]+-\d+|sprint-\d+)$/,
+  // test-automation and test-documentation: a kebab slug; an Azure DevOps work item id (digits only) is already one
+  'test-automation': /^[a-z0-9][a-z0-9-]*$/,
+  'sprint-testing': /^(\d+|sprint-\d+)$/,
   'regression-testing': /^[a-z]+-\d{4}-\d{2}-\d{2}$/,
   // ad-hoc dated form `YYYY-MM-DD-adhoc` is a strict subset of the kebab-case
   // module-slug alternative, so no separate branch is needed.
-  'test-documentation': /^([A-Z]+-\d+|[a-z0-9][a-z0-9-]*)$/,
+  'test-documentation': /^[a-z0-9][a-z0-9-]*$/,
   'shift-left-testing': /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*$/,
   'exploratory-testing': /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*$/,
   'sprint-conductor': /^sprint-\d+$/,
@@ -799,19 +800,19 @@ const LEGACY_DISCOVERY_OUTPUT = 'legacy discovery output a project may still hol
  * `metadata.kind: context` skill the exemption does NOT apply: the scaffold
  * requires the map to exist before the skill is born, so a cite that does not
  * resolve there is the dead-map citation this check is for. `.context/PBI/`
- * stays exempt everywhere: it is the gitignored Jira mirror.
+ * stays exempt everywhere: it is the gitignored Azure DevOps mirror.
  */
 const CONTEXT_GENERATED_PREFIXES: ReadonlyArray<{ prefix: string, generator: string }> = [
-  { prefix: '.context/PBI/', generator: 'scripts/sync-jira-issues.ts (gitignored Jira mirror)' },
+  { prefix: '.context/PBI/', generator: 'the Azure DevOps work item export (gitignored mirror)' },
   { prefix: '.context/business/', generator: LEGACY_DISCOVERY_OUTPUT },
   { prefix: '.context/PRD/', generator: LEGACY_DISCOVERY_OUTPUT },
   { prefix: '.context/SRS/', generator: LEGACY_DISCOVERY_OUTPUT },
   { prefix: '.context/infrastructure/', generator: LEGACY_DISCOVERY_OUTPUT },
-  { prefix: '.context/reports/', generator: 'skill-owned reports (test-framework-adaptation, jira-administration, regression-testing)' },
+  { prefix: '.context/reports/', generator: 'skill-owned reports (test-framework-adaptation, regression-testing)' },
   { prefix: '.context/regression-history/', generator: 'regression-testing' },
   { prefix: '.context/project-config.md', generator: 'project-discovery Phase 1' },
   { prefix: '.context/risk-assessment.md', generator: 'legacy discovery output a project may still hold, no longer written; read as input by project-context mode test-plan' },
-  // Legacy: the MTP now lives in Jira and is cached under .context/PBI/ (ADR-0007).
+  // Legacy: the MTP now lives in Azure DevOps and is cached under .context/PBI/ (ADR-0007).
   // Kept because `project-context` mode `test-plan` names it as the seed input.
   { prefix: '.context/master-test-plan.md', generator: 'legacy local MTP, read only as the seed of the MTP Epic (project-context test-plan)' },
 ];

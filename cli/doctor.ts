@@ -50,10 +50,6 @@ import {
   validateCanonicalSources,
 } from './lib/agent-compatibility.ts';
 import { changedDefaults, classifyProjectYaml, describeChangedDefault, projectDelta, SCHEMA_FILE, SCHEMA_SOURCE } from './lib/agents-schema.ts';
-import {
-  formatInstanceMismatchWarning,
-  resolveAtlassianInstance,
-} from './lib/atlassian-instance.ts';
 import { contextMapAdvice, contextMapStatuses } from './lib/context-maps.ts';
 import { CORE_SCHEMA_FILE, neutralizeRetiredKeys, PROJECT_SCHEMA_FILE, removeRetiredEnvLines, RETIRED_KEYS, retiredEnvKeysIn } from './lib/env-schema.ts';
 // Canonical variable manifest (source of truth — D1). Imports only `node:fs`,
@@ -122,13 +118,13 @@ const VAR_HINTS: Record<string, { hint: string, where: string }> = {
     hint: 'Password for the staging test user',
     where: 'A test account in your staging environment',
   },
-  ATLASSIAN_EMAIL: {
-    hint: 'Email used to log in to Atlassian',
-    where: 'Your Atlassian account email',
+  AZURE_DEVOPS_ORG: {
+    hint: 'Azure DevOps organization NAME for the azure-devops MCP server (not a URL)',
+    where: 'The name in https://dev.azure.com/<org>',
   },
-  ATLASSIAN_API_TOKEN: {
-    hint: 'Atlassian API token for acli / MCP',
-    where: 'https://id.atlassian.com/manage-profile/security/api-tokens',
+  AZURE_DEVOPS_PROJECT: {
+    hint: 'Azure DevOps project NAME that holds the work items and test plans',
+    where: 'The project name in Azure DevOps',
   },
   API_BASE_URL: {
     hint: 'Backend API base URL for OpenAPI MCP (project-bound — fill once the target backend is reachable)',
@@ -169,7 +165,7 @@ export type EnvVarVerdict = 'set' | 'missing-required' | 'missing-gated' | 'miss
  *   - `missing-required`  a CORE var, no gate (or gate on), `required: true`,
  *                         no default: the only verdict that may block. Today no
  *                         manifest entry reaches it.
- *   - `missing-gated`     a CORE var whose switch is ON (Jira host set, Xray
+ *   - `missing-gated`     a CORE var whose switch is ON (Azure DevOps
  *                         sync on): a WARNING, never `needs-action`.
  *   - `missing-optional`  everything else: a project example, a tooling var,
  *                         or a core var whose switch is off. Informational.
@@ -320,11 +316,17 @@ interface DoctorReport {
   /** The same variables with scope, gate and consumer: the table the human report prints. */
   env_var_scopes: EnvVarRow[]
   /**
-   * The Atlassian site host, resolved from `.agents/project.yaml`. Reported
-   * apart from `env_vars` because it is NOT an env var — listing it there would
-   * report `missing` forever on a correctly configured repo.
+   * Azure DevOps readiness for the MCP launcher (`scripts/ado-mcp.ts`): the
+   * organization name, the auth method and the launcher file. No credential is
+   * read or reported: sign-in belongs to the MCP server.
    */
-  atlassian_host: { status: 'set' | 'missing' | 'not-used', value?: string, source?: 'project.yaml' | 'env' }
+  azure_devops: {
+    status: 'ready' | 'incomplete' | 'not-used'
+    org: string | null
+    project: string | null
+    auth: string
+    problems: string[]
+  }
   issue_tracker: { value: string | null, tracker: IssueTracker, recognized: boolean, note: string | null }
   mcp_json_exists: boolean
   opencode_jsonc_exists: boolean
@@ -899,6 +901,37 @@ export function userSkillInstalled(home: string, slug: string, exists: (path: st
   return [join(home, '.agents', 'skills', slug, 'SKILL.md'), join(home, '.claude', 'skills', slug, 'SKILL.md')].some(exists);
 }
 
+export interface AzureDevOpsReadiness {
+  status: 'ready' | 'incomplete'
+  org: string | null
+  project: string | null
+  auth: string
+  problems: string[]
+}
+
+/**
+ * Whether the Azure DevOps MCP launcher can start. Pure: the caller supplies what it
+ * read. Only NON-SECRET names are looked at (organization, project, auth method); there
+ * is no token to check because the MCP server signs in on its own, and the auth methods
+ * that need one (`pat`, `envvar`) are refused.
+ */
+export function azureDevOpsReadiness(input: { org: string, project: string, auth: string, launcherExists: boolean, bunAvailable: boolean }): AzureDevOpsReadiness {
+  const problems: string[] = [];
+  const auth = input.auth === '' ? 'interactive' : input.auth;
+  if (input.org === '') { problems.push('AZURE_DEVOPS_ORG is not set'); }
+  else if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(input.org)) { problems.push('AZURE_DEVOPS_ORG must be the organization NAME, not a URL'); }
+  if (auth !== 'interactive' && auth !== 'azcli') { problems.push(`AZURE_DEVOPS_AUTH must be interactive or azcli (got "${auth}")`); }
+  if (!input.launcherExists) { problems.push('scripts/ado-mcp.ts is missing'); }
+  if (!input.bunAvailable) { problems.push('bun is not on PATH (the launcher runs the server with `bun x`)'); }
+  return {
+    status: problems.length === 0 ? 'ready' : 'incomplete',
+    org: input.org === '' ? null : input.org,
+    project: input.project === '' ? null : input.project,
+    auth,
+    problems,
+  };
+}
+
 export function jqInstalled(spawn: typeof spawnSync = spawnSync): boolean {
   const probe = spawn('jq', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   return !probe.error && probe.status === 0;
@@ -907,7 +940,7 @@ export function jqInstalled(spawn: typeof spawnSync = spawnSync): boolean {
 export function jqWarning(installed: boolean, platform: string): PendingAction | null {
   if (installed) { return null; }
   const target = platform === 'win32' ? 'winget install jqlang.jq' : platform === 'darwin' ? 'brew install jq' : 'sudo apt install jq';
-  return { type: 'shell_command', target, hint: 'Only for the JSON pipelines of the /acli skill (acli ... --json | jq); missing jq never blocks.' };
+  return { type: 'shell_command', target, hint: 'Only for the JSON pipelines in the skills\' shell examples (... --json | jq); missing jq never blocks.' };
 }
 
 export function orchestratorState(cli: string | null, spawn: typeof spawnSync = spawnSync): OrchestratorState {
@@ -1161,8 +1194,8 @@ export async function runDoctor(): Promise<DoctorReport> {
     env_file_exists: existsSync(ENV_PATH),
     env_vars: {},
     env_var_scopes: [],
-    atlassian_host: { status: 'missing' },
-    issue_tracker: { value: null, tracker: 'jira', recognized: true, note: null },
+    azure_devops: { status: 'not-used', org: null, project: null, auth: 'interactive', problems: [] },
+    issue_tracker: { value: null, tracker: 'azure-devops', recognized: true, note: null },
     mcp_json_exists: existsSync(MCP_PATH),
     opencode_jsonc_exists: existsSync(OPENCODE_PATH),
     agent_compatibility: agentCompatibility,
@@ -1223,18 +1256,15 @@ export async function runDoctor(): Promise<DoctorReport> {
     : {};
   const projectYamlPath = join(REPO_ROOT, '.agents', 'project.yaml');
   const reading = issueTrackerOf(existsSync(projectYamlPath) ? readFileSync(projectYamlPath, 'utf8') : '');
-  const onJira = reading.tracker === 'jira';
+  const onAzureDevOps = reading.tracker === 'azure-devops';
   report.issue_tracker = {
     value: reading.raw,
     tracker: reading.tracker,
     recognized: reading.recognized,
-    note: reading.recognized ? null : `\`${reading.raw}\` is not one of ${ISSUE_TRACKERS.join(' | ')}, so the Jira path stays on. ${/github/i.test(reading.raw ?? '') ? 'Did you mean github? ' : ''}Write jira to keep it, or github / none to switch.`,
+    note: reading.recognized ? null : `\`${reading.raw}\` is not one of ${ISSUE_TRACKERS.join(' | ')}, so the azure-devops path stays on. ${/github/i.test(reading.raw ?? '') ? 'Did you mean github? ' : ''}Write azure-devops to keep it, or github / none to switch.`,
   };
-  let atlassianHostSet = false;
-  try { atlassianHostSet = resolveAtlassianInstance().baseUrl.length > 0; }
-  catch { atlassianHostSet = false; }
-  const gateCtx: GateContext = { env: envValues, atlassianHostSet };
-  for (const spec of varsFor('local').filter(sp => onJira || !sp.name.startsWith('ATLASSIAN_'))) {
+  const gateCtx: GateContext = { env: envValues };
+  for (const spec of varsFor('local').filter(sp => onAzureDevOps || !sp.name.startsWith('AZURE_DEVOPS_'))) {
     const v = spec.name;
     const value = envValues[v];
     const isSet = value !== undefined && value.trim().length > 0;
@@ -1261,67 +1291,35 @@ export async function runDoctor(): Promise<DoctorReport> {
     }
   }
 
-  // Atlassian host — a yaml field, NOT an env var. Checking `process.env` here
-  // would be worse than useless: the variable's absence is the desired state,
-  // and its PRESENCE is the bug (a stale copy inherited from the parent shell is
-  // exactly what pointed the sync scripts and the TMS provider at a dead site).
-  if (!onJira) {
-    report.atlassian_host = { status: 'not-used' };
+  // Azure DevOps readiness. Everything the MCP launcher needs is a NON-SECRET name in
+  // `.env`; the server signs in by itself (interactive browser or `az login`), so there
+  // is no credential to look for and none is ever reported. A missing org is a warning,
+  // not a blocker: the rest of the framework works without a tracker.
+  if (!onAzureDevOps) {
+    report.azure_devops = { status: 'not-used', org: null, project: null, auth: 'interactive', problems: [] };
   }
   else {
-    try {
-      const instance = resolveAtlassianInstance();
-      report.atlassian_host = { status: 'set', value: instance.baseUrl, source: instance.source };
-      const warning = formatInstanceMismatchWarning(instance);
-      if (warning !== null) {
-        report.pending_actions.push({
-          type: 'shell_command',
-          target: 'unset ATLASSIAN_URL',
-          hint: warning,
-        });
-      }
-      else if (instance.source === 'env') {
-        report.pending_actions.push({
-          type: 'shell_command',
-          target: 'bun run agents:setup',
-          hint: 'Atlassian host is coming from an ATLASSIAN_URL env var, not from '
-            + '.agents/project.yaml. That fallback exists for a repo that has not been set up '
-            + 'yet; write the host to the yaml so it is versioned and cannot go stale.',
-        });
-      }
-    }
-    catch {
-      report.atlassian_host = { status: 'missing' };
-      report.pending_actions.push({
-        type: 'shell_command',
-        target: 'bun run agents:setup',
-        hint: 'Atlassian host not set. Fill `issue_tracker.atlassian_url` in '
-          + '.agents/project.yaml — it is the source of truth for every jira:sync-* script, for '
-          + '`acli --site`, and for the Jira-Direct TMS provider that writes results back to '
-          + 'issues. Read it back with `bun run --silent jira:url`.',
+    const fromEnv = (name: string): string => (envValues[name] ?? process.env[name] ?? '').trim();
+    const ado = azureDevOpsReadiness({
+      org: fromEnv('AZURE_DEVOPS_ORG'),
+      project: fromEnv('AZURE_DEVOPS_PROJECT'),
+      auth: fromEnv('AZURE_DEVOPS_AUTH'),
+      launcherExists: existsSync(join(REPO_ROOT, 'scripts', 'ado-mcp.ts')),
+      bunAvailable: typeof process.versions.bun === 'string' || tryRun('bun', ['--version']).ok,
+    });
+    report.azure_devops = ado;
+    if (ado.status === 'incomplete') {
+      report.warnings.push({
+        type: 'credential',
+        target: 'AZURE_DEVOPS_ORG',
+        hint: `Azure DevOps MCP is not ready: ${ado.problems.join('; ')}. Set the names in .env (no token is needed: the server signs in by itself).`,
+        where: 'https://dev.azure.com/<org>: the <org> part',
       });
     }
   }
 
-  // Warn about legacy JIRA_* credential keys that no longer have any effect.
-  // The repo collapsed all Atlassian credentials onto the ATLASSIAN_* family;
-  // these names are no longer read by any consumer. acli and
-  // scripts/sync-jira-*.ts read ATLASSIAN_* directly; the Atlassian MCP server
-  // is opt-in via .agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md.
-  const LEGACY_JIRA_CRED_KEYS = ['JIRA_URL', 'JIRA_USER', 'JIRA_API_TOKEN', 'JIRA_BASE_URL', 'JIRA_EMAIL'] as const;
-  const legacyPresent = LEGACY_JIRA_CRED_KEYS.filter(
-    k => envValues[k] !== undefined && envValues[k].trim().length > 0,
-  );
-  if (legacyPresent.length > 0) {
-    tui.log.warn(
-      `Found legacy credential keys in .env that are no longer used: ${legacyPresent.join(', ')}.\n`
-      + '       Atlassian credentials now come from ATLASSIAN_EMAIL / ATLASSIAN_API_TOKEN; the site\n'
-      + '       host lives in .agents/project.yaml -> issue_tracker.atlassian_url.\n'
-      + '       Move any unique value into the ATLASSIAN_* counterpart and delete the legacy line.',
-    );
-  }
   // Keys the manifest retired (web search / Postman moved to harness level, the
-  // resend CLI logs in on its own, the legacy API token). The schema no longer
+  // resend CLI logs in on its own, the legacy API token, the retired tracker credentials). The schema no longer
   // declares them; an interactive run already offered to delete the lines
   // (`offerRetiredEnvCleanup`), so what is left here was declined or never
   // asked (non-interactive, --json).
@@ -1350,37 +1348,6 @@ export async function runDoctor(): Promise<DoctorReport> {
       target: status.skill.generator,
       hint: advice.replace(/`/g, ''),
     });
-  }
-
-  // Jira manifest baseline - is this project's `work_types:` set behind upstream's?
-  // `jira:sync-workflows` catalogs ONLY what `.agents/jira-required.yaml` declares, so a
-  // manifest missing a work type upstream has added regenerates a truncated
-  // `jira-workflows.json`, exits 0, and drops every transition on that type into the
-  // unmapped-status fallback for good.
-  //
-  // WARN-ONLY and never a pending_action: a project may legitimately not use a work type.
-  // Shelled out rather than imported because `cli/` is import-closed and may not reach into
-  // `scripts/` (AGENTS.md 4.5); the baseline lives in
-  // `scripts/lib/jira-required-baseline.ts` so it travels as ordinary synced code.
-  if (existsSync(join(process.cwd(), '.agents', 'jira-required.yaml'))) {
-    const baseline = tryRun('bun', ['run', '--silent', 'jira:baseline', '--json']);
-    if (baseline.ok) {
-      try {
-        const parsed = JSON.parse(baseline.stdout) as { missingLocally?: string[] };
-        const missing = parsed.missingLocally ?? [];
-        if (missing.length > 0) {
-          tui.log.warn(
-            `.agents/jira-required.yaml is behind the upstream baseline: ${missing.join(', ')}.\n`
-            + '       jira:sync-workflows catalogs only the work types the manifest declares, so\n'
-            + '       transitions on those resolve through the unmapped-status fallback.\n'
-            + '       Not an error if this project does not use them. Detail: `bun run jira:baseline`.',
-          );
-        }
-      }
-      catch {
-        // Malformed output is not a doctor failure. The standalone command reports it.
-      }
-    }
   }
 
   // node_modules / varlock
@@ -1537,22 +1504,18 @@ function printHuman(report: DoctorReport): void {
     ['Git hooks (.husky/_)', report.git_hooks_installed ? tui.statusIcon('ok') : `${tui.statusIcon('fail')} no hook runs`],
     ['Playwright browsers', report.playwright_browsers ? tui.statusIcon('ok') : tui.statusIcon('warn')],
   );
-  // The host is shown by VALUE, not as a set/missing tick. Reading which site
-  // the repo is about to write to is the entire point — a green check that says
-  // "configured" is exactly what let a dead instance go unnoticed.
-  const hostRow = ((): string => {
-    const host = report.atlassian_host;
-    if (host.status === 'not-used') { return `${tui.statusIcon('info')} not used (issue_tracker: ${report.issue_tracker.tracker})`; }
-    if (host.status !== 'set') { return tui.statusIcon('fail'); }
-    const fromYaml = host.source === 'project.yaml';
-    const icon = tui.statusIcon(fromYaml ? 'ok' : 'warn');
-    const note = fromYaml ? '' : ' (from ATLASSIAN_URL env — not versioned)';
-    return `${icon} ${host.value}${note}`;
+  // The organization is shown by VALUE, not as a set/missing tick: reading which
+  // organization the MCP server is about to talk to is the point.
+  const adoRow = ((): string => {
+    const ado = report.azure_devops;
+    if (ado.status === 'not-used') { return `${tui.statusIcon('info')} not used (issue_tracker: ${report.issue_tracker.tracker})`; }
+    if (ado.status === 'incomplete') { return `${tui.statusIcon('warn')} ${ado.problems.join('; ')}`; }
+    return `${tui.statusIcon('ok')} ${ado.org}${ado.project === null ? '' : `/${ado.project}`} (sign-in: ${ado.auth})`;
   })();
-  checks.push(['Atlassian host (.agents/project.yaml)', hostRow]);
-  checks.push(['Issue tracker (.agents/project.yaml)', report.issue_tracker.note !== null ? `${tui.statusIcon('warn')} ${report.issue_tracker.note}` : `${tui.statusIcon('ok')} ${report.issue_tracker.value === null ? 'jira (unset)' : report.issue_tracker.tracker}`]);
+  checks.push(['Azure DevOps MCP (.env: AZURE_DEVOPS_ORG)', adoRow]);
+  checks.push(['Issue tracker (.agents/project.yaml)', report.issue_tracker.note !== null ? `${tui.statusIcon('warn')} ${report.issue_tracker.note}` : `${tui.statusIcon('ok')} ${report.issue_tracker.value === null ? 'azure-devops (unset)' : report.issue_tracker.tracker}`]);
   checks.push(['Evidence builder (Python 3.9+ and Pillow)', report.evidence_builder.ready ? tui.statusIcon('ok') : `${tui.statusIcon('warn')} optional, see below`]);
-  checks.push(['jq (/acli JSON pipelines)', report.jq_installed ? tui.statusIcon('ok') : `${tui.statusIcon('warn')} optional, see below`]);
+  checks.push(['jq (JSON pipelines in shell examples)', report.jq_installed ? tui.statusIcon('ok') : `${tui.statusIcon('warn')} optional, see below`]);
   const orca = report.orchestrator;
   const orcaText: Record<OrchestratorState, string> = {
     'not-configured': 'no orchestration.orchestrator_cli in .agents/project.yaml',
@@ -1655,7 +1618,7 @@ function printHuman(report: DoctorReport): void {
   if (report.project_schema.note !== null || report.project_schema.gaps.length > 0 || report.project_schema.changed_defaults.length > 0 || report.project_schema.copied_template) {
     tui.section('Project config vs upstream schema (.agents/project.yaml)');
     if (report.project_schema.copied_template) {
-      process.stdout.write(`  ${tui.statusIcon('warn')} .agents/project.yaml is the boilerplate maintainers' own copy (GitHub "Use this template"): their project, Jira and push authorization\n`);
+      process.stdout.write(`  ${tui.statusIcon('warn')} .agents/project.yaml is the boilerplate maintainers' own copy (GitHub "Use this template"): their project, tracker and push authorization\n`);
       process.stdout.write('  Fix: bun run agents:setup  (replaces it with the blank template after one confirm)\n');
     }
     if (report.project_schema.note !== null) {

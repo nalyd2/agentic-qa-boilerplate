@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-11-17T16:53:47.979Z",
+  "generatedAt": "2026-12-06T05:49:08.325Z",
   "components": {
     "api": [
       {
@@ -9,12 +9,12 @@
         "relativePath": "tests/components/api/AuthApi.ts",
         "atcs": [
           {
-            "id": "PROJ-101",
+            "id": "10101",
             "method": "authenticateSuccessfully",
             "line": 22
           },
           {
-            "id": "PROJ-102",
+            "id": "10102",
             "method": "loginWithInvalidCredentials",
             "line": 46
           }
@@ -26,12 +26,12 @@
         "relativePath": "tests/components/api/ExampleApi.ts",
         "atcs": [
           {
-            "id": "PROJ-121",
+            "id": "10121",
             "method": "createResourceSuccessfully",
             "line": 18
           },
           {
-            "id": "PROJ-122",
+            "id": "10122",
             "method": "createResourceWithInvalidData",
             "line": 38
           }
@@ -45,12 +45,12 @@
         "relativePath": "tests/components/ui/ExamplePage.ts",
         "atcs": [
           {
-            "id": "PROJ-131",
+            "id": "10131",
             "method": "submitFormWithValidData",
             "line": 42
           },
           {
-            "id": "PROJ-132",
+            "id": "10132",
             "method": "submitFormWithInvalidEmail",
             "line": 54
           }
@@ -62,12 +62,12 @@
         "relativePath": "tests/components/ui/LoginPage.ts",
         "atcs": [
           {
-            "id": "PROJ-111",
+            "id": "10111",
             "method": "loginSuccessfully",
             "line": 29
           },
           {
-            "id": "PROJ-112",
+            "id": "10112",
             "method": "loginWithInvalidCredentials",
             "line": 37
           }

@@ -197,12 +197,12 @@ const PI_CONFIG_FILES = ['mcp.json'];
 export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'edd-promotion.yml'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The framework helpers under `tests/utils/`: pure logic every project runs as
-// is (outcome classes, the known-defect marker, the Xray JSON body) plus their
-// tests. A file-list, not the directory: `decorators.ts` and `jiraSync.ts` sit
-// beside them on PROTECTED_WATCHLIST, and every other helper there is the
-// project's own. Without this component a synced skill cites files that never
+// is (outcome classes, the known-defect marker, the Azure DevOps sync that records
+// results through the MCP server) plus their tests. A file-list, not the directory:
+// `decorators.ts` sits beside them on PROTECTED_WATCHLIST, and every other helper
+// there is the project's own. Without this component a synced skill cites files that never
 // arrive, and `skills:check` refuses the sync's own commit.
-const TESTS_UTILS_FILES = ['testOutcomes.ts', 'testOutcomes.test.ts', 'knownDefect.ts', 'xrayResults.ts', 'xrayResults.test.ts'];
+const TESTS_UTILS_FILES = ['testOutcomes.ts', 'testOutcomes.test.ts', 'knownDefect.ts', 'adoSync.ts', 'adoSync.test.ts'];
 
 // `docs/` is the human documentation site. The boilerplate owns ONLY its
 // shipped half: `docs/core/**` (the pages), `docs/assets/**` (shared css/js and
@@ -528,7 +528,7 @@ REPORTE DE PARIDAD (al final de cada corrida, incluido --dry-run):
   (archivos sincronizados que fusiono a mano): mismo trato que la lista de
   upstream. Un archivo sincronizado que el proyecto habia editado y la corrida
   sobrescribio gana una fila (backup en .backups/) que dice como protegerlo.
-  .agents/project.yaml y .agents/jira-required.yaml se comparan solo por
+  .agents/project.yaml se compara solo por
   estructura: fila "informational" cuando upstream agrego claves, ninguna fila
   por valores distintos. Las claves de package.json que se mantienen locales
   ganan una fila cada una.
@@ -1075,10 +1075,6 @@ function makeKataManifestHook(sink: ReportSink): (summary: RunSummary) => Promis
 // from a block the project has. One prompt per BLOCK: per-key
 // prompting on a project 46 paths behind is abusive, and a single
 // all-or-nothing prompt hides what is being accepted.
-//
-// The two `jira-required.yaml` back-fills below are NOT replaced. That file has
-// the same drift problem and a much richer shape, and giving it this treatment
-// is a follow-up with its own wildcards, not a freebie.
 
 /**
  * The methodology values this project changed from upstream's default, listed
@@ -1180,18 +1176,11 @@ export async function backfillProjectYamlFromSchema(
   sink.step(`Solo valores, sin comentarios: cada clave está documentada en \`${SCHEMA_FILE}\`. Revísalas con \`git diff ${SCHEMA_SOURCE}\`.`);
 }
 
-// --- METHODOLOGY YAML BLOCK BACK-FILL (qa_assignee, subtask — afterApply hooks) ---
+// --- YAML BLOCK HELPERS ---
 //
-// Two defect-management blocks live in bootstrapOnly files (the sync NEVER
-// overwrites them): the `qa_epics` block under `qa:` in `.agents/project.yaml`,
-// and the `qa_assignee` required-field entry in `.agents/jira-required.yaml`. A
-// pre-existing downstream project would silently miss both — and because the
-// synced skills + doctrine reference `{{jira.qa_assignee}}` and `qa.qa_epics.*`,
-// a missing entry BREAKS that project's `vars:check` / `jira:check`. These hooks
-// back-fill the blocks INSERT-ONLY (never editing an existing line), idempotent
-// (skip when the key is already present), `--auto` only warns. Declaring
-// `qa_assignee` early is safe even before the field exists in the consumer's
-// Jira: it carries a comment fallback, so the slug resolves regardless.
+// Pure text helpers for reading and inserting a nested block of a YAML file
+// without a parser, so comments and ordering survive. Exported for tests and for
+// the schema back-fill above.
 
 /**
  * Extract a NESTED block (`<indent><key>:` + its deeper-indented body) from a
@@ -1236,94 +1225,6 @@ export function insertBlockAtEndOfSection(yaml: string, sectionKey: string, bloc
     break; // top-level key/comment → section ended
   }
   return [...lines.slice(0, lastContent + 1), block, ...lines.slice(lastContent + 1)].join('\n');
-}
-
-interface YamlBackfillSpec {
-  consumerRel: string
-  presence: RegExp
-  extract: (upstreamYaml: string) => string | null
-  insert: (consumerYaml: string, block: string) => string | null
-  label: string
-}
-
-const QA_ASSIGNEE_BACKFILL: YamlBackfillSpec = {
-  consumerRel: path.join('.agents', 'jira-required.yaml'),
-  presence: /^[ \t]*qa_assignee:/m,
-  extract: y => extractIndentedYamlBlock(y, 'qa_assignee', '  '),
-  insert: (y, b) => insertBlockAtEndOfSection(y, 'required', b),
-  label: 'qa_assignee',
-};
-
-// The `subtask` work_type feeds /shift-left-testing's per-Story "[QA]
-// Shift-Left Review" tracking subtask. Like qa_assignee, it landed in
-// `jira-required.yaml` AFTER some projects were scaffolded — and since the file
-// is bootstrapOnly AND is the input `jira:sync-workflows` catalogs from, a
-// consumer without the block silently regenerates a jira-workflows.json that
-// does not know subtasks exist.
-const SUBTASK_WORKTYPE_BACKFILL: YamlBackfillSpec = {
-  consumerRel: path.join('.agents', 'jira-required.yaml'),
-  presence: /^[ \t]*subtask:/m,
-  extract: y => extractIndentedYamlBlock(y, 'subtask', '  '),
-  insert: (y, b) => insertBlockAtEndOfSection(y, 'work_types', b),
-  label: 'subtask',
-};
-
-/**
- * Build an afterApply hook that back-fills one missing methodology YAML block
- * into a bootstrapOnly consumer file. Mirrors upsertGitStrategyBlock: the
- * upstream clone still sits in the template dir; `--auto` only warns (never mutates).
- */
-function makeYamlBackfillHook(
-  spec: YamlBackfillSpec,
-  templateDir: string,
-  sink: ReportSink,
-  nonInteractive: boolean,
-): (summary: RunSummary) => Promise<void> {
-  return async (_summary: RunSummary): Promise<void> => {
-    const consumerPath = path.join(process.cwd(), spec.consumerRel);
-    if (!fs.existsSync(consumerPath)) { return; }
-
-    let consumerContent: string;
-    try { consumerContent = fs.readFileSync(consumerPath, 'utf8'); }
-    catch { return; }
-
-    // Already present → NO-OP. Never touch it.
-    if (spec.presence.test(consumerContent)) { return; }
-
-    const upstreamPath = path.join(templateDir, spec.consumerRel);
-    if (!fs.existsSync(upstreamPath)) { return; }
-
-    let block: string | null;
-    try { block = spec.extract(fs.readFileSync(upstreamPath, 'utf8')); }
-    catch { return; }
-    if (!block) { return; }
-
-    const next = spec.insert(consumerContent, block);
-    if (next === null) { return; } // target section absent in consumer — skip silently
-
-    // CI / non-interactive: never modify the file — just flag it.
-    if (nonInteractive) {
-      sink.warn(`Tu \`${spec.consumerRel}\` no tiene el bloque \`${spec.label}\` (estándar de defect-management).`);
-      sink.step('Modo --auto: ejecuta el updater de forma interactiva para agregarlo (o añádelo manualmente).');
-      return;
-    }
-
-    const proceed = await sink.confirm(
-      `Tu \`${spec.consumerRel}\` no tiene el bloque \`${spec.label}\` (estándar de defect-management). Agregarlo ahora? (insert-only — tus valores existentes nunca se modifican)`,
-      false,
-    );
-    if (!proceed) {
-      sink.step(`Omitido. Puedes agregar el bloque \`${spec.label}\` más tarde.`);
-      return;
-    }
-
-    try { fs.writeFileSync(consumerPath, next.endsWith('\n') ? next : `${next}\n`); }
-    catch (err) {
-      sink.warn(`No se pudo agregar \`${spec.label}\`: ${err instanceof Error ? err.message : String(err)}`);
-      return;
-    }
-    sink.step(`Bloque \`${spec.label}\` agregado a \`${spec.consumerRel}\` (insert-only).`);
-  };
 }
 
 // --- HOOK COMPOSITION ---
@@ -1438,7 +1339,7 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   { path: 'AGENTS.md', reason: 'per-project AI memory (identity, env URLs, custom rules); CLAUDE.md is only a generated shim onto it', markerPath: '.template/claude-md.upstream.sha' },
   { path: 'allurerc.mjs', reason: 'report name + dashboard layout adapted per project' },
   { path: 'playwright.config.ts', reason: 'projects, timeouts and reporters adapted per stack' },
-  { path: 'config/variables.ts', reason: 'environment/variable map adapted per project. The instance resolver and the TMS/browser/reporting blocks moved to the synced `config/variables.core.ts`, because an adapted copy used to stop receiving resolver fixes for the host the Jira-Direct provider writes results onto.' },
+  { path: 'config/variables.ts', reason: 'environment/variable map adapted per project. The TMS/browser/reporting blocks live in the synced `config/variables.core.ts`, so an adapted copy keeps receiving upstream fixes.' },
   // Same split for the env schema: the framework half (`.env.core.schema`) is
   // generated and synced; this importer holds the project's own variables and
   // root decorators, so it is delivered once and then only reported on.
@@ -1453,7 +1354,6 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   // neighbours sync through `tests-utils`; these get a drift row with the hunks.
   { path: 'tests/KataReporter.ts', reason: 'the project\'s reporter: merge upstream\'s outcome records (reports/test-outcomes.json, the run id shared with atc_results.json), without which the board never shows an automated result' },
   { path: 'tests/utils/decorators.ts', reason: 'the @atc decorator adapted per project: merge upstream\'s credential masking of step arguments, AtcResult.playwrightTestId and the runtime test.skip() as SKIP' },
-  { path: 'tests/utils/jiraSync.ts', reason: 'the project\'s TMS write-back: merge upstream\'s Xray body built through the synced tests/utils/xrayResults.ts and its key check before authenticating' },
   // Since the api-login split the generic CLI lives in `scripts/lib/api-login-core.ts`
   // (plainly synced) and the project's auth flow in `scripts/api-login.project.ts`
   // (bootstrapOnlyPaths below). The entry itself stays watched: a repo scaffolded
@@ -1462,12 +1362,11 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   // boilerplate default. Watched = never overwritten + one drift row when upstream
   // changes it, which is the nudge to adopt the split.
   { path: 'scripts/api-login.ts', reason: 'entry point of the project auth CLI; a pre-split repo still carries its whole adapted flow here (the split moves it to scripts/api-login.project.ts)' },
-  // `structural`: project identity. Only keys upstream ADDED make a row
-  // (informational); a value that differs from upstream's own scaffold never does.
-  { path: '.agents/jira-required.yaml', reason: 'methodology manifest: upstream owns the baseline work_types + field slugs, the project owns its fallbacks and omissions. It is the INPUT to jira:sync-workflows, which catalogs only the work_types declared in it — a stale manifest silently regenerates a truncated jira-workflows.json and still exits 0.', structural: true },
   { path: '.github/workflows/regression.yml', reason: 'CI suite adapted (secrets, envs, jobs)' },
   { path: '.github/workflows/smoke.yml', reason: 'CI suite adapted (secrets, envs, jobs)' },
   { path: '.github/workflows/sanity.yml', reason: 'CI suite adapted (secrets, envs, jobs)' },
+  // `structural`: project identity. Only keys upstream ADDED make a row
+  // (informational); a value that differs from upstream's own scaffold never does.
   { path: '.agents/project.yaml', reason: 'per-project identity + env map, but upstream keeps ADDING structural blocks (e.g. git_strategy). A project scaffolded before a block existed never learns it should have one.', structural: true },
   { path: 'tsconfig.json', reason: 'project-owned `include` / `exclude`: which directories this repo type-checks. The path aliases every synced file imports through moved to the synced `tsconfig.base.json` this file extends, so a new upstream alias now arrives on its own.' },
   { path: 'eslint.config.js', reason: 'project-owned overrides; .husky/pre-commit runs eslint against this local config. The shared rules and the cli/ import-closure block that guards the updater live in the synced `eslint.config.base.js` this file spreads.' },
@@ -1516,14 +1415,6 @@ export function resolveProtectedWatchlist(cwd: string, warn: (message: string) =
 
 // NOT on the watchlist, deliberately — do not "fix" this asymmetry:
 //
-//  - `.agents/jira-fields.json` / `jira-workflows.json` / `jira-link-types.json`
-//    are pure per-INSTANCE data. The upstream copies describe the boilerplate
-//    authors' own Jira workspace. Watching them would fire every time upstream
-//    regenerates its catalogs and advise every downstream project to merge
-//    field IDs that belong to a workspace they have no relation to — the exact
-//    silent-wrong-field corruption the migration runbook exists to prevent.
-//    Their correct source is the project's own `bun run jira:sync-*`.
-//    (`jira-required.yaml` IS watched: it holds slugs and structure, not IDs.)
 //  - `.agents/skills/REGISTRY.md`, `kata-manifest.json`, `bun.lock` are
 //    generated artefacts; upstream's copy carries no information for a
 //    downstream repo. Regenerate, never merge.
@@ -2397,10 +2288,6 @@ async function main(): Promise<void> {
     // simply never walked.
     bootstrapOnlyPaths: [
       '.agents/project.yaml',
-      '.agents/jira-fields.json',
-      '.agents/jira-workflows.json',
-      '.agents/jira-link-types.json',
-      '.agents/jira-required.yaml',
       // The auth ADAPTER (buildAuthPayload / extractTokenFromResponse /
       // environments). Delivered when missing, then owned by the project. Its two synced neighbours —
       // scripts/lib/api-login-core.ts (the CLI) and scripts/api-login.ts (the
@@ -2519,12 +2406,8 @@ async function main(): Promise<void> {
             makeInstructionsHook(sink, false),
             async () => detectEnvVarDrift(UPSTREAM_DIR, sink, nonInteractive),
             // ONE schema-driven hook for `.agents/project.yaml`, replacing the
-            // two hand-written ones (`git_strategy`, `qa_epics`). The two
-            // below still target `.agents/jira-required.yaml`, which is a
-            // follow-up.
+            // two hand-written ones (`git_strategy`, `qa_epics`).
             async () => backfillProjectYamlFromSchema(UPSTREAM_DIR, sink, nonInteractive),
-            makeYamlBackfillHook(QA_ASSIGNEE_BACKFILL, UPSTREAM_DIR, sink, nonInteractive),
-            makeYamlBackfillHook(SUBTASK_WORKTYPE_BACKFILL, UPSTREAM_DIR, sink, nonInteractive),
             // Legacy git-tracked PBI cache detection: the recipe goes to its
             // file, one parity row points at it; the hook NEVER mutates the
             // git index.

@@ -86,6 +86,6 @@ describe('volatile-facts CURRENT-STATE', () => {
   test('a dated record is exempt by path', () => {
     expect(isVolatileExemptPath('.context/ADR/ADR-0006-x.md')).toBe(true);
     expect(isVolatileExemptPath('.session/spikes/report.md')).toBe(true);
-    expect(isVolatileExemptPath('.agents/skills/acli/SKILL.md')).toBe(false);
+    expect(isVolatileExemptPath('.agents/skills/sprint-testing/SKILL.md')).toBe(false);
   });
 });

@@ -3,7 +3,10 @@
  * an agent may use (Critical Rule #1). What they guard:
  *   1. Every refusal path: a key the schema marks `@sensitive`, a key whose
  *      name reads as a secret, a key the schema does not declare, a key whose
- *      value does not live in `.env`, and any key when the schema did not load.
+ *      and any key when the schema did not load. (Every declared variable now
+ *      takes its value from `.env`, so the "not read from .env" refusal has no
+ *      live instance; `refusalFor` keeps the branch for the next externally
+ *      sourced value.)
  *      A refusal writes nothing, even when another pair in the call was allowed.
  *   2. The upsert replaces the active line in place, keeps its inline comment,
  *      keeps comment lines and every other line byte-identical, and appends a
@@ -26,8 +29,8 @@ const OTHER_SECRET = 'canary-other-secret-value';
 
 const SCHEMA: VarlockOverrides = {
   overrideKeys: [],
-  sensitive: new Set(['XRAY_CLIENT_SECRET', 'STAGING_ADMIN_SECRETISH']),
-  declared: new Set(['XRAY_CLIENT_SECRET', 'STAGING_ADMIN_SECRETISH', 'TEST_ENV', 'PORTAL_URL', 'STAGING_ADMIN_PASSWORD', 'ATLASSIAN_URL']),
+  sensitive: new Set(['DEMO_APP_SECRET', 'STAGING_ADMIN_SECRETISH']),
+  declared: new Set(['DEMO_APP_SECRET', 'STAGING_ADMIN_SECRETISH', 'TEST_ENV', 'PORTAL_URL', 'STAGING_ADMIN_PASSWORD']),
 };
 const schema = (): VarlockOverrides => SCHEMA;
 
@@ -40,7 +43,7 @@ beforeEach(() => {
   printed = [];
   writeFileSync(join(root, '.env'), [
     '# local env',
-    `XRAY_CLIENT_SECRET=${OTHER_SECRET}`,
+    `DEMO_APP_SECRET=${OTHER_SECRET}`,
     'TEST_ENV=local',
     '# TEST_ENV=commented-out',
     '',
@@ -53,9 +56,9 @@ const envText = (): string => readFileSync(join(root, '.env'), 'utf8');
 
 describe('refusal', () => {
   it('refuses a key the schema marks @sensitive', () => {
-    expect(refusalFor('XRAY_CLIENT_SECRET', SCHEMA)).toContain('is a secret');
+    expect(refusalFor('DEMO_APP_SECRET', SCHEMA)).toContain('is a secret');
     const before = envText();
-    expect(run(['XRAY_CLIENT_SECRET=new-value'], root, schema, out)).toBe(1);
+    expect(run(['DEMO_APP_SECRET=new-value'], root, schema, out)).toBe(1);
     expect(envText()).toBe(before);
   });
 
@@ -67,10 +70,6 @@ describe('refusal', () => {
     expect(refusalFor('SOME_UNDECLARED_KEY', SCHEMA)).toContain('not declared');
   });
 
-  it('refuses a key whose value does not live in .env', () => {
-    expect(refusalFor('ATLASSIAN_URL', SCHEMA)).toContain('not read from .env');
-  });
-
   it('refuses every key when the schema did not load', () => {
     expect(refusalFor('TEST_ENV', null)).toContain('did not load');
     expect(run(['TEST_ENV=staging'], root, () => null, out)).toBe(1);
@@ -78,7 +77,7 @@ describe('refusal', () => {
 
   it('writes nothing when any pair in the call is refused', () => {
     const before = envText();
-    expect(run(['TEST_ENV=staging', 'XRAY_CLIENT_SECRET=x'], root, schema, out)).toBe(1);
+    expect(run(['TEST_ENV=staging', 'DEMO_APP_SECRET=x'], root, schema, out)).toBe(1);
     expect(envText()).toBe(before);
     expect(printed.join('\n')).toContain('nothing written');
   });
@@ -94,7 +93,7 @@ describe('write', () => {
     expect(run(['TEST_ENV=staging'], root, schema, out)).toBe(0);
     expect(envText()).toBe([
       '# local env',
-      `XRAY_CLIENT_SECRET=${OTHER_SECRET}`,
+      `DEMO_APP_SECRET=${OTHER_SECRET}`,
       'TEST_ENV=staging',
       '# TEST_ENV=commented-out',
       '',
@@ -129,7 +128,7 @@ describe('write', () => {
 
   it('never prints a value', () => {
     run(['PORTAL_URL=https://reports.example.test'], root, schema, out);
-    run(['XRAY_CLIENT_SECRET=attempted-secret'], root, schema, out);
+    run(['DEMO_APP_SECRET=attempted-secret'], root, schema, out);
     const all = printed.join('\n');
     expect(all).toContain('PORTAL_URL');
     expect(all).not.toContain('reports.example.test');
@@ -170,10 +169,10 @@ describe('the committed QA schema (pinned varlock)', () => {
     writeFileSync(join(root, '.env.core.schema'), readFileSync(join(repo, '.env.core.schema'), 'utf8'));
     rmSync(join(root, '.env'));
     const meta = loadVarlockMetadata(root, { PATH: `${join(repo, 'node_modules', '.bin')}:${process.env.PATH ?? ''}`, HOME: process.env.HOME });
-    for (const name of ['XRAY_CLIENT_SECRET', 'ATLASSIAN_API_TOKEN', 'STAGING_USER_PASSWORD', 'DBHUB_PASSWORD']) {
+    for (const name of ['DEMO_APP_SECRET', 'AZURE_DEVOPS_PAT_LIKE_TOKEN', 'STAGING_USER_PASSWORD', 'DBHUB_PASSWORD']) {
       expect(refusalFor(name, meta)).toContain('is a secret');
     }
-    for (const name of ['TEST_ENV', 'XRAY_PROJECT_KEY', 'DBHUB_PORT']) {
+    for (const name of ['TEST_ENV', 'AZURE_DEVOPS_ORG', 'AZURE_DEVOPS_PROJECT', 'AZURE_DEVOPS_AUTH', 'DBHUB_PORT']) {
       expect(refusalFor(name, meta)).toBeNull();
     }
   });

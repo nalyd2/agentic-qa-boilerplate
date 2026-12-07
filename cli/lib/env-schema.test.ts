@@ -89,13 +89,14 @@ describe('generateCoreSchema', () => {
     expect(a.endsWith('\n\n')).toBe(false);
   });
 
-  test('declares every env-file manifest var and every runtime knob exactly once, never ATLASSIAN_URL nor a retired key', () => {
+  test('declares every env-file manifest var and every runtime knob exactly once, never a retired key', () => {
     const text = generateCoreSchema();
     const declared = text.split('\n').filter(l => /^[A-Z][A-Z0-9_]*=/.test(l)).map(l => l.slice(0, l.indexOf('=')));
     for (const s of envFileVars()) { expect(declared.filter(k => k === s.name)).toHaveLength(1); }
     for (const k of RUNTIME_KNOBS) { expect(declared.filter(x => x === k.name)).toHaveLength(1); }
     for (const k of RETIRED_KEYS) { expect(declared).not.toContain(k.name); }
-    expect(declared).not.toContain('ATLASSIAN_URL');
+    for (const name of ['ATLASSIAN_EMAIL', 'XRAY_CLIENT_ID', 'JIRA_PROJECT_KEY']) { expect(RETIRED_KEYS.map(k => k.name)).toContain(name); }
+    for (const name of ['AZURE_DEVOPS_ORG', 'AZURE_DEVOPS_PROJECT', 'AZURE_DEVOPS_AUTH', 'AZURE_DEVOPS_TEST_PLAN_ID', 'TMS_PROVIDER']) { expect(declared.filter(k => k === name)).toHaveLength(1); }
     expect(declared).toHaveLength(envFileVars().length + RUNTIME_KNOBS.length);
   });
 
@@ -103,12 +104,12 @@ describe('generateCoreSchema', () => {
     const text = generateCoreSchema([
       spec({ name: 'TEST_ENV', required: true, schema: { type: 'enum(local, staging)', default: 'local' } }),
       spec({ name: 'LOCAL_USER_PASSWORD', secret: true, required: { ifEnv: 'TEST_ENV=local' } }),
-      spec({ name: 'ATLASSIAN_API_TOKEN', secret: true, required: true, critical: true, schema: { required: false, docs: 'https://id.atlassian.com/x' } }),
+      spec({ name: 'SERVICE_API_TOKEN', secret: true, required: true, critical: true, schema: { required: false, docs: 'https://tokens.example.test/x' } }),
       spec({ name: 'API_BASE_URL', schema: { type: 'url', example: 'http://localhost:3000' } }),
     ], []);
     expect(text).toContain('# @required @type=enum(local, staging)\nTEST_ENV=local\n');
     expect(text).toContain('# @required=forEnv(local) @sensitive\nLOCAL_USER_PASSWORD=\n');
-    expect(text).toContain('# @sensitive @docs(https://id.atlassian.com/x)\nATLASSIAN_API_TOKEN=\n');
+    expect(text).toContain('# @sensitive @docs(https://tokens.example.test/x)\nSERVICE_API_TOKEN=\n');
     expect(text).toContain('# @type=url @example="http://localhost:3000"\nAPI_BASE_URL=\n');
   });
 
@@ -142,7 +143,7 @@ describe('generateCoreSchema', () => {
 
   test('the real manifest emits no unconditional @required outside TEST_ENV', () => {
     // The schema's contract is validateTestEnv's: TEST_ENV plus the active
-    // env's test-user credentials. CI never holds an Atlassian token.
+    // env's test-user credentials. A build with no optional integration configured must still validate.
     const unconditional = envFileVars().filter(s => schemaRequiredDecorator(s) === '@required').map(s => s.name);
     expect(unconditional).toEqual(['TEST_ENV']);
   });
@@ -155,7 +156,7 @@ describe('retired keys in .env', () => {
     'TAVILY_API_KEY=',
     'export POSTMAN_API_KEY=pm-value',
     '# RESEND_API_KEY=commented-out',
-    'ATLASSIAN_EMAIL=me(at)example.com',
+    'LEGACY_EMAIL=me(at)example.com',
     'TAVILY_API_KEY=duplicate',
     '',
   ].join('\n');
@@ -172,7 +173,7 @@ describe('retired keys in .env', () => {
       '# a comment that names TAVILY_API_KEY=',
       'TEST_ENV=local',
       '# RESEND_API_KEY=commented-out',
-      'ATLASSIAN_EMAIL=me(at)example.com',
+      'LEGACY_EMAIL=me(at)example.com',
       '',
     ].join('\n'));
     expect(removeRetiredEnvLines('A=1\r\nAPI_TOKEN=x\r\nB=2').text).toBe('A=1\r\nB=2');
@@ -277,7 +278,7 @@ describe('the committed pair loads through the pinned varlock', () => {
     expect(result.ok).toBe(true);
     expect(result.sources.some(s => s.type === 'schema' && s.label.endsWith(CORE_SCHEMA_FILE))).toBe(true);
     expect(result.resolvedKeys).toContain('TEST_ENV');
-    expect(result.resolvedKeys).toContain('ATLASSIAN_API_TOKEN');
+    expect(result.resolvedKeys).toContain('AZURE_DEVOPS_ORG');
   });
 
   test('a missing required item fails the load instead of passing silently', () => {
@@ -312,10 +313,10 @@ describe('sensitivity lint', () => {
   const HEADER_OFF = '# @defaultSensitive=false\n# ---\n\n';
 
   test('secret names match as whole segments, case-insensitive', () => {
-    for (const name of ['GH_TOKEN', 'SLACK_MCP_XOXP_TOKEN', 'slack_xoxb', 'DB_PASSWORD', 'DB_PASSWD', 'XRAY_CLIENT_SECRET', 'PORTAL_API_KEY', 'AWS_ACCESS_KEY', 'SSH_PRIVATE_KEY', 'GITHUB_PAT', 'GOOGLE_CREDENTIALS', 'OP_SERVICE_ACCOUNT_TOKEN']) {
+    for (const name of ['GH_TOKEN', 'SLACK_MCP_XOXP_TOKEN', 'slack_xoxb', 'DB_PASSWORD', 'DB_PASSWD', 'AZURE_CLIENT_SECRET', 'PORTAL_API_KEY', 'AWS_ACCESS_KEY', 'SSH_PRIVATE_KEY', 'GITHUB_PAT', 'GOOGLE_CREDENTIALS', 'OP_SERVICE_ACCOUNT_TOKEN']) {
       expect(isSecretLookingName(name)).toBe(true);
     }
-    for (const name of ['MAX_TOKENS', 'TOKENIZER', 'JIRA_PROJECT_KEY', 'PATH', 'PASSWORDLESS_MODE', 'XRAY_CLIENT_ID', 'TEST_ENV']) {
+    for (const name of ['MAX_TOKENS', 'TOKENIZER', 'AZURE_DEVOPS_PROJECT', 'PATH', 'PASSWORDLESS_MODE', 'AZURE_DEVOPS_ORG', 'TEST_ENV']) {
       expect(isSecretLookingName(name)).toBe(false);
     }
     expect(SECRET_NAME_PATTERNS).toContain('XOXP');

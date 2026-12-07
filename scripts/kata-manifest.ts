@@ -100,13 +100,13 @@ async function extractATCs(filePath: string): Promise<ATCInfo[]> {
   const lines = content.split('\n');
   const atcs: ATCInfo[] = [];
 
-  // Pattern: @atc('PROJ-XXX') or @atc("PROJ-XXX")
+  // Pattern: @atc('12345') or @atc("12345") (the Azure DevOps Test Case work item id)
   const atcPattern = /@atc\s*\(\s*['"]([^'"]+)['"]/g;
 
   lines.forEach((line, index) => {
     // Skip @atc occurrences inside comments (//, JSDoc *, or //-prefixed lines).
     // The regex is naive about JS syntax, so without this filter, examples
-    // inside doc comments like `e.g. @atc('UPEX-101')` produce phantom ATCs.
+    // inside doc comments like `e.g. @atc('12345')` produce phantom ATCs.
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) {
       return;
@@ -328,7 +328,7 @@ async function generateManifest(): Promise<KataManifest> {
  * (`tests/teardown/global.teardown.ts` buckets results by `testId`), so a
  * duplicate silently collapses N ATCs into one coverage row: a failure in one
  * component becomes indistinguishable from a failure in another. The
- * boilerplate shipped four methods on `PROJ-101` and four more on `PROJ-102`
+ * boilerplate shipped four methods on `10101` and four more on `10102`
  * for exactly as long as nothing looked.
  *
  * Reported, never auto-renamed. Which id a method should carry is a TMS fact
