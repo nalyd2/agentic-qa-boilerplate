@@ -271,6 +271,7 @@ const S = {
     agentFound: 'encontrado',
     agentMissing: 'no encontrado',
     agentOptional: 'No hace falta: elige solo los que usa tu equipo.',
+    acliMissing: 'La fase de Jira necesita la CLI de Atlassian: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Instálala y vuelve a comprobar, o sigue y Jira se salta.',
     ghTrackerMissing: 'El tracker de este proyecto es GitHub (issues y un GitHub Project): la CLI de GitHub hace falta. Instálala (cli.github.com) y corre <code>gh auth login</code>.',
     ghTrackerAuth: 'El tracker de este proyecto es GitHub y la CLI de GitHub no tiene sesión: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `La cuenta activa (${account}) no tiene el permiso <code>project</code> que necesita el tablero de GitHub Projects. Agrégalo con <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
@@ -313,6 +314,7 @@ const S = {
     agentFound: 'found',
     agentMissing: 'not found',
     agentOptional: 'Not needed: pick only the ones your team uses.',
+    acliMissing: 'The Jira phase needs the Atlassian CLI: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Install it and check again, or go on and Jira is skipped.',
     ghTrackerMissing: 'This project\'s tracker is GitHub (issues and a GitHub Project), so GitHub CLI is needed. Install it (cli.github.com) and run <code>gh auth login</code>.',
     ghTrackerAuth: 'This project\'s tracker is GitHub and GitHub CLI has no session: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `The active account (${account}) lacks the <code>project</code> scope the GitHub Projects board needs. Add it with <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
@@ -414,10 +416,12 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   const yamlPath = join(o.cwd, '.agents', 'project.yaml');
   const yamlText = existsSync(yamlPath) ? readFileSync(yamlPath, 'utf8') : '';
   const yaml = readYamlScalars(yamlText);
-  // The tracker is `azure-devops`, `github` or `none`, so no phase signs in to Jira: the
-  // readiness of an Azure DevOps organization is `bun run setup:doctor`'s row, next to the
-  // GitHub rows below (and the installer's own tracker phase, `INSTALL_SKIP_TRACKER`).
+  // The tracker row follows the SELECTION (`.agents/project.yaml` -> `issue_tracker`): a Jira
+  // project needs the Atlassian CLI, an Azure DevOps project needs no CLI at all (its MCP server
+  // signs in by itself, so `bun run setup:doctor` reports the organization instead) and a `none`
+  // project needs neither. The GitHub rows below are the GitHub tracker's readiness.
   const tracker = issueTrackerOf(yamlText).tracker;
+  const needsAcli = tracker === 'jira';
   // Step keys of both installers (QA `9-skills-community-project`, Dev `communitySkillsProjectRanAt`).
   const skillsDone = Boolean(steps['9-skills-community-project'] || steps.communitySkillsProjectRanAt);
   const forceSkills = truthyEnv(env.INSTALL_FORCE_COMMUNITY) || truthyEnv(env.INSTALL_FORCE_COMMUNITY_SKILLS);
@@ -447,6 +451,14 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
     checks.push(email.ok && email.stdout && name.ok && name.stdout
       ? { id: 'git', group: L.tools, label: 'git', value: gitV, state: 'ok', neededBy: 'github' }
       : { id: 'git', group: L.tools, label: 'git', value: gitV, state: 'warn', msg: L.gitIdentity, neededBy: 'github', fix: 'git config --global user.email you@example.com' });
+  }
+
+  if (needsAcli && onPath(run, 'acli')) {
+    const v = parseVersion(run('acli', ['--version'], { timeoutMs: 3000 }).stdout);
+    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: v ? v.join('.') : 'ok', state: 'ok', neededBy: 'jira' });
+  }
+  else if (needsAcli) {
+    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: '-', state: 'warn', msg: L.acliMissing, neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
   }
 
   if (truthyEnv(env.INSTALL_SKIP_ENGRAM) || truthyEnv(env.INSTALL_SKIP_GENTLE_AI)) {

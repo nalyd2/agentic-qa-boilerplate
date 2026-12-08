@@ -94,7 +94,9 @@ export type VarScope = 'core' | 'tooling' | 'project';
  *
  * The three tracker gates are the SELECTION as the doctor sees it: one provider
  * is on at a time, so a project that picks one is never warned about another's
- * variables (S3).
+ * variables (S3). An absent `TMS_PROVIDER` is `none` — the configuration default
+ * (`config/variables.core.ts`, `cli/lib/env-schema.ts`) — so a project that has
+ * not selected a provider is asked for no provider's variables.
  */
 export type VarFeatureGate = 'auto-sync' | 'tms-xray' | 'tms-jira' | 'tms-ado' | 'portal-url';
 
@@ -787,11 +789,11 @@ export function gateIsOn(spec: VarSpec, ctx: GateContext): boolean {
   switch (spec.featureGate) {
     case undefined: return true;
     case 'auto-sync': return on('AUTO_SYNC');
-    case 'tms-xray': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? '').trim() === 'xray';
-    case 'tms-jira': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? '').trim() === 'jira';
-    // The absent-value fallback stays azure-devops: it is the pre-selection
-    // behaviour, pinned by cli/doctor.test.ts.
-    case 'tms-ado': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? 'azure-devops').trim() === 'azure-devops';
+    case 'tms-xray': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? 'none').trim() === 'xray';
+    case 'tms-jira': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? 'none').trim() === 'jira';
+    // An ABSENT value is the configuration default, `none`: the selection is configuration, and
+    // a project that never selected a provider must not be warned about one it never picked.
+    case 'tms-ado': return on('AUTO_SYNC') && (ctx.env.TMS_PROVIDER ?? 'none').trim() === 'azure-devops';
     case 'portal-url': return (ctx.env.PORTAL_URL ?? '').trim().length > 0;
   }
 }

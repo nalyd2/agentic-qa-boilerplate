@@ -5,7 +5,7 @@
  * manifest entry reaches it today.
  */
 
-import type { GitRunner, SkillDriftOptions, SkillDriftRow } from './doctor.ts';
+import type { AzureDevOpsReadiness, GitRunner, SkillDriftOptions, SkillDriftRow, TrackerReadiness } from './doctor.ts';
 import type { GateContext, VarSpec } from './lib/variables-manifest.ts';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 
-import { checkoutSetupActions, codexTrustStatus, envVarVerdict, jqInstalled, jqWarning, oneLsRemotePerSource, orchestratorCli, orchestratorState, piTrustStatus, probeOpenApiSpec, readOnlyGit, skillDrift, userSkillInstalled } from './doctor.ts';
+import { checkoutSetupActions, codexTrustStatus, envVarVerdict, jiraReadiness, jqInstalled, jqWarning, oneLsRemotePerSource, orchestratorCli, orchestratorState, piTrustStatus, probeOpenApiSpec, readOnlyGit, skillDrift, trackerReadinessRow, userSkillInstalled } from './doctor.ts';
 import { VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
 
 function spec(overrides: Partial<VarSpec> & { name: string }): VarSpec {
@@ -46,11 +46,18 @@ describe('envVarVerdict', () => {
   test('a core var behind a gate is a warning only while the gate is on', () => {
     const org = spec({ name: 'AZURE_DEVOPS_ORG', scope: 'core', featureGate: 'tms-ado', required: true });
     expect(envVarVerdict(org, false, off)).toBe('missing-optional');
-    expect(envVarVerdict(org, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-gated');
-    // The default TMS_PROVIDER is azure-devops, so only an explicit "none" turns the gate off again.
+    expect(envVarVerdict(org, false, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'azure-devops' } })).toBe('missing-gated');
+    // An absent TMS_PROVIDER is the configuration default, `none`: no provider is selected, so
+    // no provider's variables are asked for.
+    expect(envVarVerdict(org, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-optional');
     const plan = spec({ name: 'AZURE_DEVOPS_TEST_PLAN_ID', scope: 'core', featureGate: 'tms-ado' });
     expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'none' } })).toBe('missing-optional');
-    expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-gated');
+    expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true' } })).toBe('missing-optional');
+    expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: 'azure-devops' } })).toBe('missing-gated');
+    // One provider at a time: selecting another one turns this gate off, never on.
+    for (const provider of ['jira', 'xray']) {
+      expect(envVarVerdict(plan, false, { env: { AUTO_SYNC: 'true', TMS_PROVIDER: provider } })).toBe('missing-optional');
+    }
   });
 
   test('only an ungated, required core var with no default can block', () => {
@@ -65,6 +72,73 @@ describe('envVarVerdict', () => {
     expect(blocking).toEqual([]);
     // And the manifest as a whole declares every scope the doctor prints.
     expect(new Set(VAR_MANIFEST.map(s => s.scope))).toEqual(new Set(['core', 'tooling', 'project']));
+  });
+
+  test('every provider the selection accepts leaves the doctor non-blocking on its own', () => {
+    for (const provider of ['xray', 'jira', 'azure-devops', 'none']) {
+      const ctx: GateContext = { env: { AUTO_SYNC: 'true', TMS_PROVIDER: provider, PORTAL_URL: 'https://x' } };
+      const blocking = varsFor('local').filter(s => envVarVerdict(s, false, ctx) === 'missing-required').map(s => s.name);
+      expect(blocking, provider).toEqual([]);
+    }
+  });
+});
+
+describe('per-provider tracker readiness', () => {
+  const jiraReady = { host: 'https://acme.atlassian.net', email: 'qa@acme.dev', apiToken: 'a-token', tmsProvider: 'jira', xrayClientId: '', xrayClientSecret: '' };
+  const notUsedJira: TrackerReadiness = { status: 'not-used', detail: null, missing: [], problems: [] };
+  const notUsedAdo: AzureDevOpsReadiness = { status: 'not-used', org: null, project: null, auth: 'interactive', problems: [] };
+
+  test('a Jira project is asked about the host the yaml declares and its two credentials', () => {
+    expect(jiraReadiness(jiraReady)).toEqual({ status: 'ready', detail: 'acme.atlassian.net', missing: [], problems: [] });
+  });
+
+  test('nothing set names every Jira requirement, and no Azure DevOps one', () => {
+    const r = jiraReadiness({ host: null, email: '', apiToken: '', tmsProvider: 'jira', xrayClientId: '', xrayClientSecret: '' });
+    expect(r.status).toBe('incomplete');
+    expect(r.missing).toEqual(['issue_tracker.atlassian_url', 'ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN']);
+    expect(r.problems.join(' ')).toContain('.agents/project.yaml');
+    expect(r.problems.join(' ')).not.toContain('AZURE_DEVOPS');
+    expect(r.problems.join(' ')).not.toContain('XRAY_');
+  });
+
+  test('the Xray pair is asked about only when TMS_PROVIDER selects xray', () => {
+    const xray = jiraReadiness({ ...jiraReady, email: '', apiToken: '', tmsProvider: 'xray' });
+    expect(xray.missing).toEqual(['ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN', 'XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET']);
+    const native = jiraReadiness({ ...jiraReady, tmsProvider: 'jira' });
+    expect(native.problems).toEqual([]);
+  });
+
+  test('the row names the SELECTED provider and prints what that provider is missing', () => {
+    const azure = trackerReadinessRow({
+      selection: 'azure-devops',
+      azureDevOps: { status: 'incomplete', org: 'acme', project: null, auth: 'interactive', problems: ['AZURE_DEVOPS_ORG is not set'] },
+      jira: notUsedJira,
+    });
+    expect(azure.label).toContain('Azure DevOps');
+    expect(azure.state).toBe('warn');
+    expect(azure.detail).toContain('AZURE_DEVOPS_ORG is not set');
+    expect(azure.detail).not.toContain('ATLASSIAN');
+
+    const jira = trackerReadinessRow({ selection: 'jira', azureDevOps: notUsedAdo, jira: jiraReadiness(jiraReady) });
+    expect(jira.label).toContain('Jira');
+    expect(jira.label).not.toContain('Azure DevOps');
+    expect(jira.state).toBe('ok');
+    expect(jira.detail).toContain('acme.atlassian.net');
+
+    const missing = trackerReadinessRow({ selection: 'jira', azureDevOps: notUsedAdo, jira: jiraReadiness({ ...jiraReady, host: null }) });
+    expect(missing.state).toBe('warn');
+    expect(missing.detail).toContain('issue_tracker.atlassian_url');
+    expect(missing.detail).not.toContain('AZURE_DEVOPS');
+  });
+
+  test('a project with no tracker is asked nothing, whichever other provider is configured', () => {
+    for (const selection of ['none', 'github'] as const) {
+      const row = trackerReadinessRow({ selection, azureDevOps: { status: 'incomplete', org: null, project: null, auth: 'interactive', problems: ['AZURE_DEVOPS_ORG is not set'] }, jira: { status: 'incomplete', detail: null, missing: ['ATLASSIAN_EMAIL'], problems: ['ATLASSIAN_EMAIL is not set'] } });
+      expect(row.label).toContain(selection);
+      expect(row.state).toBe('info');
+      expect(row.detail).not.toContain('AZURE_DEVOPS_ORG');
+      expect(row.detail).not.toContain('ATLASSIAN_EMAIL');
+    }
   });
 });
 

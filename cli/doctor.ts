@@ -50,6 +50,7 @@ import {
   validateCanonicalSources,
 } from './lib/agent-compatibility.ts';
 import { changedDefaults, classifyProjectYaml, describeChangedDefault, projectDelta, SCHEMA_FILE, SCHEMA_SOURCE } from './lib/agents-schema.ts';
+import { readAtlassianUrlFromYaml } from './lib/atlassian-instance.ts';
 import { contextMapAdvice, contextMapStatuses } from './lib/context-maps.ts';
 import { CORE_SCHEMA_FILE, neutralizeRetiredKeys, PROJECT_SCHEMA_FILE, removeRetiredEnvLines, RETIRED_KEYS, retiredEnvKeysIn } from './lib/env-schema.ts';
 // Canonical variable manifest (source of truth — D1). Imports only `node:fs`,
@@ -65,6 +66,7 @@ import { harnessLevelMcpReport } from './lib/harness-level-mcps.ts';
 import { declaredHarnesses, HARNESS_LABEL } from './lib/harness-selection.ts';
 import { ISSUE_TRACKERS, issueTrackerOf } from './lib/issue-tracker.ts';
 import { playwrightBrowsersInstalled } from './lib/playwright-cache.ts';
+import { trackerName } from './lib/ui/strings.ts';
 import { defaultRunner, devLinkedDestinations, normalizeSource, parseListJson, skillsDirs } from './lib/user-skills-update.ts';
 import { gateIsOn, varsFor } from './lib/variables-manifest.ts';
 import { checkoutRoots } from './lib/worktree.ts';
@@ -327,6 +329,13 @@ interface DoctorReport {
     auth: string
     problems: string[]
   }
+  /**
+   * Jira readiness, the same question for the other provider: the host the yaml
+   * declares and the credentials the SELECTION needs (the Xray pair only while
+   * `TMS_PROVIDER` is `xray`). `not-used` when the project selected another
+   * tracker: a project is asked only its own provider's questions.
+   */
+  jira: TrackerReadiness
   issue_tracker: { value: string | null, tracker: IssueTracker, recognized: boolean, note: string | null }
   mcp_json_exists: boolean
   opencode_jsonc_exists: boolean
@@ -902,7 +911,8 @@ export function userSkillInstalled(home: string, slug: string, exists: (path: st
 }
 
 export interface AzureDevOpsReadiness {
-  status: 'ready' | 'incomplete'
+  /** `not-used` is the report's verdict for a project that selected another tracker. */
+  status: 'ready' | 'incomplete' | 'not-used'
   org: string | null
   project: string | null
   auth: string
@@ -929,6 +939,100 @@ export function azureDevOpsReadiness(input: { org: string, project: string, auth
     project: input.project === '' ? null : input.project,
     auth,
     problems,
+  };
+}
+
+export interface TrackerReadiness {
+  status: 'ready' | 'incomplete' | 'not-used'
+  /** The value a human reads, never a credential: the Atlassian host, folded to a hostname. */
+  detail: string | null
+  /** The requirement NAMES that are not met: env var names, or the yaml key path. */
+  missing: string[]
+  /** One sentence per unmet requirement, in the words the report uses. */
+  problems: string[]
+}
+
+/**
+ * Whether the Jira selection is ready. Pure: the caller supplies what it read.
+ *
+ * Both halves come from where the project keeps them: the host from
+ * `.agents/project.yaml` -> `issue_tracker.atlassian_url` (project identity, versioned,
+ * never a `.env` copy), the two credentials from `.env`. The Xray pair is asked for ONLY
+ * while `TMS_PROVIDER` is `xray`, because a plain Jira selection never authenticates to
+ * Xray at all. No value is ever read into the report: names and a verdict only.
+ */
+export function jiraReadiness(input: {
+  host: string | null
+  email: string
+  apiToken: string
+  tmsProvider: string
+  xrayClientId: string
+  xrayClientSecret: string
+}): TrackerReadiness {
+  const missing: string[] = [];
+  const problems: string[] = [];
+  if (input.host === null || input.host.trim() === '') {
+    missing.push('issue_tracker.atlassian_url');
+    problems.push('issue_tracker.atlassian_url is not set in .agents/project.yaml');
+  }
+  const require = (name: string, value: string): void => {
+    if (value.trim() !== '') { return; }
+    missing.push(name);
+    problems.push(`${name} is not set`);
+  };
+  require('ATLASSIAN_EMAIL', input.email);
+  require('ATLASSIAN_API_TOKEN', input.apiToken);
+  if (input.tmsProvider.trim().toLowerCase() === 'xray') {
+    require('XRAY_CLIENT_ID', input.xrayClientId);
+    require('XRAY_CLIENT_SECRET', input.xrayClientSecret);
+  }
+  return {
+    status: problems.length === 0 ? 'ready' : 'incomplete',
+    detail: input.host === null || input.host.trim() === '' ? null : input.host.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+    missing,
+    problems,
+  };
+}
+
+/** One row of the report, before the icon is chosen: pure, so the selection is tested. */
+export interface TrackerReadinessRow {
+  label: string
+  state: 'ok' | 'warn' | 'info'
+  detail: string
+}
+
+/**
+ * The tracker readiness row of the report, for the SELECTED provider only.
+ *
+ * Every branch names the tracker the project chose: a row labelled "Azure DevOps" on a Jira
+ * project reads as a requirement that project never took on, and a `none` project must not
+ * read any provider's name at all. A provider that is not the selection is never consulted,
+ * so its missing variables cannot leak into this row.
+ */
+export function trackerReadinessRow(input: {
+  selection: IssueTracker
+  azureDevOps: AzureDevOpsReadiness
+  jira: TrackerReadiness
+}): TrackerReadinessRow {
+  if (input.selection === 'azure-devops') {
+    const ado = input.azureDevOps;
+    const label = 'Azure DevOps MCP (.env: AZURE_DEVOPS_ORG)';
+    if (ado.status === 'not-used') { return { label, state: 'info', detail: `not used (issue_tracker: ${input.selection})` }; }
+    if (ado.status === 'incomplete') { return { label, state: 'warn', detail: ado.problems.join('; ') }; }
+    return { label, state: 'ok', detail: `${ado.org}${ado.project === null ? '' : `/${ado.project}`} (sign-in: ${ado.auth})` };
+  }
+  if (input.selection === 'jira') {
+    const jira = input.jira;
+    const label = 'Jira (.agents/project.yaml: issue_tracker.atlassian_url)';
+    if (jira.status === 'incomplete') { return { label, state: 'warn', detail: jira.problems.join('; ') }; }
+    return { label, state: 'ok', detail: jira.detail ?? '' };
+  }
+  return {
+    label: `Tracker readiness (issue_tracker: ${input.selection})`,
+    state: 'info',
+    detail: input.selection === 'github'
+      ? `no CLI checked here: the ${trackerName('github')} CLI session is the install preflight's row`
+      : 'no tracker selected: nothing to check',
   };
 }
 
@@ -1195,6 +1299,7 @@ export async function runDoctor(): Promise<DoctorReport> {
     env_vars: {},
     env_var_scopes: [],
     azure_devops: { status: 'not-used', org: null, project: null, auth: 'interactive', problems: [] },
+    jira: { status: 'not-used', detail: null, missing: [], problems: [] },
     issue_tracker: { value: null, tracker: 'azure-devops', recognized: true, note: null },
     mcp_json_exists: existsSync(MCP_PATH),
     opencode_jsonc_exists: existsSync(OPENCODE_PATH),
@@ -1257,11 +1362,16 @@ export async function runDoctor(): Promise<DoctorReport> {
   const projectYamlPath = join(REPO_ROOT, '.agents', 'project.yaml');
   const reading = issueTrackerOf(existsSync(projectYamlPath) ? readFileSync(projectYamlPath, 'utf8') : '');
   const onAzureDevOps = reading.tracker === 'azure-devops';
+  const onJira = reading.tracker === 'jira';
+  /** `.env` first, then the process: the same two sources every row below reads. */
+  const fromEnv = (name: string): string => (envValues[name] ?? process.env[name] ?? '').trim();
   report.issue_tracker = {
     value: reading.raw,
     tracker: reading.tracker,
     recognized: reading.recognized,
-    note: reading.recognized ? null : `\`${reading.raw}\` is not one of ${ISSUE_TRACKERS.join(' | ')}, so the azure-devops path stays on. ${/github/i.test(reading.raw ?? '') ? 'Did you mean github? ' : ''}Write azure-devops to keep it, or github / none to switch.`,
+    // An unrecognized value runs NO tracker work (it resolves to `none`), so the note says
+    // exactly that instead of claiming a provider is still on.
+    note: reading.recognized ? null : `\`${reading.raw}\` is not one of ${ISSUE_TRACKERS.join(' | ')}, so no tracker is selected and no tracker work runs. ${/github/i.test(reading.raw ?? '') ? 'Did you mean github? ' : /jira|atlassian/i.test(reading.raw ?? '') ? 'Did you mean jira? ' : ''}Write ${ISSUE_TRACKERS.slice(0, 2).join(' / ')} to pick a provider, or none.`,
   };
   const gateCtx: GateContext = { env: envValues };
   for (const spec of varsFor('local').filter(sp => onAzureDevOps || !sp.name.startsWith('AZURE_DEVOPS_'))) {
@@ -1294,12 +1404,12 @@ export async function runDoctor(): Promise<DoctorReport> {
   // Azure DevOps readiness. Everything the MCP launcher needs is a NON-SECRET name in
   // `.env`; the server signs in by itself (interactive browser or `az login`), so there
   // is no credential to look for and none is ever reported. A missing org is a warning,
-  // not a blocker: the rest of the framework works without a tracker.
+  // not a blocker: the rest of the framework works without a tracker. A project that
+  // selected another tracker is never asked an Azure DevOps question at all.
   if (!onAzureDevOps) {
     report.azure_devops = { status: 'not-used', org: null, project: null, auth: 'interactive', problems: [] };
   }
   else {
-    const fromEnv = (name: string): string => (envValues[name] ?? process.env[name] ?? '').trim();
     const ado = azureDevOpsReadiness({
       org: fromEnv('AZURE_DEVOPS_ORG'),
       project: fromEnv('AZURE_DEVOPS_PROJECT'),
@@ -1314,6 +1424,35 @@ export async function runDoctor(): Promise<DoctorReport> {
         target: 'AZURE_DEVOPS_ORG',
         hint: `Azure DevOps MCP is not ready: ${ado.problems.join('; ')}. Set the names in .env (no token is needed: the server signs in by itself).`,
         where: 'https://dev.azure.com/<org>: the <org> part',
+      });
+    }
+  }
+
+  // Jira readiness, the same question for the other provider: the host the yaml declares as
+  // project identity, the two credentials `.env` carries, and the Xray pair only while
+  // `TMS_PROVIDER` selects Xray. A missing piece is a WARNING, never a blocker (ADR-0005),
+  // and the message names what THIS provider is missing.
+  if (!onJira) {
+    report.jira = { status: 'not-used', detail: null, missing: [], problems: [] };
+  }
+  else {
+    const jira = jiraReadiness({
+      // The yaml is the host's source of truth: `readAtlassianUrlFromYaml` normalizes it, and
+      // answers `null` for an absent file, an unparseable one or a `null` leaf.
+      host: onJira ? readAtlassianUrlFromYaml(projectYamlPath) : null,
+      email: fromEnv('ATLASSIAN_EMAIL'),
+      apiToken: fromEnv('ATLASSIAN_API_TOKEN'),
+      tmsProvider: fromEnv('TMS_PROVIDER'),
+      xrayClientId: fromEnv('XRAY_CLIENT_ID'),
+      xrayClientSecret: fromEnv('XRAY_CLIENT_SECRET'),
+    });
+    report.jira = jira;
+    if (jira.status === 'incomplete') {
+      report.warnings.push({
+        type: 'credential',
+        target: jira.missing[0],
+        hint: `Jira is not ready: ${jira.problems.join('; ')}. ${jira.missing[0] === 'issue_tracker.atlassian_url' ? 'The host is project identity: it lives in .agents/project.yaml, not in .env.' : 'Set the names in .env.'}`,
+        where: '.agents/project.yaml -> issue_tracker.atlassian_url, and the Atlassian credentials in .env',
       });
     }
   }
@@ -1504,15 +1643,17 @@ function printHuman(report: DoctorReport): void {
     ['Git hooks (.husky/_)', report.git_hooks_installed ? tui.statusIcon('ok') : `${tui.statusIcon('fail')} no hook runs`],
     ['Playwright browsers', report.playwright_browsers ? tui.statusIcon('ok') : tui.statusIcon('warn')],
   );
-  // The organization is shown by VALUE, not as a set/missing tick: reading which
-  // organization the MCP server is about to talk to is the point.
-  const adoRow = ((): string => {
-    const ado = report.azure_devops;
-    if (ado.status === 'not-used') { return `${tui.statusIcon('info')} not used (issue_tracker: ${report.issue_tracker.tracker})`; }
-    if (ado.status === 'incomplete') { return `${tui.statusIcon('warn')} ${ado.problems.join('; ')}`; }
-    return `${tui.statusIcon('ok')} ${ado.org}${ado.project === null ? '' : `/${ado.project}`} (sign-in: ${ado.auth})`;
-  })();
-  checks.push(['Azure DevOps MCP (.env: AZURE_DEVOPS_ORG)', adoRow]);
+  // The tracker row is the SELECTED provider's readiness and nothing else: the
+  // organization is shown by VALUE (reading which organization the MCP server is about to
+  // talk to is the point), a Jira project shows its host, and a `none` project is asked
+  // nothing. A row labelled "Azure DevOps" on a Jira project reads as a requirement that
+  // project never took on.
+  const trackerRow = trackerReadinessRow({
+    selection: report.issue_tracker.tracker,
+    azureDevOps: report.azure_devops,
+    jira: report.jira,
+  });
+  checks.push([trackerRow.label, `${tui.statusIcon(trackerRow.state)} ${trackerRow.detail}`.trim()]);
   checks.push(['Issue tracker (.agents/project.yaml)', report.issue_tracker.note !== null ? `${tui.statusIcon('warn')} ${report.issue_tracker.note}` : `${tui.statusIcon('ok')} ${report.issue_tracker.value === null ? 'azure-devops (unset)' : report.issue_tracker.tracker}`]);
   checks.push(['Evidence builder (Python 3.9+ and Pillow)', report.evidence_builder.ready ? tui.statusIcon('ok') : `${tui.statusIcon('warn')} optional, see below`]);
   checks.push(['jq (JSON pipelines in shell examples)', report.jq_installed ? tui.statusIcon('ok') : `${tui.statusIcon('warn')} optional, see below`]);

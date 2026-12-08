@@ -1,8 +1,8 @@
 // Shared file: byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate. Node built-ins only: cli/preflight.ts imports it before `bun install`.
 
-export type IssueTracker = 'azure-devops' | 'github' | 'none';
+export type IssueTracker = 'jira' | 'azure-devops' | 'github' | 'none';
 
-export const ISSUE_TRACKERS: readonly IssueTracker[] = ['azure-devops', 'github', 'none'];
+export const ISSUE_TRACKERS: readonly IssueTracker[] = ['jira', 'azure-devops', 'github', 'none'];
 
 export interface IssueTrackerReading {
   tracker: IssueTracker
@@ -13,9 +13,10 @@ export interface IssueTrackerReading {
 const AZURE_DEVOPS_SPELLINGS = /^azure[-_ ]?devops$/;
 
 /**
- * An unset value is the default tracker (`azure-devops`). Text outside the enum is NEVER guessed
- * into a tracker: it resolves to `none` with `recognized: false`, so a caller can name it and
- * no tracker work runs against a tracker nobody chose (the removed `jira` value lands here too).
+ * An unset value is the default tracker (`azure-devops`), the pre-selection behaviour this
+ * reading has always had. Every id of the selection is recognized by NAME, and text outside
+ * the enum is NEVER guessed into a tracker: it resolves to `none` with `recognized: false`,
+ * so a caller can name it and no tracker work runs against a provider nobody chose.
  */
 export function describeIssueTracker(raw: unknown): IssueTrackerReading {
   if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) {
@@ -25,6 +26,7 @@ export function describeIssueTracker(raw: unknown): IssueTrackerReading {
     return { tracker: 'none', raw: typeof raw === 'object' ? JSON.stringify(raw) : String(raw), recognized: false };
   }
   const value = raw.trim().toLowerCase();
+  if (value === 'jira') { return { tracker: 'jira', raw, recognized: true }; }
   if (AZURE_DEVOPS_SPELLINGS.test(value)) { return { tracker: 'azure-devops', raw, recognized: true }; }
   if (value === 'github') { return { tracker: 'github', raw, recognized: true }; }
   if (value === 'none') { return { tracker: 'none', raw, recognized: true }; }

@@ -1,28 +1,32 @@
 import type { IssueTracker } from './issue-tracker.ts';
 
 /**
- * Whether the tracker readiness phase is skipped: `INSTALL_SKIP_TRACKER=1`, or a
- * tracker that is not Azure DevOps — a GitHub or `none` project has no Azure
- * DevOps organization, work items or sign-in to check.
+ * What the tracker phase needs, per SELECTION. One table, because the phase and its CLIs are
+ * the same answer: a project that picked Jira is asked for `acli`, an Azure DevOps project is
+ * asked for no CLI at all (the shared MCP launcher signs in by itself, interactive browser or
+ * an active `az login`), and a GitHub project's readiness is the `gh` row of the preflight.
  */
-export function skipTrackerPhase(tracker: IssueTracker, skipEnv: boolean): boolean {
-  return skipEnv || tracker !== 'azure-devops';
-}
+const TRACKER_PHASE: Readonly<Record<IssueTracker, { runs: boolean, clis: readonly string[] }>> = {
+  'jira': { runs: true, clis: ['acli'] },
+  'azure-devops': { runs: true, clis: [] },
+  'github': { runs: false, clis: ['gh'] },
+  'none': { runs: false, clis: [] },
+};
 
 /**
- * The external CLIs each tracker's phase needs. Azure DevOps needs none: the
- * shared MCP launcher signs in by itself (interactive browser, or an active
- * `az login` when `AZURE_DEVOPS_AUTH=azcli`), so there is no token or CLI to check.
+ * Whether the tracker readiness phase is skipped: `INSTALL_SKIP_TRACKER=1`, or a selection
+ * with no readiness phase of its own (`none`, and `github`, whose readiness is the preflight's
+ * `gh` row). A value outside the enum never reaches here as itself — `describeIssueTracker`
+ * folds it to `none` — so an unsupported value skips the phase instead of running it against a
+ * provider nobody chose.
  */
-const TRACKER_CLIS: Readonly<Record<IssueTracker, readonly string[]>> = {
-  'azure-devops': [],
-  'github': ['gh'],
-  'none': [],
-};
+export function skipTrackerPhase(tracker: IssueTracker, skipEnv: boolean): boolean {
+  return skipEnv || !TRACKER_PHASE[tracker].runs;
+}
 
 /** Which of the tracker phase's CLIs are missing on this machine. */
 export function missingClisFor(tracker: IssueTracker, externalClis: Record<string, string>): string[] {
-  const needed = TRACKER_CLIS[tracker];
+  const needed = TRACKER_PHASE[tracker].clis;
   return Object.entries(externalClis)
     .filter(([name, status]) => status === 'missing' && needed.includes(name))
     .map(([name]) => name);

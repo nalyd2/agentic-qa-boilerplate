@@ -202,6 +202,12 @@ const FLAT_FIELDS: FlatFieldSpec[] = [
 
   { section: 'issue_tracker', key: 'issue_tracker', envVar: 'ISSUE_TRACKER', validator: 'non_empty' },
 
+  // The Jira/Xray provider's host, prompted and NEVER seeded from the environment: it is the
+  // source of truth for the Atlassian instance (`cli/lib/atlassian-instance.ts`), so accepting
+  // `ATLASSIAN_URL` here would let a stale value inherited from the parent shell overwrite the
+  // versioned one on every `--non-interactive` run. Null for a project that tracks elsewhere.
+  { section: 'issue_tracker', key: 'atlassian_url', envVar: null, validator: 'url' },
+
   // The project's own WIQL, prompted (never seeded): the board section derives a default from
   // the project name with `defaultBoardWiql` instead of reading it from the environment.
   { section: 'board', key: 'wiql', envVar: null, validator: 'non_empty' },

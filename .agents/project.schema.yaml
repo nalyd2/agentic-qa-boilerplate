@@ -33,7 +33,14 @@ database:
   db_type: null # TODO: Database engine (e.g. PostgreSQL)
 
 issue_tracker:
-  issue_tracker: null # TODO: Issue tracking tool: azure-devops (the Azure DevOps MCP server) | github | none
+  # The tracker is a SELECTION (the `tracker-port` feature): jira | azure-devops | github | none.
+  # The value picks an adapter behind `cli/lib/tracker/`, so consumers ask the port and never a
+  # provider by name; the SAME word is what the doctor, the preflight and the gates read, and only
+  # the selected provider's variables are validated (the `tms-*` feature gates in
+  # `cli/lib/variables-manifest.ts`, next to `TMS_PROVIDER` in .env). A value outside this list is
+  # never guessed into a provider: it is named back to you and NO tracker work runs. null reads
+  # azure-devops, the shipped default (the pre-selection behaviour).
+  issue_tracker: null # TODO: Issue tracking tool: jira | azure-devops | github | none
   # SOURCE OF TRUTH for the Atlassian instance, needed only when the Jira/Xray provider is the
   # selected one (TMS_PROVIDER=xray | jira). Every jira:sync-* script resolves the host from HERE
   # first and uses .env's ATLASSIAN_URL only as a fallback (see cli/lib/atlassian-instance.ts).
@@ -160,7 +167,12 @@ qa:
 # from issue_tracker.azure_devops (or AZURE_DEVOPS_ORG / AZURE_DEVOPS_PROJECT in .env).
 # Only what has no other home lives in this block.
 board:
-  source: auto # auto | azure-devops | none. auto follows issue_tracker.issue_tracker (azure-devops reads the sprint through the Azure DevOps MCP server; none / github = the tickets_file below)
+  # Which implementation reads the board, never which provider is "supported":
+  # auto follows issue_tracker.issue_tracker (jira = the restored Jira stack, its modality from
+  # testing.tms_cli; azure-devops = the Azure DevOps MCP server; none / github = the tickets_file
+  # below). Both trackers' keys live in this one block, and a key only the other provider reads
+  # is named against the resolved source instead of being ignored in silence.
+  source: auto # auto | jira-xray | jira-native | azure-devops | none
   tickets_file: .context/sprint/tickets.yaml # read by the `none` source only: with no tracker this versioned file IS the system of record
   wiql: null # WIQL ticket query for the azure-devops source (e.g. SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.IterationPath] = @currentIteration AND [System.WorkItemType] = 'User Story')
   bug_wiql: null # the sprint's own bug rows (Bugs view); null = derived from wiql, its work item type clause swapped for Bug (e.g. SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.IterationPath] = @currentIteration AND [System.WorkItemType] = 'Bug')

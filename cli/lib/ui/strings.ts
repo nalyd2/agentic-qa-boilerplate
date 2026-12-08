@@ -13,7 +13,28 @@
  * Shared file: byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate.
  */
 
+import type { IssueTracker } from '../issue-tracker.ts';
 import type { Lang } from './events.ts';
+
+/**
+ * How each tracker is NAMED in a label.
+ *
+ * The tracker is configuration (the `tracker-port` feature, S3), so a label that names a
+ * provider must name the SELECTED one: a project that picked Jira must never read "Azure
+ * DevOps" as a requirement it never took on, and a `none` project must not read a provider's
+ * name at all. Brand names, so they do not translate.
+ */
+const TRACKER_NAMES: Readonly<Record<IssueTracker, string>> = {
+  'jira': 'Jira',
+  'azure-devops': 'Azure DevOps',
+  'github': 'GitHub',
+  'none': 'none',
+};
+
+/** The display name of a tracker selection. */
+export function trackerName(tracker: IssueTracker): string {
+  return TRACKER_NAMES[tracker];
+}
 
 /** `es` when LC_ALL / LC_MESSAGES / LANG starts with `es`, `en` when it starts with `en`, else `es`. */
 export function pickLang(env: Record<string, string | undefined>): Lang {

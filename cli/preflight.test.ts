@@ -178,7 +178,7 @@ describe('checks for bun setup', () => {
     const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG });
     expect(r.verdict).toBe('warn');
     expect(r.checks.find(c => c.id === 'engram')).toMatchObject({ state: 'warn', neededBy: 'install' });
-    // No row asks for a Jira CLI any more: the tracker is azure-devops | github | none.
+    // No row asks for a Jira CLI on a project that did not select Jira: the default is Azure DevOps.
     expect(r.checks.some(c => c.id === 'acli')).toBe(false);
     const skip = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1', INSTALL_SKIP_ENGRAM: '1' }, disk: BIG });
     expect(skip.checks.find(c => c.id === 'engram')).toMatchObject({ state: 'info' });
@@ -191,14 +191,35 @@ describe('checks for bun setup', () => {
     const probed: string[] = [];
     const reachRecord = async (url: string): Promise<{ ok: boolean, ms: number }> => { probed.push(url); return { ok: true, ms: 1 }; };
 
-    // Neither the default nor an unknown value brings a Jira requirement back (the removed `jira` tracker included).
-    test.each(['null', 'Jira', 'JIRA', '\'Jira Cloud\'', 'Linear', 'azure-devops', 'none'])('issue_tracker %s needs no Jira CLI and probes no Atlassian site', async (value) => {
+    // A value that is not a tracker asks for neither a Jira CLI nor a site probe: it resolves to none.
+    test.each(['null', 'Linear', 'GitHub Issues', 'Jira Cloud', 'azure-devops', 'none'])('issue_tracker %s needs no Jira CLI and probes no Atlassian site', async (value) => {
       probed.length = 0;
       const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(), reach: reachRecord, env: ENV, disk: BIG });
       expect(r.checks.some(c => c.id === 'acli')).toBe(false);
       expect(r.checks.some(c => c.id === 'net-atlassian')).toBe(false);
       expect(probed.some(u => u.includes('atlassian'))).toBe(false);
       expect(r.checks.find(c => c.id === 'gh')).toMatchObject({ state: 'ok', value: '2.63.0' });
+    });
+
+    // acli is the JIRA provider's requirement, and the row follows the selection.
+    test.each(['jira', 'Jira', ' JIRA '])('issue_tracker %s asks for the Atlassian CLI, needed by the jira phase', async (value) => {
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(), reach: reachAll, env: ENV, disk: BIG });
+      expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ group: 'Tools', state: 'ok', neededBy: 'jira' });
+      expect(r.checks.filter(c => c.state === 'warn')).toEqual([]);
+    });
+
+    test('jira: a missing acli warns with the install line and the fix, never blocks', async () => {
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('jira') }), lang: 'en', run: machine(['acli']), reach: reachAll, env: ENV, disk: BIG });
+      const row = r.checks.find(c => c.id === 'acli')!;
+      expect(row).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
+      expect(plainMsg(row.msg!)).toContain('Atlassian CLI');
+      expect(r.verdict).toBe('warn');
+    });
+
+    test('azure-devops asks for no CLI at all: the MCP server signs in by itself', async () => {
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('azure-devops') }), lang: 'en', run: machine(['acli']), reach: reachAll, env: ENV, disk: BIG });
+      expect(r.checks.some(c => c.id === 'acli')).toBe(false);
+      expect(r.verdict).toBe('clear');
     });
 
     test.each(['github', 'GitHub'])('issue_tracker %s asks for GitHub Projects access and nothing else', async (value) => {
@@ -237,10 +258,12 @@ describe('checks for bun setup', () => {
       expect(plainMsg(out.checks.find(c => c.id === 'gh')!.msg!)).toContain('tracker is GitHub');
     });
 
-    test('the removed INSTALL_SKIP_JIRA switch adds no tracker row back', async () => {
-      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('azure-devops') }), lang: 'en', run: machine(), reach: reachAll, env: { ...ENV, INSTALL_SKIP_JIRA: '1' }, disk: BIG });
-      expect(r.checks.some(c => c.id === 'acli' || c.id === 'net-atlassian')).toBe(false);
-      expect(r.verdict).toBe('clear');
+    test('a retired INSTALL_SKIP_JIRA decides nothing: only the selection does', async () => {
+      const azure = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('azure-devops') }), lang: 'en', run: machine(), reach: reachAll, env: { ...ENV, INSTALL_SKIP_JIRA: '1' }, disk: BIG });
+      expect(azure.checks.some(c => c.id === 'acli' || c.id === 'net-atlassian')).toBe(false);
+      expect(azure.verdict).toBe('clear');
+      const jira = await runSetupPreflight({ cwd: project({ yaml: trackerYaml('jira') }), lang: 'en', run: machine(['acli']), reach: reachAll, env: { ...ENV, INSTALL_SKIP_JIRA: '1' }, disk: BIG });
+      expect(jira.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira' });
     });
   });
 
