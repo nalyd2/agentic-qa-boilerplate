@@ -61,20 +61,22 @@ env:
   LOCAL_USER_PASSWORD: ${{ secrets.LOCAL_USER_PASSWORD }}
   STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
   STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
-  # TMS write-back (optional, opt-in) to Azure DevOps through its MCP server.
-  # Mirrors regression.yml so a project that turns AUTO_SYNC on gets the same
-  # behaviour from every suite. The AdoSync job below owns the sign-in and the
-  # write, so the test job never holds an OIDC token.
-  # The write is a structured comment on each Test Case (the MCP server has no
-  # tool to create Test Runs); `none` = no write-back.
+  # TMS write-back (optional, opt-in) through the tracker the configuration
+  # selects: `azure-devops`, `jira` or `xray` write back, `none` (or unset)
+  # writes nothing. Mirrors regression.yml so a project that turns AUTO_SYNC on
+  # gets the same behaviour from every suite. The TrackerSync job below owns the
+  # sign-in and the write, so the test job never holds an OIDC token and never
+  # holds a tracker credential.
   TMS_PROVIDER: ${{ vars.TMS_PROVIDER || 'none' }}
   AUTO_SYNC: ${{ secrets.AUTO_SYNC || 'false' }}
-  # Non-secret Azure DevOps coordinates (repo VARIABLES). No PAT or token exists
-  # anywhere in this workflow: the MCP server signs in with the azcli method,
-  # reusing the OIDC session that azure/login opens inside the AdoSync job.
+  # Non-secret Azure DevOps coordinates (repo VARIABLES), read by the
+  # azure-devops write-back only. No PAT or token exists anywhere in this
+  # workflow: the MCP server signs in with the azcli method, reusing the OIDC
+  # session that azure/login opens inside TrackerSync. AZURE_DEVOPS_AUTH is
+  # declared on that job's write step rather than here, so a jira/xray project
+  # never carries it.
   AZURE_DEVOPS_ORG: ${{ vars.AZURE_DEVOPS_ORG }}
   AZURE_DEVOPS_PROJECT: ${{ vars.AZURE_DEVOPS_PROJECT }}
-  AZURE_DEVOPS_AUTH: azcli
   # Secret manager (ADVANCED, optional; ADR-0010). Only for a project that
   # committed .env.provider.schema: the service account reads the team vault
   # inside every step that runs through the launcher (`bun run test*`,
@@ -91,7 +93,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # No id-token here: this job runs the suite, so no code inside it may mint an
-    # OIDC token. The Azure DevOps sign-in lives in the AdoSync job (below).
+    # OIDC token. The tracker sign-in and every tracker credential live in the
+    # TrackerSync job (below).
     permissions:
       contents: read
     environment:
@@ -150,10 +153,12 @@ jobs:
             bun run test "${grep_args[@]}"
           fi
 
-      # The TMS write-back happens in the AdoSync job, NOT here: it needs an OIDC
-      # token, and the job that runs the suite must never be able to mint one.
-      # reports/atc_results.json is written by KataReporter.onEnd() when the
-      # Playwright process exits (issue #27), so it exists only after the run.
+      # The TMS write-back happens in the TrackerSync job, NOT here: that job is
+      # the only one allowed to mint an OIDC token and the only one that holds a
+      # tracker credential, while the job that runs the suite must never be able
+      # to do either. reports/atc_results.json is written by KataReporter.onEnd()
+      # when the Playwright process exits (issue #27), so it exists only after
+      # the run.
 
       # Nothing is uploaded unless this passed: the artifact is what the published report is
       # built from. It knows only the secrets this job holds.
@@ -186,10 +191,10 @@ jobs:
           path: playwright-report/
           retention-days: 10
 
-      # What the AdoSync job writes back: one verdict per ATC plus the outcome
-      # records that name an ATC whose test failed before recording a result.
-      # A separate artifact (regression.yml does the same): adding these files to
-      # the test-results upload would move its contents one level down.
+      # What the TrackerSync job writes back: one verdict per ATC plus the
+      # outcome records that name an ATC whose test failed before recording a
+      # result. A separate artifact (regression.yml does the same): adding these
+      # files to the test-results upload would move its contents one level down.
       - name: Upload ATC Results
         if: always()
         uses: actions/upload-artifact@v7
@@ -220,24 +225,53 @@ jobs:
           rm -rf playwright-report
 
   # ============================================
-  # Write Results to Azure DevOps (MCP)
+  # Tracker sync (TMS write-back)
   # ============================================
-  # Mirrors the AdoSync job of regression.yml, so the job that runs the suite
-  # never holds an OIDC token: any code executing there could mint one.
-  # The verdicts arrive as an artifact instead, exactly as in regression.yml.
-  # LIMITATION (verified): the MCP server has no tool to create Test Runs or to
-  # record Test Results, so this is a comment on each Test Case.
-  # OPT-IN AND NON-BLOCKING: the job exists only for TMS_PROVIDER=azure-devops
-  # (a repo variable: a job-level `if:` cannot read the `env` context), and
-  # AUTO_SYNC must also be 'true' or `test:sync` logs a SKIP and exits 0.
+  # Mirrors the TrackerSync job of regression.yml, so the job that runs the suite
+  # never holds an OIDC token or a tracker credential: any code executing there
+  # could use one. The verdicts arrive as an artifact instead, exactly as in
+  # regression.yml.
+  #
+  # SELECTION MATRIX (vars.TMS_PROVIDER -> credentials this job gets -> runs?)
+  #   azure-devops  AZURE_CLIENT_ID + AZURE_TENANT_ID (secrets, OIDC federated,
+  #                 no PAT), AZURE_DEVOPS_ORG/PROJECT (vars), AZURE_DEVOPS_AUTH=
+  #                 azcli on the write step                        -> RUNS
+  #   jira          ATLASSIAN_EMAIL + ATLASSIAN_API_TOKEN (secrets); the site is
+  #                 `.agents/project.yaml` issue_tracker.atlassian_url, which is
+  #                 configuration and never an env var             -> RUNS
+  #   xray          the two Atlassian secrets + XRAY_CLIENT_ID and
+  #                 XRAY_CLIENT_SECRET (secrets) + XRAY_PROJECT_KEY or
+  #                 STP_EXECUTION_KEY (repo VARIABLES: issue keys are
+  #                 identifiers, not credentials; CI has no .env, and without
+  #                 one of them the Xray write-back skips every case)
+  #                                                                -> RUNS
+  #   none / unset  nothing                                          -> SKIPPED
+  # Every credential above is scoped to the step that reads it, so no other job
+  # in this workflow ever holds one.
+  #
+  # LIMITATION (Azure DevOps, verified): the MCP server has no tool to create
+  # Test Runs or to record Test Results, so this is a comment on each Test Case.
+  # Xray imports an execution, and Jira writes the Test issue's `test_status`.
+  # OPT-IN AND NON-BLOCKING: the job exists for any selection other than
+  # `none`/unset (a repo variable: a job-level `if:` cannot read the `env`
+  # context), and AUTO_SYNC must also be 'true' or `test:sync` logs a SKIP and
+  # exits 0.
   # ============================================
-  AdoSync:
-    name: Write Results to Azure DevOps
+  TrackerSync:
+    name: Tracker sync
     needs: SanityTest
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: always() && vars.TMS_PROVIDER == 'azure-devops'
-    # id-token: write is what azure/login needs for the OIDC exchange.
+    if: always() && vars.TMS_PROVIDER != '' && vars.TMS_PROVIDER != 'none'
+    # id-token: write is what azure/login needs for the OIDC exchange, and it is
+    # job-level only: GitHub evaluates `permissions` statically, so it cannot be
+    # granted for the azure-devops selection alone.
+    # ACCEPTED TRADE-OFF: a jira/xray project's sync job therefore holds an
+    # id-token grant it never uses, which is inert unless a federated credential
+    # trusts this repository; the alternatives were a second job (~210 duplicated
+    # lines across the three suite workflows) or a fifth callable workflow file.
+    # The invariant is kept: ONLY this job can mint a token, and the suite job
+    # stays `contents: read` and never sees a credential.
     permissions:
       contents: read
       id-token: write
@@ -264,21 +298,42 @@ jobs:
           path: ado-artifacts
         continue-on-error: true
 
-      # OIDC federated login: no client secret, PAT or token is stored. The
-      # service principal must be added to the Azure DevOps organization and
-      # have access to the project's work items. `azcli` (AZURE_DEVOPS_AUTH)
-      # then reuses this session. The ids are identifiers, not credentials.
+      # Azure DevOps only: OIDC federated login, so no client secret, PAT or
+      # token is stored. The service principal must be added to the Azure DevOps
+      # organization and have access to the project's work items. `azcli`
+      # (AZURE_DEVOPS_AUTH, on the write step) then reuses this session. The ids
+      # are identifiers, not credentials. A jira/xray project skips this step and
+      # holds no azure-* value at all.
       - name: Azure Login (OIDC)
-        if: env.AUTO_SYNC == 'true'
+        if: vars.TMS_PROVIDER == 'azure-devops' && env.AUTO_SYNC == 'true'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
 
-      - name: Write Results to Azure DevOps
+      # One shared write step, whatever the provider: the credentials below are
+      # inert for a provider that does not read them, and they are scoped here
+      # rather than at workflow level so no other job holds one.
+      - name: Write Results to the Tracker
         if: env.AUTO_SYNC == 'true' && hashFiles('ado-artifacts/atc_results.json', 'ado-artifacts/test-outcomes.json') != ''
         continue-on-error: true
+        env:
+          # Azure DevOps only: the method the MCP server signs in with, reusing
+          # the OIDC session the step above opened.
+          AZURE_DEVOPS_AUTH: azcli
+          # Jira/Xray only: the Atlassian account and API token, plus the Xray
+          # Cloud client for an Xray import. Empty for an azure-devops project,
+          # where nothing reads them; they are the provider's own requirement.
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+          # Xray run context: repo VARIABLES, because an execution key and a
+          # project key are identifiers, not credentials. CI has no .env to read
+          # them from, and with neither one the Xray write-back skips every case.
+          XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}
+          STP_EXECUTION_KEY: ${{ vars.STP_EXECUTION_KEY }}
         run: bun run test:sync ado-artifacts/atc_results.json
 
       - name: Summary
@@ -287,8 +342,13 @@ jobs:
           ATC_OUTCOME: ${{ steps.download_atc.outcome }}
         run: |
           {
-            echo "## Azure DevOps write-back"
-            echo "AUTO_SYNC=${AUTO_SYNC}. Results are a comment on each Test Case (the MCP server cannot create Test Runs); native runs come from the JUnit publish step of the pipeline."
+            echo "## Tracker write-back"
+            echo "TMS_PROVIDER=${TMS_PROVIDER} AUTO_SYNC=${AUTO_SYNC}. Each ATC verdict was written through the selected tracker's results port."
+            if [ "$TMS_PROVIDER" = "azure-devops" ]; then
+              echo "Azure DevOps: results are a comment on each Test Case (the MCP server cannot create Test Runs); native runs come from the JUnit publish step of the pipeline."
+            else
+              echo "Jira/Xray: results were imported into Xray, or written to the test_status field of the Jira Test issue."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$ATC_OUTCOME" = "failure" ]; then
             echo "::warning title=Artifact not downloaded::sanity-atc-results was not downloaded, so its verdicts were not written back. See the Download step log."

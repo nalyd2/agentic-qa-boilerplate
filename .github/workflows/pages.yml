@@ -35,9 +35,12 @@ name: GitHub Pages — Docs Hub
 # this repository's own project content and are NEVER published: the static
 # manifest does not list them, so the portal shows no maps folder. The identity
 # guard below fails the run if _site/docs carries the project's Azure DevOps
-# organization host (dev.azure.com/<org>, <org>.visualstudio.com), project key
-# or environment hosts from .agents/project.yaml. It never skips the check: with
-# no organization configured (a fork, or a copy before setup) it scans for any
+# organization host (dev.azure.com/<org>, <org>.visualstudio.com), project key,
+# Jira/Xray site host (issue_tracker.atlassian_url) or environment hosts from
+# .agents/project.yaml. The tracker patterns follow the selection: the Azure
+# DevOps organization on azure-devops, the Atlassian site on jira/xray, both on a
+# project that kept the other's value. It never skips the check: with no
+# organization configured (a fork, or a copy before setup) it scans for any
 # organization host instead.
 
 on:
@@ -158,6 +161,21 @@ jobs:
           fi
           key=$(yaml_value project_key)
           [ -n "$key" ] && [ "$key" != "null" ] && patterns+=("\\b${key}-[0-9]+")
+          # The Jira/Xray selection names its site host in the same file, never in
+          # an environment variable: `issue_tracker.atlassian_url`, read with the
+          # helper above (a null value is what an azure-devops project carries).
+          # Added whenever it is set, not only when `issue_tracker` says jira: a
+          # project that migrated away and kept the URL is still scanned, and the
+          # guard never gets weaker. The dots are escaped so the host matches
+          # literally under grep -E.
+          jira_url=$(yaml_value atlassian_url)
+          case "$jira_url" in
+            ''|null|Null|NULL|~) ;;
+            *)
+              jira_host=$(printf '%s' "$jira_url" | sed -E 's#^https?://##; s#/.*$##; s#:[0-9]+$##; s/\./\\./g')
+              [ -n "$jira_host" ] && patterns+=("$jira_host")
+              ;;
+          esac
           while IFS= read -r url; do
             h=$(printf '%s' "$url" | sed -E 's#^https?://##; s#/.*$##; s#:[0-9]+$##')
             case "$h" in ''|null|localhost|127.0.0.1) ;; *) patterns+=("$h") ;; esac
