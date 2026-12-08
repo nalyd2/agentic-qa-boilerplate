@@ -1,8 +1,8 @@
 ---
 id: tool-resolution
 title: 'Tool resolution and CLI to skill mapping'
-load_when: 'a [TAG_TOOL] in a skill, an MCP call, the Azure DevOps MCP tools, or a mapped CLI (gh, playwright-cli, bunx allure, resend, jq, supabase, wrangler, vercel, orca)'
-triggers: ['\[[A-Z_]+_TOOL\]', '\bazure-devops\b', '\bwit_\w+\b', '\btestplan\w*\b', '\bcore_(?:list|get)_\w+\b', '\bplaywright-cli\b', '\ballure\b', '\bresend\b', '\bjq\b', '\bgh\b', '\borca\b', '\bsupabase\b', '\bwrangler\b', '\bvercel\b', '(?<![./\w])MCP\b', '\bmodality\b', '\bcontext7\b', '\bweb ?search\b']
+load_when: 'a [TAG_TOOL] in a skill, an MCP call, the selected tracker tools (acli, bun xray, the Azure DevOps MCP), or a mapped CLI (gh, acli, playwright-cli, bunx allure, resend, jq, bun xray, supabase, wrangler, vercel, orca)'
+triggers: ['\[[A-Z_]+_TOOL\]', '\bazure-devops\b', '\bwit_\w+\b', '\btestplan\w*\b', '\bcore_(?:list|get)_\w+\b', '\bacli\b', '\bxray\b', '\b(?:jira|atlassian) (?:host|url|site)\b', '\bplaywright-cli\b', '\ballure\b', '\bresend\b', '\bjq\b', '\bgh\b', '\borca\b', '\bsupabase\b', '\bwrangler\b', '\bvercel\b', '(?<![./\w])MCP\b', '\bmodality\b', '\bcontext7\b', '\bweb ?search\b']
 paths: []
 ---
 
@@ -14,8 +14,8 @@ Skills write `[TAG_TOOL]` pseudocode and this table resolves it. CLI tools come 
 
 | Tag | Domain | Primary | Fallback |
 |---|---|---|---|
-| `[ISSUE_TRACKER_TOOL]` | Azure DevOps work items (story / bug / epic) | the `azure-devops` MCP server: `wit_*` and `core_*` tools (`agentic-qa-core/references/azure-devops/integration.md`) | none: no CLI, no REST script and no token fallback exists; not connected, stop at the point of use (Rule #10) |
-| `[TMS_TOOL]` | Test management (Test Plans, Suites, Test Cases) | the `azure-devops` MCP server: `testplan*` tools (`agentic-qa-core/references/azure-devops/integration.md`) | none: it cannot create Test Runs or record Test Results, so results are a structured comment on the Test Case |
+| `[ISSUE_TRACKER_TOOL]` | Work items (story / bug / epic) on the tracker the project selected | `.agents/project.yaml` → `issue_tracker` decides: `jira` → `/acli` (`agentic-qa-core/references/jira/integration.md`); `azure-devops` → the `azure-devops` MCP server, `wit_*` and `core_*` tools (`agentic-qa-core/references/azure-devops/integration.md`) | jira: MCP Atlassian, opt-in only (`agentic-qa-core/references/mcp-atlassian-optin.md`). azure-devops: none, since no CLI, no REST script and no token fallback exists; not connected, stop at the point of use (Rule #10) |
+| `[TMS_TOOL]` | Test management | `TMS_PROVIDER` decides: `xray` → `/xray-cli`, with `/acli` for the Jira issues behind it; `jira` → `/acli` (the jira-native modality); `azure-devops` → the `azure-devops` MCP server, `testplan*` tools | jira and xray: MCP Atlassian, opt-in only (`agentic-qa-core/references/mcp-atlassian-optin.md`). azure-devops: none, since it cannot create Test Runs or record Test Results, so a result is a structured comment on the Test Case |
 | `[AUTOMATION_TOOL]` | Browser automation | `/playwright-cli` (the only path: no browser MCP) | none; with `/playwright-cli` missing, stop at the point of use |
 | `[DB_TOOL]` | Database | DBHub MCP | Supabase MCP / raw SQL |
 | `[API_TOOL]` | API testing | Schema read: OpenAPI MCP (read-only). Execute: `curl` (token via `bun run api:login` → `.auth/tokens.env`). Canon: `agentic-qa-core/references/api-testing-doctrine.md` | Postman (a harness-level MCP the user connects, never in the project MCP files) |
@@ -23,11 +23,12 @@ Skills write `[TAG_TOOL]` pseudocode and this table resolves it. CLI tools come 
 | `[WEB_SEARCH_TOOL]` | General web search, community fixes, troubleshooting, non-doc research | Capability `web-search`, Exa first: any MCP tool whose name ENDS in `web_search_exa` / `web_fetch_exa`; Tavily second (`tavily_search` / `tavily_extract` / `tavily_research`) when no Exa tool is available or the user asks for Tavily; whichever server exposes it (a claude.ai connector: `mcp__claude_ai_<name>__…`; a user-scope server: `mcp__<its name>__…`). The server lives at harness level, never in the project MCP files (ADR-0005) | built-in `WebSearch` / `WebFetch` only when the user chooses it after the point-of-use STOP |
 | `[ORCHESTRATION_TOOL]` | Multi-session orchestration: launch / supervise / message / close persistent workers, worktrees, runs, automations | `/agent-orchestration` (user level; owns when and what over the `orca` binary; gate = binary + reachable runtime) | one-shot subagents (§3) + the `launch.txt` lines pasted into terminals by hand (`agentic-qa-core/references/fleet-launch-seam.md`) |
 
-Every read and write of a work item goes through the `azure-devops` MCP tools directly: read with `wit_work_item` (`get`, `get_batch`, `list_comments`), query with `wit_query` (`wiql`), write with the `*_write` tools and read the item back to verify. There is no local synced copy to read instead. See §9 and `agentic-qa-core/references/azure-devops/integration.md`.
+The two rows follow the configuration, so name the selection and never a provider of your own choosing. On a Jira selection a detailed read is the exception to the table: the row resolves the write, transition, link and trivial-lookup tool, while custom fields, ACs, ATP and ATR and comments go through `bun run jira:sync-issues get <KEY> --include-comments` or `jql "<query>"`, and you read the synced `.md` (`acli view` returns null for `customfield_*`). The link graph and the Xray run status stay on `/acli` and `/xray-cli`. On an Azure DevOps selection every read and write goes through the MCP tools directly: read with `wit_work_item` (`get`, `get_batch`, `list_comments`), query with `wit_query` (`wiql`), write with the `*_write` tools and read the item back to verify, with no local synced copy to read instead. See §9, `agentic-qa-core/references/jira/integration.md` and `agentic-qa-core/references/azure-devops/integration.md`.
 
 Load the owning skill before invoking its tool. The skill says when and what; how (syntax, flags, auth, errors) lives in its `references/`. A tool-name prefix is a server name and the suffix is the capability, so resolve every MCP capability by suffix: `mcp__tavily__tavily_search`, `mcp__claude_ai_<name>__tavily_search` and a user-level server's `…__tavily_search` all provide `web-search`. Pi writes every non-alphanumeric character as `_`, so `resolve-library-id` arrives as `…__resolve_library_id`, found through its `tool_search`. When no available tool provides a capability, stop at the point of use per `agentic-qa-core/references/preflight-gate.md` §8 (canon: `agentic-qa-core/references/mcp-capabilities.md`).
 
-- Before `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]`, read `agentic-qa-core/references/azure-devops/integration.md` (the tool map, ids and the Test Run limitation), then call the `azure-devops` MCP tools directly under any prefix: the server documents each tool itself. (Rule #10)
+- Before `[ISSUE_TRACKER_TOOL]`, load the tool `issue_tracker` selected: `/acli` for jira. On azure-devops, read `agentic-qa-core/references/azure-devops/integration.md` (the tool map, ids and the Test Run limitation), then call the MCP tools directly under any prefix, since the server documents each tool itself. (Rule #10)
+- Before `[TMS_TOOL]`, load the tool `TMS_PROVIDER` selected: `/xray-cli` in modality jira-xray, `/acli` in modality jira-native, the `azure-devops` MCP tools on azure-devops. (Rule #10)
 - Before `[AUTOMATION_TOOL]`, load `/playwright-cli`, and read `agentic-qa-core/references/browser-sessions.md` before the first `open` (named session, whose login, pair mode).
 - Before `[DB_TOOL]`, load `/dbhub`, and read `agentic-qa-core/references/db-testing-doctrine.md` for the tool names and the validation queries. The skill's workflow is explore with `search_objects`, then query with `execute_sql`.
 - Before `[API_TOOL]`, load `agentic-qa-core/references/api-testing-doctrine.md`. The OpenAPI MCP only discovers endpoints and reads schemas; the maneuver is schema, then `bun run api:login`, then `curl`, and authenticated requests run with `curl`, never through the MCP. (binding: `/sprint-testing`)
@@ -35,7 +36,16 @@ Load the owning skill before invoking its tool. The skill says when and what; ho
 - Before `[WEB_SEARCH_TOOL]`, use the `web-search` tools directly, under any prefix. Built-in `WebSearch` and `WebFetch` are not a substitute you pick yourself: with no provider, stop at the point of use and let the user choose. (Rule #10)
 - Before `[ORCHESTRATION_TOOL]`, load `/agent-orchestration`, then this repo's `agentic-qa-core/references/fleet-project-profile.md`. Workflow skills write the pseudocode and never the literal command, and the verbs, flags, gate and cleanup live in that skill's references. When the gate fails, or the skill is not installed, do not mention or recommend it; run the documented fallback (`agentic-qa-core/references/fleet-launch-seam.md` §1).
 
-**One TMS, no modality.** `[TMS_TOOL]` always resolves to the Azure DevOps Test Plan model (Test Plan, Test Suite, Test Case work items); `test-documentation/references/azure-devops/test-management.md` holds the entity model and `test-documentation/SKILL.md` §Phase 0 resolves it. A skill carries one pseudocode branch for it. (binding: `/test-documentation`)
+**The TMS is the selected provider**, resolved by `test-documentation/SKILL.md` §Phase 0:
+
+| `TMS_PROVIDER` | `[TMS_TOOL]` resolves to | TMS entities | Canon |
+|---|---|---|---|
+| `xray` | `/xray-cli` for the Xray entities; `[ISSUE_TRACKER_TOOL]` for generic Jira | Test, Test Plan, Test Execution, Pre-Condition | `agentic-qa-core/references/jira/test-management.md` |
+| `jira` | not resolvable, falls through to `[ISSUE_TRACKER_TOOL]` (`/acli`) | ATP/ATR = native `Test Plan` / `Test Execution` items (the Story custom field plus comment is the fallback only when that work type is absent); TCs = Jira `Test` issues | `test-documentation/references/jira-setup.md` |
+| `azure-devops` | the `azure-devops` MCP server, `testplan*` tools | Test Plan, Test Suite, Test Case work items | `test-documentation/references/azure-devops/test-management.md` |
+| `none` | no TMS call: report only | - | - |
+
+A skill using `[TMS_TOOL]` carries the pseudocode branch of the provider it resolved, the jira-native one labeled "Modality jira-native". (binding: `/test-documentation`)
 
 Pseudocode values come in four types: `Literal` (fixed domain), `{per convention}` (consult the skill ref), `{{PROJECT_VAR}}` (from `.agents/project.yaml`) and `{from analysis}` (derived at runtime).
 
@@ -46,9 +56,12 @@ A Bash call that names one of these binaries loads the matching skill first, thr
 | CLI invoked | Skill(s) to load BEFORE invoking |
 |---|---|
 | `gh` | `/git-flow-master` (in-repo, when command is git/PR-shaped) |
+| `acli` | `/acli` (in-repo) |
 | `playwright-cli` | `/playwright-cli` (community PROJECT) + `/playwright-best-practices` (community PROJECT) |
 | `bunx allure` (run/agent/generate/open/watch) | `/regression-testing` (in-repo) + `/test-automation` (in-repo) |
 | `resend` | `/resend-cli` (community PROJECT) |
 | `dbhub` (the DBHub MCP's `search_objects` / `execute_sql`, under any prefix) | `/dbhub` (community PROJECT) |
+| `jq` | `/acli` (primary consumer of jq pipelines) |
+| `bun xray` | `/xray-cli` (in-repo). `test enrich` backfills the synced Test `.md` cache with the Xray-internal associations the REST sync cannot see: inlined Preconditions + Test Set membership |
 | `supabase` / `wrangler` / `vercel` | `/regression-testing` (in-repo, private report hosting; protocol: `regression-testing/references/private-hosting-setup.md`) |
 | `orca` | `/agent-orchestration` (community USER, installed by `cli/install.ts`) + `agentic-qa-core/references/fleet-project-profile.md` (in-repo). The skill holds WHEN/WHAT and loads the vendor guides by name; the deep topics stay served by the binary on demand, never copied into the repo. Not installed: the fallback of `fleet-launch-seam.md` §1 |

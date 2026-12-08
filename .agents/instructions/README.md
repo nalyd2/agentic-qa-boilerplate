@@ -50,10 +50,10 @@ One row per section file, so a reader finds a topic's home without opening every
 | `agent-harnesses.md` | the multi-harness contract: instruction files, hooks, MCP configs, the updater, `cli/`, root configs |
 | `agent-context-map.md` | the task to skill to context map for every workflow request |
 | `agent-skills-and-mcps.md` | skill tiers, the skill trigger router, modes and the MCP capability rules |
-| `agent-tool-resolution.md` | `[TAG_TOOL]` resolution, TMS modalities and the CLI to skill mapping |
-| `agent-project-variables.md` | `{{VAR}}` resolution, environments and the Azure DevOps identity (organization, project, sign-in method) |
+| `agent-tool-resolution.md` | `[TAG_TOOL]` resolution per selected provider, the TMS modalities and the CLI to skill mapping |
+| `agent-project-variables.md` | `{{VAR}}` resolution, environments, the Jira instance-identity anchor and the Azure DevOps identity (organization, project, sign-in method) |
 | `agent-ticket-work.md` | AI behaviour while testing a story or bug: test design, defects, artifact lifecycle |
-| `agent-local-context-pbi.md` | Azure DevOps as the source of truth and the local-only `.context/PBI/` files: tiers, tree and reads |
+| `agent-local-context-pbi.md` | the `.context/PBI/` cache: the Jira mirror when `issue_tracker` is jira, the local-only QA files otherwise, tiers, tree and reads |
 | `agent-code-quickref.md` | the KATA quick reference for writing or reviewing test code |
 | `agent-git.md` | git workflow and the pointer to the project's `git_strategy:` |
 | `agent-orchestration-detail.md` | executors, dispatch patterns, value provenance, fail-closed gates, session material |
