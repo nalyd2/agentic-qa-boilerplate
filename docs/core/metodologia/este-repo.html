@@ -547,9 +547,12 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
           <tbody>
             <tr>
               <td><code>[ISSUE_TRACKER_TOOL]</code></td>
-              <td>Azure DevOps: historias, bugs, epics, Test Cases</td>
-              <td>MCP <code>azure-devops</code></td>
-              <td>Ninguno: el MCP es el único camino, no hay REST de reserva</td>
+              <td>El tracker seleccionado: historias, bugs, epics y casos</td>
+              <td>
+                El MCP <code>azure-devops</code> o el stack de Jira, según
+                <code>issue_tracker</code>
+              </td>
+              <td>Ninguno: el puerto es el único camino, no hay REST de reserva</td>
             </tr>
             <tr>
               <td><code>[AUTOMATION_TOOL]</code></td>
@@ -562,12 +565,17 @@ components    -&gt;  módulo del producto  (qué parte del producto toca)</code>
       </div>
       <p>
         Dos filas de ejemplo; la tabla completa, con todas las etiquetas, es la de
-        <code>.agents/instructions/agent-tool-resolution.md</code>. El TMS es Azure DevOps
-        (<code>TMS_PROVIDER=azure-devops</code>). El ATP y el ATR son Test Plans y Suites de Azure
-        DevOps, y los test cases son work items de tipo Test Case. Los resultados de cada corrida se
-        registran sobre el Test Case con <code>bun run test:sync</code>; los Test Runs nativos los
-        publica el pipeline de CI (el MCP no los crea). Las guías de conexión están en
+        <code>.agents/instructions/agent-tool-resolution.md</code>. El tracker y el TMS son una
+        selección: con Azure DevOps (<code>TMS_PROVIDER=azure-devops</code>) el ATP y el ATR son Test
+        Plans y Suites, y los test cases son work items de tipo Test Case; con Xray
+        (<code>TMS_PROVIDER=xray</code>) son Tests, Test Plans y Test Executions. En los dos casos
+        los resultados de cada corrida se registran con <code>bun run test:sync</code>, y lo que
+        cambia es el puerto que escribe: un comentario en el Test Case, un import a la Test
+        Execution o el campo <code>test_status</code> del issue. Con Azure DevOps, los Test Runs
+        nativos los publica el pipeline de CI (el MCP no los crea). Las guías de conexión están en
+        <a href="../setup/tracker.html">Elegir tracker y TMS</a>,
         <a href="../setup/azure-devops.html">Azure DevOps</a>,
+        <a href="../setup/jira-xray.html">Jira y Xray</a>,
         <a href="../setup/dbhub.html">DBHub</a>, <a href="../setup/openapi.html">OpenAPI</a> y
         <a href="../exploracion/postman.html">Postman</a>.
       </p>

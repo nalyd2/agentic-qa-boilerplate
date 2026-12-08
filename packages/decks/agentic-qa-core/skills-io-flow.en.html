@@ -244,7 +244,7 @@ ul.plain b{color:var(--t1)}
       <h2>One story, two repos, <span class="grad">one pipeline</span></h2>
       <p class="lede">
         Every skill in the ecosystem behaves like a <b>terminal process</b>: it receives
-        <code>stdin</code> (context files, Azure DevOps fields), depends on other skills
+        <code>stdin</code> (context files, tracker fields), depends on other skills
         (<code>deps</code>) and emits <code>stdout</code> (artifacts, issues, transitions).
         This deck documents that inputs/outputs contract, phase by phase.
       </p>
@@ -287,12 +287,12 @@ ul.plain b{color:var(--t1)}
         <div class="lg k-dep"><span class="io-k">skills</span>which skills and references the task loads</div>
         <div class="lg k-in"><span class="io-k">stdin ←</span>what the skill needs to read before acting</div>
         <div class="lg k-out"><span class="io-k">stdout →</span>what the skill produces (files, issues)</div>
-        <div class="lg k-ado"><span class="io-k">azure-devops ⇄</span>fields, labels and transitions it touches</div>
+        <div class="lg k-ado"><span class="io-k">tracker ⇄</span>fields, labels and transitions it touches</div>
       </div>
 
       <div class="callout good">
-        <b>Golden rule [SYNC]:</b> every <code>.md</code> that mirrors a Azure DevOps field is
-        <b>read-only</b>: regenerate it with <code>wit_work_item</code>. Azure DevOps is the
+        <b>Golden rule [SYNC]:</b> every <code>.md</code> that mirrors a tracker field is
+        <b>read-only</b>: regenerate it with <code>wit_work_item</code>. the tracker is the
         source of truth; the filesystem is a cache.
       </div>
 
@@ -306,22 +306,22 @@ ul.plain b{color:var(--t1)}
     <article class="pane" id="p1" style="--ac:#fb923c">
       <p class="kick">phase 1 · dev-boilerplate repo</p>
       <h2>Create the <span class="grad">Story</span></h2>
-      <p class="lede">Entry skill: <code>product-management</code>. From the PRD/SRS to the backlog in Azure DevOps.</p>
+      <p class="lede">Entry skill: <code>product-management</code>. From the PRD/SRS to the backlog in the tracker.</p>
 
       <p class="cmd"><span class="ps1">upex@galaxy</span> <span class="path">~/phase-1</span><span class="dollar">$</span> <span class="bin">skill</span> product-management <span class="flag">--ref</span> product-backlog-seed.md</p>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">1a</span><h3>Initial backlog seed <span class="muted">(first time only)</span></h3><span class="repo dev">dev</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">product-management</span><span class="chip">azure-devops MCP · [ISSUE_TRACKER_TOOL]</span><span class="chip">agentic-dev-core (session-management · skill-composition-strategy)</span></div></div>
-        <div class="io in"><span class="io-k">stdin ←</span><div><code>.context/PRD/</code> (mvp-scope · user-personas · user-journeys) · <code>.context/SRS/</code> (functional-specs · non-functional-specs) · the 3 <b>business maps</b> · <code>.context/PBI/epic-tree.md</code> · <code>.agents/project.yaml</code> + <code>azure-devops-*.{yaml,json}</code> catalogs</div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div><b>Epics + Stories</b> created in Azure DevOps under <code>{{PROJECT_KEY}}</code> → <code>wit_query wiql</code> materializes <code>epic-tree.md</code> + <code>epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/</code> · session in <code>.session/product-management/seed/{plan.md, progress.md}</code></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">product-management</span><span class="chip">[ISSUE_TRACKER_TOOL]</span><span class="chip">agentic-dev-core (session-management · skill-composition-strategy)</span></div></div>
+        <div class="io in"><span class="io-k">stdin ←</span><div><code>.context/PRD/</code> (mvp-scope · user-personas · user-journeys) · <code>.context/SRS/</code> (functional-specs · non-functional-specs) · the 3 <b>business maps</b> · <code>.context/PBI/epic-tree.md</code> · <code>.agents/project.yaml</code> + the tracker's catalogs</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div><b>Epics + Stories</b> created in the tracker under <code>{{PROJECT_KEY}}</code> → <code>wit_query wiql</code> materializes <code>epic-tree.md</code> + <code>epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/</code> · session in <code>.session/product-management/seed/{plan.md, progress.md}</code></div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">1b</span><h3>Single epic / story</h3><span class="repo dev">dev</span></div>
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip">product-management (references/epic-creation.md)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Canonical reading list (same as 1a) + PRD goals for traceability</div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div>Epic + child stories in Azure DevOps · sync → <code>epic.md</code> + story folders · memory with topic_key <code>pbi/{epic-slug}/epic</code> (UPSERT)</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div>Epic + child stories in the tracker · sync → <code>epic.md</code> + story folders · memory with topic_key <code>pbi/{epic-slug}/epic</code> (UPSERT)</div></div>
       </div>
 
       <div class="proc">
@@ -338,7 +338,7 @@ ul.plain b{color:var(--t1)}
         <div class="io out"><span class="io-k">stdout →</span><div><code>stories/STORY-&lt;KEY&gt;-&lt;slug&gt;/edge-cases.md</code> · the <b>high-criticality</b> ones are promoted to <code>Acceptance Criteria</code></div></div>
       </div>
 
-      <div class="exit"><b>exit 0</b> → story created in Azure DevOps · status <b>Backlog</b></div>
+      <div class="exit"><b>exit 0</b> → story created in the tracker · status <b>Backlog</b></div>
     </article>
 
     <!-- ══════════════════ TAB 2 · FASE 2 ══════════════════ -->
@@ -350,24 +350,24 @@ ul.plain b{color:var(--t1)}
       <div class="proc" style="--ac:#fb923c">
         <div class="proc-hd"><span class="pid">2a</span><h3>INVEST refinement</h3><span class="repo dev">dev</span></div>
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip">product-management (references/story-refinement.md)</span></div></div>
-        <div class="io in"><span class="io-k">stdin ←</span><div>Existing story in Azure DevOps · <code>.context/PRD/</code> · <code>business/domain-glossary.md</code></div></div>
+        <div class="io in"><span class="io-k">stdin ←</span><div>Existing story in the tracker · <code>.context/PRD/</code> · <code>business/domain-glossary.md</code></div></div>
         <div class="io out"><span class="io-k">stdout →</span><div><b>INVEST</b>-validated story · 3-amigos notes (no file, it is not session-managed) · <b>ready-for-dev</b> checklist confirmed</div></div>
       </div>
 
       <p class="cmd"><span class="ps1">upex@galaxy</span> <span class="path">~/phase-2</span><span class="dollar">$</span> <span class="bin">skill</span> shift-left-testing <span class="flag">--batch</span> 12100,12101,12102</p>
 
-      <div class="callout"><b>Preflight (gate):</b> <code>azure-devops MCP</code> authenticated + <code>core_list_projects</code>. It produces no output, it only blocks if it fails.</div>
+      <div class="callout"><b>Preflight (gate):</b> <code>[ISSUE_TRACKER_TOOL]</code> authenticated + <code>core_list_projects</code>. It produces no output, it only blocks if it fails.</div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">P0</span><h3>Session init / resume</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">agentic-qa-core (session-management)</span><span class="chip">test-documentation §Phase 0 (TMS)</span><span class="chip">azure-devops MCP (azure-devops MCP is not used pre-sprint: ATP is field-first)</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">agentic-qa-core (session-management)</span><span class="chip">test-documentation §Phase 0 (TMS)</span><span class="chip">[ISSUE_TRACKER_TOOL] (not used pre-sprint: ATP is field-first)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>The 3 <b>business maps</b> · <code>master-test-plan.md</code> · <code>the process definition</code> · <code>the process definition</code> · previous session if one exists</div></div>
         <div class="io out"><span class="io-k">stdout →</span><div><code>.session/shift-left-testing/&lt;YYYY-MM-DD&gt;-&lt;descriptor&gt;/</code> con <code>{plan.md, progress.md, candidates.md, batch-report.md}</code></div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">P1</span><h3>Candidate selection</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">references/backlog-selection.md</span><span class="chip">azure-devops MCP</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">references/backlog-selection.md</span><span class="chip">[ISSUE_TRACKER_TOOL]</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><code>wit_work_item get &lt;ID&gt;</code> or <code>wit_query wiql</code> → issueType · status · labels (<code>shift-left-reviewed</code>) · priority · sprint · parent epic</div></div>
         <div class="io out"><span class="io-k">stdout →</span><div><code>candidates.md</code> (ranked table) · accepted list → <code>plan.md §Inputs</code> · per accepted Story: subtask <b>"[QA] Shift-Left Review"</b> find-or-create → <b>In Progress</b> (skipped with a warning if the catalog has no subtask work type)</div></div>
       </div>
@@ -376,14 +376,14 @@ ul.plain b{color:var(--t1)}
         <div class="proc-hd"><span class="pid">P2</span><h3>Refinement <span class="muted">(loop per story)</span></h3><span class="repo qa">qa</span></div>
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip">sprint-testing/references/acceptance-test-planning.md §1-3+4</span><span class="chip">refinement-playbook.md</span><span class="chip">atp-outline-template.md</span><span class="chip">refinement-questions.md</span><span class="chip mand">test-design-doctrine.md (MANDATORY)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Synced <code>story.md</code> · <code>acceptance-criteria.md</code> · <code>comments.md</code> · business context (P0)</div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div><code>stories/STORY-&lt;KEY&gt;-&lt;slug&gt;/shift-left-refinement.md</code> per story (local artifact, NOT Azure DevOps)</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div><code>stories/STORY-&lt;KEY&gt;-&lt;slug&gt;/shift-left-refinement.md</code> per story (local artifact, NOT the tracker)</div></div>
       </div>
 
       <div class="proc">
-        <div class="proc-hd"><span class="pid">P3</span><h3>Handoff to Azure DevOps</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">references/handoff-protocol.md</span><span class="chip">azure-devops MCP</span><span class="chip">defect-management-doctrine.md</span><span class="chip">traceability-linking.md</span></div></div>
+        <div class="proc-hd"><span class="pid">P3</span><h3>Handoff to the tracker</h3><span class="repo qa">qa</span></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">references/handoff-protocol.md</span><span class="chip">[ISSUE_TRACKER_TOOL]</span><span class="chip">defect-management-doctrine.md</span><span class="chip">traceability-linking.md</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><code>shift-left-refinement.md</code> · re-synced <code>acceptance-criteria.md</code></div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>Fields: <code>Acceptance Criteria</code> · <code>Acceptance Test Plan</code> <b class="hi-warn">field-first</b> (NO Test Plan item pre-sprint: sprint-testing Planning creates it from the field) · <b>"QA Refinements (Shift-Left Analysis)"</b> section in the description · <code>Qa Assignee</code> <b class="hi-warn">only if empty</b> · <code>Ai Effort</code> · Labels: <code>shift-left-reviewed</code> + <code>shift-left-{{YYYY-MM-DD}}</code> · Transitions: <b>Backlog → Shift-Left QA → Ready For Dev</b> (<code>refined</code>) · Comment: pointer to the ATP field (fallback without a custom field: body under <code>## Acceptance Test Plan (ATP)</code>) · subtask <b>"[QA] Shift-Left Review"</b>: exhaustive session annotations + <code>complete</code> transition to <b>Close</b></div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>Fields: <code>Acceptance Criteria</code> · <code>Acceptance Test Plan</code> <b class="hi-warn">field-first</b> (NO Test Plan item pre-sprint: sprint-testing Planning creates it from the field) · <b>"QA Refinements (Shift-Left Analysis)"</b> section in the description · <code>Qa Assignee</code> <b class="hi-warn">only if empty</b> · <code>Ai Effort</code> · Labels: <code>shift-left-reviewed</code> + <code>shift-left-{{YYYY-MM-DD}}</code> · Transitions: <b>Backlog → Shift-Left QA → Ready For Dev</b> (<code>refined</code>) · Comment: pointer to the ATP field (fallback without a custom field: body under <code>## Acceptance Test Plan (ATP)</code>) · subtask <b>"[QA] Shift-Left Review"</b>: exhaustive session annotations + <code>complete</code> transition to <b>Close</b></div></div>
       </div>
 
       <div class="exit"><b>loop 2a ⇄ 2b</b> until the ACs are solid → <b>exit 0</b> → status <b>Ready For Dev</b> with <code>Ai Effort</code> assigned (Low / Medium / High; if High, it only warns that the story may need splitting and moves on to Ready For Dev)</div>
@@ -397,17 +397,17 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">S1</span><h3>Planning</h3><span class="repo dev">dev</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">story-plan.md · feature-plan.md</span><span class="chip">agentic-dev-core (adr-doctrine.md · session-management.md)</span><span class="chip">azure-devops MCP</span><span class="chip">git-flow-master (high-risk gate only)</span><span class="chip">/dev-roadmap (if missing)</span></div></div>
-        <div class="io in"><span class="io-k">stdin ←</span><div><code>.agents/project.yaml</code> + azure-devops catalogs · <code>master-implementation-plan.md</code> · <code>dev-roadmap.md</code> · <code>domain-glossary.md</code> · <code>stories/STORY-*/context.md</code> · <code>.context/ADR/</code> · <code>DESIGN.md</code> · fields <code>Acceptance Criteria</code> + <code>Acceptance Test Plan</code></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">story-plan.md · feature-plan.md</span><span class="chip">agentic-dev-core (adr-doctrine.md · session-management.md)</span><span class="chip">[ISSUE_TRACKER_TOOL]</span><span class="chip">git-flow-master (high-risk gate only)</span><span class="chip">/dev-roadmap (if missing)</span></div></div>
+        <div class="io in"><span class="io-k">stdin ←</span><div><code>.agents/project.yaml</code> + the tracker's catalogs · <code>master-implementation-plan.md</code> · <code>dev-roadmap.md</code> · <code>domain-glossary.md</code> · <code>stories/STORY-*/context.md</code> · <code>.context/ADR/</code> · <code>DESIGN.md</code> · fields <code>Acceptance Criteria</code> + <code>Acceptance Test Plan</code></div></div>
         <div class="io out"><span class="io-k">stdout →</span><div>Plan written to the <code>spec_implementation_plan</code> field (or a fallback comment) → sync-back <code>implementation-plan.md</code> · optional ADR <code>ADR-NNNN-&lt;slug&gt;.md</code> (status Proposed)</div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>Transition: <b>Ready For Dev → In Progress</b></div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>Transition: <b>Ready For Dev → In Progress</b></div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">S2</span><h3>Implementation</h3><span class="repo dev">dev</span></div>
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip">implement-story.md · bug-fix-workflow.md · continue-implementation.md · code-standards.md</span><span class="chip">unit-testing (TDD · mid-stage)</span><span class="chip">Playwright CLI (live-UI check)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Synced <code>implementation-plan.md</code> · source code · <code>code-standards.md</code> · <code>.env</code></div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div>Atomic commits · <code>bugs/BUG-&lt;KEY&gt;-&lt;slug&gt;/bug-fix.md</code> (bugfix only) · <code>progress.md</code> per chunk · <b class="hi-warn">no Azure DevOps transition</b></div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div>Atomic commits · <code>bugs/BUG-&lt;KEY&gt;-&lt;slug&gt;/bug-fix.md</code> (bugfix only) · <code>progress.md</code> per chunk · <b class="hi-warn">no tracker transition</b></div></div>
       </div>
 
       <div class="proc">
@@ -415,27 +415,27 @@ ul.plain b{color:var(--t1)}
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip">git-flow-master (opens the PR)</span><span class="chip">review-pr.md · spec-compliance-matrix.md · fix-issues.md</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>PR diff · <code>DESIGN.md</code> + <code>master-design-plan.md</code> · the story's ACs</div></div>
         <div class="io out"><span class="io-k">stdout →</span><div>PR <code>feat({{PROJECT_KEY}}-N): &lt;short&gt;</code> · <code>review.md</code> · <code>compliance-matrix.md</code></div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>Transition: <b>In Progress → In Review</b></div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>Transition: <b>In Progress → In Review</b></div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">S4</span><h3>Staging Deploy</h3><span class="repo dev">dev</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">git-flow-master (gh pr merge --merge on sdet; the flag follows feature_merge)</span><span class="chip">vercel-cli / CI</span><span class="chip">azure-devops MCP (assignment)</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">git-flow-master (gh pr merge --merge on sdet; the flag follows feature_merge)</span><span class="chip">vercel-cli / CI</span><span class="chip">[ISSUE_TRACKER_TOOL] (assignment)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Merged PR · CI status · <code>.env</code></div></div>
         <div class="io out"><span class="io-k">stdout →</span><div>Merge to <code>staging</code> → auto-deploy · notification comment to QA (PR URL + @-mention)</div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>Transition: <b>In Review → Ready For QA</b> · assignee = QA owner (whoever did the shift-left; if nobody is identified, it stays unassigned)</div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>Transition: <b>In Review → Ready For QA</b> · assignee = QA owner (whoever did the shift-left; if nobody is identified, it stays unassigned)</div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">S5</span><h3>Prod Deploy <span class="muted">(gated)</span></h3><span class="repo dev">dev</span></div>
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip">pre-deploy-checklist.md · production-deploy.md · rollback-plan.md</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><b>QA-green on staging</b> confirmation + explicit business approval</div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div>Production deploy + monitoring window · no standard Azure DevOps transition (only an internal status in the sprint-report)</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div>Production deploy + monitoring window · no standard tracker transition (only an internal status in the sprint-report)</div></div>
       </div>
 
       <p class="cmd"><span class="ps1">upex@galaxy</span> <span class="path">~/phase-3</span><span class="dollar">$</span> <span class="bin">ps</span> <span class="flag">--nested</span></p>
       <ul class="plain">
-        <li><b>unit-testing</b>, stdin: function under test · sibling tests · callers · runner config (<code>vitest.config.ts</code>/<code>jest.config.ts</code>) · helpers/fixtures (prereq: test command in <code>package.json</code>). stdout: <code>*.test.ts</code>/<code>*.spec.ts</code>, no Azure DevOps, no git.</li>
+        <li><b>unit-testing</b>, stdin: function under test · sibling tests · callers · runner config (<code>vitest.config.ts</code>/<code>jest.config.ts</code>) · helpers/fixtures (prereq: test command in <code>package.json</code>). stdout: <code>*.test.ts</code>/<code>*.spec.ts</code>, no tracker, no git.</li>
         <li><b>git-flow-master</b>, stdin: <code>git status/branch/log/diff</code> · <code>git_strategy:</code> block in <code>.agents/project.yaml</code>. stdout: branch <code>{prefix}/{ISSUE-KEY}-{slug}</code> · commit <code>{type}({KEY}): {desc}</code> · PR with a templated body.</li>
         <li><b>judgment-day</b> (optional), stdin: diff/PR under review · <code>AGENTS.md</code> · <code>REGISTRY.md</code>. stdout: verdict in chat <b>APPROVED ✅ / ESCALATED ⚠️</b> (detail in the cross-cutting tab).</li>
       </ul>
@@ -451,9 +451,9 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">S1</span><h3>Planning</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">test-design-doctrine.md (MANDATORY)</span><span class="chip mand">defect-management-doctrine.md (MANDATORY)</span><span class="chip">azure-devops MCP / azure-devops MCP</span><span class="chip">shift-left-testing (short-circuit only with the published ATP as evidence, never from the labels alone)</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">test-design-doctrine.md (MANDATORY)</span><span class="chip mand">defect-management-doctrine.md (MANDATORY)</span><span class="chip">the tracker's tool</span><span class="chip">shift-left-testing (short-circuit only with the published ATP as evidence, never from the labels alone)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><code>story.md</code> · <code>acceptance-criteria.md</code> · <code>acceptance-test-plan.md</code> · <code>comments.md</code> · domain map (<code>business-domain-context</code>) · <code>master-test-plan.md</code> · fields <code>Qa Assignee</code> · AC · priority · label <code>shift-left-reviewed</code></div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div>First ticket of the sprint: <b>STP "STP: Sprint#{N}: {goal}"</b> find-or-create · <b>Set-first</b> order: Test Set <b>"ATS: {US}: {title}"</b> → epic <b class="hi-ado">QA Test Artifacts</b> with an <b>ATS→Story</b> link (<b class="hi-out">the coverage link</b>) → Test Plan <b>"ATP: {STORY}: {title}"</b> from the shift-left field → epic <b class="hi-ado">QA Master Test Plan</b> → Test Execution <b>"ATR: …"</b> with <code>--environment</code> <b class="hi-warn">always</b> (gate: no environment, no ATR) · Plan/Exec lists derived from the ATS membership · TCs: in Azure DevOps it creates the <b>Test Case</b> work items from the outlines and runs them in the ATR (decided by <code>testing.tc_creation_stage</code>) · risk triage on bugs: <b>0-3 LOW · 4-7 MEDIUM (ask) · 8+ HIGH</b></div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div>First ticket of the sprint: <b>STP "STP: Sprint#{N}: {goal}"</b> find-or-create · <b>Set-first</b> order: Test Set <b>"ATS: {US}: {title}"</b> → epic <b class="hi-ado">QA Test Artifacts</b> with an <b>ATS→Story</b> link (<b class="hi-out">the coverage link</b>) → Test Plan <b>"ATP: {STORY}: {title}"</b> from the shift-left field → epic <b class="hi-ado">QA Master Test Plan</b> → Test Execution <b>"ATR: …"</b> with <code>--environment</code> <b class="hi-warn">always</b> (gate: no environment, no ATR) · Plan/Exec lists derived from the ATS membership · TCs: on azure-devops it creates the <b>Test Case</b> work items from the outlines and runs them in the ATR (decided by <code>testing.tc_creation_stage</code>) · risk triage on bugs: <b>0-3 LOW · 4-7 MEDIUM (ask) · 8+ HIGH</b></div></div>
         <div class="io note"><span class="io-k">note</span><div><code>kata-manifest.json</code> only becomes load-bearing at the Reporting → test-automation hand-off, not in Planning.</div></div>
       </div>
 
@@ -466,19 +466,19 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">S3</span><h3>Reporting</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">azure-devops MCP / azure-devops MCP</span><span class="chip mand">defect-management-doctrine.md</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">the tracker's tool</span><span class="chip mand">defect-management-doctrine.md</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Evidence from S2 · ATP · fields <code>Severity</code> (derives priority) · <code>Qa Assignee</code></div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>PASS/FAIL results to the ATR <b>"ATR: {STORY}: Story Testing"</b> created in S1 (epic <b class="hi-ado">QA Test Artifacts</b>) · STP updated (scope + ticket progress) · QA comment (PASS/FAIL) · transition to <b>qa_approved</b> or <b>blocked</b> · Bug/Defect/Improvement → epic <b class="hi-ado">QA Defect Management</b> with components + link to the Story + <code>qa_assignee</code> self-set · at sprint close (batch-close): <b>STR "STR: Sprint#{N}: Regression Testing"</b> find-or-create as a recap</div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>PASS/FAIL results to the ATR <b>"ATR: {STORY}: Story Testing"</b> created in S1 (epic <b class="hi-ado">QA Test Artifacts</b>) · STP updated (scope + ticket progress) · QA comment (PASS/FAIL) · transition to <b>qa_approved</b> or <b>blocked</b> · Bug/Defect/Improvement → epic <b class="hi-ado">QA Defect Management</b> with components + link to the Story + <code>qa_assignee</code> self-set · at sprint close (batch-close): <b>STR "STR: Sprint#{N}: Regression Testing"</b> find-or-create as a recap</div></div>
       </div>
 
       <div class="exit"><b>exit 0</b> → ticket <b>qa_approved</b> (or <b>blocked</b> with bugs filed)</div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">X</span><h3>Execution without a ticket <span class="muted">(/exploratory-testing)</span></h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">adversarial-verification.md (MANDATORY)</span><span class="chip mand">discovery-driven-doctrine.md (MANDATORY)</span><span class="chip">playwright-cli</span><span class="chip">mkd</span><span class="chip">azure-devops MCP</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">adversarial-verification.md (MANDATORY)</span><span class="chip mand">discovery-driven-doctrine.md (MANDATORY)</span><span class="chip">playwright-cli</span><span class="chip">mkd</span><span class="chip">[ISSUE_TRACKER_TOOL]</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>gap list from <code>project-context coverage</code> (optional) · <code>kata-manifest.json</code> · the module's Tests in the TMS · business maps · <code>master-test-plan.md</code> · <code>module-context.md</code></div></div>
         <div class="io out"><span class="io-k">stdout →</span><div><code>charter.md</code> · <code>findings/FNN-*.md</code> · <b>candidate-scenarios.md</b> with each candidate marked NEW / WEAK / COVERED and <code>oracle: observed</code> until a person confirms</div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>Only with approval: bugs under <b class="hi-ado">QA Defect Management</b> · coverage Tech Story under <b class="hi-ado">QA Test Repository</b> · the Epic's <code>## Module Context (QA)</code> section</div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>Only with approval: bugs under <b class="hi-ado">QA Defect Management</b> · coverage Tech Story under <b class="hi-ado">QA Test Repository</b> · the Epic's <code>## Module Context (QA)</code> section</div></div>
       </div>
     </article>
 
@@ -490,8 +490,8 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">P0</span><h3>Modality detection</h3><span class="repo qa">qa</span></div>
-        <div class="io in"><span class="io-k">stdin ←</span><div><code>.agents/project.yaml</code>: <code>TMS_PROVIDER</code> (candidate) · evidence: the Azure DevOps project answers through the <code>azure-devops</code> MCP (<code>core_list_projects</code>) · it stops (Rule #10) if it does not answer</div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div>Modality decision → loads <code>azure-devops MCP</code> or <code>azure-devops MCP</code> · written to <code>plan.md §Inputs</code></div></div>
+        <div class="io in"><span class="io-k">stdin ←</span><div><code>.agents/project.yaml</code>: <code>TMS_PROVIDER</code> (candidate) · evidence: the tracker answers through its tool (<code>core_list_projects</code>) · it stops (Rule #10) if it does not answer</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div>Modality decision → loads <code>[ISSUE_TRACKER_TOOL]</code> or <code>[ISSUE_TRACKER_TOOL]</code> · written to <code>plan.md §Inputs</code></div></div>
       </div>
 
       <div class="proc">
@@ -509,9 +509,9 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">P3</span><h3>Document</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">azure-devops MCP / azure-devops MCP</span><span class="chip">tms-architecture.md · traceability-linking.md</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">the tracker's tool</span><span class="chip">tms-architecture.md · traceability-linking.md</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><code>qa.qa_epics.test_repository_epic</code> · <code>the process definition</code> · <code>the process definition</code> · <code>the process definition</code></div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>Test Case work items (TC) created, or promoted + enriched when sprint-testing already created them, depending on <code>testing.tc_creation_stage</code>: description with the TC template · labels · Test Status · <b>TC ∈ ATS</b> membership = issue link <b>TC→ATS</b> + <b>ATS→Story</b> as the coverage link; <b>direct TC→Story only as a last resort</b> · transition <b>Draft → In Design → Ready → (Manual | In Review → Candidate)</b></div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>Test Case work items (TC) created, or promoted + enriched when sprint-testing already created them, depending on <code>testing.tc_creation_stage</code>: description with the TC template · labels · Test Status · <b>TC ∈ ATS</b> membership = issue link <b>TC→ATS</b> + <b>ATS→Story</b> as the coverage link; <b>direct TC→Story only as a last resort</b> · transition <b>Draft → In Design → Ready → (Manual | In Review → Candidate)</b></div></div>
         <div class="io out"><span class="io-k">stdout →</span><div>Local cache <code>stories/STORY-*/test-cases/{TC-ID}-{slug}.md</code></div></div>
       </div>
 
@@ -528,7 +528,7 @@ ul.plain b{color:var(--t1)}
         <div class="proc-hd"><span class="pid">P1</span><h3>Plan</h3><span class="repo qa">qa</span></div>
         <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">test-design-doctrine.md (MANDATORY)</span><span class="chip">kata-architecture.md · typescript-patterns.md</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><code>kata-manifest.json</code> (<b>anti-duplication gate</b>) · <code>tests/components/</code> · <code>implementation-plan.md</code> + the story's ATP · <code>api/schemas/</code></div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div><code>test-specs/&lt;scope&gt;/{spec.md, automation-plan.md, atc/*.md}</code> (local artifacts, NOT Azure DevOps)</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div><code>test-specs/&lt;scope&gt;/{spec.md, automation-plan.md, atc/*.md}</code> (local artifacts, NOT the tracker)</div></div>
       </div>
 
       <div class="proc">
@@ -540,10 +540,10 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">P3</span><h3>Review</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">/pr-review-lead or /judgment-day (REQUIRED)</span><span class="chip">test-documentation + azure-devops MCP (TC transition)</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip mand">/pr-review-lead or /judgment-day (REQUIRED)</span><span class="chip">test-documentation + [TMS_TOOL] (TC transition)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>New/modified files from Code</div></div>
         <div class="io out"><span class="io-k">stdout →</span><div>Regenerated <code>kata-manifest.json</code> (<code>bun run kata:manifest</code>)</div></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div>TC <b>Candidate → In Automation</b> (when Code starts) → <b>Pull Request</b> (when the PR opens) → <b>AUTOMATED</b> (when the code reaches the production branch with green CI)</div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div>TC <b>Candidate → In Automation</b> (when Code starts) → <b>Pull Request</b> (when the PR opens) → <b>AUTOMATED</b> (when the code reaches the production branch with green CI)</div></div>
       </div>
 
       <div class="exit"><b>exit 0</b> → ATC in the suite · manifest up to date · TC in status <b>AUTOMATED</b></div>
@@ -557,7 +557,7 @@ ul.plain b{color:var(--t1)}
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">4d</span><h3>Suite + analysis + verdict</h3><span class="repo qa">qa</span></div>
-        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">agentic-qa-core (dispatch · session)</span><span class="chip">azure-devops MCP / azure-devops MCP</span><span class="chip">playwright-cli (trace)</span><span class="chip">git-flow-master (fallback SDET)</span></div></div>
+        <div class="io deps"><span class="io-k">skills</span><div><span class="chip">agentic-qa-core (dispatch · session)</span><span class="chip">the tracker's tool</span><span class="chip">playwright-cli (trace)</span><span class="chip">git-flow-master (fallback SDET)</span></div></div>
         <div class="io in"><span class="io-k">stdin ←</span><div><code>.github/workflows/*.yml</code> · <code>master-test-plan.md</code> · <code>playwright.config.ts</code> · previous Allure (<code>./analysis/previous/</code>) · <code>kata-manifest.json</code> · CI artifacts: <code>merged-allure-results</code> · <code>e2e-failure-evidence</code> · <code>e2e-playwright-report</code> · Allure fields (<code>status</code>, <code>statusDetails</code>, <code>labels[]</code>)</div></div>
         <div class="io out"><span class="io-k">stdout →</span><div><code>.context/reports/regression-{env}-{date}.md</code> · Bug/Defect filed (<code>wit_work_item_write create</code>) with severity → priority auto · components · root_cause · error_type · TMS: STP/STR updated</div></div>
         <div class="io note"><span class="io-k">score</span><div><b>Score/9</b> verdict → <b class="hi-out">GO ≥7</b> · <b class="hi-warn">CAUTION 4-6</b> · <b style="color:#ff5f57">NO-GO &lt;4</b></div></div>
@@ -577,24 +577,24 @@ ul.plain b{color:var(--t1)}
       <div class="proc">
         <div class="proc-hd"><span class="pid">⚖</span><h3>judgment-day</h3><span class="repo both">dev + qa</span></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Diff/PR under review · <code>AGENTS.md</code> · <code>REGISTRY.md</code></div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div>Verdict in chat: <b>APPROVED ✅ / ESCALATED ⚠️</b> · in the fix phase it <b>can</b> modify files (it delegates a fix agent), but it never touches Azure DevOps</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div>Verdict in chat: <b>APPROVED ✅ / ESCALATED ⚠️</b> · in the fix phase it <b>can</b> modify files (it delegates a fix agent), but it never touches the tracker</div></div>
         <div class="io note"><span class="io-k">note</span><div><b>Never auto-invoked.</b> In the test-automation Review it is one of the two mandatory verifiers (the other is <code>/pr-review-lead</code>); an optional gate in Code Review (dev) and in the git-flow-master pre-PR.</div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">✏</span><h3>bug-screenshot-annotation</h3><span class="repo qa">qa</span></div>
         <div class="io in"><span class="io-k">stdin ←</span><div>Raw screenshot in <code>evidence/</code></div></div>
-        <div class="io out"><span class="io-k">stdout →</span><div><code>evidence/{KEY}-BUG-{BUG-KEY}-annotated.png</code> · optional embed as a Azure DevOps comment via <code>wit_work_item_attachment_upload</code> + <code>wit_work_item_comment_write</code> · 100% local render (loopback HTTP + playwright-cli)</div></div>
+        <div class="io out"><span class="io-k">stdout →</span><div><code>evidence/{KEY}-BUG-{BUG-KEY}-annotated.png</code> · optional embed as a tracker comment via <code>wit_work_item_attachment_upload</code> + <code>wit_work_item_comment_write</code> · 100% local render (loopback HTTP + playwright-cli)</div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">⟳</span><h3>[SYNC] files</h3><span class="repo both">dev + qa</span></div>
-        <div class="io note"><span class="io-k">rule</span><div>Any <code>.md</code> that mirrors a Azure DevOps field is <b>read-only</b>: writing it by hand is forbidden. It is generated via <code>wit_work_item get / jql / pull</code>. Azure DevOps rules; the filesystem is a cache.</div></div>
+        <div class="io note"><span class="io-k">rule</span><div>Any <code>.md</code> that mirrors a tracker field is <b>read-only</b>: writing it by hand is forbidden. It is generated via <code>wit_work_item get / jql / pull</code>. The tracker rules; the filesystem is a cache.</div></div>
       </div>
 
       <div class="proc">
         <div class="proc-hd"><span class="pid">◆</span><h3>The 4 fixed QA epics</h3><span class="repo qa">qa</span></div>
-        <div class="io ado"><span class="io-k">azure-devops ⇄</span><div><b>QA Defect Management</b> → bugs / defects / improvements · <b>QA Test Repository</b> → Tests (TC) · <b>QA Master Test Plan</b> → Test Plans (FTP · STP · ATP · RTP) · <b>QA Test Artifacts</b> → Test Executions (STR · ATR · RTR) + Test Sets (ATS · <code>TS:</code>) + Preconditions · <b class="hi-warn">never a product epic</b>: the origin Story travels by issue link, the affected module by components (3-axis model)</div></div>
+        <div class="io ado"><span class="io-k">tracker ⇄</span><div><b>QA Defect Management</b> → bugs / defects / improvements · <b>QA Test Repository</b> → Tests (TC) · <b>QA Master Test Plan</b> → Test Plans (FTP · STP · ATP · RTP) · <b>QA Test Artifacts</b> → Test Executions (STR · ATR · RTR) + Test Sets (ATS · <code>TS:</code>) + Preconditions · <b class="hi-warn">never a product epic</b>: the origin Story travels by issue link, the affected module by components (3-axis model)</div></div>
       </div>
 
       <div class="proc">

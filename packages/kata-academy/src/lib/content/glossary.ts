@@ -114,7 +114,7 @@ export const glossary: GlossaryEntry[] = [
   {
     term: 'tms',
     short:
-      'Test Management System: donde viven los casos de prueba como tickets (aquí, Azure DevOps). Cada ATC apunta a su Test Case con el ID del decorador.',
+      'Test Management System: donde viven los casos de prueba como tarjetas. El proyecto elige cuál (Azure DevOps, Xray o Jira) en la configuración. Cada ATC apunta a su caso con el ID del decorador.',
   },
   {
     term: 'locator',
@@ -123,9 +123,15 @@ export const glossary: GlossaryEntry[] = [
       'La “dirección” de un elemento en la pantalla para que Playwright lo encuentre: un botón, un campo de texto. En KATA se escriben dentro del propio ATC.',
   },
   {
+    term: 'tracker',
+    aliases: ['issue tracker', 'gestor de incidencias'],
+    short:
+      'El sistema donde el equipo guarda las historias y los bugs. El repo deja elegirlo en la configuración: Jira o Azure DevOps.',
+  },
+  {
     term: 'azure-devops',
     short:
-      'El gestor de trabajo del equipo: historias, bugs y casos de prueba viven ahí como work items con un ID numérico único (12345).',
+      'Uno de los dos proveedores de tracker del repo (el otro es Jira con Xray), y se elige en la configuración. En azure-devops las historias, los bugs y los casos viven como work items con un ID numérico único (12345).',
   },
   {
     term: 'allure',

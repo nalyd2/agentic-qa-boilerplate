@@ -22,6 +22,12 @@
           planes y ejecuciones, y cómo el repo guarda una copia local de tu configuración para no
           adivinar ids ni nombres de estados.
         </p>
+        <p class="note">
+          Esta es la guía del proveedor de Jira (<code>issue_tracker: jira</code> con
+          <code>TMS_PROVIDER=xray</code> o <code>jira</code>). La selección del tracker y sus
+          consecuencias están en <a href="tracker.html">Elegir tracker y TMS</a>, y la otra guía
+          completa es <a href="azure-devops.html">Azure DevOps</a>.
+        </p>
         <div class="meta-row">
           <span class="badge accent">Setup</span><span class="badge">Jira Cloud</span
           ><span class="badge">Xray Cloud</span>
@@ -51,11 +57,12 @@
 
       <h2 id="alcance">Alcance y modalidades</h2>
       <p>
-        Este repo trabaja con <strong>Jira Cloud</strong> y <strong>Xray Cloud</strong>. Jira guarda
-        las historias, los bugs y los work types de QA; Xray añade los tipos de issue de test
-        management (Test, Test Plan, Test Execution, Test Set y Precondition) y el registro de cada
-        ejecución. Las versiones Server y Data Center no están soportadas: la CLI de Xray y los
-        scripts de sincronización hablan solo con las APIs de Cloud.
+        Este repo trabaja con <strong>Jira Cloud</strong> y <strong>Xray Cloud</strong> cuando la
+        selección es <code>issue_tracker: jira</code> con <code>TMS_PROVIDER=xray</code>. Jira
+        guarda las historias, los bugs y los work types de QA; Xray añade los tipos de issue de
+        test management (Test, Test Plan, Test Execution, Test Set y Precondition) y el registro de
+        cada ejecución. Las versiones Server y Data Center no están soportadas: la CLI de Xray y
+        los scripts de sincronización hablan solo con las APIs de Cloud.
       </p>
       <p>
         Hay una segunda modalidad para proyectos sin licencia de Xray, llamada
@@ -412,6 +419,15 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><code>TMS_PROVIDER</code></td>
+              <td>
+                <code>xray</code> para Jira con Xray (esta guía), <code>jira</code> para Jira sin
+                Xray, <code>azure-devops</code> para el otro proveedor y <code>none</code> para un
+                proyecto sin TMS. Decide a dónde escribe <code>bun run test:sync</code>
+              </td>
+              <td>Sí, para el write-back</td>
+            </tr>
             <tr>
               <td><code>ATLASSIAN_EMAIL</code></td>
               <td>Email de tu cuenta de Atlassian</td>
@@ -777,8 +793,9 @@ project = PROJ AND issuetype = Test AND labels in (regression, smoke)</code></pr
 
       <footer class="doc-footer">
         <p>
-          Relacionado: <a href="index.html">Setup</a> · <a href="dbhub.html">DBHub</a> ·
-          <a href="openapi.html">OpenAPI</a>.
+          Relacionado: <a href="tracker.html">Elegir tracker y TMS</a> ·
+          <a href="azure-devops.html">Azure DevOps</a> · <a href="index.html">Setup</a> ·
+          <a href="dbhub.html">DBHub</a> · <a href="openapi.html">OpenAPI</a>.
         </p>
         <p>
           Fuentes que lee la IA:

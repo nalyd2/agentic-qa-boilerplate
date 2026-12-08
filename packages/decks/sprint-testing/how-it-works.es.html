@@ -357,7 +357,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Azure DevOps — grandes */
+  /* etiquetas tipo issue del tracker — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -437,7 +437,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="row wrap mt-l" style="gap:12px">
         <span class="chip"><span class="dot" style="background:var(--accent)"></span>Planning · Execution · Reporting</span>
         <span class="chip"><span class="dot" style="background:var(--good)"></span>Story · Bug · Sprint-wide</span>
-        <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>Azure DevOps = fuente de verdad</span>
+        <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>el tracker = fuente de verdad</span>
       </div>
     </div>
     <div class="notes">Deck del skill /sprint-testing: cómo la IA conduce el QA manual de un ticket durante el sprint. → para avanzar, S modo presentador, O overview, F pantalla completa.</div>
@@ -453,7 +453,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <span class="wchip"><b>single-issue</b> una Story o un Bug</span>
         <span class="wchip"><b>sprint-wide</b> el sprint N · 1 o N ejecutores</span>
         <span class="wchip">modo <b>preguntado</b> en Session Start</span>
-        <span class="wchip">← viene de <b>/shift-left-testing</b> (el ATP publicado en Azure DevOps, no el label solo, acorta el Planning)</span>
+        <span class="wchip">← viene de <b>/shift-left-testing</b> (el ATP publicado en el tracker, no el label solo, acorta el Planning)</span>
       </div>
       <div class="wrow">
         <div class="wnode stop"><span class="wn">Gate 0</span><div class="wt">Preflight</div><div class="wd">Probar env, creds, tools, TMS</div><div class="wg">RED bloqueante → STOP</div></div>
@@ -497,7 +497,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </table>
     <div class="grid g2 mt-m">
       <div class="card"><p class="lbl">La pregunta del modo, siempre</p><p class="small mt-s">Session Start pregunta: todo el backlog de QA del sprint (<span class="mono">sprint-wide</span>) o un issue (<span class="mono">single-issue</span>)? Un número de sprint es una pista, no una respuesta. Solo se saltea cuando el primer token de los argumentos nombra el modo: <span class="mono">/sprint-testing sprint-wide 12</span> · <span class="mono">/sprint-testing single-issue 12123</span>. En sprint-wide llega una segunda pregunta: un ejecutor o una flota?</p></div>
-      <div class="card card-accent"><p class="lbl">Alcance por WIQL, misma cadencia</p><p class="small mt-s">El sprint sale de una <b>WIQL</b> con los work types <span class="mono">coverable</span> que declara el proyecto, intersectada con lo que la instancia tiene (un tipo ausente se saltea con una nota, nunca bloquea). Cada issue paga los mismos <b>4 despachos</b>: Session Start → Planning → Execution → Reporting.</p></div>
+      <div class="card card-accent"><p class="lbl">Alcance por una query del tracker, misma cadencia</p><p class="small mt-s">El sprint sale de una <b>query del tracker</b> (WIQL en <span class="mono">azure-devops</span>, JQL en Jira) con los work types <span class="mono">coverable</span> que declara el proyecto, intersectada con lo que la instancia tiene (un tipo ausente se saltea con una nota, nunca bloquea). Cada issue paga los mismos <b>4 despachos</b>: Session Start → Planning → Execution → Reporting.</p></div>
     </div>
     <div class="notes">El modo no se infiere de cómo está escrita la invocación: «QA sprint 12» puede querer decir cualquiera de los dos. Solo sprint-wide crea el par de sesión del sprint y el STP; single-issue no crea ninguno de los dos. Se dice "issue" y no "story" porque bugs, defects, tech debt e improvements también son coverables, y no hay camino "inline" para un solo issue: los dos modos corren la misma secuencia de 4 subagentes. Un worker no pregunta: lo fija su brief. Una rutina sin brief frena y reporta.</div>
   </section>
@@ -515,7 +515,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tbody>
         <tr><td><b>Env alcanzable</b> (REQUIRED)</td><td><span class="mono">curl -sI {{WEB_URL}}</span> + API root: 2xx/3xx pasa; env muerto → STOP antes de escribir un solo plan</td></tr>
         <tr><td><b>Credenciales + roles</b> (REQUIRED)</td><td><span class="mono">.env</span> por entorno · un token por rol vía <span class="mono">bun run api:login</span></td></tr>
-        <tr><td><b>Azure DevOps + TMS</b> (REQUIRED)</td><td>carga <span class="mono">azure-devops MCP</span> · resuelve el proyecto y el plan de Azure DevOps</td></tr>
+        <tr><td><b>Tracker + TMS</b> (REQUIRED)</td><td>carga la herramienta del tracker seleccionado · resuelve su proyecto y su plan</td></tr>
         <tr><td><b>Por superficie</b> (según alcance)</td><td>OpenAPI MCP (solo schema) · DBHub MCP · Playwright · inbox que pueda <b>recibir</b> (magic-link)</td></tr>
       </tbody>
     </table>
@@ -579,7 +579,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <!-- 7. STAGE 1 FLUJO -->
   <section class="slide snug" data-title="Planning">
     <p class="kicker">Planning <span class="dim">(históricamente Stage 1)</span> · de los ACs a un plan ejecutable</p>
-    <h2 class="h2 md">Siete fases, del triage al <span class="grad">ATP</span> en Azure DevOps</h2>
+    <h2 class="h2 md">Siete fases, del triage al <span class="grad">ATP</span> en el tracker</h2>
     <table class="tt sm mt-m">
       <thead><tr><th>Fase</th><th>Qué produce</th></tr></thead>
       <tbody>
@@ -591,7 +591,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </tbody>
     </table>
     <div class="card mt-m"><p class="small"><b>Antes de autorar.</b> <span class="dim">Consulta <span class="mono">business-domain-context</span> (<span class="mono">bun run context:map business-domain-context</span>) para que ACs, outlines y títulos usen los términos canónicos; un término nuevo se <b>propone</b> por el refresh de esa skill, nunca se edita el mapa a mano. Una decisión de arquitectura de test difícil de revertir sale del plan a un ADR en <span class="mono">.context/ADR/</span> (S15).</span></p></div>
-    <div class="notes">El ATP es la spec del testing. Vive en Azure DevOps (S14): se escribe en el issue Test Plan (o en el custom field como fallback), se sincroniza hacia abajo y se relee; nunca se autora el .md local a mano.</div>
+    <div class="notes">El ATP es la spec del testing. Vive en el tracker (S14): se escribe en el issue Test Plan en Xray (o en el campo de la Story como fallback) o como comment estructurado en azure-devops, se sincroniza hacia abajo y se relee; nunca se autora el .md local a mano.</div>
   </section>
 
   <!-- 8. DOCTRINA DE DISEÑO -->
@@ -835,10 +835,10 @@ Reporting · líneas propias
   <!-- 16. SPRINT-WIDE + CHECKPOINTS -->
   <section class="slide" data-title="Sprint-wide">
     <p class="kicker">Modo sprint-wide · procesar el sprint entero</p>
-    <h2 class="h2 md">El plan es local, el <span class="grad">estado</span> vive en Azure DevOps</h2>
+    <h2 class="h2 md">El plan es local, el <span class="grad">estado</span> vive en el tracker</h2>
     <div class="grid g2 mt-s" style="align-items:start">
       <ul class="big tight tight">
-        <li>El alcance sale de una <b>WIQL</b> con los work types coverable que declara el proyecto.</li>
+        <li>El alcance sale de una <b>query del tracker</b> con los work types coverable que declara el proyecto.</li>
         <li>Local: el par de sesión de siempre en <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: <span class="mono">plan.md</span> (scope, waves, asignación) y <span class="mono">progress.md</span> (append-only).</li>
         <li>Loop con un ejecutor: primer issue <b>PENDING</b> de Wave 1 → los mismos 4 despachos → resumen → el siguiente, sin pausa. STOP en TOOL FAILURE · ⏸ en BUG_FOUND bloqueante.</li>
         <li><b>Cierre del sprint:</b> se crea el <span class="mono">STR: Sprint#{N}: Regression Testing</span> como recap, el STP se cierra y se revisan las filas abiertas del shift-right plan. Cada corrida de regresión del sprint deja su propio RTR, de <span class="mono">/regression-testing</span>.</li>
@@ -846,7 +846,7 @@ Reporting · líneas propias
       <div class="stack">
         <div class="card card-accent"><p class="lbl">El estado que ve el equipo = el STP</p><p class="small mt-s">La <b>descripción</b> lleva el plan estable (un escritor, read-first); los <b>comentarios</b>, el progreso append-only por issue cerrado. Si chocan con el ATR de una Story, <b>manda el ATR</b>.</p></div>
         <div class="card"><p class="lbl">Checkpoint por etapa (S11)</p><p class="small mt-s">Tras cada subagente, el orquestador anota la etapa en <span class="mono">progress.md</span>.</p></div>
-        <div class="card"><p class="lbl">Archive al cerrar</p><p class="small mt-s"><span class="mono">.session/…</span> → <span class="mono">.session/.archive/&lt;fecha&gt;-…</span> + resumen a memoria persistente. Lo que queda es Azure DevOps: STP, ATP, ATR, bugs.</p></div>
+        <div class="card"><p class="lbl">Archive al cerrar</p><p class="small mt-s"><span class="mono">.session/…</span> → <span class="mono">.session/.archive/&lt;fecha&gt;-…</span> + resumen a memoria persistente. Lo que queda es el tracker: STP, ATP, ATR, bugs.</p></div>
       </div>
     </div>
     <div class="notes">El par plan.md + progress.md es el mismo convenio que usan las demás workflow skills: andamiaje local, no entregable: nunca viaja a otra máquina. Lo que el equipo consulta es el STP en Azure DevOps. Phase 0 corre en dos alturas: una vez sobre sprint-N al entrar (cuánto avanzó el sprint) y otra por issue sobre sprint-N/KEY al entrar a cada uno, así el resume de un sprint interrumpido es fino: retoma el issue exacto y la etapa exacta.</div>
@@ -868,7 +868,7 @@ Reporting · líneas propias
       <div class="card"><p class="lbl">Worker</p><p class="small mt-s">single-issue sobre su KEY. Lo reconoce el token <span class="mono">fleet worker</span> del prompt y su brief, no las env vars. Sin checkpoints, sin saltear preflight ni sondas MCP, hasta <span class="mono">worker_done</span>.</p></div>
       <div class="card"><p class="lbl"><span class="mono">launch.txt</span>, siempre</p><p class="small mt-s">En <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: una línea autocontenida por issue, regenerado entero en cada ronda. Sin orquestador, abres N terminales y pegas una línea en cada una.</p></div>
     </div>
-    <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">Rondas ≠ waves.</b> <span class="dim">Una wave es un bucket de estado de Azure DevOps (qué issues son elegibles); una ronda es cuántos corren a la vez, hasta <span class="mono">orchestration.max_workers</span>, que es un tope y nunca el interruptor. Si no hay orquestador disponible, la skill no lo nombra: ni en el plan, ni en el preflight, ni en el ATR.</span></p></div>
+    <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">Rondas ≠ waves.</b> <span class="dim">Una wave es un bucket de estado del tracker (qué issues son elegibles); una ronda es cuántos corren a la vez, hasta <span class="mono">orchestration.max_workers</span>, que es un tope y nunca el interruptor. Si no hay orquestador disponible, la skill no lo nombra: ni en el plan, ni en el preflight, ni en el ATR.</span></p></div>
     <div class="notes">Fleet mode se enciende solo con dos condiciones: el modo es sprint-wide y el usuario respondió la pregunta de ejecutores con N. Con N=1 nada cambia, byte por byte. El gate de orquestación decide una sola cosa: quién abre las sesiones (el orquestador las lanza y supervisa, o el humano pega las líneas de launch.txt). Las decisiones humanas quedan con el conductor: pregunta el formato de TC una vez por batch y lo escribe en cada brief, y cada ronda cierra con un resumen y sigue la siguiente. El worker no crea estado de sprint, no acuña tokens y no corre syncs masivos; lo que necesitaría preguntar sale como ask al conductor. Canon: sprint-testing/references/fleet-conductor.md.</div>
   </section>
 
@@ -897,7 +897,7 @@ También la disparan frases como
 &gt; process sprint 5 · resume sprint testing</div>
       <div class="stack">
         <div class="card"><p class="lbl">El primer token decide</p><p class="small mt-s">Si el primer argumento nombra un modo, ese es el modo; si no, Session Start pregunta. Abrí el host tal cual (<span class="mono">claude</span>, <span class="mono">opencode</span>, <span class="mono">codex</span>, <span class="mono">pi</span> o su app): cada MCP lee <span class="mono">.env</span> por su cuenta.</p></div>
-        <div class="card"><p class="lbl">Se lee en Session Start</p><p class="small mt-s"><span class="mono">.agents/project.yaml</span> · catálogos Azure DevOps · mapas de contexto + MTP · el ticket vía <span class="mono">wit_work_item</span>. El <span class="mono">.env</span> no entra: la IA nunca lo abre.</p></div>
+        <div class="card"><p class="lbl">Se lee en Session Start</p><p class="small mt-s"><span class="mono">.agents/project.yaml</span> · catálogos del tracker · mapas de contexto + MTP · el ticket vía <span class="mono">[ISSUE_TRACKER_TOOL]</span>. El <span class="mono">.env</span> no entra: la IA nunca lo abre.</p></div>
         <div class="card card-accent"><p class="lbl">El humano conserva los juicios</p><p class="small mt-s">Modo · Story · triage · bugs · OK deferral · retry/skip/abort.</p></div>
       </div>
     </div>
@@ -930,7 +930,7 @@ También la disparan frases como
         <div class="card"><p class="lbl">Regression</p><p class="small mt-s"><span class="mono">/regression-testing</span>: suites en CI + veredicto GO / CAUTION / NO-GO.</p></div>
       </div>
       <div class="grid g2 mt-m">
-        <div class="card"><p class="lbl">Artefactos que deja un run</p><p class="small mt-s">ATP + ATR en Azure DevOps cerrados, ATS en designing para que /test-documentation lo cierre · STP vivo (solo sprint-wide) · QA comment · ticket transicionado · bugs clasificados y linkeados · carpeta PBI con <span class="mono">context.md</span> y <span class="mono">evidence/</span> · <span class="mono">test-session-memory.md</span> en <span class="mono">.session/sprint-testing/&lt;scope&gt;/</span> · sesión archivada.</p></div>
+        <div class="card"><p class="lbl">Artefactos que deja un run</p><p class="small mt-s">ATP + ATR en el tracker cerrados, ATS en designing para que /test-documentation lo cierre · STP vivo (solo sprint-wide) · QA comment · ticket transicionado · bugs clasificados y linkeados · carpeta PBI con <span class="mono">context.md</span> y <span class="mono">evidence/</span> · <span class="mono">test-session-memory.md</span> en <span class="mono">.session/sprint-testing/&lt;scope&gt;/</span> · sesión archivada.</p></div>
         <div class="card card-accent"><p class="lbl">Tres reglas de oro</p><p class="small mt-s"><b>1</b> El orden es ley: smoke antes de trifuerza, comment antes de transición. <b>2</b> Triage de todo: el veto gana, un FAIL no es auto-Critical. <b>3</b> Trazable o no ocurrió: la cascade TC→ATS→Story (el link ATS↔Story es el coverage; ATP/ATR son administrativos).</p></div>
       </div>
       <p class="small dim mt-m">Pruébalo: <span class="mono">/sprint-testing single-issue 12277</span> · ← → navegar · S presentador · O overview</p>

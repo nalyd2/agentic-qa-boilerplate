@@ -449,9 +449,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <section class="slide is-active" data-title="Portada">
     <p class="eyebrow" style="margin-bottom:20px">Agentic QA · Tooling</p>
     <h1 class="h1 anim-rise-in" data-anim="rise-in" style="font-size:86px;letter-spacing:-.02em">Las <span class="grad">herramientas</span> del harness</h1>
-    <p class="lede mt-m">Cómo una skill de flujo llega a Azure DevOps, a Azure DevOps Test Plans, al navegador o a la web sin conocer la sintaxis de ninguna herramienta: escribe una etiqueta, el repo la resuelve y la skill dueña de la herramienta pone el <b>cómo</b>.</p>
+    <p class="lede mt-m">Cómo una skill de flujo llega al tracker, al navegador o a la web sin conocer la sintaxis de ninguna herramienta: escribe una etiqueta, el repo la resuelve y la skill dueña de la herramienta pone el <b>cómo</b>.</p>
     <div class="row wrap mt-l" style="gap:12px">
-      <span class="chip"><span class="dot" style="background:var(--accent)"></span>Skills de utilidad: <span class="mono" style="font-size:17px">azure-devops</span> MCP · <span class="mono" style="font-size:17px">/playwright-cli</span></span>
+      <span class="chip"><span class="dot" style="background:var(--accent)"></span>Skills de utilidad: la <span class="mono" style="font-size:17px">herramienta</span> del tracker · <span class="mono" style="font-size:17px">/playwright-cli</span></span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span>Skills de comunidad: <span class="mono" style="font-size:17px">cli/install.ts</span></span>
       <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>Capacidades MCP, por sufijo</span>
     </div>
@@ -469,7 +469,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <span class="wf-arr">→</span>
       <div class="wf-node gate"><p class="n">agent-tool-resolution.md §6.5</p><p class="t">Carga la skill dueña</p><p class="c">antes de invocar el binario<br>gate duro, no sugerencia</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">Herramienta</p><p class="t">Ejecuta</p><p class="c">azure-devops (MCP) · playwright-cli<br>un MCP resuelto por sufijo</p></div>
+      <div class="wf-node"><p class="n">Herramienta</p><p class="t">Ejecuta</p><p class="c">la del tracker (MCP o CLI) · playwright-cli<br>resuelta desde la configuración</p></div>
     </div>
     <p class="wf-lane">Las tres familias que cubre este deck</p>
     <div class="wf-row">
@@ -486,15 +486,15 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Cada etiqueta tiene un <span class="grad">dueño</span></h2>
     <table class="tt tight mt-m">
       <tr><th style="width:250px">Etiqueta</th><th>Primario</th><th>Si falta</th></tr>
-      <tr><td class="mono">[ISSUE_TRACKER_TOOL]</td><td class="small">MCP <span class="mono">azure-devops</span>: Story, Bug, Epic, estados, comentarios, links (<span class="mono">wit_work_item</span>, <span class="mono">wit_query</span>, <span class="mono">wit_work_item_write</span>)</td><td class="small">ninguno: stop en el punto de uso (Regla #10)</td></tr>
-      <tr><td class="mono">[TMS_TOOL]</td><td class="small">MCP <span class="mono">azure-devops</span>: Test Plans, Test Suites y Test Cases (<span class="mono">testplan</span>, <span class="mono">testplan_test_case_write</span>, ...)</td><td class="small">sin fallback y sin REST: un inicio de sesión fallido = stop</td></tr>
+      <tr><td class="mono">[ISSUE_TRACKER_TOOL]</td><td class="small"><span class="mono">el tracker seleccionado</span>: Story, Bug, Epic, estados, comentarios, links. El MCP <span class="mono">azure-devops</span> (<span class="mono">wit_work_item</span>, <span class="mono">wit_query</span>, <span class="mono">wit_work_item_write</span>) o el stack de Jira (REST + <span class="mono">acli</span>)</td><td class="small">ninguno: stop en el punto de uso (Regla #10)</td></tr>
+      <tr><td class="mono">[TMS_TOOL]</td><td class="small"><span class="mono">el TMS seleccionado</span>: planes, suites y casos. Test Plans por el MCP <span class="mono">azure-devops</span> (<span class="mono">testplan</span>, <span class="mono">testplan_test_case_write</span>, ...) o Tests, Test Plans y Test Executions con <span class="mono">bun xray</span></td><td class="small">sin fallback y sin REST para el MCP: un inicio de sesión fallido = stop</td></tr>
       <tr><td class="mono">[AUTOMATION_TOOL]</td><td class="small"><span class="mono">/playwright-cli</span>, el único camino (no hay MCP de navegador)</td><td class="small">ninguno: stop en el punto de uso</td></tr>
       <tr><td class="mono">[DOCS_TOOL] · [WEB_SEARCH_TOOL]</td><td class="small">capacidades <span class="mono">library-docs</span> y <span class="mono">web-search</span>, por sufijo</td><td class="small"><span class="mono">WebSearch</span> / <span class="mono">WebFetch</span> solo si el usuario lo elige</td></tr>
       <tr><td class="mono">[ORCHESTRATION_TOOL]</td><td class="small"><span class="mono">/agent-orchestration</span>: workers, worktrees, runs, automations (si el binario <span class="mono">orca</span> está y el runtime responde)</td><td class="small">subagentes one-shot; las líneas de lanzamiento se pegan a mano en terminales</td></tr>
       <tr><td class="mono">[DB_TOOL] · [API_TOOL]</td><td class="small">capacidades <span class="mono">db</span> y <span class="mono">api-schema</span> (el schema); la ejecución de la API es <span class="mono">curl</span></td><td class="small">según §6 (<span class="mono">.agents/instructions/agent-tool-resolution.md</span>)</td></tr>
     </table>
     <p class="small dim mt-s"><span class="mono">/test-documentation</span> resuelve el TMS una vez (Phase 0) y el resto del flujo lo hereda; nunca se re-decide a mitad de camino. Tabla completa y vigente: §6, en <span class="mono">.agents/instructions/agent-tool-resolution.md</span>.</p>
-    <div class="notes">La misma etiqueta siempre va al mismo dueño: el MCP azure-devops, registrado una vez por harness. Si mañana cambia el tracker, cambia la resolución en .agents/instructions/agent-tool-resolution.md, no los skills de workflow.</div>
+    <div class="notes">La misma etiqueta siempre va al mismo dueño, y la configuración elige al dueño: el MCP azure-devops o el stack de Jira, nunca los dos. Si mañana cambia el tracker, cambia el valor de issue_tracker, no las skills de flujo.</div>
   </section>
 
   <!-- 4. AUTO-LOAD -->
@@ -511,6 +511,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <table class="tt tight">
           <tr><th>Herramienta</th><th>Qué se carga primero</th></tr>
           <tr><td class="mono">azure-devops (MCP)</td><td class="small">nada que instalar: viene declarado en cada config de host y se autentica solo</td></tr>
+          <tr><td class="mono">acli · bun xray</td><td class="small"><span class="mono">/xray-cli</span> para el TMS, <span class="mono">/jira-administration</span> para el sitio</td></tr>
           <tr><td class="mono">playwright-cli</td><td class="small"><span class="mono">/playwright-cli</span> + <span class="mono">/playwright-best-practices</span></td></tr>
           <tr><td class="mono">resend</td><td class="small"><span class="mono">/resend-cli</span></td></tr>
         </table>
@@ -520,14 +521,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="notes">El gate existe porque estas herramientas fallan en silencio o con errores engañosos. El skill es quien conoce esas trampas.</div>
   </section>
 
-  <!-- 5. AZURE DEVOPS MCP -->
-  <section class="slide compact" data-title="MCP azure-devops">
+  <!-- 5. LA HERRAMIENTA DEL TRACKER -->
+  <section class="slide compact" data-title="Tracker: azure-devops">
     <p class="kicker">El tracker y el TMS · 5 de 14</p>
-    <h2 class="h2">El MCP <span class="mono">azure-devops</span>: <span class="grad">un solo server</span> para tracker y TMS</h2>
+    <h2 class="h2">El MCP <span class="mono">azure-devops</span>: <span class="grad">un solo server</span> para el tracker y el paso de TMS</h2>
     <div class="grid g2 mt-m" style="gap:24px;align-items:start">
       <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">Qué es</p><p class="small mt-s">El server oficial de Microsoft <span class="mono">@azure-devops/mcp@2.11.1</span>, registrado como <span class="mono">azure-devops</span> en <span class="mono">.mcp.json</span>, <span class="mono">.pi/mcp.json</span>, <span class="mono">opencode.jsonc</span> y <span class="mono">.codex/config.toml</span>, y arrancado por <span class="mono">scripts/ado-mcp.ts</span>, que lee <span class="mono">AZURE_DEVOPS_ORG</span> y <span class="mono">AZURE_DEVOPS_AUTH</span> y no tiene lógica de auth.</p></div>
-        <div class="card"><p class="lbl">Dominios</p><p class="small mt-s"><span class="mono">core</span>, <span class="mono">work-items</span> y <span class="mono">test-plans</span>. Verifica la conexión con <span class="mono">core_list_projects</span>.</p></div>
+        <div class="card card-accent"><p class="lbl">Qué es</p><p class="small mt-s">Con <span class="mono">issue_tracker: azure-devops</span>, el repo declara el server oficial de Microsoft <span class="mono">@azure-devops/mcp@2.11.1</span>: registrado como <span class="mono">azure-devops</span> en <span class="mono">.mcp.json</span>, <span class="mono">.pi/mcp.json</span>, <span class="mono">opencode.jsonc</span> y <span class="mono">.codex/config.toml</span>, y arrancado por <span class="mono">scripts/ado-mcp.ts</span>, que lee <span class="mono">AZURE_DEVOPS_ORG</span> y <span class="mono">AZURE_DEVOPS_AUTH</span> y no tiene lógica de auth.</p></div>
+        <div class="card"><p class="lbl">El otro proveedor</p><p class="small mt-s">Con <span class="mono">issue_tracker: jira</span> las mismas dos etiquetas resuelven al stack de Jira: REST para los issues, <span class="mono">acli</span> para el sitio y <span class="mono">bun xray</span> para el TMS. La skill de flujo escribe la misma etiqueta en los dos casos.</p></div>
       </div>
       <div class="stack" style="gap:10px">
         <table class="tt tight">
@@ -541,7 +542,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         </table>
       </div>
     </div>
-    <div class="notes">Los nombres son los reales, sondeados del server en vivo. Cada herramienta recibe un parámetro action (get, list_comments, create, update, link, ...). En Claude Code el prefijo es mcp__azure-devops__. El MCP lee y escribe work items; nunca ejecuta la app bajo prueba.</div>
+    <div class="notes">Los nombres son los reales, sondeados del server en vivo, y son los del proveedor azure-devops: el proveedor de Jira se maneja con su propia CLI. Cada herramienta recibe un parámetro action (get, list_comments, create, update, link, ...). En Claude Code el prefijo es mcp__azure-devops__. El MCP lee y escribe work items; nunca ejecuta la app bajo prueba.</div>
   </section>
 
   <!-- 6. AUTH -->
@@ -562,7 +563,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <tr><td class="mono">AZURE_DEVOPS_AUTH</td><td class="small">interactive | azcli</td></tr>
           <tr><td class="mono">AZURE_DEVOPS_TEST_PLAN_ID</td><td class="small">Test Plan por defecto, opcional</td></tr>
         </table>
-        <p class="small dim">Ninguna es un secreto. La guía de setup es <span class="mono">docs/core/setup/azure-devops.html</span>.</p>
+        <p class="small dim">Ninguna es un secreto. La guía de setup de este proveedor es <span class="mono">docs/core/setup/azure-devops.html</span>; el proveedor de Jira guarda sus propias credenciales en <span class="mono">.env</span> (<span class="mono">ATLASSIAN_*</span>, <span class="mono">XRAY_*</span>).</p>
       </div>
     </div>
     <div class="notes">Si el inicio de sesión falla, aplica la Regla #10: stop, nombra la variable o el paso, sin workaround. Un valor secreto faltante no existe aquí porque no hay secreto.</div>
@@ -575,15 +576,15 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="wf-row mt-m">
       <div class="wf-node"><p class="n">1 · Playwright</p><p class="t">reports/atc_results.json</p><p class="c">una entrada por <span class="mono">@atc('12345')</span></p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node gate"><p class="n">2 · bun run test:sync</p><p class="t">adoSync.ts</p><p class="c">lanza scripts/ado-mcp.ts<br>por MCP stdio</p></div>
+      <div class="wf-node gate"><p class="n">2 · bun run test:sync</p><p class="t">cli/lib/tracker/sync.ts</p><p class="c">resuelve el ResultsPort seleccionado<br>un comando, cualquier proveedor</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">3 · En el Test Case</p><p class="t">Comentario estructurado</p><p class="c">wit_work_item_comment_write<br>+ adjunto opcional</p></div>
+      <div class="wf-node"><p class="n">3 · En el tracker</p><p class="t">Comentario / Test Execution</p><p class="c">wit_work_item_comment_write + adjunto<br>o un import de Xray</p></div>
     </div>
     <div class="grid g2 mt-m" style="gap:24px;align-items:start">
-      <div class="card card-accent"><p class="lbl" style="color:var(--warn)">La limitación, sin rodeos</p><p class="small mt-s">El MCP <b>no tiene herramienta</b> para crear Test Runs ni registrar Test Results (las peticiones upstream #851 y #1177 se cerraron sin una). Por eso el resultado vive como comentario en el Test Case, no como un Test Result nativo.</p></div>
+      <div class="card card-accent"><p class="lbl" style="color:var(--warn)">La limitación, sin rodeos (azure-devops)</p><p class="small mt-s">El MCP <b>no tiene herramienta</b> para crear Test Runs ni registrar Test Results (las peticiones upstream #851 y #1177 se cerraron sin una). Por eso el resultado vive como comentario en el Test Case, no como un Test Result nativo. Con Xray el mismo comando importa cada resultado a la Test Execution de la corrida.</p></div>
       <div class="card"><p class="lbl">Test Runs nativos</p><p class="small mt-s">Salen del pipeline de CI que publica el JUnit que Playwright ya emite. Este repo no tiene REST de reserva.</p></div>
     </div>
-    <div class="notes">buildAdoResultEntries(report) es pura y tiene tests unitarios; el cliente MCP es delgado. AUTO_SYNC=false por defecto: la corrida siempre deja atc_results.json, y el sync solo escribe con AUTO_SYNC=true o al correr test:sync a mano.</div>
+    <div class="notes">cli/lib/tracker/sync.ts arma un ResultDetail por caso y es pura y tiene tests unitarios; el puerto de cada proveedor es delgado. AUTO_SYNC=false por defecto: la corrida siempre deja atc_results.json, y el sync solo escribe con AUTO_SYNC=true o al correr test:sync a mano.</div>
   </section>
 
   <!-- 13. COMUNIDAD -->
@@ -754,11 +755,11 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </div>
       <div class="card">
         <p class="lbl">Quién las carga</p>
-        <p class="small mt-s"><a href="../sprint-testing/how-it-works.es.html"><span class="mono">/sprint-testing</span></a>: Azure DevOps y navegador.<br><a href="../test-documentation/how-it-works.es.html"><span class="mono">/test-documentation</span></a>: resuelve el TMS.<br><a href="../test-automation/how-it-works.es.html"><span class="mono">/test-automation</span></a>: navegador y buenas prácticas.<br><a href="../regression-testing/how-it-works.es.html"><span class="mono">/regression-testing</span></a>: la RTR y sus resultados.<br><a href="../git-flow-master/how-it-works.es.html"><span class="mono">/git-flow-master</span></a>: <span class="mono">azure-devops MCP</span> desde un commit o PR.</p>
+        <p class="small mt-s"><a href="../sprint-testing/how-it-works.es.html"><span class="mono">/sprint-testing</span></a>: el tracker y el navegador.<br><a href="../test-documentation/how-it-works.es.html"><span class="mono">/test-documentation</span></a>: resuelve el TMS.<br><a href="../test-automation/how-it-works.es.html"><span class="mono">/test-automation</span></a>: navegador y buenas prácticas.<br><a href="../regression-testing/how-it-works.es.html"><span class="mono">/regression-testing</span></a>: la RTR y sus resultados.<br><a href="../git-flow-master/how-it-works.es.html"><span class="mono">/git-flow-master</span></a>: la herramienta del tracker desde un commit o PR.</p>
       </div>
       <div class="card">
         <p class="lbl">Dónde leer más</p>
-        <p class="small mt-s"><span class="mono">docs/core/setup/azure-devops.html</span><br><span class="mono">scripts/ado-mcp.ts</span><br><span class="mono">agentic-qa-core/references/browser-sessions.md</span><br><span class="mono">agentic-qa-core/references/mcp-capabilities.md</span></p>
+        <p class="small mt-s"><span class="mono">docs/core/setup/tracker.html</span><br><span class="mono">docs/core/setup/azure-devops.html</span><br><span class="mono">docs/core/setup/jira-xray.html</span><br><span class="mono">agentic-qa-core/references/browser-sessions.md</span></p>
       </div>
     </div>
     <div class="card card-accent mt-m">
@@ -769,7 +770,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="notes">Fin del recorrido. Para un flujo concreto, seguí al deck de la skill de flujo que corresponda: ahí se ve en qué fase entra cada herramienta.</div>
   </section>
 
-  <div class="deck-footer"><span class="mono">tooling · azure-devops MCP · /playwright-cli · MCP</span><span class="slide-number" data-current="1" data-total="14"></span></div>
+  <div class="deck-footer"><span class="mono">tooling · el tracker (azure-devops o jira) · /playwright-cli · MCP</span><span class="slide-number" data-current="1" data-total="14"></span></div>
 </div>
 
 <!-- keyboard-nav hint (ported from defect-management deck) -->

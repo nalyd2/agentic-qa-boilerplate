@@ -357,7 +357,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       white-space:pre;background:#16161e;border:1px solid var(--border-strong);
       border-radius:14px;padding:24px 26px;color:#c0caf5;overflow:auto;box-shadow:var(--shadow)}
 
-  /* etiquetas tipo issue Azure DevOps — grandes */
+  /* etiquetas tipo issue del tracker — grandes */
   .tag{display:inline-block;padding:5px 14px;border-radius:8px;font-size:17px;font-weight:700;
        letter-spacing:.02em;border:1px solid transparent}
   .tag-test{background:rgba(122,162,247,.18);color:#9cc2ff;border-color:rgba(122,162,247,.5)}
@@ -437,7 +437,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="row wrap mt-l" style="gap:12px">
         <span class="chip"><span class="dot" style="background:var(--accent)"></span>Planning · Execution · Reporting</span>
         <span class="chip"><span class="dot" style="background:var(--good)"></span>Story · Bug · Sprint-wide</span>
-        <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>Azure DevOps = source of truth</span>
+        <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>the tracker = source of truth</span>
       </div>
     </div>
     <div class="notes">Deck for the /sprint-testing skill: how the AI drives the manual QA of a ticket during the sprint. → to advance, S presenter mode, O overview, F fullscreen.</div>
@@ -453,7 +453,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <span class="wchip"><b>single-issue</b> one Story or one Bug</span>
         <span class="wchip"><b>sprint-wide</b> sprint N · 1 or N executors</span>
         <span class="wchip"><b>asked</b> mode in Session Start</span>
-        <span class="wchip">← comes from <b>/shift-left-testing</b> (the ATP published in Azure DevOps, not the label alone, shortens Planning)</span>
+        <span class="wchip">← comes from <b>/shift-left-testing</b> (the ATP published in the tracker, not the label alone, shortens Planning)</span>
       </div>
       <div class="wrow">
         <div class="wnode stop"><span class="wn">Gate 0</span><div class="wt">Preflight</div><div class="wd">Probe env, creds, tools, TMS</div><div class="wg">blocking RED → STOP</div></div>
@@ -497,7 +497,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </table>
     <div class="grid g2 mt-m">
       <div class="card"><p class="lbl">The mode question, always</p><p class="small mt-s">Session Start asks: the whole QA backlog of the sprint (<span class="mono">sprint-wide</span>) or one issue (<span class="mono">single-issue</span>)? A sprint number is a hint, not an answer. It is skipped only when the first token of the arguments names the mode: <span class="mono">/sprint-testing sprint-wide 12</span> · <span class="mono">/sprint-testing single-issue 12123</span>. In sprint-wide a second question follows: one executor or a fleet?</p></div>
-      <div class="card card-accent"><p class="lbl">Scope by WIQL, same cadence</p><p class="small mt-s">The sprint comes from a <b>WIQL query</b> with the <span class="mono">coverable</span> work types the project declares, intersected with what the instance actually has (a missing type is skipped with a note, it never blocks). Every issue pays the same <b>4 dispatches</b>: Session Start → Planning → Execution → Reporting.</p></div>
+      <div class="card card-accent"><p class="lbl">Scope by a tracker query, same cadence</p><p class="small mt-s">The sprint comes from a <b>tracker query</b> (WIQL on <span class="mono">azure-devops</span>, JQL on Jira) with the <span class="mono">coverable</span> work types the project declares, intersected with what the instance actually has (a missing type is skipped with a note, it never blocks). Every issue pays the same <b>4 dispatches</b>: Session Start → Planning → Execution → Reporting.</p></div>
     </div>
     <div class="notes">The mode is not inferred from how the invocation is written: "QA sprint 12" can mean either one. Only sprint-wide creates the sprint session pair and the STP; single-issue creates neither. We say "issue" and not "story" because bugs, defects, tech debt and improvements are coverable too, and there is no "inline" path for a single issue: both modes run the same sequence of 4 subagents. A worker does not ask: its brief fixes the mode. A routine without a brief stops and reports.</div>
   </section>
@@ -515,7 +515,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tbody>
         <tr><td><b>Env reachable</b> (REQUIRED)</td><td><span class="mono">curl -sI {{WEB_URL}}</span> + API root: 2xx/3xx passes; dead env → STOP before writing a single plan</td></tr>
         <tr><td><b>Credentials + roles</b> (REQUIRED)</td><td><span class="mono">.env</span> per environment · one token per role via <span class="mono">bun run api:login</span></td></tr>
-        <tr><td><b>Azure DevOps + TMS</b> (REQUIRED)</td><td>loads <span class="mono">azure-devops MCP</span> · resolves the Azure DevOps project and plan</td></tr>
+        <tr><td><b>Tracker + TMS</b> (REQUIRED)</td><td>loads the selected tracker's tool · resolves its project and plan</td></tr>
         <tr><td><b>Per surface</b> (depending on scope)</td><td>OpenAPI MCP (schema only) · DBHub MCP · Playwright · an inbox that can <b>receive</b> (magic-link)</td></tr>
       </tbody>
     </table>
@@ -579,7 +579,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <!-- 7. STAGE 1 FLOW -->
   <section class="slide snug" data-title="Planning">
     <p class="kicker">Planning <span class="dim">(historically Stage 1)</span> · from ACs to an executable plan</p>
-    <h2 class="h2 md">Seven phases, from triage to the <span class="grad">ATP</span> in Azure DevOps</h2>
+    <h2 class="h2 md">Seven phases, from triage to the <span class="grad">ATP</span> in the tracker</h2>
     <table class="tt sm mt-m">
       <thead><tr><th>Phase</th><th>What it produces</th></tr></thead>
       <tbody>
@@ -591,7 +591,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </tbody>
     </table>
     <div class="card mt-m"><p class="small"><b>Before authoring.</b> <span class="dim">Consults <span class="mono">business-domain-context</span> (<span class="mono">bun run context:map business-domain-context</span>) so ACs, outlines and titles use the canonical terms; a new term is <b>proposed</b> through that skill's refresh, and the map is never edited by hand. A hard-to-reverse test architecture decision leaves the plan for an ADR in <span class="mono">.context/ADR/</span> (S15).</span></p></div>
-    <div class="notes">The ATP is the testing spec. It lives in Azure DevOps (S14): it is written into the Test Plan issue (or the custom field as a fallback), synced down and re-read; the local .md is never authored by hand.</div>
+    <div class="notes">The ATP is the testing spec. It lives in the tracker (S14): written into the Test Plan issue on Xray (the Story's field as a fallback) or as a structured comment on azure-devops, synced down and re-read; the local .md is never authored by hand.</div>
   </section>
 
   <!-- 8. DESIGN DOCTRINE -->
@@ -835,10 +835,10 @@ Reporting · its own lines
   <!-- 16. SPRINT-WIDE + CHECKPOINTS -->
   <section class="slide" data-title="Sprint-wide">
     <p class="kicker">Sprint-wide mode · processing the whole sprint</p>
-    <h2 class="h2 md">The plan is local, the <span class="grad">state</span> lives in Azure DevOps</h2>
+    <h2 class="h2 md">The plan is local, the <span class="grad">state</span> lives in the tracker</h2>
     <div class="grid g2 mt-s" style="align-items:start">
       <ul class="big tight tight">
-        <li>The scope comes from a <b>WIQL query</b> with the coverable work types the project declares.</li>
+        <li>The scope comes from a <b>tracker query</b> with the coverable work types the project declares.</li>
         <li>Local: the usual session pair in <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: <span class="mono">plan.md</span> (scope, waves, assignment) and <span class="mono">progress.md</span> (append-only).</li>
         <li>Loop with one executor: first <b>PENDING</b> issue of Wave 1 → the same 4 dispatches → summary → the next one, with no pause. STOP on TOOL FAILURE · ⏸ on blocking BUG_FOUND.</li>
         <li><b>Sprint close:</b> the <span class="mono">STR: Sprint#{N}: Regression Testing</span> is created as a recap, the STP is closed and open shift-right plan rows are checked. Each regression run of the sprint leaves its own RTR, from <span class="mono">/regression-testing</span>.</li>
@@ -846,7 +846,7 @@ Reporting · its own lines
       <div class="stack">
         <div class="card card-accent"><p class="lbl">The state the team sees = the STP</p><p class="small mt-s">The <b>description</b> carries the stable plan (one writer, read-first); the <b>comments</b>, the append-only progress per closed issue. If they clash with a Story's ATR, <b>the ATR wins</b>.</p></div>
         <div class="card"><p class="lbl">Checkpoint per stage (S11)</p><p class="small mt-s">After each subagent, the orchestrator records the stage in <span class="mono">progress.md</span>.</p></div>
-        <div class="card"><p class="lbl">Archive on close</p><p class="small mt-s"><span class="mono">.session/…</span> → <span class="mono">.session/.archive/&lt;date&gt;-…</span> + summary to persistent memory. What remains is Azure DevOps: STP, ATP, ATR, bugs.</p></div>
+        <div class="card"><p class="lbl">Archive on close</p><p class="small mt-s"><span class="mono">.session/…</span> → <span class="mono">.session/.archive/&lt;date&gt;-…</span> + summary to persistent memory. What remains is the tracker: STP, ATP, ATR, bugs.</p></div>
       </div>
     </div>
     <div class="notes">The plan.md + progress.md pair is the same convention the other workflow skills use: local scaffolding, not a deliverable: it never travels to another machine. What the team consults is the STP in Azure DevOps. Phase 0 runs at two levels: once on sprint-N on entry (how far the sprint has come) and again per issue on sprint-N/KEY when entering each one, so resuming an interrupted sprint is fine-grained: it picks up the exact issue and the exact stage.</div>

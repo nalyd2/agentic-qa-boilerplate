@@ -6,7 +6,7 @@
     <title>Setup</title>
     <meta
       name="description"
-      content="Guías para conectar el repo con Azure DevOps, con la base de datos (DBHub) y con la API (OpenAPI)."
+      content="Guías para elegir y conectar el tracker (Jira y Xray o Azure DevOps), la base de datos (DBHub) y la API (OpenAPI)."
     />
     <meta name="docs-section-title" content="Setup" />
     <meta name="docs-order" content="20" />
@@ -20,12 +20,28 @@
         <h1>Setup</h1>
         <p class="lede">
           Tres conexiones que el repo necesita para trabajar con datos reales: el tracker, la base
-          de datos y la API. Cada guía dice qué configurar, cómo comprobarlo y qué hacer cuando
-          falla.
+          de datos y la API. El tracker es una elección entre proveedores; el resto son conexiones
+          fijas. Cada guía dice qué configurar, cómo comprobarlo y qué hacer cuando falla.
         </p>
       </header>
 
       <div class="cards">
+        <a class="card" href="tracker.html">
+          <span class="badge accent">Tracker + TMS</span>
+          <h3>Elegir tracker y TMS</h3>
+          <p>
+            Las dos claves de la selección, qué necesita cada proveedor y qué cambia al cambiar de
+            uno a otro. Empieza aquí: las dos guías siguientes son el paso a paso de un proveedor.
+          </p>
+        </a>
+        <a class="card" href="jira-xray.html">
+          <span class="badge accent">Tracker + TMS</span>
+          <h3>Jira y Xray</h3>
+          <p>
+            Jira Cloud con la app Xray: work types, workflows, credenciales, catálogos locales con
+            <code>bun run jira:check</code> y la CLI <code>bun xray</code>.
+          </p>
+        </a>
         <a class="card" href="azure-devops.html">
           <span class="badge accent">Tracker + TMS</span>
           <h3>Azure DevOps</h3>

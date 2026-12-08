@@ -109,8 +109,8 @@
       </div>
       <p>
         Las tres comparten el mismo combustible: las variables de
-        <code>.agents/project.yaml</code> (nombre del proyecto, URLs por entorno, organización y
-        proyecto de Azure DevOps). El agente las lee al empezar la sesión y resuelve los
+        <code>.agents/project.yaml</code> (nombre del proyecto, URLs por entorno, el tracker elegido
+        y, con Jira, el host del sitio). El agente las lee al empezar la sesión y resuelve los
         placeholders <code>{{VAR}}</code> antes de actuar.
       </p>
       <div class="callout tip">
@@ -299,21 +299,25 @@ bun setup</code></pre>
           <strong>Credenciales</strong>
           <p>
             Dónde viven los secretos: <code>.env</code> (por defecto) o un gestor (1Password, opción
-            avanzada). Luego las variables que usan los MCPs. Azure DevOps no pide ningún secreto:
-            el inicio de sesión lo hace el propio MCP. Un secreto que escribes en la página va
-            enmascarado y solo llega a <code>.env</code>.
+            avanzada). Luego las variables que usa cada MCP y las del proveedor de tracker que
+            elijas. Un secreto que escribes en la página va enmascarado y solo llega a
+            <code>.env</code>.
           </p>
         </li>
         <li>
-          <strong>Azure DevOps</strong>
+          <strong>Tracker y TMS</strong>
           <p>
-            Pide la organización y el proyecto (<code>AZURE_DEVOPS_ORG</code> y
-            <code>AZURE_DEVOPS_PROJECT</code>) y el método de inicio de sesión (<code
-              >interactive</code
-            >
-            o <code>azcli</code>). No guarda ningún token: el primer inicio de sesión ocurre en el
-            navegador, la primera vez que el agente usa el MCP <code>azure-devops</code>. La guía
-            está en <a href="setup/azure-devops.html">Setup</a>.
+            Pregunta qué tracker usas (<code>issue_tracker</code>: <code>jira</code>,
+            <code>azure-devops</code>, <code>github</code> o <code>none</code>) y ofrece solo las
+            variables de ese proveedor. Con Azure DevOps pide la organización y el proyecto
+            (<code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code>) y el método de
+            inicio de sesión (<code>interactive</code> o <code>azcli</code>), y no guarda ningún
+            token: el primer inicio de sesión ocurre en el navegador la primera vez que el agente
+            usa el MCP <code>azure-devops</code>. Con Jira pide la URL del sitio y las claves de
+            Atlassian. La selección está en
+            <a href="setup/tracker.html">Elegir tracker y TMS</a>, y el paso a paso en
+            <a href="setup/azure-devops.html">Azure DevOps</a> y
+            <a href="setup/jira-xray.html">Jira y Xray</a>.
           </p>
         </li>
         <li>
@@ -403,8 +407,8 @@ bun setup</code></pre>
         </p>
       </div>
       <p>
-        Las conexiones con datos reales (Azure DevOps, la base de datos, la API) tienen su propia
-        guía en <a href="setup/index.html">Setup</a>.
+        Las conexiones con datos reales (el tracker, la base de datos y la API) tienen su propia
+        guía en <a href="setup/index.html">Setup</a>, empezando por la elección del tracker.
       </p>
 
       <h2 id="credenciales">Credenciales y arranque del agente</h2>
@@ -442,7 +446,8 @@ bun setup</code></pre>
               </td>
               <td>
                 <code>project.project_name</code>, URLs por entorno,
-                <code>issue_tracker</code> (<code>azure-devops</code>)
+                <code>issue_tracker</code> (<code>jira</code>, <code>azure-devops</code>,
+                <code>github</code> o <code>none</code>)
               </td>
             </tr>
             <tr>
@@ -459,9 +464,10 @@ bun setup</code></pre>
         </table>
       </div>
       <p>
-        Azure DevOps no tiene secretos en <code>.env</code>: solo el nombre de la organización, el
-        proyecto y el método de inicio de sesión. Ningún PAT ni token se guarda en el repo; el MCP
-        gestiona el inicio de sesión.
+        Con Azure DevOps el tracker no tiene secretos en <code>.env</code>: solo el nombre de la
+        organización, el proyecto y el método de inicio de sesión. Ningún PAT ni token se guarda en
+        el repo; el MCP gestiona el inicio de sesión. Con Jira sí hay secretos, y son los de
+        Atlassian y Xray: viven en <code>.env</code> como cualquier otro.
       </p>
 
       <h3 id="modelo-env">Cómo llega cada credencial a cada harness</h3>
@@ -1468,9 +1474,13 @@ MCP azure-devops · /playwright-cli · otros MCPs  --&gt;  ejecuta y reporta</co
         </a>
         <div class="card">
           <span class="badge accent">Setup</span>
-          <h3><a href="setup/index.html">Conectar Azure DevOps, la base de datos y la API</a></h3>
+          <h3>
+            <a href="setup/index.html">Elegir el tracker y conectar la base de datos y la API</a>
+          </h3>
           <p>
-            Las tres guías: <a href="setup/azure-devops.html">Azure DevOps</a>,
+            La elección y sus guías: <a href="setup/tracker.html">Elegir tracker y TMS</a>,
+            <a href="setup/azure-devops.html">Azure DevOps</a>,
+            <a href="setup/jira-xray.html">Jira y Xray</a>,
             <a href="setup/dbhub.html">DBHub</a> y <a href="setup/openapi.html">OpenAPI</a>.
           </p>
         </div>

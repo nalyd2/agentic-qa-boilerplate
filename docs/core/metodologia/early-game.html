@@ -562,12 +562,13 @@
               <td>La pata API de la Trifuerza. El boilerplate usa OpenAPI MCP + curl.</td>
             </tr>
             <tr>
-              <td>Azure DevOps (o tracker equivalente)</td>
+              <td>Tracker (Jira o Azure DevOps)</td>
               <td><span class="badge">Client-controlled</span></td>
               <td>
-                El IQL exige un workflow con sus estados y transiciones. Solo Azure DevOps está
-                implementado (vía el MCP <code>azure-devops</code>); otro tracker es trabajo de
-                adaptación que se evalúa al inicio.
+                El IQL exige un workflow con sus estados y transiciones. El repo sirve dos
+                proveedores y la selección es configuración: Jira con Xray y Azure DevOps, cada uno
+                con su adaptador detrás del mismo puerto. Otro tracker es trabajo de adaptación que
+                se evalúa al inicio.
               </td>
             </tr>
             <tr>

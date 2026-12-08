@@ -3,24 +3,27 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Manual de uso: comandos y herramientas MCP</title>
+    <title>Manual de uso: comandos y el tracker seleccionado</title>
     <meta
       name="description"
-      content="Manual de uso del repo adaptado a Azure DevOps: qué comando ejecutar para cada tarea, cuándo usarlo, qué herramienta MCP corresponde a cada lectura o escritura del tracker, y qué hacer cuando algo falla."
+      content="Manual de uso del repo: qué comando ejecutar para cada tarea, cuándo usarlo, qué herramienta del tracker seleccionado corresponde a cada lectura o escritura (Azure DevOps o Jira/Xray), y qué hacer cuando algo falla."
     />
     <meta name="docs-order" content="20" />
+    <meta name="docs-section-title" content="Manual de uso" />
     <link rel="stylesheet" href="../assets/docs.css" />
     <script src="../assets/docs.js"></script>
   </head>
   <body>
     <article class="doc">
       <header class="doc-header">
-        <nav class="breadcrumbs"><span>Azure DevOps</span><span>Manual de uso</span></nav>
+        <nav class="breadcrumbs"><span>Manual de uso</span></nav>
         <h1>Manual de uso: comandos y herramientas</h1>
         <p class="lede">
-          Qué ejecutar para cada tarea y qué herramienta del servidor MCP hace cada lectura o
-          escritura en Azure DevOps. Si buscás la conexión inicial (organización, primer inicio de
-          sesión, variables), está en <a href="../core/setup/azure-devops.html">Azure DevOps</a>.
+          Qué ejecutar para cada tarea y qué herramienta del tracker hace cada lectura o escritura.
+          El repo sirve más de un tracker: cada sección que cambia entre proveedores trae las dos
+          versiones, y las guías de conexión son <a href="../core/setup/azure-devops.html">Azure
+          DevOps</a> y <a href="../core/setup/jira-xray.html">Jira y Xray</a>, con la selección en
+          <a href="../core/setup/tracker.html">Elegir tracker y TMS</a>.
         </p>
         <div class="meta-row">
           <span class="badge accent">Manual</span><span class="badge">CLI</span
@@ -32,19 +35,20 @@
         <strong>En esta página</strong>
         <ol>
           <li><a href="#quien">Quién hace qué</a></li>
+          <li><a href="#proveedores">El tracker es una elección</a></li>
           <li><a href="#arranque">Arranque: de cero a un test corriendo</a></li>
           <li><a href="#comandos">Comandos por objetivo</a></li>
           <li><a href="#mcp">Herramientas MCP y cuándo usar cada una</a></li>
           <li><a href="#atc">Agregar un caso: la convención @atc</a></li>
           <li><a href="#escenarios">Qué usar en cada escenario</a></li>
-          <li><a href="#limites">Lo que el MCP no puede hacer</a></li>
+          <li><a href="#limites">Lo que el tracker no puede hacer</a></li>
           <li><a href="#problemas">Errores frecuentes</a></li>
         </ol>
       </nav>
 
       <h2 id="quien">Quién hace qué</h2>
       <p>
-        Tres actores, tres formas de tocar Azure DevOps. Confundirlos es el origen de casi todos los
+        Tres actores, tres formas de tocar el tracker. Confundirlos es el origen de casi todos los
         errores de uso.
       </p>
       <table>
@@ -59,12 +63,14 @@
           <tr>
             <td><strong>El agente</strong> (Claude, OpenCode, Codex, Pi)</td>
             <td>
-              Servidor MCP <code>azure-devops</code>, arrancado por <code>scripts/ado-mcp.ts</code>
+              La herramienta del proveedor seleccionado: el servidor MCP
+              <code>azure-devops</code> (arrancado por <code>scripts/ado-mcp.ts</code>) o el stack
+              de Jira (REST y la CLI <code>bun xray</code>)
             </td>
             <td>
-              Leer historias, bugs y Test Plans; crear o actualizar Test Cases; comentar, vincular y
-              adjuntar evidencia; registrar resultados. Todo lo que pedís en lenguaje natural pasa
-              por acá.
+              Leer historias, bugs y planes; crear o actualizar casos de prueba; comentar, vincular
+              y adjuntar evidencia; registrar resultados. Todo lo que pedís en lenguaje natural
+              pasa por acá.
             </td>
           </tr>
           <tr>
@@ -78,16 +84,73 @@
           <tr>
             <td><strong>CI</strong></td>
             <td>
-              GitHub Actions: <code>azure/login</code> OIDC + <code>AZURE_DEVOPS_AUTH=azcli</code>
+              GitHub Actions, con las credenciales del proveedor que selecciona
+              <code>vars.TMS_PROVIDER</code>: <code>azure/login</code> OIDC con
+              <code>AZURE_DEVOPS_AUTH=azcli</code>, o los secretos de Atlassian y Xray
             </td>
             <td>Correr la suite y registrar resultados sin que nadie inicie sesión a mano.</td>
           </tr>
         </tbody>
       </table>
       <p>
-        El repo <strong>no guarda tokens</strong>: el inicio de sesión es del servidor MCP. Los
-        métodos <code>pat</code>, <code>envvar</code> y <code>env</code> están rechazados a
-        propósito en el lanzador.
+        Con <strong>Azure DevOps</strong> el repo <strong>no guarda tokens</strong>: el inicio de
+        sesión es del servidor MCP, y los métodos <code>pat</code>, <code>envvar</code> y
+        <code>env</code> están rechazados a propósito en el lanzador. Con <strong>Jira</strong> las
+        credenciales son <code>ATLASSIAN_EMAIL</code> y <code>ATLASSIAN_API_TOKEN</code>, más las de
+        Xray, y viven en <code>.env</code> como cualquier otro secreto: se usan por nombre, nunca
+        por valor.
+      </p>
+
+      <h2 id="proveedores">El tracker es una elección</h2>
+      <p>
+        Los comandos de esta página son los mismos con cualquier proveedor; lo que cambia es quién
+        recibe la lectura y la escritura. La selección vive en dos claves:
+        <code>issue_tracker</code> en <code>.agents/project.yaml</code>
+        (<code>jira</code>, <code>azure-devops</code>, <code>github</code> o <code>none</code>) y
+        <code>TMS_PROVIDER</code> en <code>.env</code> (<code>xray</code>, <code>jira</code>,
+        <code>azure-devops</code> o <code>none</code>). Los consumidores preguntan al puerto
+        (<code>cli/lib/tracker/</code>) y nunca a la marca.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Tarea</th>
+            <th>Proveedor <code>azure-devops</code></th>
+            <th>Proveedor <code>jira</code> (con Xray o sin él)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Leer una historia o un bug</td>
+            <td>Herramientas <code>wit_*</code> del MCP</td>
+            <td>REST de Jira a través del stack restaurado; <code>acli</code> para operaciones de administración</td>
+          </tr>
+          <tr>
+            <td>Crear un caso de prueba</td>
+            <td><code>testplan_test_case_write</code></td>
+            <td><code>bun xray test create</code> con Xray, o el work type <code>Test</code> del proyecto</td>
+          </tr>
+          <tr>
+            <td>Agrupar los casos de una historia</td>
+            <td>Una Test Suite del plan (<code>testplan_test_suite_write</code>)</td>
+            <td>Un Test Set de Xray, o el enlace <code>tests</code> al issue del plan</td>
+          </tr>
+          <tr>
+            <td>Registrar el resultado de una corrida</td>
+            <td>Un comentario estructurado en el Test Case</td>
+            <td>Un import de resultados a una Test Execution, o el campo <code>test_status</code></td>
+          </tr>
+          <tr>
+            <td>Adjuntar evidencia</td>
+            <td><code>wit_work_item_attachment_upload</code> y <code>…_link</code></td>
+            <td>Adjunto del issue</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        El porqué de cada diferencia y lo que se configura en cada sitio está en
+        <a href="../core/setup/tracker.html">Elegir tracker y TMS</a>. Esta página asume que ya
+        elegiste uno.
       </p>
 
       <h2 id="arranque">Arranque: de cero a un test corriendo</h2>
@@ -95,23 +158,26 @@
         <li><code>bun install</code> — dependencias (incluye el cliente MCP).</li>
         <li>
           <code>bun run setup</code> — preflight + instalador: escribe la configuración no secreta y
-          deja el repo listo. Si pedís la organización y el proyecto de Azure DevOps, son
-          <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code>.
+          deja el repo listo. Pregunta qué tracker usas: con Azure DevOps pide
+          <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code>, y con Jira la URL del
+          sitio y las claves de Atlassian.
         </li>
         <li>
           <code>bun run pw:install</code> — navegador de Playwright para los tests de UI y e2e.
         </li>
         <li>
           <code>bun run setup:doctor</code> — veredicto de salud. Tiene que decir
-          <em>MCP parity (5 servers x 4 harnesses) [ok]</em> y, cuando ya configuraste la
-          organización, dejar de avisar sobre <code>AZURE_DEVOPS_ORG</code>.
+          <em>MCP parity (5 servers x 4 harnesses) [ok]</em> y, cuando ya configuraste el proveedor
+          de tu tracker, dejar de avisar sobre las variables de ese proveedor.
         </li>
         <li><code>bun run test:smoke</code> — primera corrida real: UI + API de humo.</li>
       </ol>
       <p class="note">
-        La primera vez que el agente toque Azure DevOps, el servidor MCP abre el navegador para que
-        inicies sesión con tu cuenta Microsoft. Eso se hace <strong>una vez por máquina</strong> y
-        no genera ningún archivo de credenciales en el repo.
+        La primera vez que el agente toque el tracker, cada proveedor se autentica a su manera: con
+        Azure DevOps el servidor MCP abre el navegador para que inicies sesión con tu cuenta
+        Microsoft, y con Jira las credenciales se leen de <code>.env</code>. En Azure DevOps eso se
+        hace <strong>una vez por máquina</strong> y no genera ningún archivo de credenciales en el
+        repo; en Jira no hay sesión que guardar.
       </p>
 
       <h2 id="comandos">Comandos por objetivo</h2>
@@ -193,7 +259,7 @@
         </tbody>
       </table>
 
-      <h3>Registrar resultados en Azure DevOps</h3>
+      <h3>Registrar resultados en el tracker</h3>
       <table>
         <thead>
           <tr>
@@ -206,13 +272,16 @@
           <tr>
             <td><code>bun run test:sync</code></td>
             <td>
-              Toma <code>reports/atc_results.json</code> y registra cada resultado en su Test Case
-              por MCP (comentario estructurado; sin duplicados por run).
+              Toma <code>reports/atc_results.json</code> y registra cada resultado en el tracker que
+              la configuración seleccionó: un comentario estructurado en el Test Case (Azure
+              DevOps), un import a la Test Execution (
+              <code>TMS_PROVIDER=xray</code>) o el campo <code>test_status</code> del issue
+              (<code>TMS_PROVIDER=jira</code>). Sin duplicados por run.
             </td>
             <td>
               Después de una corrida, cuando querés que el estado quede en el tracker. Requiere
-              <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=azure-devops</code>; sin eso avisa
-              <code>[SKIP]</code> y sale 0.
+              <code>AUTO_SYNC=true</code> y un <code>TMS_PROVIDER</code> que no sea
+              <code>none</code>; sin eso avisa <code>[SKIP]</code> y sale 0.
             </td>
           </tr>
           <tr>
@@ -425,10 +494,20 @@
         </tbody>
       </table>
 
-      <h2 id="mcp">Herramientas MCP y cuándo usar cada una</h2>
+      <h2 id="mcp">Herramientas del tracker y cuándo usar cada una</h2>
       <p>
-        El agente las recibe con el prefijo del servidor (<code>mcp__azure-devops__</code>). No
-        inventes nombres: si una herramienta no está en esta lista, no existe en este servidor.
+        El agente no elige la herramienta: la resuelve desde la configuración. Con el proveedor
+        <code>azure-devops</code> recibe las herramientas del servidor MCP con el prefijo
+        <code>mcp__azure-devops__</code>, y la lista de abajo es la suya. Con el proveedor
+        <code>jira</code> usa el stack de Jira: REST para leer y escribir, <code>acli</code> para la
+        administración del sitio y <code>bun xray</code> para el TMS. No inventes nombres: si una
+        herramienta no está en esta lista, no existe en este proveedor.
+      </p>
+      <p class="note">
+        Las tablas siguientes describen el proveedor <code>azure-devops</code>. Para el proveedor de
+        Jira, la sintaxis de la CLI está en <code>.agents/skills/xray-cli/SKILL.md</code> y en
+        <code>bun xray --help</code>; los comandos de administración del sitio son los
+        <code>bun run jira:*</code>.
       </p>
 
       <h3>Proyectos</h3>
@@ -594,15 +673,18 @@
 
       <h2 id="atc">Agregar un caso: la convención <code>@atc</code></h2>
       <p>
-        El id de un <code>@atc</code> es el <strong>id del Test Case</strong> en Azure DevOps, un
-        entero: <code>@atc('12345')</code>. Nunca claves tipo <code>PROJ-123</code>.
+        El id de un <code>@atc</code> es el <strong>id del caso</strong> en el tracker, y su forma
+        la pone el proveedor: un entero en Azure DevOps (<code>@atc('12345')</code>, el id del Test
+        Case) y una clave de issue en Jira (<code>@atc('PROJ-123')</code>, la del Test o del issue
+        del caso). La convención es la misma; el vocabulario del id, no.
       </p>
       <ol>
         <li>
-          Creá el Test Case en el plan del proyecto (el agente lo hace con
-          <code>testplan_test_case_write</code>).
+          Creá el caso en el plan del proyecto con la herramienta del proveedor seleccionado
+          (<code>testplan_test_case_write</code> en Azure DevOps, <code>bun xray test create</code> o
+          el work type <code>Test</code> en Jira).
         </li>
-        <li>Anotá el id que devuelve Azure DevOps.</li>
+        <li>Anotá el id o la clave que devuelve el tracker.</li>
         <li>
           Envolvé el método con <code>@atc('&lt;id&gt;')</code> y dejá el artefacto de documentación
           enlazado con <code>tests</code>.
@@ -687,12 +769,18 @@
           </tr>
         </tbody>
       </table>
+      <p class="note">
+        Los nombres de herramienta de esta tabla son los del proveedor <code>azure-devops</code>. Con
+        el proveedor de Jira, la misma tarea se hace con el stack de Jira y <code>bun xray</code>
+        (ver <a href="#mcp">Herramientas del tracker</a>).
+      </p>
 
-      <h2 id="limites">Lo que el MCP no puede hacer</h2>
+      <h2 id="limites">Lo que el tracker no puede hacer</h2>
       <p>
-        El servidor oficial
-        <strong>no expone herramientas para crear Test Runs ni para registrar Test Results</strong>.
-        No es una decisión de este repo: no existe la herramienta. Por eso:
+        Cada proveedor tiene su límite, y ninguno es una decisión de este repo. Con
+        <strong>Azure DevOps</strong>, el servidor oficial
+        <strong>no expone herramientas para crear Test Runs ni para registrar Test Results</strong>:
+        no existe la herramienta. Por eso:
       </p>
       <ul>
         <li>
@@ -710,6 +798,12 @@
           documento que prometa “crear un Test Run por MCP” está equivocado.
         </li>
       </ul>
+      <p>
+        Con <strong>Jira y Xray</strong> el límite es el contrario: el import sí escribe resultados
+        reales, en la <strong>Test Execution</strong> que le indiques. Lo que no puede hacer es
+        crearla por vos sin una clave: <code>STP_EXECUTION_KEY</code> (o la entrada de la corrida)
+        nombra la ejecución donde se importan los resultados, y nunca la clave de un plan.
+      </p>
 
       <h2 id="problemas">Errores frecuentes</h2>
       <table>
@@ -750,8 +844,26 @@
             <td><code>test:sync</code> imprime <code>[SKIP]</code></td>
             <td><code>AUTO_SYNC</code> o <code>TMS_PROVIDER</code> no habilitan el envío</td>
             <td>
-              <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=azure-devops</code>. Es a propósito:
+              <code>AUTO_SYNC=true</code> y el <code>TMS_PROVIDER</code> del proveedor que elegiste
+              (<code>azure-devops</code>, <code>xray</code> o <code>jira</code>). Es a propósito:
               sin eso, la suite nunca escribe en el tracker.
+            </td>
+          </tr>
+          <tr>
+            <td>La API de Jira o de Xray responde 401</td>
+            <td>Las credenciales de <code>.env</code> no cargaron o no son de ese sitio</td>
+            <td>
+              Revisa los nombres (<code>ATLASSIAN_EMAIL</code>, <code>ATLASSIAN_API_TOKEN</code>,
+              <code>XRAY_CLIENT_ID</code>, <code>XRAY_CLIENT_SECRET</code>) y reinicia la sesión: los
+              valores se leen al arrancar.
+            </td>
+          </tr>
+          <tr>
+            <td>La API responde 404 en Jira</td>
+            <td>El host del sitio no es el que se está usando</td>
+            <td>
+              Comprueba el host con <code>bun run --silent jira:url</code>: la fuente de verdad es
+              <code>issue_tracker.atlassian_url</code> en <code>.agents/project.yaml</code>.
             </td>
           </tr>
           <tr>
@@ -779,13 +891,18 @@
       <footer class="doc-footer">
         <p>
           Fuentes: <code>.agents/project.yaml</code>, <code>scripts/ado-mcp.ts</code>,
-          <code>tests/utils/adoSync.ts</code>, <code>.agents/skills/</code> y los
-          <code>--help</code> de <code>evidence</code>, <code>board</code> y
-          <code>context:coverage</code>. Conexión inicial:
-          <a href="../core/setup/azure-devops.html">Azure DevOps</a>. Documentación oficial del
-          servidor:
+          <code>cli/lib/tracker/</code>, <code>.agents/skills/</code> y los <code>--help</code> de
+          <code>evidence</code>, <code>board</code> y <code>context:coverage</code>. Conexión
+          inicial: <a href="../core/setup/tracker.html">Elegir tracker y TMS</a>,
+          <a href="../core/setup/jira-xray.html">Jira y Xray</a> y
+          <a href="../core/setup/azure-devops.html">Azure DevOps</a>. Documentación oficial de los
+          proveedores:
           <a href="https://github.com/microsoft/azure-devops-mcp" target="_blank" rel="noopener"
             >azure-devops-mcp</a
+          >
+          y
+          <a href="https://docs.getxray.app/display/XRAYCLOUD" target="_blank" rel="noopener"
+            >Xray Cloud</a
           >.
         </p>
       </footer>

@@ -442,7 +442,7 @@ table.tbl .mono{font-size:13px}
     <div class="row wrap mt-l" style="gap:11px">
       <span class="chip"><span class="dot" style="background:var(--accent)"></span><b>Regression</b> <span class="dim">(historically Stage 6)</span> · Smoke / Sanity</span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span>Execute → Analyze → Report</span>
-      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>gh CLI · Allure · azure-devops MCP · azure-devops MCP</span>
+      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>gh CLI · Allure · the tracker's tool</span>
     </div>
     <p class="small dim2 mt-l mono">→ next · O overview · S presenter · N notes · F fullscreen</p>
     <div class="notes">Deck for the regression-testing skill workflow. Three phases in a fixed order: Execute → Analyze → Report. Never skip the analysis, and never classify a failure without reading its logs.</div>
@@ -501,7 +501,7 @@ table.tbl .mono{font-size:13px}
       </div>
       <div class="wf-row">
         <span class="wf-lbl alt">ADJACENT</span>
-        <div class="wf-node nogo"><small>NO-GO → <b>Azure DevOps Bug/Defect</b> via azure-devops MCP → fix → re-run ⟲ Phase 1</small></div>
+        <div class="wf-node nogo"><small>NO-GO → <b>Bug/Defect in the tracker</b> via the tracker's tool → fix → re-run ⟲ Phase 1</small></div>
         <div class="wf-node"><small>ENVIRONMENT → re-run after infra check (same RTR)</small></div>
         <div class="wf-node"><small>Failure clusters → <b>one worktree per cluster</b> (optional)</small></div>
       </div>
@@ -524,7 +524,7 @@ table.tbl .mono{font-size:13px}
         <div class="wf-node hand"><small><b>/sprint-testing</b> verifies the bug fix by hand</small></div>
       </div>
     </div>
-    <div class="notes">This map is the mental index: each PHASE row matches the sections that follow. The adjacent paths (re-attach, re-run, Azure DevOps filing and handoffs) are also covered inside each phase.</div>
+    <div class="notes">This map is the mental index: each PHASE row matches the sections that follow. The adjacent paths (re-attach, re-run, tracker filing and handoffs) are also covered inside each phase.</div>
   </section>
 
   <!-- 3. PREFLIGHT GATE -->
@@ -536,10 +536,10 @@ table.tbl .mono{font-size:13px}
       <tbody>
         <tr><td><b>gh CLI authenticated</b></td><td><span class="tag ok">REQUIRED</span></td><td>The whole pipeline lives in <span class="mono">gh</span>: trigger, watch, download. No auth → STOP, the user runs <span class="mono">gh auth login</span>.</td></tr>
         <tr><td><b>Workflow files</b></td><td><span class="tag ok">REQUIRED</span></td><td><span class="mono">.github/workflows/</span> must hold the YAML for the chosen suite, with its inputs.</td></tr>
-        <tr><td><b>GitHub Actions Secrets</b></td><td><span class="tag ok">REQUIRED</span></td><td>The runner uses <span class="mono">secrets.&lt;ENV&gt;_USER_EMAIL/_PASSWORD</span> + the Azure DevOps sign-in (<span class="mono">az login</span> with <span class="mono">AZURE_DEVOPS_AUTH=azcli</span>). Check with <span class="mono">gh secret list</span>: it is the most common silent gap.</td></tr>
+        <tr><td><b>GitHub Actions Secrets</b></td><td><span class="tag ok">REQUIRED</span></td><td>The runner uses <span class="mono">secrets.&lt;ENV&gt;_USER_EMAIL/_PASSWORD</span> plus the selected tracker's credentials: the <span class="mono">azure-devops</span> sign-in (<span class="mono">az login</span> with <span class="mono">AZURE_DEVOPS_AUTH=azcli</span>) or the Atlassian/Xray secrets. Check with <span class="mono">gh secret list</span>: it is the most common silent gap.</td></tr>
         <tr><td><b>Local Allure</b></td><td><span class="tag ok">REQUIRED</span></td><td><span class="mono">bunx allure</span> resolves (devDep, version in package.json, no global install) + <span class="mono">allurerc.mjs</span> present for <span class="mono">bun allure:agent</span>.</td></tr>
         <tr><td><b>Active env confirmed</b></td><td><span class="tag ok">REQUIRED</span></td><td>Confirm the target before a long run (default: <span class="mono">staging</span>).</td></tr>
-        <tr><td><b>[TMS_TOOL] · [ISSUE_TRACKER_TOOL]</b></td><td><span class="tag wr">OPTIONAL</span></td><td>TMS only if <span class="mono">testing.tms_cli</span> is set in <span class="mono">.agents/project.yaml</span>: then Phase 1 creates the RTR before the trigger (<span class="mono">azure-devops MCP</span> on Azure DevOps). <span class="mono">azure-devops MCP</span> only if the verdict forces opening issues.</td></tr>
+        <tr><td><b>[TMS_TOOL] · [ISSUE_TRACKER_TOOL]</b></td><td><span class="tag wr">OPTIONAL</span></td><td>TMS only if <span class="mono">testing.tms_cli</span> is set in <span class="mono">.agents/project.yaml</span>: then Phase 1 creates the RTR before the trigger. The tracker's tool only if the verdict forces opening issues.</td></tr>
       </tbody>
     </table>
     <div class="callout mt-m"><h4>Two laws of the gate</h4><p><b>args-as-answers</b>: suite, env and grep/test_file already arrive as arguments, so only ask about the gaps. <b>probe, don't assume</b>: every capability is tested with a real command. Gaps and REDs go out in ONE checklist; any blocking RED → STOP.</p></div>
@@ -738,9 +738,9 @@ table.tbl .mono{font-size:13px}
   <!-- 11. PHASE 2 · CATEGORY → ACTION -->
   <section class="slide" data-title="Phase 2 · Category → action">
     <p class="kicker">phase 2 · analyze: from label to action</p>
-    <h2 class="h2">Only two categories can reach Azure DevOps</h2>
+    <h2 class="h2">Only two categories can reach the tracker</h2>
     <table class="tbl mt-m">
-      <thead><tr><th>Category</th><th>Impact</th><th>Action</th><th>Azure DevOps issue?</th><th>Evidence it must cite</th></tr></thead>
+      <thead><tr><th>Category</th><th>Impact</th><th>Action</th><th>Tracker issue?</th><th>Evidence it must cite</th></tr></thead>
       <tbody>
         <tr><td><b>KNOWN-BLOCKED</b></td><td><span class="tag bl">LOW</span></td><td>Exclude from gating, list with its <span class="mono">{BUG-KEY}</span></td><td>No: the marker already names the open bug</td><td>The spec's <span class="mono">@blocked:{BUG-KEY}</span> tag and its bug key</td></tr>
         <tr><td><b>REGRESSION</b></td><td><span class="tag no">HIGH</span></td><td>Blocks the release, file and assign</td><td><b>Yes</b>: Bug/Defect (Phase 3)</td><td>None: it is the default value</td></tr>
@@ -754,7 +754,7 @@ table.tbl .mono{font-size:13px}
       <div class="callout warn"><h4>ENVIRONMENT is not a scapegoat</h4><p><span class="mono">ECONNREFUSED</span> to your own API usually means the app went down. Many unrelated tests red on the same host → ENVIRONMENT; ONE test failing on an endpoint that others use fine → probably a REGRESSION in disguise.</p></div>
       <div class="callout"><h4>sdet CI-fallback clause</h4><p>Only on integration-trunk suites: an ENVIRONMENT-class red in Sanity-CI can authorize a merge <b>into the integration trunk</b> (never the final PR to main) if the change passed locally + on staging and the red exists without the change. REGRESSION never qualifies.</p></div>
     </div>
-    <div class="notes">Triage decides WHETHER to file; the defect-management doctrine decides WHAT type and with which fields. They are separate axes. Compact rule: never mark KNOWN without a Azure DevOps ticket that backs the suppression.</div>
+    <div class="notes">Triage decides WHETHER to file; the defect-management doctrine decides WHAT type and with which fields. They are separate axes. Compact rule: never mark KNOWN without a tracker ticket that backs the suppression.</div>
   </section>
 
   <!-- 12. PHASE 2 · SEVERITY -->
@@ -791,7 +791,7 @@ table.tbl .mono{font-size:13px}
       </div>
     </div>
     <div class="cards c2 mt-m">
-      <div class="callout bad"><h4>The verdict doesn't move</h4><p>GO / CAUTION / NO-GO, the metrics, the RTR (or the sprint-close STR) and every Azure DevOps write stay with the conductor. A worker fixes its cluster and reports: it doesn't re-score the run, file the defect or transition the RTR.</p></div>
+      <div class="callout bad"><h4>The verdict doesn't move</h4><p>GO / CAUTION / NO-GO, the metrics, the RTR (or the sprint-close STR) and every tracker write stay with the conductor. A worker fixes its cluster and reports: it doesn't re-score the run, file the defect or transition the RTR.</p></div>
       <div class="callout"><h4>Silence rule</h4><p>If there is no orchestration transport, the skill doesn't mention it: not in the preflight, not in the environment block, not in the report. <span class="mono">launch.txt</span> is the fallback and it is already written.</p></div>
     </div>
     <div class="notes">Source: SKILL.md §Fleet seam (optional). The fleet is an option for parallelizing fixes, not for parallelizing judgment. A regression fix is not exempt from the automation gate: it goes through /test-automation like any other test code.</div>
@@ -819,14 +819,14 @@ table.tbl .mono{font-size:13px}
     <div class="notes">The verdict and issue filing stay inline on the main thread: release decisions are never delegated to a subagent.</div>
   </section>
 
-  <!-- 14. PHASE 3 · Azure DevOps DEFECTS -->
-  <section class="slide" data-title="Phase 3 · Azure DevOps defects">
+  <!-- 14. PHASE 3 · TRACKER DEFECTS -->
+  <section class="slide" data-title="Phase 3 · tracker defects">
     <p class="kicker">phase 3 · report &amp; decide: file defects (NO-GO / CAUTION with regressions)</p>
-    <h2 class="h2">Quality issues go to Azure DevOps, not GitHub</h2>
+    <h2 class="h2">Quality issues go to the tracker, not GitHub</h2>
     <div class="cards c2 mt-m" style="align-items:start">
       <div class="card acc">
         <h4>1 · Gate + classification</h4>
-        <p>Only <b>REGRESSION</b> and <b>confirmed NEW TEST</b> reach Azure DevOps. Type follows the FEATURE's lifecycle, not where it failed: already live on Staging → <b>Bug</b> · pre-release → <b>Defect</b> · desirable behavior beyond the AC → <b>Improvement</b>.</p>
+        <p>Only <b>REGRESSION</b> and <b>confirmed NEW TEST</b> reach the tracker. Type follows the FEATURE's lifecycle, not where it failed: already live on Staging → <b>Bug</b> · pre-release → <b>Defect</b> · desirable behavior beyond the AC → <b>Improvement</b>.</p>
       </div>
       <div class="card acc">
         <h4>2 · Mandatory field matrix</h4>
@@ -837,8 +837,8 @@ table.tbl .mono{font-size:13px}
         <p>Parent = the <b>QA Defect Management</b> epic (never a product epic) · causal issue-link → the Story that covers the regressed ATC · components = product module.</p>
       </div>
       <div class="card acc">
-        <h4>4 · Write via azure-devops MCP</h4>
-        <p>Load <span class="mono">azure-devops MCP</span> first (auth + syntax). Create with <span class="mono">wit_work_item_write create</span>; fields on an existing work item with <span class="mono">wit_work_item_write</span> (<span class="mono">update</span>). Run the doctrine's filing gate before sending; keep the key for the report.</p>
+        <h4>4 · Write via the tracker's tool</h4>
+        <p>Load the tracker's tool first (auth + syntax). With <span class="mono">issue_tracker: azure-devops</span> that is <span class="mono">wit_work_item_write create</span>, and the fields of an existing work item go through <span class="mono">wit_work_item_write</span> (<span class="mono">update</span>); with <span class="mono">jira</span> it is the Jira stack and its own fields. Run the doctrine's filing gate before sending; keep the key for the report.</p>
       </div>
     </div>
     <div class="callout mt-m"><h4>Canon</h4><p><span class="mono">agentic-qa-core/references/defect-management-doctrine.md</span>: the same authority <span class="mono">/sprint-testing</span> uses. FLAKY, ENVIRONMENT and KNOWN ISSUE never generate a new bug.</p></div>
@@ -901,8 +901,8 @@ table.tbl .mono{font-size:13px}
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="callout"><h4>Block 1 · Screenshots (relative paths)</h4><p>Each capture is named in the chat on the turn it appears, and at close the full list goes out: paths relative to the repo, verified with <span class="mono">ls</span>, bug annotations first. Here they are usually the evidence attached to the defect, taken from <span class="mono">./analysis/evidence/</span>.</p></div>
-        <div class="callout"><h4>Block 2 · Session Footer, <b>Execution</b> framing</h4><p>Skills loaded, MCPs called and CLIs actually invoked (<span class="mono">gh</span>, <span class="mono">bunx allure</span>, <span class="mono">azure-devops MCP</span>...), plus the pyramid levels the CI suite exercised, with an explicit <b>"none"</b> on the ones it didn't touch, and the <span class="mono">Refinements proposed:</span> line with whatever was proposed in <span class="mono">refinements.md</span>.</p></div>
-        <div class="callout warn"><h4>Chat only</h4><p>Neither block goes into a Azure DevOps comment or the RTR body. With subagents, each stage report carries the five footer fields and the conductor compiles it ONCE at close.</p></div>
+        <div class="callout"><h4>Block 2 · Session Footer, <b>Execution</b> framing</h4><p>Skills loaded, MCPs called and CLIs actually invoked (<span class="mono">gh</span>, <span class="mono">bunx allure</span>, the tracker's tool...), plus the pyramid levels the CI suite exercised, with an explicit <b>"none"</b> on the ones it didn't touch, and the <span class="mono">Refinements proposed:</span> line with whatever was proposed in <span class="mono">refinements.md</span>.</p></div>
+        <div class="callout warn"><h4>Chat only</h4><p>Neither block goes into a tracker comment or the RTR body. With subagents, each stage report carries the five footer fields and the conductor compiles it ONCE at close.</p></div>
       </div>
     </div>
     <div class="notes">Sources: agentic-qa-core/references/artifact-lifecycle.md §5, agentic-qa-core/references/session-footer-contract.md and SKILL.md §Post-decision actions and §Gotchas. The verifier exists to catch what was silently skipped, for example an RTR left active or a verdict that only exists in the local file. Session learnings are proposed in .session/regression-testing/&lt;scope&gt;/refinements.md and never applied to the live skill.</div>
@@ -936,7 +936,7 @@ table.tbl .mono{font-size:13px}
       <div class="callout"><h4>CSA autonomy <b>3</b>, and <b>4</b> for a clean GO</h4><p>It decides within declared limits and escalates outside them; with a failure-free GO, oversight is by monitoring, not by approval. <b>No separate verifier</b>: the only stage that demands one is Automation. Regression is the deliberate exception to the pipeline's ceiling of 3: a run with no failures doesn't need human approval to advance, while every CAUTION or NO-GO is signed by a person.</p></div>
     </div>
     <div class="callout mt-m"><h4>And after GO comes <b>Observation</b></h4><p>The pipeline doesn't end when the suite passes. <b>Observation</b> is the eighth stage: production, capability <b>L4</b>. It has no skill; its working unit is an <b>agentic routine</b> that watches SLOs, error budget, RUM and canary signals, opens backlog items and feeds the next Shift-Left. The person signs off the SLOs, the error-budget policy and the decision to halt releases. It is <b>declared, not implemented</b>: no skill of its own (the state lives in <span class="mono">agentic-qa-core/references/stage-gates.md</span>), and saying so is part of the method's honesty.</p></div>
-    <div class="notes">With nobody at the keyboard: a supervised worker leaves the gates to its conductor; a routine runs the suite, classifies and writes the local report, but without a brief that covers Azure DevOps writes it doesn't create the RTR and hands over the verdict as ready to publish. Source: agentic-qa-core/references/stage-gates.md, the agentic contract per stage and the CSA 0-5 scale. The teaching point: the DoD says what has to be true; the contract says who was allowed to do it. An orchestrator that advances a stage without honoring the contract skipped a gate exactly like one that ticked a DoD it never verified. And Observation exists so nobody thinks the cycle closes at CI.</div>
+    <div class="notes">With nobody at the keyboard: a supervised worker leaves the gates to its conductor; a routine runs the suite, classifies and writes the local report, but without a brief that covers tracker writes it doesn't create the RTR and hands over the verdict as ready to publish. Source: agentic-qa-core/references/stage-gates.md, the agentic contract per stage and the CSA 0-5 scale. The teaching point: the DoD says what has to be true; the contract says who was allowed to do it. An orchestrator that advances a stage without honoring the contract skipped a gate exactly like one that ticked a DoD it never verified. And Observation exists so nobody thinks the cycle closes at CI.</div>
   </section>
 
   <!-- 15c. INVOCATION PER HOST -->
@@ -975,7 +975,7 @@ table.tbl .mono{font-size:13px}
       </div>
       <div class="card acc">
         <h4>Key artifacts</h4>
-        <p><b>Deliverable</b>: the RTR in the TMS with its verdict comment (the STR only at sprint close) and Azure DevOps issues (Bug/Defect). <b>Local output</b>: <span class="mono">.context/reports/regression-&lt;env&gt;-&lt;date&gt;.md</span> [LOCAL], <span class="mono">./analysis/</span> (CI artifacts), <span class="mono">plan.md + progress.md</span> (session).</p>
+        <p><b>Deliverable</b>: the RTR in the TMS with its verdict comment (the STR only at sprint close) and the tracker's issues (Bug/Defect). <b>Local output</b>: <span class="mono">.context/reports/regression-&lt;env&gt;-&lt;date&gt;.md</span> [LOCAL], <span class="mono">./analysis/</span> (CI artifacts), <span class="mono">plan.md + progress.md</span> (session).</p>
       </div>
     </div>
     <div class="callout mt-m"><h4>Go deeper</h4><p><span class="mono">references/failure-classification.md</span> (error pattern catalog) · <span class="mono">references/ci-cd-integration.md</span> (workflows, sharding, secrets, <span class="mono">execution_key</span>) · <span class="mono">references/github-pages-setup.md</span> (publishing the Allure reports) · <span class="mono">references/private-hosting-setup.md</span> (private portal). Before any Allure or Pages setup: the version-currency check.</p></div>

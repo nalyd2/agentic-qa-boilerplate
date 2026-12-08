@@ -6,7 +6,7 @@
     <title>Test Management Architecture — la escalera de artefactos QA</title>
     <meta
       name="description"
-      content="Cómo el boilerplate Agentic QA organiza la gestión de pruebas: la escalera MTP / RTP / FTP / STP / ATP con sus corredores RTR, STR y ATR, los cuatro epics de proceso en Azure DevOps, quién produce cada artefacto y cómo bajan al caché local."
+      content="Cómo el boilerplate Agentic QA organiza la gestión de pruebas: la escalera MTP / RTP / FTP / STP / ATP con sus corredores RTR, STR y ATR, los cuatro epics de proceso en el tracker, quién produce cada artefacto y cómo bajan al caché local."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1745,7 +1745,7 @@
         <p class="sec-eyebrow">04 · caché local</p>
         <h2>Cómo bajan los artefactos al repositorio</h2>
         <p>
-          Azure DevOps es la fuente de verdad; <code>.context/PBI/</code> es un caché gitignoreado
+          El tracker es la fuente de verdad; <code>.context/PBI/</code> es un caché gitignoreado
           que <code>wit_work_item</code> (MCP <code>azure-devops</code>) reconstruye en un comando.
           La regla de diseño es que
           <strong
@@ -2159,7 +2159,7 @@
               stroke-width="0.8"
             />
             <text x="40" y="222" fill="#9aa6b2" font-size="9" font-family="'Inter', sans-serif">
-              El identificador del decorador ES la clave del issue de Azure DevOps. No hay
+              El identificador del decorador ES la clave del caso en el tracker: el id del Test Case en azure-devops, la clave del issue en Jira. No hay
               traducción, no hay mapa: son el mismo string.
             </text>
             <text x="40" y="242" fill="#6e7681" font-size="9" font-family="'Inter', sans-serif">
@@ -2187,7 +2187,7 @@
               <tr>
                 <th>Artefacto</th>
                 <th>Productor</th>
-                <th>Tipo en Azure DevOps</th>
+                <th>Tipo en el tracker</th>
                 <th>Epic padre</th>
                 <th>Cardinalidad</th>
               </tr>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elegir tracker y TMS</title>
+    <meta
+      name="description"
+      content="Cómo elige el repo su tracker y su TMS: las dos claves de la selección, qué necesita cada proveedor (host, variables, secretos y CI), cómo se cambia y qué cambia con cada elección."
+    />
+    <meta name="docs-order" content="5" />
+    <link rel="stylesheet" href="../../assets/docs.css" />
+    <script src="../../assets/docs.js"></script>
+  </head>
+  <body>
+    <article class="doc">
+      <header class="doc-header">
+        <nav class="breadcrumbs">
+          <span>Core</span><span>Setup</span><span>Tracker y TMS</span>
+        </nav>
+        <h1>Elegir tracker y TMS: una selección, no un supuesto</h1>
+        <p class="lede">
+          El repo no trae un tracker obligatorio. Dos claves de configuración seleccionan el
+          proveedor, y todo lo demás —las skills, el tablero, el registro de resultados y los
+          gates— pregunta por el puerto, nunca por la marca. Esta página explica la selección, qué
+          necesita cada proveedor y qué cambia al cambiar de uno a otro. El paso a paso de cada
+          proveedor está en su propia guía, enlazada al final.
+        </p>
+        <div class="meta-row">
+          <span class="badge accent">Setup</span><span class="badge">Tracker</span
+          ><span class="badge">TMS</span><span class="badge">Configuración</span>
+        </div>
+      </header>
+
+      <nav class="toc">
+        <strong>En esta página</strong>
+        <ol>
+          <li><a href="#seleccion">La selección: dos claves</a></li>
+          <li><a href="#combinaciones">Qué combinación usar</a></li>
+          <li><a href="#proveedores">Qué necesita cada proveedor</a></li>
+          <li><a href="#cambiar">Cómo se cambia</a></li>
+          <li><a href="#cambia">Qué cambia con cada elección</a></li>
+          <li><a href="#no-cambia">Lo que no cambia</a></li>
+          <li><a href="#comprobar">Comprobar la selección</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="seleccion">La selección: dos claves</h2>
+      <p>
+        El tracker y el sistema de test management (TMS) son dos decisiones separadas, y cada una
+        vive en el archivo que le corresponde. El tracker es identidad del proyecto y va en el
+        archivo versionado; la credencial y el destino del registro de resultados van en
+        <code>.env</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Clave</th>
+              <th>Dónde</th>
+              <th>Valores</th>
+              <th>Qué decide</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>issue_tracker.issue_tracker</code></td>
+              <td><code>.agents/project.yaml</code></td>
+              <td>
+                <code>jira</code> · <code>azure-devops</code> · <code>github</code> ·
+                <code>none</code>
+              </td>
+              <td>
+                Qué adaptador leen las skills y el tablero de sprint: historias, bugs y su estado.
+              </td>
+            </tr>
+            <tr>
+              <td><code>TMS_PROVIDER</code></td>
+              <td><code>.env</code></td>
+              <td>
+                <code>xray</code> · <code>jira</code> · <code>azure-devops</code> ·
+                <code>none</code>
+              </td>
+              <td>
+                Dónde se documentan los casos de prueba y a dónde escribe
+                <code>bun run test:sync</code> el resultado de cada <code>@atc</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>issue_tracker.atlassian_url</code></td>
+              <td><code>.agents/project.yaml</code></td>
+              <td>URL del sitio, o <code>null</code></td>
+              <td>
+                El host de Atlassian cuando el proveedor es Jira. No es una variable de
+                <code>.env</code>: es identidad del proyecto, para que una copia vieja en el
+                entorno no apunte los scripts a otro sitio sin avisar.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <span class="callout-title">Un valor fuera de la lista se nombra, nunca se adivina</span>
+        <p>
+          Un valor que no está en la lista no se convierte en «ningún tracker» en silencio: el
+          código lo nombra en el error y no corre ningún trabajo contra un proveedor que nadie
+          eligió. Un <code>issue_tracker</code> sin escribir (<code>null</code>) se lee como
+          <code>azure-devops</code>, que es el valor por defecto del boilerplate.
+        </p>
+      </div>
+
+      <h2 id="combinaciones">Qué combinación usar</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Si tu equipo usa</th>
+              <th>Elige</th>
+              <th>Qué obtienes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Jira Cloud con la app Xray</td>
+              <td><code>issue_tracker: jira</code> + <code>TMS_PROVIDER=xray</code></td>
+              <td>
+                Historias y bugs en Jira; tests, Test Plans, Test Sets y Test Executions en Xray.
+                Los resultados se importan a una Test Execution.
+              </td>
+            </tr>
+            <tr>
+              <td>Jira Cloud sin Xray</td>
+              <td><code>issue_tracker: jira</code> + <code>TMS_PROVIDER=jira</code></td>
+              <td>
+                Historias, bugs y casos de prueba como issues de Jira; el resultado se escribe en
+                el campo <code>test_status</code> del issue del test.
+              </td>
+            </tr>
+            <tr>
+              <td>Azure DevOps</td>
+              <td>
+                <code>issue_tracker: azure-devops</code> + <code>TMS_PROVIDER=azure-devops</code>
+              </td>
+              <td>
+                Un solo proveedor para tracker y TMS: work items y Test Plans a través del servidor
+                MCP oficial. El resultado queda como comentario estructurado en su Test Case.
+              </td>
+            </tr>
+            <tr>
+              <td>GitHub Projects</td>
+              <td><code>issue_tracker: github</code> + <code>TMS_PROVIDER=none</code></td>
+              <td>
+                El tablero de sprint se lee con <code>gh</code>; no hay TMS, así que no se escribe
+                ningún resultado.
+              </td>
+            </tr>
+            <tr>
+              <td>Nada todavía</td>
+              <td><code>issue_tracker: none</code> + <code>TMS_PROVIDER=none</code></td>
+              <td>
+                Sin tracker: el tablero lee el archivo versionado que declara
+                <code>board.tickets_file</code> y la corrida no escribe en ningún sitio.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        El TMS no es una etiqueta decorativa: es el interruptor del registro de resultados. Con
+        <code>TMS_PROVIDER=none</code> la suite corre igual y deja su reporte local, pero
+        <code>bun run test:sync</code> imprime <code>[SKIP]</code> y sale con código 0, porque no
+        hay tracker al que escribir.
+      </p>
+
+      <h2 id="proveedores">Qué necesita cada proveedor</h2>
+      <p>
+        Solo se validan las variables del proveedor seleccionado: un proyecto con
+        <code>TMS_PROVIDER=xray</code> no necesita el nombre de una organización de Azure DevOps, y
+        uno con <code>azure-devops</code> no necesita ninguna credencial de Atlassian. La tabla
+        resume lo que cada uno pide en local y en CI.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Proveedor</th>
+              <th>Host</th>
+              <th>Variables y secretos</th>
+              <th>CLI</th>
+              <th>CI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Jira + Xray</strong></td>
+              <td>
+                <code>issue_tracker.atlassian_url</code> en <code>.agents/project.yaml</code>
+              </td>
+              <td>
+                <code>ATLASSIAN_EMAIL</code>, <code>ATLASSIAN_API_TOKEN</code> (secreto),
+                <code>XRAY_CLIENT_ID</code> y <code>XRAY_CLIENT_SECRET</code> (secretos), más
+                <code>XRAY_PROJECT_KEY</code> o <code>STP_EXECUTION_KEY</code> para el import
+              </td>
+              <td><code>acli</code> para el tracker, <code>bun xray</code> para el TMS</td>
+              <td>
+                Los dos secretos de Atlassian y los dos de Xray; las claves de issue son variables
+                del repositorio, no secretos
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Jira sin Xray</strong></td>
+              <td><code>issue_tracker.atlassian_url</code></td>
+              <td><code>ATLASSIAN_EMAIL</code> y <code>ATLASSIAN_API_TOKEN</code> (secreto)</td>
+              <td><code>acli</code></td>
+              <td>El secreto de Atlassian</td>
+            </tr>
+            <tr>
+              <td><strong>Azure DevOps</strong></td>
+              <td>
+                <code>AZURE_DEVOPS_ORG</code> en <code>.env</code> (el nombre, no la URL)
+              </td>
+              <td>
+                <code>AZURE_DEVOPS_PROJECT</code>, <code>AZURE_DEVOPS_AUTH</code> y, opcional,
+                <code>AZURE_DEVOPS_TEST_PLAN_ID</code>. Ninguna es un secreto: el inicio de sesión
+                es del servidor MCP
+              </td>
+              <td>
+                Ninguna en local. En CI, <code>az login</code> cuando
+                <code>AZURE_DEVOPS_AUTH=azcli</code>
+              </td>
+              <td>
+                <code>AZURE_CLIENT_ID</code> y <code>AZURE_TENANT_ID</code> como secretos con
+                federación OIDC; la organización y el proyecto como variables
+              </td>
+            </tr>
+            <tr>
+              <td><strong>GitHub</strong></td>
+              <td>El repositorio</td>
+              <td>Ninguna propia: el tablero se lee con la sesión de <code>gh</code></td>
+              <td><code>gh</code></td>
+              <td>El <code>GITHUB_TOKEN</code> que el runner ya tiene</td>
+            </tr>
+            <tr>
+              <td><strong>none</strong></td>
+              <td><code>board.tickets_file</code></td>
+              <td>Ninguna</td>
+              <td>Ninguna</td>
+              <td>Ninguna</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <span class="callout-title">Un proveedor, una guía</span>
+        <p>
+          Jira y Xray tienen sus dos juegos de credenciales, sus catálogos locales y el workflow de
+          cada work type: el detalle está en <a href="jira-xray.html">Jira y Xray</a>. Azure DevOps
+          tiene su servidor MCP, su organización y sus Test Plans: el detalle está en
+          <a href="azure-devops.html">Azure DevOps</a>. Las dos guías son completas por separado, y
+          esta página no las repite.
+        </p>
+      </div>
+
+      <h2 id="cambiar">Cómo se cambia</h2>
+      <ol class="steps">
+        <li>
+          <strong>Elige el tracker en la configuración del proyecto</strong>
+          <p>
+            <code>bun run agents:setup</code> pregunta por el tracker y escribe
+            <code>issue_tracker.issue_tracker</code>; con Jira escribe también
+            <code>atlassian_url</code>. También puedes editar el archivo a mano: es YAML versionado,
+            con cada clave comentada en <code>.agents/project.schema.yaml</code>.
+          </p>
+        </li>
+        <li>
+          <strong>Rellena las variables del proveedor elegido</strong>
+          <p>
+            Solo las suyas, en <code>.env</code>. El instalador ofrece las de la selección y no
+            pide las del proveedor que no elegiste; <code>.env.example</code> es la lista comentada
+            y cada variable declara en <code>cli/lib/variables-manifest.ts</code> el interruptor que
+            la habilita. Un secreto se escribe en tu terminal o en tu gestor de secretos, nunca en
+            el chat.
+          </p>
+        </li>
+        <li>
+          <strong>Elige el TMS</strong>
+          <p>
+            <code>TMS_PROVIDER</code> en <code>.env</code>, con el valor de la combinación que
+            elegiste. Es también el valor que el workflow de la suite lee como variable del
+            repositorio para decidir qué credenciales recibe su job de sincronización.
+          </p>
+        </li>
+        <li>
+          <strong>Reinicia la sesión del agente</strong>
+          <p>
+            Los servidores MCP se arrancan al abrir el harness y leen <code>.env</code> en ese
+            momento. Hasta que no reinicies, la sesión sigue viendo el valor anterior.
+          </p>
+        </li>
+        <li>
+          <strong>Comprueba la selección</strong>
+          <p>
+            <code>bun run setup:doctor</code> lista las variables del proveedor elegido con su
+            alcance; <code>bun run board:check</code> dice contra qué datos resuelve el tablero, y
+            con Jira <code>bun run jira:check</code> compara el manifiesto con los catálogos del
+            sitio. Con Azure DevOps, el inicio de sesión se prueba con la primera llamada del
+            agente al servidor MCP.
+          </p>
+        </li>
+      </ol>
+
+      <h2 id="cambia">Qué cambia con cada elección</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th><code>azure-devops</code></th>
+              <th><code>jira</code> + <code>xray</code></th>
+              <th><code>jira</code> + <code>jira</code></th>
+              <th><code>none</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Historias y bugs</td>
+              <td>MCP <code>azure-devops</code></td>
+              <td>REST de Jira</td>
+              <td>REST de Jira</td>
+              <td><code>board.tickets_file</code></td>
+            </tr>
+            <tr>
+              <td>Casos de prueba</td>
+              <td>Test Cases en Test Plans</td>
+              <td>Tests de Xray en su Test Repository</td>
+              <td>Issues del work type <code>Test</code></td>
+              <td>Ninguno: solo el manifiesto KATA</td>
+            </tr>
+            <tr>
+              <td>
+                <code>bun run test:sync</code>
+              </td>
+              <td>Un comentario estructurado en cada Test Case</td>
+              <td>Un import de resultados a una Test Execution</td>
+              <td>El campo <code>test_status</code> del issue del test</td>
+              <td><code>[SKIP]</code> y salida 0</td>
+            </tr>
+            <tr>
+              <td>Ejecuciones nativas</td>
+              <td>
+                Las publica el pipeline con JUnit; el servidor MCP no crea Test Runs ni registra
+                Test Results
+              </td>
+              <td>La Test Execution que recibe el import</td>
+              <td>No hay ejecuciones: el estado vive en el issue</td>
+              <td>No aplica</td>
+            </tr>
+            <tr>
+              <td>Lectura del tablero</td>
+              <td>WIQL del bloque <code>board:</code></td>
+              <td>El proyecto de Jira y sus estados</td>
+              <td>Lo mismo que Xray, sin planes</td>
+              <td>El archivo de tickets</td>
+            </tr>
+            <tr>
+              <td>Comandos propios</td>
+              <td>
+                <code>bun run board</code>, <code>bun run test:sync</code>
+              </td>
+              <td>
+                <code>bun run jira:check</code>, los <code>bun run jira:sync-*</code>,
+                <code>bun xray</code>
+              </td>
+              <td>Los <code>jira:*</code> y <code>acli</code></td>
+              <td><code>bun run board</code> sobre el archivo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        El identificador que lleva cada caso también cambia de forma, porque es el del proveedor:
+        un entero en Azure DevOps (<code>@atc('12345')</code>) y una clave de issue en Jira
+        (<code>@atc('PROJ-123')</code>). La convención es la misma; cambia el vocabulario del id.
+      </p>
+
+      <h2 id="no-cambia">Lo que no cambia</h2>
+      <ul>
+        <li>
+          La doctrina: los stages del IQL, la escalera de artefactos (ATP, ATS, ATR, STP, STR, RTR),
+          los veredictos de ROI y el gate de calidad son del framework, no del proveedor.
+        </li>
+        <li>
+          Las skills. Ninguna nombra un proveedor: leen la configuración y cargan la carpeta de
+          referencias del proveedor elegido (<code>references/&lt;provider&gt;/</code>).
+        </li>
+        <li>
+          El contrato de los resultados: <code>reports/atc_results.json</code> con un veredicto por
+          <code>@atc</code>, y <code>AUTO_SYNC</code> como interruptor. Lo que cambia es el puerto
+          que los escribe, no el archivo que los lleva.
+        </li>
+        <li>
+          La suite de Playwright y los gates. Corren igual con cualquier selección, y un proyecto
+          sin tracker no es un proyecto a medias: es una elección.
+        </li>
+      </ul>
+
+      <h2 id="comprobar">Comprobar la selección</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Qué quieres saber</th>
+              <th>Cómo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Qué proveedor leyó el repo</td>
+              <td>
+                <code>bun run setup:doctor</code> nombra las variables del proveedor elegido y su
+                alcance; un valor fuera de la lista aparece como un error con su nombre, no como un
+                proveedor adivinado.
+              </td>
+            </tr>
+            <tr>
+              <td>Si el tablero resuelve</td>
+              <td>
+                <code>bun run board:check</code>: dice la fuente que resolvió y qué claves del
+                bloque <code>board:</code> siguen vacías.
+              </td>
+            </tr>
+            <tr>
+              <td>Si el TMS está listo (Jira)</td>
+              <td>
+                <code>bun run jira:check</code> compara <code>.agents/jira-required.yaml</code> con
+                los catálogos locales; <code>bun xray auth status</code> dice si la API de Xray
+                autentica.
+              </td>
+            </tr>
+            <tr>
+              <td>Si el TMS está listo (Azure DevOps)</td>
+              <td>
+                La primera llamada del agente al servidor MCP: pídele que liste los proyectos de la
+                organización.
+              </td>
+            </tr>
+            <tr>
+              <td>Si los resultados se escriben</td>
+              <td>
+                <code>AUTO_SYNC=true</code> y <code>bun run test:sync</code> después de una corrida.
+                La línea <code>[SUMMARY]</code> dice cuántos resultados se escribieron, y
+                <code>[SKIP]</code> explica por qué no se escribió ninguno.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="doc-footer">
+        <p>
+          Relacionado: <a href="jira-xray.html">Jira y Xray</a> ·
+          <a href="azure-devops.html">Azure DevOps</a> · <a href="dbhub.html">DBHub</a> ·
+          <a href="openapi.html">OpenAPI</a> ·
+          <a href="../variables-de-entorno.html">Variables de entorno</a>.
+        </p>
+        <p>
+          Fuentes que lee la IA: <code>.agents/project.yaml</code>,
+          <code>.agents/project.schema.yaml</code>, <code>cli/lib/variables-manifest.ts</code>,
+          <code>cli/lib/tracker/index.ts</code>.
+        </p>
+      </footer>
+    </article>
+  </body>
+</html>

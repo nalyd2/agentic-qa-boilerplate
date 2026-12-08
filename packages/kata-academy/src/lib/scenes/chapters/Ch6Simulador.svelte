@@ -19,7 +19,7 @@
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Pasos: por cada ejecución hay 2 (correr → apuntar en NDJSON),
-  // luego reporter → resultados agregados → sync → chips en Azure DevOps.
+  // luego reporter → resultados agregados → sync → chips en el tracker.
   const REPORTER = EXECUTIONS.length * 2; // 8
   const RESULTS = REPORTER + 1;
   const SYNC = REPORTER + 2;
@@ -377,7 +377,7 @@
     <section class="stage" bind:this={syncEl} class:on={syncOn} class:current={syncOn && !syncedOn}>
       <header class="stage-head">
         <span class="stage-num">4</span>
-        <h3><code>bun run test:sync</code>: los resultados viajan a <Term t="azure-devops">Azure DevOps</Term></h3>
+        <h3><code>bun run test:sync</code>: los resultados viajan al <Term t="tracker">tracker</Term> seleccionado</h3>
         <span class="tag warn">AUTO_SYNC apagado por defecto en el seed</span>
       </header>
 
@@ -385,7 +385,7 @@
         <code>global.teardown</code> solo imprime el resumen de cobertura. Cuando el
         proceso de Playwright termina, <code>bun run test:sync</code> (en CI es un paso
         aparte) lee <code>atc_results.json</code> y, por cada caso, usa el MCP
-        <code>azure-devops</code> (<code>wit_work_item_comment_write</code>) para dejar un
+        el tracker (<code>wit_work_item_comment_write</code> en azure-devops, un import de Xray, o el campo <code>test_status</code> de Jira) para dejar un
         comentario con el estado en su Test Case. Los Test Runs nativos no los crea el MCP:
         salen del JUnit del pipeline de CI:
       </p>
@@ -419,7 +419,7 @@
         <strong>Honestidad del seed:</strong> esta sync automática existe pero viene
         apagada (<code>AUTO_SYNC=false</code>). La corrida siempre deja
         <code>atc_results.json</code>; con <code>AUTO_SYNC=true</code>,
-        <code>bun run test:sync</code> lo registra en Azure DevOps a través del MCP. Los
+        <code>bun run test:sync</code> lo registra en el tracker seleccionado. Los
         Test Runs nativos los publica el pipeline de CI con el JUnit de Playwright.
       </div>
     </section>
@@ -432,7 +432,7 @@
       Nadie llama al reporter a mano. La magia vive en la primera línea del ATC: el
       decorador <code>@atc('12101')</code> envuelve al método y, en cada ejecución,
       etiqueta el reporte de <Term t="allure">Allure</Term> con el testId, agrega el link
-      al work item de Azure DevOps y apunta la línea NDJSON al terminar. El ATC no sabe nada de todo
+      al caso del tracker y apunta la línea NDJSON al terminar. El ATC no sabe nada de todo
       esto — su código es negocio puro:
     </p>
   </section>
@@ -442,7 +442,7 @@
   <section class="prose">
     <div class="callout good">
       <strong>La recompensa.</strong> Escribes el caso una vez, lo reutilizas en cuantos
-      flujos quieras… y cada Test Case de Azure DevOps recibe su propio veredicto, sin que ningún
+      flujos quieras… y cada caso del tracker recibe su propio veredicto, sin que ningún
       humano copie resultados a mano.
     </div>
     <h2>Y quién aprieta ▶ RUN cada noche?</h2>
@@ -925,7 +925,7 @@
     color: var(--text-2);
   }
 
-  /* ---------- panel estilo Azure DevOps ---------- */
+  /* ---------- panel estilo tracker ---------- */
   .ado-panel {
     border: 1px solid var(--border);
     border-radius: 10px;

@@ -34,6 +34,7 @@
         <strong>En esta página</strong>
         <ol>
           <li><a href="#alcances">Los tres alcances</a></li>
+          <li><a href="#tracker">El tracker: un juego de variables por proveedor</a></li>
           <li><a href="#varlock">Qué valida varlock y dónde</a></li>
           <li><a href="#harness">Qué lee cada harness</a></li>
           <li><a href="#punto-de-uso">Validar en el punto de uso</a></li>
@@ -78,10 +79,8 @@
               </td>
               <td>
                 <code>TEST_ENV</code> (tiene default), <code>AUTO_SYNC</code>,
-                <code>TMS_PROVIDER</code> (<code>azure-devops</code> o <code>none</code>),
-                <code>AZURE_DEVOPS_ORG</code>, <code>AZURE_DEVOPS_PROJECT</code>,
-                <code>AZURE_DEVOPS_AUTH</code> y <code>AZURE_DEVOPS_TEST_PLAN_ID</code> (ninguna es
-                un secreto)
+                <code>TMS_PROVIDER</code> y las variables del proveedor de tracker que la
+                selección eligió (ver <a href="#tracker">un juego por proveedor</a>)
               </td>
               <td>
                 Un aviso del doctor mientras el interruptor esté encendido. El código detrás del
@@ -124,8 +123,84 @@
       </div>
       <p>
         Los nombres de los interruptores también están en el manifest (<code>featureGate</code>):
-        <code>AUTO_SYNC</code>, la pareja <code>AUTO_SYNC</code> más
-        <code>TMS_PROVIDER=azure-devops</code>, y la presencia de <code>PORTAL_URL</code>.
+        <code>AUTO_SYNC</code>, una puerta por proveedor de tracker
+        (<code>tms-xray</code>, <code>tms-jira</code> y <code>tms-ado</code>, cada una con su
+        proveedor seleccionado) y la presencia de <code>PORTAL_URL</code>.
+      </p>
+
+      <h2 id="tracker">El tracker: un juego de variables por proveedor</h2>
+      <p>
+        El tracker y el TMS son una <strong>selección</strong>: <code>issue_tracker</code> en
+        <code>.agents/project.yaml</code> elige quién guarda las historias y los bugs, y
+        <code>TMS_PROVIDER</code> en <code>.env</code> elige quién guarda los casos de prueba y a
+        dónde escribe <code>bun run test:sync</code> el resultado de cada <code>@atc</code>. Solo se
+        valida el juego del proveedor elegido: un proyecto de Jira no necesita una organización de
+        Azure DevOps, y uno de Azure DevOps no necesita ninguna credencial de Atlassian. La
+        selección completa, con lo que cambia en cada caso, está en
+        <a href="setup/tracker.html">Elegir tracker y TMS</a>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Proveedor</th>
+              <th>Variables</th>
+              <th>Secretos</th>
+              <th>Interruptor</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Jira con Xray</strong> (<code>TMS_PROVIDER=xray</code>)</td>
+              <td>
+                <code>ATLASSIAN_EMAIL</code>, <code>XRAY_PROJECT_KEY</code>,
+                <code>STP_EXECUTION_KEY</code> y, opcional, <code>RTP_KEY</code>
+              </td>
+              <td><code>ATLASSIAN_API_TOKEN</code>, <code>XRAY_CLIENT_ID</code> y <code>XRAY_CLIENT_SECRET</code></td>
+              <td><code>tms-xray</code>: <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=xray</code></td>
+            </tr>
+            <tr>
+              <td><strong>Jira sin Xray</strong> (<code>TMS_PROVIDER=jira</code>)</td>
+              <td><code>ATLASSIAN_EMAIL</code></td>
+              <td><code>ATLASSIAN_API_TOKEN</code></td>
+              <td><code>tms-jira</code>: <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=jira</code></td>
+            </tr>
+            <tr>
+              <td><strong>Azure DevOps</strong> (<code>TMS_PROVIDER=azure-devops</code>)</td>
+              <td>
+                <code>AZURE_DEVOPS_ORG</code>, <code>AZURE_DEVOPS_PROJECT</code>,
+                <code>AZURE_DEVOPS_AUTH</code> y, opcional, <code>AZURE_DEVOPS_TEST_PLAN_ID</code>
+              </td>
+              <td>Ninguna: el inicio de sesión es del servidor MCP</td>
+              <td><code>tms-ado</code>: <code>AUTO_SYNC=true</code> y <code>TMS_PROVIDER=azure-devops</code></td>
+            </tr>
+            <tr>
+              <td><strong>GitHub Projects</strong> (<code>issue_tracker: github</code>)</td>
+              <td>Ninguna propia: el tablero se lee con la sesión de <code>gh</code></td>
+              <td>La del CLI, en su propio llavero</td>
+              <td>No hay: <code>TMS_PROVIDER=none</code> no escribe resultados</td>
+            </tr>
+            <tr>
+              <td><strong>Ningún tracker</strong> (<code>none</code>)</td>
+              <td>Ninguna</td>
+              <td>Ninguna</td>
+              <td>No hay</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <code>ATLASSIAN_URL</code> es la excepción de forma, no de proveedor: el host del sitio de
+        Atlassian vive en <code>.agents/project.yaml</code> (<code>issue_tracker.atlassian_url</code>)
+        porque es identidad del proyecto, y no en <code>.env</code>, donde una copia vieja del
+        entorno podría apuntar los scripts a otro sitio sin avisar. Se lee con
+        <code>bun run --silent jira:url</code>.
+      </p>
+      <p>
+        <code>AUTO_SYNC</code> es el interruptor común a los tres juegos de TMS (por defecto
+        <code>false</code>): sin él, la corrida deja su reporte local y no escribe en ningún
+        tracker. Las guías de cada proveedor, con el paso a paso y los errores típicos, son
+        <a href="setup/jira-xray.html">Jira y Xray</a> y <a href="setup/azure-devops.html">Azure DevOps</a>.
       </p>
 
       <h2 id="varlock">Qué valida varlock y dónde</h2>
@@ -300,6 +375,15 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
           <code>AZURE_DEVOPS_AUTH</code> cuando trae un método no soportado. No hay ningún token que
           validar: el inicio de sesión es del propio MCP. El registro de resultados se valida solo
           cuando <code>AUTO_SYNC=true</code>: en CI corta la corrida, en local avisa.
+        </dd>
+        <dt>Jira y Xray</dt>
+        <dd>
+          El host del sitio lo resuelve <code>cli/lib/atlassian-instance.ts</code> desde
+          <code>.agents/project.yaml</code> y falla nombrando la clave cuando no hay ninguno;
+          <code>bun run jira:check</code> dice qué campo, work type o tipo de enlace falta antes de
+          la primera sesión. Una credencial de Atlassian o de Xray que falte la nombra el consumidor
+          que la lee: los scripts <code>jira:*</code> y la CLI <code>bun xray</code>. El registro de
+          resultados se valida solo cuando <code>AUTO_SYNC=true</code>.
         </dd>
         <dt>El portal privado de reportes</dt>
         <dd>

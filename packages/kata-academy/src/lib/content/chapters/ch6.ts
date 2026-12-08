@@ -4,7 +4,7 @@ import type { CodeSample } from '$lib/content/types';
  * Capítulo 6 — El simulador.
  *
  * Datos de la mini-suite que corre el simulador. Todo el shape del NDJSON,
- * la agregación conservadora y el registro en Azure DevOps vienen del dossier
+ * la agregación conservadora y el registro en el tracker vienen del dossier
  * (CONTENT-SOURCE.md §4) — extraídos del boilerplate real.
  */
 

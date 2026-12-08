@@ -22,6 +22,11 @@
           historias, bugs y Test Plans, y escribe casos de prueba y resultados a través de sus
           herramientas. El repo no guarda ningún token: el inicio de sesión es del propio servidor.
         </p>
+        <p class="note">
+          Esta es la guía del proveedor <code>azure-devops</code>. El repo sirve más de un tracker:
+          la selección y sus consecuencias están en <a href="tracker.html">Elegir tracker y TMS</a>,
+          y la otra guía completa es <a href="jira-xray.html">Jira y Xray</a>.
+        </p>
         <div class="meta-row">
           <span class="badge accent">Setup</span><span class="badge">MCP</span
           ><span class="badge">Azure DevOps</span>
@@ -43,11 +48,13 @@
 
       <h2 id="alcance">Qué es y qué piezas hay</h2>
       <p>
-        Este repo usa Azure DevOps como tracker (historias, bugs) y como sistema de test management
-        (Test Plans, Test Suites y Test Cases). El agente habla con Azure DevOps a través del
-        servidor MCP oficial de Microsoft, <code>@azure-devops/mcp@2.11.1</code>, registrado con el
-        nombre <code>azure-devops</code>. El valor de <code>issue_tracker</code> en
-        <code>.agents/project.yaml</code> es <code>azure-devops</code>.
+        Con la selección <code>issue_tracker: azure-devops</code> y
+        <code>TMS_PROVIDER=azure-devops</code>, este repo usa Azure DevOps como tracker (historias,
+        bugs) y como sistema de test management (Test Plans, Test Suites y Test Cases). El agente
+        habla con Azure DevOps a través del servidor MCP oficial de Microsoft,
+        <code>@azure-devops/mcp@2.11.1</code>, registrado con el nombre <code>azure-devops</code>.
+        El valor de <code>issue_tracker</code> en <code>.agents/project.yaml</code> es
+        <code>azure-devops</code>.
       </p>
       <div class="table-wrap">
         <table>
@@ -193,8 +200,10 @@ AZURE_DEVOPS_AUTH=interactive
             <tr>
               <td><code>TMS_PROVIDER</code></td>
               <td>
-                <code>azure-devops</code> o <code>none</code>. Con <code>none</code> no hay TMS y el
-                repo no escribe resultados
+                <code>azure-devops</code> para este proveedor; <code>xray</code> o
+                <code>jira</code> para el proveedor de Jira, y <code>none</code> para un proyecto
+                sin TMS (el repo no escribe resultados). Un valor fuera de esa lista falla
+                nombrándolo
               </td>
               <td>Sí</td>
             </tr>
@@ -392,8 +401,9 @@ bun run test:sync</code></pre>
 
       <footer class="doc-footer">
         <p>
-          Relacionado: <a href="index.html">Setup</a> · <a href="dbhub.html">DBHub</a> ·
-          <a href="openapi.html">OpenAPI</a>.
+          Relacionado: <a href="tracker.html">Elegir tracker y TMS</a> ·
+          <a href="jira-xray.html">Jira y Xray</a> · <a href="index.html">Setup</a> ·
+          <a href="dbhub.html">DBHub</a> · <a href="openapi.html">OpenAPI</a>.
         </p>
         <p>
           Fuentes que lee la IA: <code>.agents/project.yaml</code>,

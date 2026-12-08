@@ -65,9 +65,9 @@ export const WORKFLOWS: WorkflowCard[] = [
 
 /** Pasos del círculo de trazabilidad (cierre de la academia). */
 export const FULL_CIRCLE: { icon: string, label: string }[] = [
-  { icon: '🎫', label: 'work item en Azure DevOps' },
+  { icon: '🎫', label: 'work item en el tracker' },
   { icon: '🧩', label: 'ATC en código — @atc(\'12101\')' },
   { icon: '🌙', label: 'ejecución nocturna en CI' },
-  { icon: '📊', label: 'resultado registrado en el Test Case de Azure DevOps' },
+  { icon: '📊', label: 'resultado registrado en el caso de prueba del tracker' },
   { icon: '🚦', label: 'veredicto de release' },
 ];

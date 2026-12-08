@@ -491,11 +491,11 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
     <span class="chip s">Sesión exploratoria terminada (ad-hoc)</span>
   </div>
   <div class="mainpath anim-stagger-list">
-    <div class="node"><span class="nb">G</span><h5>Preflight Gate</h5><p>azure-devops MCP + [TMS_TOOL] operativos</p><span class="br bad">RED bloqueante → STOP</span></div>
+    <div class="node"><span class="nb">G</span><h5>Preflight Gate</h5><p>la herramienta del tracker + [TMS_TOOL] operativos</p><span class="br bad">RED bloqueante → STOP</span></div>
     <span class="arr">→</span>
     <div class="node"><span class="nb">-1</span><h5>Resume check</h5><p><span class="mono">.session/…/progress.md</span></p><span class="br">resume · restart · abort</span></div>
     <span class="arr">→</span>
-    <div class="node"><span class="nb">0</span><h5>TMS</h5><p>gate: Azure DevOps accesible? + <span class="mono">{{TC_CREATION_STAGE}}</span></p><span class="br warn">Azure DevOps</span></div>
+    <div class="node"><span class="nb">0</span><h5>TMS</h5><p>gate: el tracker es accesible? + <span class="mono">{{TC_CREATION_STAGE}}</span></p><span class="br warn">tracker</span></div>
     <span class="arr">→</span>
     <div class="node"><span class="nb">S</span><h5>Alcance</h5><p>module · ticket · bug · discovery · ad-hoc</p><span class="br">plan.md escrito</span></div>
     <span class="arr">→</span>
@@ -505,19 +505,19 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
     <span class="arr">→</span>
     <div class="node"><span class="nb">3</span><h5>Document</h5><p>crear / promover + enlazar + RTP</p><span class="br">&gt;10 TCs → paralelo</span></div>
     <span class="arr">→</span>
-    <div class="node"><span class="nb">✓</span><h5>Cierre</h5><p>reportes, Deferred a Azure DevOps, verificador, footer</p><span class="br ok">archive + mem_session_summary</span></div>
+    <div class="node"><span class="nb">✓</span><h5>Cierre</h5><p>reportes, Deferred al tracker, verificador, footer</p><span class="br ok">archive + mem_session_summary</span></div>
   </div>
   <div class="adjacent">
     <div class="mini"><b>Gates.</b> Preflight con RED bloqueante → STOP; el TMS se auto-resuelve por config y evidencia, y solo pregunta si ninguna de las dos decide.</div>
     <div class="mini"><b>Fallbacks.</b> Sin work type <span class="mono">Test Plan</span>/<span class="mono">Test Execution</span> → ATP/ATR como campos de la Story; campo ausente → comment estructurado.</div>
     <div class="mini"><b>Loops.</b> Bulk create interrumpido → resume despacha solo los chunks faltantes; rework de TC vía <span class="mono">back_from_&lt;state&gt;</span>.</div>
-    <div class="mini"><b>Handoffs.</b> Candidate → <span class="mono">/test-automation</span> · Manual → suite manual · Deferred → reporte + comment en Azure DevOps (terminal).</div>
+    <div class="mini"><b>Handoffs.</b> Candidate → <span class="mono">/test-automation</span> · Manual → suite manual · Deferred → reporte + comment en el tracker (terminal).</div>
   </div>
   <div class="lane">
     <span class="lane-tag out">SALIDA</span>
     <span class="chip s">TCs trazables <b>US↔ATS↔ATP↔ATR↔TC</b></span>
     <span class="chip s">Candidates en el <b>RTP</b>, agrupados en flujos e2e</span>
-    <span class="chip s">comment <b>Deferred</b> en Azure DevOps</span>
+    <span class="chip s">comment <b>Deferred</b> en el tracker</span>
     <span class="chip s">veredicto por TC: C / M / D</span>
   </div>
   <div class="notes">Este mapa es el índice del deck: cada nodo del camino principal es una sección que sigue. Camino principal: Gate → Resume → TMS → Alcance → Analyze → Prioritize → Document → Cierre. Los caminos adyacentes (gates, fallbacks, loops, handoffs) están en la franja inferior. Este es el modo document (el default); el modo repair-traceability no recorre este camino y tiene su propia slide.</div>
@@ -541,7 +541,7 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
       <tr><td><b>Regla</b></td><td>el primer token que coincide con un modo ES el modo y el resto se reenvía; sin modo → <span class="mono">document</span> para trabajo de documentación; si el pedido podría ser más de uno, <b>pregunta</b></td></tr>
     </tbody>
   </table>
-  <div class="callout warn"><h4>Un ticket solo no ve la falla que más importa</h4><p>Un link de coverage invertido es invisible en su Story: el link existe y el panel queda vacío. Por eso, al auditar un ticket, el modo <b>ofrece también el barrido project-wide</b> de dirección mixta (varias keys o una WIQL → una sola worklist). Corregir dirección es <b>borrar antes de recrear</b>: Azure DevOps deduplica par + tipo, así que agregar el link corregido sin borrar es un no-op silencioso. El plan que aprobás dice qué links se borran, por id, y repara hacia el camino del ATS, nunca con links directos TC→Story en masa.</p></div>
+  <div class="callout warn"><h4>Un ticket solo no ve la falla que más importa</h4><p>Un link de coverage invertido es invisible en su Story: el link existe y el panel queda vacío. Por eso, al auditar un ticket, el modo <b>ofrece también el barrido project-wide</b> de dirección mixta (varias keys o una query del tracker → una sola worklist). Corregir dirección es <b>borrar antes de recrear</b>: el proveedor azure-devops deduplica par + tipo, así que agregar el link corregido sin borrar es un no-op silencioso. El plan que aprobás dice qué links se borran, por id, y repara hacia el camino del ATS, nunca con links directos TC→Story en masa.</p></div>
   <div class="notes">Mode routing de SKILL.md. repair-traceability recorre la cascade en orden: ① TC en ATS y ATS→Story (llena el panel) ② TC solo vía ATP (ubicado, sin coverage) ③ TC→Story directo (last resort válido) ④ sin camino (huérfano). Canon de dirección, borrar-antes-de-recrear y barrido: agentic-qa-core/references/traceability-linking.md §4 y §10. Credenciales faltantes siguen siendo un STOP duro (Critical Rule #10).</div>
 </section>
 
@@ -551,33 +551,33 @@ kbd,.kbd{font-family:var(--font-mono);font-size:12.5px;padding:2px 8px;border-ra
   <h2 class="h2" data-anim="fade-up">Nada se documenta sin pasar los gates</h2>
   <div class="grid g3 mt-m anim-stagger-list">
     <div class="card"><h4>Prerrequisito duro</h4><p class="small dim">Solo comportamiento <b>ya validado</b>: Story QA Approved, bug cerrado, o sesión exploratoria terminada. El TMS documenta y protege regression, <b>no es una herramienta de exploración</b> (explorar es de <span class="mono">/sprint-testing</span>).</p></div>
-    <div class="card"><h4>Preflight Gate</h4><p class="small dim"><b>REQUIRED:</b> issue-tracker operativo (<span class="mono">azure-devops MCP</span>, valida con <span class="mono">core_list_projects</span>) + TMS resoluble (Azure DevOps por el <span class="mono">azure-devops MCP</span>; sin credenciales guardadas). <b>OPTIONAL:</b> repos fuente legibles. No toca entorno vivo → sin probes de DB/API/browser. Gaps → UNA checklist; RED bloqueante → STOP.</p></div>
+    <div class="card"><h4>Preflight Gate</h4><p class="small dim"><b>REQUIRED:</b> un tracker operativo (<span class="mono">[ISSUE_TRACKER_TOOL]</span>; en <span class="mono">azure-devops</span> valida con <span class="mono">core_list_projects</span>) + TMS resoluble (<span class="mono">TMS_PROVIDER</span>: Azure DevOps por su MCP, sin credenciales guardadas, o Xray/Jira). <b>OPTIONAL:</b> repos fuente legibles. No toca entorno vivo → sin probes de DB/API/browser. Gaps → UNA checklist; RED bloqueante → STOP.</p></div>
     <div class="card"><h4>Fase -1 · Resume check</h4><p class="small dim">Lee <span class="mono">.session/test-documentation/&lt;scope&gt;/progress.md</span>. Si existe: muestra scope, TMS, última fase completada y chunks pendientes → <b>retoma</b> sin preguntar y lo dice en el reporte. Restart (archiva primero) o abort solo cuando la persona lo dice, o el brief.</p></div>
   </div>
   <div class="callout warn"><h4>El caso de resume que más importa</h4><p>Bulk create de la Fase 3 interrumpido a mitad de lote: <span class="mono">progress.md</span> registra cada chunk completado (uno por subagente), así que resume salta los TCs ya creados y despacha <b>solo los chunks faltantes</b>. Sin nadie al teclado, el trabajo reversible corre y toda escritura en el TMS espera un brief que la cubra; un modo ambiguo o un repair-traceability sin ticket frena y reporta.</p></div>
-  <div class="notes">Los tres candados corren en orden: prerequisito de comportamiento validado (conceptual), preflight de capacidades (mecánico: azure-devops MCP + TMS), y resume de sesión. El skill no ejecuta contra un sistema vivo; su gate se centra en poder ESCRIBIR en el TMS.</div>
+  <div class="notes">Los tres candados corren en orden: prerequisito de comportamiento validado (conceptual), preflight de capacidades (mecánico: la herramienta del tracker + el TMS), y resume de sesión. El skill no ejecuta contra un sistema vivo; su gate se centra en poder ESCRIBIR en el TMS.</div>
 </section>
 
 <!-- 5 · FASE 0 MODALIDAD -->
 <section class="slide" data-title="Fase 0 · TMS">
   <p class="kicker">fase 0: gate obligatorio, se resuelve UNA vez</p>
-  <h2 class="h2" data-anim="fade-up">Azure DevOps Test Plans licenciado? Mismos conceptos, distintos <span class="grad">contenedores</span></h2>
+  <h2 class="h2" data-anim="fade-up">Qué contenedores? Mismos conceptos, <span class="grad">dos proveedores</span></h2>
   <div class="steps s3 anim-stagger-list">
-    <div class="step"><div class="num">1</div><h4>Config</h4><p><span class="mono">TMS_PROVIDER</span> = <span class="mono">azure-devops</span> → <b>candidato</b> Azure DevOps, se confirma en el paso 2; <span class="mono">none</span> → sin TMS configurado.</p></div>
-    <div class="step"><div class="num">2</div><h4>Evidencia</h4><p>El MCP responde (<span class="mono">core_list_projects</span> lista el proyecto) → Azure DevOps. Sin respuesta nunca es un pase: STOP por la Regla #10 y nombrar <span class="mono">AZURE_DEVOPS_ORG</span> y el inicio de sesión (navegador, o <span class="mono">az login</span>).</p></div>
+    <div class="step"><div class="num">1</div><h4>Config</h4><p><span class="mono">TMS_PROVIDER</span> = <span class="mono">azure-devops</span> → <b>candidato</b> Azure DevOps, se confirma en el paso 2; <span class="mono">xray</span> → Xray; <span class="mono">jira</span> → issues de Jira; <span class="mono">none</span> → sin TMS configurado.</p></div>
+    <div class="step"><div class="num">2</div><h4>Evidencia</h4><p>La herramienta responde (<span class="mono">core_list_projects</span> lista el proyecto en azure-devops; <span class="mono">bun xray auth status</span> en Xray) → el proveedor es real. Sin respuesta nunca es un pase: STOP por la Regla #10 y nombrar la variable y el inicio de sesión.</p></div>
     <div class="step"><div class="num">3</div><h4>Preguntar</h4><p>Solo si ni la config ni la evidencia deciden. Persistir en <span class="mono">plan.md</span>; sticky; drift a mitad de sesión → STOP y pregunta.</p></div>
   </div>
   <table class="dtable tight">
-    <thead><tr><th>Artefacto</th><th>Azure DevOps</th></tr></thead>
+    <thead><tr><th>Artefacto</th><th><span class="mono">azure-devops</span></th><th><span class="mono">xray</span></th></tr></thead>
     <tbody>
-      <tr><td><b>ATP</b></td><td>Issue <b>Test Plan</b> «ATP: {STORY}: {título}»</td></tr>
-      <tr><td><b>ATR</b></td><td>Issue <b>Test Execution</b> con Test Runs por TC</td></tr>
-      <tr><td><b>TC</b></td><td>Azure DevOps Test Plans <b>Test</b> (Manual / Cucumber / Generic)</td></tr>
-      <tr><td><b>ATS (Test Suite) / Pre-Condition</b></td><td>First-class; membership = link <span class="mono">TC→ATS</span> <b>+</b> la membership Test Suite, nunca en lugar del link</td></tr>
-      <tr><td><b>Result sync (CI)</b></td><td><span class="mono">Import Results</span> JUnit/Cucumber → runs auto</td></tr>
+      <tr><td><b>ATP</b></td><td>Comment estructurado en la Story</td><td>Issue <b>Test Plan</b> «ATP: {STORY}: {título}»</td></tr>
+      <tr><td><b>ATR</b></td><td>Comment estructurado en la Story</td><td>Issue <b>Test Execution</b> con Test Runs por TC</td></tr>
+      <tr><td><b>TC</b></td><td>Work item Test Case en el Test Plan del proyecto</td><td><b>Test</b> de Xray (Manual / Cucumber / Generic)</td></tr>
+      <tr><td><b>ATS (contenedor) / Pre-Condition</b></td><td>Test Suite; membership = link <span class="mono">TC→ATS</span> <b>+</b> la suite, nunca en lugar del link</td><td>Test Set; membership = link <span class="mono">TC→ATS</span> <b>+</b> el Set, nunca en lugar del link</td></tr>
+      <tr><td><b>Result sync (CI)</b></td><td><span class="mono">bun run test:sync</span> → un comment estructurado por caso; los runs nativos los publica el pipeline con JUnit</td><td><span class="mono">bun run test:sync</span> → un import a la Test Execution de la corrida</td></tr>
     </tbody>
   </table>
-  <div class="notes">Items-first: Test Plan y Test Execution son work types nativos de Azure DevOps, independientes de Azure DevOps Test Plans; el campo de la Story es un fallback degradado solo cuando el work type no existe en la instancia. Nunca mezclar modalidades dentro de una misma Story (anti-patrón D5). TC en ATS es siempre un link TC→ATS (canon: traceability-linking.md §9).</div>
+  <div class="notes">Los contenedores son del proveedor; los conceptos son de la doctrina. Nunca mezclar modalidades dentro de una misma Story (anti-patrón D5). TC en ATS es siempre un link TC→ATS (canon: traceability-linking.md §9).</div>
 </section>
 
 <!-- 6 · FASE 0 TC_CREATION_STAGE -->
@@ -763,7 +763,7 @@ Component Value = ROI × (1 + 0.2 × N)
   <div class="grid g3 mt-m anim-stagger-list">
     <div class="card"><h4>Regression Epic</h4><p class="small dim">= el epic de proceso <b>«QA Test Repository»</b>. Resolver <i>found-or-created</i> por WIQL (<span class="mono">type = Epic AND summary ~ "QA Test Repository"</span>); si falta, <b>pregunta antes de crear</b> y cachea la key en <span class="mono">.agents/project.yaml</span>. Todo TC documentado se parenta aquí, nunca a un epic de producto.</p><span class="tag mt-s">paraguas del repositorio</span></div>
     <div class="card"><h4>Test Set, dos altitudes</h4><p class="small dim"><b>ATS per-Story (obligatorio)</b>: <span class="mono">ATS: {US_ID}: {story title}</span>, tercer artefacto de la familia ATP/ATR/ATS, parent «QA Test Artifacts», components heredados de la Story. Su link <span class="mono">is tested by</span> a la Story es lo que llena el panel de coverage. <b><span class="mono">TS:</span> feature-level (opcional)</b>: <span class="mono">TS: {EPIC|module}: Validate {feature}</span>, agrupa smoke/regression, components opcional. Native sin work type Test Set → links directos TC↔Story.</p><span class="tag mt-s">coverage</span></div>
-    <div class="card"><h4>Test Plan</h4><p class="small dim"><b>Alcance de ejecución / regression</b>, el conjunto de Tests que corre para un release o ciclo. El ATP en Azure DevOps ES un issue Test Plan (parent: epic «QA Master Test Plan»). El <b>RTP</b> (<span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>) es el Test Plan long-lived de regression bajo ese mismo epic: destino de cada TC promovido con label <span class="mono">regression-candidate</span>, y nunca se completa: cada corrida regular de <span class="mono">/regression-testing</span> escribe su <b>RTR</b> (Test Execution <span class="mono">RTR: {scope-id}: Regression Testing</span>) contra él; el STR queda para el cierre del sprint.</p><span class="tag mt-s">ejecución</span></div>
+    <div class="card"><h4>Test Plan</h4><p class="small dim"><b>Alcance de ejecución / regression</b>, el conjunto de Tests que corre para un release o ciclo. El ATP en Xray ES un issue Test Plan (parent: epic «QA Master Test Plan»). El <b>RTP</b> (<span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>) es el Test Plan long-lived de regression bajo ese mismo epic: destino de cada TC promovido con label <span class="mono">regression-candidate</span>, y nunca se completa: cada corrida regular de <span class="mono">/regression-testing</span> escribe su <b>RTR</b> (Test Execution <span class="mono">RTR: {scope-id}: Regression Testing</span>) contra él; el STR queda para el cierre del sprint.</p><span class="tag mt-s">ejecución</span></div>
   </div>
   <div class="callout"><h4>Modelo de tres ejes (defect-management-doctrine.md)</h4><p><b>Parent</b> = bucket de proceso QA (Test → «QA Test Repository» · ATP → «QA Master Test Plan» · ATR y ATS → «QA Test Artifacts») · <b>issue-link</b> = la Story origen · <b>components</b> = el módulo de producto afectado. Tres ejes separados; el parent nunca lleva la traza de producto.</p></div>
   <div class="notes">La gente fusiona estos contenedores rutinariamente. Epic = repositorio completo; ATS = el Set per-Story que da coverage (TS: opcional agrupa por feature); Test Plan = alcance de ejecución.</div>
@@ -817,16 +817,16 @@ Component Value = ROI × (1 + 0.2 × N)
   <table class="dtable tight">
     <thead><tr><th>Stack</th><th>Test manual</th><th>Candidate (automatizable)</th></tr></thead>
     <tbody>
-      <tr><td><b>Azure DevOps Test Plans on Azure DevOps</b></td><td><b>Dos pasos</b>: (1) <span class="mono">Create Test type=Manual</span> <b>SIN</b> steps inline (Azure DevOps los descarta en silencio), (2) <span class="mono">Add Test Step</span> uno a uno (verifica con <span class="mono">Get Test</span>), luego <span class="mono">Update Issue</span> con la Description completa</td><td><span class="mono">Create Test type=Cucumber gherkin=…</span> + <span class="mono">Update Issue</span> con el template de Description</td></tr>
-      <tr><td><b>Azure DevOps native</b></td><td><span class="mono">Create Issue issueType=Test</span>, Description = tabla de pasos</td><td><span class="mono">Create Issue issueType=Test</span>, Description = Gherkin + template completo</td></tr>
+      <tr><td><b>Xray (Jira)</b></td><td><b>Dos pasos</b>: (1) <span class="mono">bun xray test create</span> tipo Manual <b>SIN</b> steps inline (Xray los descarta en silencio), (2) <span class="mono">test add-step</span> uno a uno (verifica con <span class="mono">test get</span>), luego la Description completa en el issue</td><td><span class="mono">bun xray test create</span> tipo Cucumber + el template de Description</td></tr>
+      <tr><td><b>azure-devops</b></td><td><span class="mono">testplan_test_case_write</span> (<span class="mono">create</span>) con steps, campos con <span class="mono">wit_work_item_write</span> (<span class="mono">update</span>)</td><td><span class="mono">testplan_test_case_write</span> (<span class="mono">create</span>) con Description Gherkin + template completo</td></tr>
     </tbody>
   </table>
   <div class="grid g2 mt-m">
-    <div class="callout warn" style="margin-top:0"><h4>La regla de las dos llamadas de Azure DevOps Test Plans</h4><p>Una <span class="mono">Create Test</span> (registra en Azure DevOps Test Plans) + una <span class="mono">Update Issue</span> (pega la Description). Saltarse la segunda deja un TC sin documentación legible en Azure DevOps: el fallo silencioso más común.</p></div>
+    <div class="callout warn" style="margin-top:0"><h4>La regla de las dos llamadas de Xray</h4><p>Una <span class="mono">test create</span> (registra el Test) + una <span class="mono">test add-step</span> por paso (pega los pasos). Saltarse la segunda deja un TC sin documentación legible en Xray: el fallo silencioso más común. En azure-devops la misma trampa existe con una Description escrita después del create.</p></div>
     <div class="callout" style="margin-top:0"><h4>Anti-patrones D1 · D6</h4><p><b>Nunca</b> armes HTML a mano para los cuerpos rich-text (ATP, ATR, descripción del Test): escribe Markdown y envíalo con <span class="mono">format: Markdown</span> para que el MCP lo convierta, y relee el resultado. <b>Nunca</b> inventes el nombre de un campo: lee el tipo de work item con <span class="mono">wit_work_item</span> (<span class="mono">get_type</span>).</p></div>
   </div>
   <p class="foot-note">Description siempre con el template completo: Related Story · Priority · ROI · Prior bugs · Test Design (gherkin/steps) · Variables · Implementation Code · Architecture · Test IDs · Preconditions · Expected Results. Cada TC creado: parent «QA Test Repository», <b>components</b> = módulo de producto afectado, <b>assignee</b> = el usuario de la sesión, puesto al crear.</p>
-  <div class="notes">La dispatch de esta fase es la única paralela: N &gt; 10 TCs → subagentes en chunks de 5-10 (ver slide de orquestación). Cada subagente carga azure-devops MCP o azure-devops MCP según TMS y corre este flujo serial para su chunk.</div>
+  <div class="notes">La dispatch de esta fase es la única paralela: N &gt; 10 TCs → subagentes en chunks de 5-10 (ver slide de orquestación). Cada subagente carga la herramienta del proveedor que la configuración selecciona y corre este flujo serial para su chunk.</div>
 </section>
 
 <!-- 17 · FASE 3 GHERKIN -->
@@ -870,11 +870,11 @@ Component Value = ROI × (1 + 0.2 × N)
     <tbody>
       <tr><td><b>Candidate</b></td><td><span class="mono">automation_review_from_ready</span> y luego <span class="mono">approve_to_automate</span></td><td><span class="mono">candidate</span>: lo que toma <span class="mono">/test-automation</span></td></tr>
       <tr><td><b>Manual</b></td><td><span class="mono">for_manual</span>, <b>desde <span class="mono">ready</span></b>, nunca vía <span class="mono">in_review</span>: esa arista no existe en el catálogo. Un TC ya en <span class="mono">candidate</span> baja con <span class="mono">manual_execution_from_candidate</span></td><td><span class="mono">manual</span></td></tr>
-      <tr><td><b>Deferred</b></td><td>ninguna</td><td><span class="mono">ready</span> (Azure DevOps: el Test de sprint sin promover)</td></tr>
+      <tr><td><b>Deferred</b></td><td>ninguna</td><td><span class="mono">ready</span> (azure-devops: el Test de sprint sin promover)</td></tr>
     </tbody>
   </table>
   <ul class="blist anim-stagger-list">
-    <li><b>Nunca saltes estados.</b> Rework solo vía <span class="mono">back_from_&lt;state&gt;</span>. Slugs desde <span class="mono">la definición del proceso de Azure DevOps</span> (<span class="mono">{{azure-devops.transition.test_case.&lt;slug&gt;}}</span>), nunca nombres literales hardcodeados.</li>
+    <li><b>Nunca saltes estados.</b> Rework solo vía <span class="mono">back_from_&lt;state&gt;</span>. Slugs desde <span class="mono">la definición del proceso del tracker</span> (<span class="mono">{{azure-devops.transition.test_case.&lt;slug&gt;}}</span> en ese proveedor), nunca nombres literales hardcodeados.</li>
     <li><b>El ATS se cierra aquí.</b> Reporting de <span class="mono">/sprint-testing</span> lo deja en <span class="mono">designing</span> a propósito como marca de traspaso; tras el veredicto de ROI, Documentation lo cierra vía <span class="mono">done</span>.</li>
     <li><b>Slug sin mapear</b> (estados renombrados o catálogo viejo): fallback de <span class="mono">artifact-lifecycle.md</span> §4. Lista las transiciones vivas, propone el sinónimo más cercano en UNA pregunta, dispara el id vivo si decís que sí y recomienda <span class="mono">wit_work_item get_type</span>. Nunca queda un TC en <span class="mono">draft</span> por un slug que no resolvió.</li>
     <li><b>Labels base por TC.</b> alcance: <span class="mono">regression</span> casi siempre, <span class="mono">smoke</span> solo ruta crítica (10-20% de la suite), + <span class="mono">e2e</span>/<span class="mono">integration</span>/<span class="mono">functional</span> · estado: <span class="mono">automation-candidate</span> ↔ <span class="mono">manual-only</span> excluyentes; al mergear → <span class="mono">automated</span>.</li>
@@ -889,14 +889,14 @@ Component Value = ROI × (1 + 0.2 × N)
   <div class="steps s4 anim-stagger-list">
     <div class="step"><div class="num">1</div><h4>Re-derivar</h4><p>El título sale de Precondición + Acción + resultado verificable del TC, nunca de la redacción del outline de sprint.</p></div>
     <div class="step"><div class="num">2</div><h4>Conservar el prefijo</h4><p><span class="mono">{US_ID}: TC#:</span> no cambia. <span class="mono">#</span> es un índice estable dentro de la Story: si un hermano quedó Deferred, el hueco queda.</p></div>
-    <div class="step"><div class="num">3</div><h4>Reescribir</h4><p>Si el summary vivo difiere, <span class="mono">[ISSUE_TRACKER_TOOL] Update Issue</span>: el summary es un campo de Azure DevOps, nunca pasa por <span class="mono">[TMS_TOOL]</span>.</p></div>
+    <div class="step"><div class="num">3</div><h4>Reescribir</h4><p>Si el summary vivo difiere, <span class="mono">[ISSUE_TRACKER_TOOL] Update Issue</span>: el summary es un campo del tracker, nunca pasa por <span class="mono">[TMS_TOOL]</span>.</p></div>
     <div class="step"><div class="num">4</div><h4>Verificar, recién ahí promover</h4><p>Título válido → label <span class="mono">regression-candidate</span> + RTP. El cambio viejo → nuevo queda en <span class="mono">progress.md</span>.</p></div>
   </div>
   <div class="grid g2 mt-l">
     <div class="card"><h4>El RTP, uno por proyecto</h4><p class="small dim"><span class="mono">RTP: {PROJECT_KEY|module}: Regression Test Plan</span>, parent «QA Master Test Plan», find-or-create (pregunta antes de crear). <b>Assignee = vos al crear</b>: Azure DevOps Test Plans rechaza ediciones de membership en un Test Plan que no es tuyo; si aparece uno ajeno, pregunta antes de reasignar. Pasa a <span class="mono">ready</span> con la primera promoción y <b>ahí se queda</b>, nunca <span class="mono">complete</span>. Manual entra al mismo RTP con <span class="mono">manual-only</span>; Deferred nunca. <span class="mono">/test-automation</span> y <span class="mono">/regression-testing</span> leen de ahí: un Candidate fuera del RTP no existe downstream.</p></div>
     <div class="card"><h4>Agrupar en flujos e2e</h4><p class="small dim">Un grupo = un journey que un spec corre de punta a punta, con nombre de journey («Checkout, compra de invitado», no «Checkout tests»). Un TC que usan 2+ flujos es un componente atómico (un Steps module en KATA): se lista bajo cada flujo y su cuenta es la <span class="mono">N</span> del Component value. Se escribe en la <b>descripción del RTP, sección <span class="mono">## Regression flows</span></b> (la copia durable) y como columna en <span class="mono">COVERAGE-MATRIX</span>. Un Candidate sin flujo es una alarma, no una categoría.</p></div>
   </div>
-  <div class="notes">Secciones "Title on promotion" y del RTP handoff en SKILL.md. La regla del título vale para todo camino de escritura: Azure DevOps (un Test de sprint seleccionado al RTP). Ciclo de vida: RTP nace en planning, designed → ready, nunca complete; feature TS queda en designing hasta que cierra su Epic; Preconditions quedan en active.</div>
+  <div class="notes">Secciones "Title on promotion" y del RTP handoff en SKILL.md. La regla del título vale para todo camino de escritura: el proveedor seleccionado (un Test de sprint seleccionado al RTP). Ciclo de vida: RTP nace en planning, designed → ready, nunca complete; feature TS queda en designing hasta que cierra su Epic; Preconditions quedan en active.</div>
 </section>
 
 <!-- 20 · FASE 3 REPORTES + REGISTRO DURABLE -->
@@ -955,9 +955,9 @@ Component Value = ROI × (1 + 0.2 × N)
     <div>
       <div class="terminal">
         <div class="bar"><span class="td"></span><span class="td"></span><span class="td"></span><span>footer, solo en el chat</span></div>
-<pre><span class="o">Skills loaded: test-documentation, azure-devops MCP, azure-devops MCP
+<pre><span class="o">Skills loaded: test-documentation, la herramienta del tracker, la herramienta del TMS
 MCPs used: none
-CLIs used: azure-devops MCP, bun (azure-devops, wit_work_item)
+CLIs used: la herramienta del tracker, bun (bun run test:sync)
 Testing levels touched:
 - API: 6 Candidates
 - UI/E2E: 2 Candidates, 1 Manual
@@ -966,7 +966,7 @@ Refinements proposed: 0</span></pre>
       </div>
       <ul class="blist">
         <li><b>Framing: curación.</b> «Testing levels» dice cómo se reparten por nivel los TCs procesados en la sesión; un nivel esperado y no tocado dice <b>none</b>.</li>
-        <li><b>Capturas</b>, si las hay: ruta relativa al instante y consolidada al cierre. Footer y capturas van <b>solo al chat</b>, nunca a un comment de Azure DevOps ni al ATR.</li>
+        <li><b>Capturas</b>, si las hay: ruta relativa al instante y consolidada al cierre. Footer y capturas van <b>solo al chat</b>, nunca a un comment del tracker ni al ATR.</li>
         <li><b>Lecciones</b> se proponen en <span class="mono">.session/test-documentation/&lt;scope&gt;/refinements.md</span>; nunca se aplican a la skill viva.</li>
       </ul>
     </div>
@@ -980,14 +980,14 @@ Refinements proposed: 0</span></pre>
   <h2 class="h2" data-anim="fade-up">El hilo principal decide; los subagentes escriben</h2>
   <div class="grid g3 mt-m anim-stagger-list">
     <div class="card"><h4>Inline (orquestador)</h4><p class="small dim">Fases -1, 0, 1 y 2: resume, TMS, análisis y veredictos viven en el hilo principal; planificar y decidir no se delega.</p><span class="tag mt-s">criterio</span></div>
-    <div class="card"><h4>Paralelo (Fase 3, N &gt; 10)</h4><p class="small dim">Chunks de ~5-10 TCs por subagente, <b>cap = 10 subagentes</b> (Azure DevOps throttlean y devuelven 429; el cap está en SKILL.md §Subagent Dispatch). Cada subagente carga <span class="mono">azure-devops MCP</span> o <span class="mono">azure-devops MCP</span>. N ≤ 10 → inline.</p><span class="tag mt-s">fan-out</span></div>
+    <div class="card"><h4>Paralelo (Fase 3, N &gt; 10)</h4><p class="small dim">Chunks de ~5-10 TCs por subagente, <b>cap = 10 subagentes</b> (la API de azure-devops throttlea y devuelve 429; el cap está en SKILL.md §Subagent Dispatch). Cada subagente carga la misma herramienta del tracker. N ≤ 10 → inline.</p><span class="tag mt-s">fan-out</span></div>
     <div class="card"><h4>Error protocol</h4><p class="small dim">Fallo de subagente → <b>STOP</b>, reporta el estado parcial (qué TCs aterrizaron, cuáles no, con keys/errores) y ofrece <b>retry / skip / abort</b>. Sin auto-fix, sin rollback.</p><span class="tag mt-s">seguridad</span></div>
   </div>
   <table class="dtable tight">
     <thead><tr><th>Necesidad</th><th>Herramienta</th><th>Nota</th></tr></thead>
     <tbody>
       <tr><td>Lecturas detalladas (custom fields, ACs, ATP/ATR, comments)</td><td><span class="mono">wit_work_item get &lt;KEY&gt;</span></td><td>leer el <span class="mono">.md</span> sincronizado, <span class="mono">wit_work_item get</span> devuelve null en custom fields</td></tr>
-      <tr><td>Escrituras TMS (Test / Plan / Execution / link / transición)</td><td><span class="mono">azure-devops MCP</span> (Azure DevOps)</td><td>cargar el skill ANTES de invocar el binario</td></tr>
+      <tr><td>Escrituras TMS (Test / Plan / Execution / link / transición)</td><td><span class="mono">[TMS_TOOL]</span> (MCP <span class="mono">azure-devops</span> o el stack de Jira)</td><td>cargar el skill ANTES de invocar el binario</td></tr>
       <tr><td>IDs de campos / workflows</td><td><span class="mono">wit_work_item get_type</span> + <span class="mono">{{azure-devops.&lt;slug&gt;}}</span></td><td>anti-patrón D6</td></tr>
       <tr><td>Validación de código fuente</td><td>Grep / Read sobre el repo</td><td>sin entorno vivo, solo lectura de código</td></tr>
     </tbody>
@@ -1003,8 +1003,8 @@ Refinements proposed: 0</span></pre>
     <div class="bar"><span class="td"></span><span class="td"></span><span class="td"></span><span>claude-code</span></div>
 <pre><span class="p">&gt; </span><span class="c">/test-documentation 12202 (turn this closed bug into a regression test)</span>
 
-<span class="o">[Modo]      document (default). [Preflight] azure-devops MCP + azure-devops MCP OK → GREEN.</span>
-<span class="o">[Fase -1]   Sin sesión previa para 12202. [Fase 0] Azure DevOps ({{TMS_CLI}} = azure-devops MCP, la API de Azure DevOps Test Plans responde)</span>
+<span class="o">[Modo]      document (default). [Preflight] la herramienta del tracker + la del TMS OK → GREEN.</span>
+<span class="o">[Fase -1]   Sin sesión previa para 12202. [Fase 0] el tracker responde (TMS_PROVIDER=azure-devops)</span>
 <span class="o">            · TC_CREATION_STAGE auto → verbo: promover. Ambos sticky en plan.md.</span>
 <span class="o">[Fase 1]    wit_work_item get 12202 + Story 12101 (--include-comments).</span>
 <span class="o">            Grep: data-testid="login-error" confirmado · ruta /api/auth/login.</span>
@@ -1012,14 +1012,14 @@ Refinements proposed: 0</span></pre>
 <span class="o">            Regla de oro: no vino de un Test fallido → CREAR (anotado en progress.md).</span>
 <span class="o">[Fase 3]    Plan: Test Cucumber «12101: TC2: should show auth error when password</span>
 <span class="o">            is incorrect» · parent QA Test Repository · components Auth · assignee yo</span>
-<span class="o">            · link TC→ATS 12410 + membership Azure DevOps Test Plans · tests → 12202</span>
+<span class="o">            · link TC→ATS 12410 + la membership del contenedor · tests → 12202</span>
 <span class="o">            · RTP 12012 + regression-candidate · flujo «Login, usuario registrado». Procedo?</span>
 <span class="p">&gt; </span><span class="c">y</span>
 <span class="o">  12540 creado (Create Test + Update Issue) · draft → … → candidate · RTP en ready.</span>
 <span class="o">  sync get 12101 → test-cases/TEST-12540-….md leído. Reportes [LOCAL] escritos;</span>
 <span class="o">  Deferred: ninguno. Verificador: todo YES o N/A · footer impreso en el chat.</span></pre>
   </div>
-  <div class="notes">Cada regla del deck es visible aquí: modo, preflight, resume, gate de TMS + {{TC_CREATION_STAGE}}, plan-first, lectura por sync script, grep de código, regla del bug previo, ROI con su /10, regla de oro reuse-or-create (y el fallback de promover a crear cuando no hay Test de sprint), naming, parent + components + assignee, link TC→ATS más la membership Azure DevOps Test Plans, promoción al RTP con flujo e2e, lectura del caché sincronizado, reportes locales, verificador y footer. Todo detrás de una confirmación antes de escribir. El ATS 12410 ya existía desde la Planning de /sprint-testing.</div>
+  <div class="notes">Cada regla del deck es visible aquí: modo, preflight, resume, gate de TMS + {{TC_CREATION_STAGE}}, plan-first, lectura por sync script, grep de código, regla del bug previo, ROI con su /10, regla de oro reuse-or-create (y el fallback de promover a crear cuando no hay Test de sprint), naming, parent + components + assignee, link TC→ATS más la membership del contenedor, promoción al RTP con flujo e2e, lectura del caché sincronizado, reportes locales, verificador y footer. Todo detrás de una confirmación antes de escribir. El ATS 12410 ya existía desde la Planning de /sprint-testing.</div>
 </section>
 
 <!-- 24 · CIERRE -->

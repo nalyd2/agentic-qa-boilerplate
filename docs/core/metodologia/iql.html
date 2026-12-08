@@ -57,7 +57,7 @@
           <li><a href="#stages">Los stages y su contrato agéntico</a></li>
           <li><a href="#steps">Los 15 steps</a></li>
           <li><a href="#ciclos">Los ciclos internos</a></li>
-          <li><a href="#tms">Azure DevOps como TMS</a></li>
+          <li><a href="#tms">El TMS del repo</a></li>
           <li><a href="#artefactos">La escalera de artefactos</a></li>
           <li><a href="#roles">Analyst + Automation Engineer</a></li>
           <li><a href="#stlc">STLC contra IQL</a></li>
@@ -931,12 +931,15 @@
         </p>
       </div>
 
-      <h2 id="tms">Azure DevOps como TMS</h2>
+      <h2 id="tms">El TMS del repo</h2>
       <p>
         El TMS es el sistema donde un Test Case existe como work item, cambia de estado y se agrupa
-        en una Test Suite. En este repo es Azure DevOps (<code>TMS_PROVIDER=azure-devops</code>) y
-        el agente lo opera a través del MCP <code>azure-devops</code>. Cambia con la herramienta; el
-        método es el mismo.
+        en una Test Suite. El repo lo elige con <code>TMS_PROVIDER</code>: Azure DevOps
+        (<code>TMS_PROVIDER=azure-devops</code>, a través del MCP <code>azure-devops</code>), Xray
+        (<code>TMS_PROVIDER=xray</code>, con sus Tests, Test Plans y Test Executions) o Jira sin Xray
+        (<code>TMS_PROVIDER=jira</code>, con los casos como issues). Cambia con la herramienta; el
+        método es el mismo. La selección está en
+        <a href="../setup/tracker.html">Elegir tracker y TMS</a>.
       </p>
       <div class="table-wrap">
         <table>
@@ -944,6 +947,7 @@
             <tr>
               <th></th>
               <th>Azure DevOps</th>
+              <th>Jira con Xray</th>
             </tr>
           </thead>
           <tbody>
@@ -953,12 +957,19 @@
                 Los casos se crean como work items Test Case y se agrupan en la Test Suite de la
                 historia.
               </td>
+              <td>
+                Los casos se crean como Tests de Xray y se agrupan en un Test Set de la historia.
+              </td>
             </tr>
             <tr>
               <td>En Documentation</td>
               <td>
                 Los Test Cases existentes se enriquecen y los regression-worthy se promueven al
                 Regression Test Plan. El resto queda como artefacto de sprint.
+              </td>
+              <td>
+                Los Tests existentes se enriquecen y los regression-worthy se añaden al Regression
+                Test Plan de Xray. El resto queda como artefacto de sprint.
               </td>
             </tr>
             <tr>
@@ -967,6 +978,10 @@
                 <code>bun run test:sync</code> registra cada resultado sobre su Test Case
                 (comentario estructurado y evidencia opcional). Los Test Runs nativos los publica el
                 pipeline de CI, porque el MCP no puede crearlos.
+              </td>
+              <td>
+                <code>bun run test:sync</code> importa cada resultado a la Test Execution de la
+                corrida (RTR en regresión, STR al cerrar el sprint).
               </td>
             </tr>
           </tbody>
@@ -1084,8 +1099,9 @@ STR: Sprint#30: Regression Testing</code></pre>
       </div>
       <p>
         La A de ATC es de Acceptance, nunca de Automated. Cuando el caso se automatiza, el decorador
-        <code>@atc('12345')</code> (el id numérico del Test Case en Azure DevOps) nombra su
-        representación en código: es el mismo ATC. RTP y RTR vienen de la convención de este repo
+        <code>@atc</code> nombra su representación en código con el id del caso en el tracker:
+        <code>@atc('12345')</code> en Azure DevOps (un entero) y <code>@atc('PROJ-123')</code> en
+        Jira. Es el mismo ATC. RTP y RTR vienen de la convención de este repo
         (<code>.agents/skills/agentic-qa-core/references/planning-ladder.md</code>); el sitio
         oficial nombra la escalera de MTP a ATR.
       </p>

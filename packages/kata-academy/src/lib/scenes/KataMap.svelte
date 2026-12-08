@@ -109,7 +109,7 @@
     ['Spec', 'la comanda (encadena platos)'],
     ['kata-manifest', 'el recetario maestro'],
     ['reporter / NDJSON', 'comandas marcadas plato a plato'],
-    ['Azure DevOps', 'el libro de reservas y reseñas'],
+    ['el tracker', 'el libro de reservas y reseñas'],
     ['CI nocturno', 'el servicio de cada noche'],
     ['GO / NO-GO', 'la inspección antes de abrir'],
   ];
