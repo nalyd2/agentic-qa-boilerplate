@@ -105,6 +105,52 @@ export interface ResultDetail {
   error: string | null
 }
 
+/**
+ * A file attached to a work item: what a read-back can name and prove.
+ *
+ * `size` is the bytes the tracker itself reports (`null` when it reports none), which is how an
+ * earlier thumbnail of the same name — and possibly unredacted — is told from the one a run wrote.
+ */
+export interface TrackerAttachment {
+  /** The file name the tracker stored; the name an earlier thumbnail is recognized by. */
+  name: string
+  /** The tracker's own URL for the file; it is what a comment shows. */
+  url: string
+  size: number | null
+}
+
+/**
+ * What a work item carries besides its own fields, in the port's own vocabulary.
+ *
+ * The evidence page leaves three things on an item — a file, a comment that shows it, and a URL
+ * reference — and proves each one by reading it back (Rule #16). No provider name reaches a
+ * field: an attachment is a name, a URL and a size; a comment is its plain text; a reference is
+ * the URL it points at, whatever the tracker calls that thing.
+ */
+export interface ItemTrail {
+  /** The files attached to the item, oldest first. */
+  attachments: TrackerAttachment[]
+  /** The item's comments as the plain text they were written with, oldest first. */
+  comments: string[]
+  /** The URLs the item references (a published page), oldest first. */
+  references: string[]
+}
+
+/**
+ * The trail capability: read what an item carries, and reference a URL from it.
+ *
+ * It is a capability, not the port's core: reading items, cases and results needs none of it, and
+ * a port that cannot answer it must not pretend a file landed. That is why `TrackerPort.trail`
+ * is optional — and why the evidence publisher refuses by name instead of writing half its
+ * steps against a tracker that has no trail.
+ */
+export interface TrailPort {
+  /** The files, comments and references one item carries; `not-found` when the id names nothing. */
+  read: (id: string) => Promise<ItemTrail>
+  /** References a URL from the item (a published page); `read` gives it back. */
+  reference: (id: string, reference: { url: string, title?: string }) => Promise<void>
+}
+
 /** Why a method refused: a consumer tells the four cases apart by `code`, never by its message. */
 export type TrackerErrorCode = 'unconfigured' | 'not-found' | 'refused' | 'unavailable';
 
@@ -141,10 +187,12 @@ export interface TrackerPort {
   createCase: (input: CaseInput) => Promise<TrackerCase>
   updateCaseSteps: (id: string, steps: string) => Promise<void>
   comment: (id: string, body: string) => Promise<void>
-  /** Returns the tracker's URL for the uploaded file. */
+  /** Uploads the file and attaches it to the item; returns the tracker's URL for it. */
   attach: (id: string, file: { name: string, bytes: Uint8Array }) => Promise<string>
   link: (from: string, to: string, kind: LinkKind) => Promise<void>
   writeState: (id: string, state: string) => Promise<void>
+  /** What the item carries: its files, its comments and the URLs it references (`TrailPort`). */
+  trail?: TrailPort
 }
 
 /**

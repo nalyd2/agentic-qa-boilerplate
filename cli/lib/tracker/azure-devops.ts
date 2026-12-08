@@ -12,6 +12,8 @@
  *   core_list_projects                     health: is the configured project one this org lists
  *   wit_work_item   get | get_batch        readItems / queryItems / readCase / recordResult
  *   wit_work_item   get (expand Relations) the links of one item (`TrackerItem.links`)
+ *   wit_work_item   get (expand Relations) + list_comments  trail.read (files, comments, references)
+ *   wit_work_item_link_write type hyperlink  trail.reference (a URL, not an item link)
  *   wit_work_item   get_type               statesOf
  *   wit_work_item   list_comments          recordResult's idempotency read
  *   wit_query       wiql                   queryItems / searchItems
@@ -38,7 +40,7 @@
  */
 
 import type { AdoToolCaller } from '../ado-mcp-client.ts';
-import type { CaseInput, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
+import type { CaseInput, ItemTrail, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerAttachment, TrackerCase, TrackerItem, TrackerPort, TrailPort } from './port.ts';
 
 import { TEST_CASE_TYPE, TrackerError } from './port.ts';
 import { buildResultComment, hasResultMarker } from './results-comment.ts';
@@ -136,6 +138,31 @@ function tagsOf(value: unknown): string[] {
   if (Array.isArray(value)) { return value.map(text).filter((tag): tag is string => tag !== null); }
   const tags = text(value);
   return tags === null ? [] : tags.split(';').map(tag => tag.trim()).filter(Boolean);
+}
+
+/** The relations of a `get` with `expand: Relations`, as records: the only read that carries them. */
+function relationsOf(raw: unknown): Array<Record<string, unknown>> {
+  const relations = isRecord(raw) && Array.isArray(raw.relations) ? raw.relations : [];
+  return relations.filter(isRecord);
+}
+
+/**
+ * A file attached to a work item as the port reports it: the name the tool stored, its own URL and
+ * the size it reports. A relation with no URL names no file a comment could show, so it is dropped.
+ */
+function attachmentOf(relation: Record<string, unknown>): TrackerAttachment | null {
+  const url = text(relation.url);
+  const attributes = isRecord(relation.attributes) ? relation.attributes : {};
+  const named = text(attributes.name) ?? (url === null ? null : decodeURIComponent(url.split('?')[0].split('/').pop() ?? ''));
+  if (url === null || named === null || named === '') { return null; }
+  const size = Number(attributes.resourceSize);
+  return { name: named, url, size: attributes.resourceSize === undefined || Number.isNaN(size) ? null : size };
+}
+
+/** The comment texts a `list_comments` returned: a bare array, or the array under `comments`. */
+function commentTexts(data: unknown): string[] {
+  const list = Array.isArray(data) ? data : isRecord(data) && Array.isArray(data.comments) ? data.comments : [];
+  return list.filter(isRecord).map(comment => String(comment.text ?? ''));
 }
 
 /** One tool row as the port's item; `null` when it carries no id. */
@@ -336,6 +363,44 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
 
   return {
     name: 'azure-devops',
+
+    /**
+     * What the item already carries: one expanded `get` for the files and the referenced URLs, one
+     * `list_comments` for the comments. A tracker this server answers for reports all three; a
+     * tracker that cannot answer one must not report an item as empty, so each call's error
+     * reaches the caller instead of being read as "nothing there".
+     */
+    trail: {
+      async read(id: string): Promise<ItemTrail> {
+        const numeric = requireId(id);
+        const projectName = requireProject();
+        const raw = await getRaw(projectName, numeric, { links: true });
+        if (raw === null) {
+          throw new TrackerError('not-found', `work item ${id} not found in project ${projectName}`);
+        }
+        const relations = relationsOf(raw);
+        const attachments = relations
+          .filter(relation => text(relation.rel) === 'AttachedFile')
+          .map(attachmentOf)
+          .filter((file): file is TrackerAttachment => file !== null);
+        const references = relations
+          .filter(relation => text(relation.rel) === 'Hyperlink')
+          .map(relation => text(relation.url))
+          .filter((url): url is string => url !== null);
+        const comments = commentTexts(await call('wit_work_item', { action: 'list_comments', project: projectName, workItemId: numeric }));
+        return { attachments, comments, references };
+      },
+
+      async reference(id: string, reference: { url: string, title?: string }): Promise<void> {
+        const numeric = requireId(id);
+        const projectName = requireProject();
+        // The tool takes no title for a hyperlink relation: the URL is the whole reference.
+        if (typeof reference.url !== 'string' || reference.url.trim() === '') {
+          throw new TrackerError('refused', `reference(${id}) needs the URL to reference: an empty reference points nowhere`);
+        }
+        await call('wit_work_item_link_write', { action: 'link', project: projectName, id: numeric, type: 'hyperlink', url: reference.url });
+      },
+    } satisfies TrailPort,
 
     async health() {
       if (project === '') {

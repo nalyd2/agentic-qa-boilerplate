@@ -18,21 +18,28 @@
  *   comment / recordResult `POST /rest/api/3/issue/{key}/comment` (an ADF body)
  *   link                   `buildIssueLinkPayload` + `POST /rest/api/3/issueLink`
  *   writeState             `GET`/`POST /rest/api/3/issue/{key}/transitions`
- *   attach                 the injected `uploadAttachment` (see the note below)
+ *   attach                 `POST /rest/api/3/issue/{key}/attachments` (multipart, see the note below)
+ *   trail.read             `GET /rest/api/3/issue/{key}?fields=attachment` + `…/comment` + `…/remotelink`
+ *   trail.reference        `POST /rest/api/3/issue/{key}/remotelink`
  *
- * THREE THINGS THIS TRACKER CANNOT DO THROUGH THE RESTORED `Transport`, named rather than bent:
+ * TWO THINGS THIS TRACKER CANNOT DO THROUGH THE RESTORED `Transport`, named rather than bent:
  *
- * 1. ATTACH. Jira uploads an issue attachment as `multipart/form-data`; `Transport.jira` sends
- *    JSON only (`cli/lib/sprint-source/transport.ts:78-87`). The bytes therefore go through an
- *    injected `uploadAttachment` — the seam the evidence publishing path owns — and `attach`
- *    REFUSES with the reason when a project has not injected one, instead of writing half a file.
- * 2. The `test_status` FIELD WRITE of `tests/utils/jiraSync.ts` (and `fields.parent`): both are
+ * 1. The `test_status` FIELD WRITE of `tests/utils/jiraSync.ts` (and `fields.parent`): both are
  *    `PUT /rest/api/3/issue/{key}`, a verb `Transport.jira` does not carry. `recordResult` writes
  *    the port's structured result comment instead — the same rule the `azure-devops` adapter
  *    follows (`./results-comment.ts`), so a run is recorded once and never twice.
- * 3. The Xray REST v2 execution import of `tests/utils/jiraSync.ts` (STP_EXECUTION_KEY /
+ * 2. The Xray REST v2 execution import of `tests/utils/jiraSync.ts` (STP_EXECUTION_KEY /
  *    RTP_KEY): that endpoint is not the restored `Transport` (GraphQL) and not the Jira REST
  *    door either, so this adapter carries neither knob.
+ *
+ * THE ATTACHMENT UPLOAD IS THE ONE REQUEST THIS FILE MAKES ITSELF. Jira takes an attachment as
+ * `multipart/form-data` with `X-Atlassian-Token: no-check`, and `Transport.jira` sends JSON only
+ * (`cli/lib/sprint-source/transport.ts`). Rather than peg that on every caller, the adapter owns
+ * the upload: the host and the Basic header come from `jiraAuth()` — the same resolver the
+ * Transport uses for `health` and `comment` — and the request mirrors the one the restored
+ * `jira-attach-media.ts` helper makes against the same endpoint (a `file` field of one
+ * `FormData`, the two headers above). `upload` injects the door and the credentials (a test
+ * replaces both), and `uploadAttachment` still overrides the whole call.
  *
  * Ids are Jira keys (`PROJ-123`): any other shape is refused before a call, by name. Every
  * refusal leaves as `TrackerError`, so a consumer tells "not configured" from "not found" from
@@ -41,8 +48,8 @@
 
 import type { Catalogs, WorkflowCatalog } from '../sprint-source/config.ts';
 import type { JiraIssue } from '../sprint-source/jira-common.ts';
-import type { Transport } from '../sprint-source/transport.ts';
-import type { CaseInput, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
+import type { JiraAuth, Transport } from '../sprint-source/transport.ts';
+import type { CaseInput, ItemTrail, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerAttachment, TrackerCase, TrackerItem, TrackerPort, TrailPort } from './port.ts';
 
 import { MUTATIONS, QUERIES } from '../../xray/lib/graphql.ts';
 import { buildJiraFields } from '../../xray/lib/jira-fields.ts';
@@ -50,6 +57,7 @@ import { buildIssueLinkPayload } from '../../xray/lib/jira.ts';
 import { issueTypeNames, LINK_TYPES_CATALOG, WORKFLOWS_CATALOG } from '../sprint-source/config.ts';
 import { issuesByKey, linkedOfType, searchAll } from '../sprint-source/jira-common.ts';
 import { TEST_PLAN_TESTS_QUERY } from '../sprint-source/jira-xray.ts';
+import { jiraAuth } from '../sprint-source/transport.ts';
 import { TEST_CASE_TYPE, TrackerError } from './port.ts';
 import { buildResultComment, hasResultMarker } from './results-comment.ts';
 
@@ -75,11 +83,25 @@ export interface JiraTrackerOptions {
   /** Which modality this instance serves; `jira-xray` (a TMS with Test Plans and steps) by default. */
   modality?: JiraModality
   /**
-   * Issue attachment upload. Jira takes `multipart/form-data` and the Transport speaks JSON
-   * (`cli/lib/sprint-source/transport.ts:78-87`), so the multipart uploader is injected here;
-   * without it `attach` refuses by name rather than reporting a file it never sent.
+   * Overrides the whole attachment upload: a caller that already owns a multipart uploader (a
+   * test, a script) hands it over and `attach` never builds a request of its own.
    */
   uploadAttachment?: (key: string, file: { name: string, bytes: Uint8Array }) => Promise<string>
+  /**
+   * The attachment upload's own door: the host and Basic header (`jiraAuth` by default, the same
+   * credentials `health` and `comment` reach the site with) and the HTTP client (`fetch` by
+   * default, a fake endpoint in a test). Without credentials and without `uploadAttachment`,
+   * `attach` refuses by name rather than reporting a file it never sent.
+   */
+  upload?: JiraUploadSlice
+}
+
+/** The two things the multipart upload needs, injectable so a test needs no site and no token. */
+export interface JiraUploadSlice {
+  /** Resolves the host and the Basic header; may throw naming the variables that are missing. */
+  auth: () => JiraAuth
+  /** The one HTTP door: `fetch` live, a fake endpoint in a test. */
+  fetch?: typeof fetch
 }
 
 /** A Jira key: `PROJ-123`, the value `@atc('<key>')` carries. */
@@ -163,6 +185,47 @@ function adf(text: string): Record<string, unknown> {
     return { type: 'paragraph', content: nodes.length === 0 ? [{ type: 'text', text: ' ' }] : nodes };
   });
   return { type: 'doc', version: 1, content: content.length === 0 ? [{ type: 'paragraph', content: [] }] : content };
+}
+
+/**
+ * A stored ADF document as the plain text that was written: one `\n` per `hardBreak`, one blank
+ * line between blocks, so a line a caller wrote is still a line when a read gives it back (the
+ * deep link a comment carries is compared line by line).
+ */
+function adfPlain(value: unknown): string {
+  if (typeof value === 'string') { return value.replace(/\r\n/g, '\n').trim(); }
+  const render = (node: unknown): string => {
+    if (!isRecord(node)) { return ''; }
+    if (node.type === 'hardBreak') { return '\n'; }
+    if (typeof node.text === 'string') { return node.text; }
+    const children = Array.isArray(node.content) ? node.content : [];
+    const body = children.map(render).join('');
+    return node.type === 'paragraph' || node.type === 'heading' || node.type === 'listItem' || node.type === 'codeBlock'
+      ? `${body}\n\n`
+      : body;
+  };
+  return render(value).replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** The MIME type an upload declares, by extension; a file this table does not know goes as bytes. */
+const MIME_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  mp4: 'video/mp4',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  log: 'text/plain',
+  zip: 'application/zip',
+};
+
+function mimeOf(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const extension = dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+  return MIME_TYPES[extension] ?? 'application/octet-stream';
 }
 
 interface XrayStep { id?: string, action?: string, data?: string, result?: string }
@@ -303,6 +366,42 @@ function stateName(catalog: WorkflowCatalog | null, state: string): string {
   if (named !== undefined) { return text(named[1]?.name) ?? state.trim(); }
   const slugged = entries.find(([slug]) => slug.toLowerCase() === wanted);
   return slugged === undefined ? state.trim() : text(slugged[1]?.name) ?? state.trim();
+}
+
+/**
+ * The upload `attach` performs when nothing is injected: Jira's attachment endpoint, the request
+ * the restored `jira-attach-media.ts` helper makes — one `multipart/form-data` with a `file`
+ * field, `X-Atlassian-Token: no-check` (Jira's own CSRF gate for an upload) and the Basic header
+ * `jiraAuth()` resolves. Returns the attachment's content URL, or its id when it answers none.
+ */
+async function uploadAttachmentFile(
+  key: string,
+  file: { name: string, bytes: Uint8Array },
+  slice: JiraUploadSlice | undefined,
+): Promise<string> {
+  const auth = (slice?.auth ?? jiraAuth)();
+  const send = slice?.fetch ?? fetch;
+  // A copy over a plain ArrayBuffer: the bytes of a larger buffer are not themselves a `BlobPart`.
+  const bytes = new Uint8Array(file.bytes.byteLength);
+  bytes.set(file.bytes);
+  const form = new FormData();
+  form.append('file', new File([bytes], file.name, { type: mimeOf(file.name) }), file.name);
+  const response = await send(`${auth.baseUrl}/rest/api/3/issue/${encodeURIComponent(key)}/attachments`, {
+    method: 'POST',
+    headers: { 'Authorization': auth.header, 'X-Atlassian-Token': 'no-check' },
+    body: form,
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new TrackerError('unavailable', `attachment upload of ${file.name} failed: HTTP ${response.status}${detail === '' ? '' : ` — ${detail.slice(0, 300)}`}`);
+  }
+  const answered = await response.json().catch(() => null) as unknown;
+  const row = Array.isArray(answered) ? answered[0] : answered;
+  const url = isRecord(row) ? text(row.content) ?? text(row.id) : null;
+  if (url === null) {
+    throw new TrackerError('unavailable', `${key}: the site accepted ${file.name} and answered neither a content URL nor an id, so the attachment cannot be named in a comment: read ${key} back before it is used`);
+  }
+  return url;
 }
 
 export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & ResultsPort {
@@ -629,17 +728,72 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
       if (typeof file.name !== 'string' || file.name.trim() === '') {
         throw new TrackerError('refused', `attach(${key}) needs a file name: the attachment is named by it`);
       }
-      const upload = options.uploadAttachment;
-      if (upload === undefined) {
-        throw new TrackerError('unavailable', `attach(${key}): Jira uploads an issue attachment as multipart/form-data and the restored Transport speaks JSON only (cli/lib/sprint-source/transport.ts:78-87), so this adapter refuses rather than reporting a file it never sent: inject \`uploadAttachment\` (the multipart uploader the evidence path owns) when the Jira adapter is built.`);
-      }
+      // One refusal path: a thrown credential, a rejected request and a broken answer all leave
+      // as `unavailable`, so a caller never reads a half-written attachment as a written one.
       try {
-        return await upload(key, file);
+        if (options.uploadAttachment !== undefined) { return await options.uploadAttachment(key, file); }
+        return await uploadAttachmentFile(key, file, options.upload);
       }
       catch (error) {
+        if (error instanceof TrackerError) { throw error; }
         throw new TrackerError('unavailable', reasonOf(error));
       }
     },
+
+    /**
+     * What the issue carries: the `attachment` field, the comments (read as their plain text
+     * again) and the remote links, the three reads a page's read-back needs.
+     */
+    trail: {
+      async read(id: string): Promise<ItemTrail> {
+        requireProject();
+        const key = requireKey(id);
+        const issue = await issueByKey(key, ['attachment']);
+        if (issue === null) {
+          throw new TrackerError('not-found', `${key}: no such issue on this Jira site (a missing key and an unreadable issue look the same here)`);
+        }
+        const fields = (issue.fields ?? {}) as Record<string, unknown>;
+        const rows = Array.isArray(fields.attachment) ? fields.attachment : [];
+        const attachments = rows
+          .filter(isRecord)
+          .map((row): TrackerAttachment | null => {
+            const name = text(row.filename);
+            const url = text(row.content);
+            if (name === null || url === null) { return null; }
+            const size = Number(row.size);
+            return { name, url, size: row.size === undefined || Number.isNaN(size) ? null : size };
+          })
+          .filter((attachment): attachment is TrackerAttachment => attachment !== null);
+
+        const commentData = await restOrNull<{ comments?: unknown[] }>(`/rest/api/3/issue/${encodeURIComponent(key)}/comment`);
+        const comments = (Array.isArray(commentData?.comments) ? commentData.comments : [])
+          .filter(isRecord)
+          .map(comment => adfPlain(comment.body))
+          .filter(comment => comment !== '');
+
+        const links = await restOrNull<unknown[]>(`/rest/api/3/issue/${encodeURIComponent(key)}/remotelink`);
+        const references = (Array.isArray(links) ? links : [])
+          .filter(isRecord)
+          .map(link => text(isRecord(link.object) ? link.object.url : null))
+          .filter((url): url is string => url !== null);
+
+        return { attachments, comments, references };
+      },
+
+      async reference(id: string, reference: { url: string, title?: string }): Promise<void> {
+        requireProject();
+        const key = requireKey(id);
+        if (typeof reference.url !== 'string' || reference.url.trim() === '') {
+          throw new TrackerError('refused', `reference(${key}) needs the URL to reference: an empty reference points nowhere`);
+        }
+        // A remote link is Jira's URL reference — the one thing `issueLink` cannot carry, since
+        // that links two issues. Its `object.title` is required by the API, and a reference with
+        // no title shows the URL, which is what it points at either way.
+        await rest(`/rest/api/3/issue/${encodeURIComponent(key)}/remotelink`, {
+          object: { url: reference.url, title: text(reference.title ?? null) ?? reference.url },
+        });
+      },
+    } satisfies TrailPort,
 
     async link(from, to, kind) {
       requireProject();

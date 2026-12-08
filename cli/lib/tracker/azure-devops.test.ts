@@ -154,6 +154,10 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
   const comments = new Map<string, string[]>();
   const links: Array<{ id: number, linkToId: number, type: string }> = [];
   const uploads: Array<{ fileName: string, bytes: number }> = [];
+  /** The `AttachedFile` relations of a work item, newest last: what a trail read reports. */
+  const attachedFiles = new Map<string, Array<{ name: string, url: string, size: number }>>();
+  /** The `Hyperlink` relations of a work item: the URLs it references. */
+  const hyperlinks = new Map<string, string[]>();
   let nextId = 900;
 
   const itemOrThrow = (id: string): SeedItem => {
@@ -179,14 +183,18 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
    * One work item as the tool answers it: `expand` carries every field plus `relations` (the only
    * way the pinned server reports links), `fields` narrows the answer to the names asked for.
    */
-  const workItemOf = (id: string, args: Record<string, unknown>): { id: number, fields: Record<string, unknown>, relations?: Array<{ rel: string, url: string }> } => {
+  const workItemOf = (id: string, args: Record<string, unknown>): { id: number, fields: Record<string, unknown>, relations?: Array<Record<string, unknown>> } => {
     const item = itemOrThrow(id);
     const all = fieldsOf(id, item);
     if (args.expand !== undefined && args.expand !== null) {
       return {
         id: Number(id),
         fields: all,
-        relations: (item.relations ?? []).map(linked => ({ rel: 'System.LinkTypes.Related', url: `https://dev.azure.com/sample/_apis/wit/workItems/${linked}` })),
+        relations: [
+          ...(item.relations ?? []).map(linked => ({ rel: 'System.LinkTypes.Related', url: `https://dev.azure.com/sample/_apis/wit/workItems/${linked}` })),
+          ...(attachedFiles.get(id) ?? []).map(file => ({ rel: 'AttachedFile', url: file.url, attributes: { name: file.name, resourceSize: file.size } })),
+          ...(hyperlinks.get(id) ?? []).map(url => ({ rel: 'Hyperlink', url })),
+        ],
       };
     }
     const wanted = args.fields;
@@ -313,10 +321,19 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
 
     if (tool === 'wit_work_item_attachment_link') {
       itemOrThrow(String(args.workItemId));
-      return { attachmentUrl: String(args.attachmentUrl), workItemId: Number(args.workItemId) };
+      const url = String(args.attachmentUrl);
+      const upload = uploads.find(one => url.includes(one.fileName));
+      attachedFiles.set(String(args.workItemId), [...(attachedFiles.get(String(args.workItemId)) ?? []), { name: upload?.fileName ?? '', url, size: upload?.bytes ?? 0 }]);
+      return { attachmentUrl: url, workItemId: Number(args.workItemId) };
     }
 
     if (tool === 'wit_work_item_link_write') {
+      if (args.type === 'hyperlink' && typeof args.url === 'string') {
+        const id = String(args.id);
+        itemOrThrow(id);
+        hyperlinks.set(id, [...(hyperlinks.get(id) ?? []), args.url]);
+        return { id: Number(id) };
+      }
       const updates = Array.isArray(args.updates) ? args.updates as Array<Record<string, unknown>> : [];
       for (const update of updates) {
         links.push({ id: Number(update.id), linkToId: Number(update.linkToId), type: String(update.type) });
@@ -648,6 +665,71 @@ describe('createAzureDevOpsTracker', () => {
     ]);
     expect(ado.uploads).toEqual([{ fileName: 'evidence.png', bytes: 4 }]);
     expect(url).toContain('attachment-1');
+  });
+
+  it('the trail reads the files, comments and references one item carries', async () => {
+    const { ado, port } = tracker();
+    await port.comment('13', 'Reproduced on staging, build 2026.10.24-3.');
+    const url = await port.attach('13', { name: 'evidence.png', bytes: new Uint8Array([0x89, 0x50, 0x4E, 0x47]) });
+    await port.trail!.reference('13', { url: 'https://claude.ai/artifact/0000aaaa-7001' });
+
+    const trail = await port.trail!.read('13');
+    expect(trail.attachments).toEqual([{ name: 'evidence.png', url, size: 4 }]);
+    expect(trail.comments).toEqual(['Reproduced on staging, build 2026.10.24-3.']);
+    expect(trail.references).toEqual(['https://claude.ai/artifact/0000aaaa-7001']);
+    expect(ado.sent.slice(-2)).toEqual([
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 13, expand: 'Relations' } },
+      { tool: 'wit_work_item', args: { action: 'list_comments', project: PROJECT, workItemId: 13 } },
+    ]);
+  });
+
+  it('the trail writes a URL reference the way the tool documents a hyperlink', async () => {
+    const { ado, port } = tracker();
+    await port.trail!.reference('13', { url: 'https://claude.ai/artifact/0000aaaa-7001', title: 'ignored by the tool' });
+    expect(ado.sent).toEqual([{
+      tool: 'wit_work_item_link_write',
+      args: { action: 'link', project: PROJECT, id: 13, type: 'hyperlink', url: 'https://claude.ai/artifact/0000aaaa-7001' },
+    }]);
+    expect(ado.links).toEqual([]);
+  });
+
+  it('the trail reports an item that carries nothing as empty, never as an error', async () => {
+    const { port } = tracker();
+    expect(await port.trail!.read('22')).toEqual({ attachments: [], comments: [], references: [] });
+  });
+
+  it('the trail reads the comments the work item really holds, in order', async () => {
+    const { port } = tracker();
+    await port.comment('13', 'first');
+    await port.comment('13', 'second');
+    expect((await port.trail!.read('13')).comments).toEqual(['first', 'second']);
+  });
+
+  it('the trail reports an id the tracker does not hold as not-found', async () => {
+    const { port } = tracker();
+    const error = await refusal(port.trail!.read(FIXTURE.missing));
+    expect(error.code).toBe('not-found');
+    expect(error.message).toContain(FIXTURE.missing);
+  });
+
+  it('the trail refuses a malformed id and an empty reference URL, before any call', async () => {
+    const { ado, port } = tracker();
+    const malformed = await refusal(port.trail!.read(MALFORMED_ID));
+    expect(malformed.code).toBe('refused');
+    expect(malformed.message).toContain('digits');
+    const empty = await refusal(port.trail!.reference('13', { url: ' ' }));
+    expect(empty.code).toBe('refused');
+    expect(empty.message).toContain('URL');
+    expect(ado.calls).toEqual([]);
+  });
+
+  it('the trail fails by name while the project is unset', async () => {
+    const ado = fakeAdo();
+    const port = createAzureDevOpsTracker({ call: ado.call, project: '' });
+    const error = await refusal(port.trail!.read('13'));
+    expect(error.code).toBe('unconfigured');
+    expect(error.message).toContain('AZURE_DEVOPS_PROJECT');
+    expect(ado.calls).toEqual([]);
   });
 
   it('link writes the real link type of every kind, on one update', async () => {

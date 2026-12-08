@@ -202,6 +202,7 @@ interface FakeJira {
   commentsOf: (key: string) => unknown[]
   linkPayloads: unknown[]
   attachments: Array<{ key: string, name: string, bytes: number }>
+  remoteLinksOf: (key: string) => Array<{ id: number, object: { url: string, title: string } }>
   stepsOf: (key: string) => XrayStep[]
   upload: (key: string, file: { name: string, bytes: Uint8Array }) => Promise<string>
 }
@@ -223,6 +224,12 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
   const comments = new Map<string, unknown[]>();
   const linkPayloads: unknown[] = [];
   const attachments: Array<{ key: string, name: string, bytes: number }> = [];
+  /** The `attachment` field of an issue: Jira answers the files of an item there. */
+  const files = new Map<string, Array<{ id: string, filename: string, size: number | null, content: string }>>([
+    ['SAMPLE-13', [{ id: '7201', filename: 'SAMPLE-13-before.png', size: 48211, content: `${HOST}/rest/api/3/attachment/content/7201` }]],
+  ]);
+  /** The remote links of an issue: what `POST /issue/{key}/remotelink` writes and `GET` reads back. */
+  const remoteLinks = new Map<string, Array<{ id: number, object: { url: string, title: string } }>>();
   const steps = new Map<string, XrayStep[]>([['2001', [
     { id: 's-1', action: 'Open checkout', data: '', result: 'The saved card is offered' },
     { id: 's-2', action: 'Pay', data: '', result: 'The order is confirmed' },
@@ -256,6 +263,7 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
     description: issue.description,
     updated: issue.updated,
     issuelinks: linksOf(issue.key),
+    attachment: files.get(issue.key) ?? [],
     customfield_10020: issue.sprint === undefined ? [] : [{ name: issue.sprint, state: 'active' }],
   });
 
@@ -356,6 +364,17 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
       return null;
     }
 
+    if (segments[4] === 'issue' && segments[6] === 'remotelink') {
+      const key = segments[5];
+      issueOrThrow(key);
+      const rows = remoteLinks.get(key) ?? [];
+      if (body === undefined) { return rows; }
+      const object = (record.object ?? {}) as { url?: string, title?: string };
+      const written = { id: 7400 + rows.length + 1, object: { url: String(object.url ?? ''), title: String(object.title ?? '') } };
+      remoteLinks.set(key, [...rows, written]);
+      return { id: written.id, self: `${HOST}/rest/api/3/issue/${key}/remotelink/${written.id}` };
+    }
+
     if (pathname === '/rest/api/3/issueLink') {
       linkPayloads.push(record);
       return { id: `link-${linkPayloads.length}` };
@@ -452,6 +471,7 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
     commentsOf: (key: string) => comments.get(key) ?? [],
     linkPayloads,
     attachments,
+    remoteLinksOf: (key: string) => remoteLinks.get(key) ?? [],
     stepsOf: (key: string) => steps.get(xrayIds.get(key) ?? '') ?? [],
     async upload(key, file) {
       attachments.push({ key, name: file.name, bytes: file.bytes.length });
@@ -478,8 +498,10 @@ interface TrackerOptions {
   catalogs?: Catalogs
   modality?: 'jira-xray' | 'jira-native'
   fake?: FakeOptions
-  /** Build the adapter with no injected uploader, the state a project without one is in. */
+  /** Build the adapter with no injected uploader, the state a project with no override is in. */
   withoutUpload?: boolean
+  /** The multipart upload's own door: the host, the Basic header and a fake endpoint. */
+  upload?: { auth: () => { baseUrl: string, header: string }, fetch?: typeof fetch }
 }
 
 function tracker(options: TrackerOptions = {}) {
@@ -489,6 +511,7 @@ function tracker(options: TrackerOptions = {}) {
     config: { jiraHost: HOST, projectKey: PROJECT, catalogs: options.catalogs ?? CATALOGS },
     modality: options.modality,
     uploadAttachment: options.withoutUpload === true ? undefined : jira.upload,
+    upload: options.upload,
   });
   return { jira, port };
 }
@@ -776,19 +799,110 @@ describe('createJiraTracker', () => {
     expect(body.body.content[0].content[0].text).toBe('## Ready for review');
   });
 
-  it('attach refuses by name when no multipart uploader is injected, naming the limitation', async () => {
-    const { port } = tracker({ withoutUpload: true });
-    const error = await refusal(port.attach(FIXTURE.item, { name: 'evidence.png', bytes: new Uint8Array([1]) }));
-    expect(error.code).toBe('unavailable');
-    expect(error.message).toContain('multipart');
-    expect(error.message).toContain('transport.ts');
+  it('attach posts the bytes as multipart/form-data with the no-check header, and returns the URL Jira answers', async () => {
+    const sent: Array<{ url: string, init: RequestInit }> = [];
+    const endpoint = (async (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return new Response(JSON.stringify([{ id: '7202', filename: 'evidence.png', size: 4, content: `${HOST}/rest/api/3/attachment/content/7202` }]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    const { jira, port } = tracker({ withoutUpload: true, upload: { auth: () => ({ baseUrl: HOST, header: 'Basic dGVzdDp0b2tlbg==' }), fetch: endpoint } });
+    const bytes = new Uint8Array([0x89, 0x50, 0x4E, 0x47]);
+    const url = await port.attach(FIXTURE.item, { name: 'evidence.png', bytes });
+
+    expect(url).toBe(`${HOST}/rest/api/3/attachment/content/7202`);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toBe(`${HOST}/rest/api/3/issue/${FIXTURE.item}/attachments`);
+    expect(sent[0].init.method).toBe('POST');
+    expect(sent[0].init.headers).toEqual({ 'Authorization': 'Basic dGVzdDp0b2tlbg==', 'X-Atlassian-Token': 'no-check' });
+    expect(sent[0].init.body).toBeInstanceOf(FormData);
+    const file = (sent[0].init.body as FormData).get('file') as unknown as File;
+    expect(file.name).toBe('evidence.png');
+    expect(file.type).toBe('image/png');
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
+    expect(jira.calls).toEqual([]);
   });
 
-  it('attach returns the URL the injected uploader reports', async () => {
+  it('attach answers the attachment id when the site answers no content URL', async () => {
+    const endpoint = (async () => new Response(JSON.stringify([{ id: '7203' }]), { status: 200 })) as unknown as typeof fetch;
+    const { port } = tracker({ withoutUpload: true, upload: { auth: () => ({ baseUrl: HOST, header: 'Basic x' }), fetch: endpoint } });
+    expect(await port.attach(FIXTURE.item, { name: 'evidence.png', bytes: new Uint8Array([1]) })).toBe('7203');
+  });
+
+  it('attach refuses by name when neither an uploader nor Jira credentials exist', async () => {
+    const { jira, port } = tracker({
+      withoutUpload: true,
+      upload: { auth: () => { throw new Error('Jira credentials are not set: ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN (see .env.example), or run `bun xray auth login` with --jira-* flags.'); } },
+    });
+    const error = await refusal(port.attach(FIXTURE.item, { name: 'evidence.png', bytes: new Uint8Array([1]) }));
+    expect(error.code).toBe('unavailable');
+    expect(error.message).toContain('ATLASSIAN_EMAIL');
+    expect(error.message).toContain('ATLASSIAN_API_TOKEN');
+    expect(jira.calls).toEqual([]);
+  });
+
+  it('attach reports an upload the site rejected, naming the status and the site\'s own text', async () => {
+    const endpoint = (async () => new Response('{"errorMessages":["Issue does not exist"]}', { status: 404 })) as unknown as typeof fetch;
+    const { port } = tracker({ withoutUpload: true, upload: { auth: () => ({ baseUrl: HOST, header: 'Basic x' }), fetch: endpoint } });
+    const error = await refusal(port.attach(FIXTURE.item, { name: 'evidence.png', bytes: new Uint8Array([1]) }));
+    expect(error.code).toBe('unavailable');
+    expect(error.message).toContain('404');
+    expect(error.message).toContain('Issue does not exist');
+  });
+
+  it('attach returns the URL the injected uploader reports, the override a caller can still take', async () => {
     const { jira, port } = tracker();
     const url = await port.attach(FIXTURE.item, { name: 'evidence.png', bytes: new Uint8Array([0x89, 0x50, 0x4E, 0x47]) });
     expect(url).toBe(`${HOST}/secure/attachment/1/evidence.png`);
     expect(jira.attachments).toEqual([{ key: FIXTURE.item, name: 'evidence.png', bytes: 4 }]);
+  });
+
+  it('the trail reads the files, the comments and the references the issue carries', async () => {
+    const { jira, port } = tracker();
+    await port.comment(FIXTURE.item, '## Evidence\n\n![SAMPLE-13-before.png](https://acme.example/content/7201)');
+    const trail = await port.trail!.read(FIXTURE.item);
+
+    expect(trail.attachments).toEqual([
+      { name: 'SAMPLE-13-before.png', url: `${HOST}/rest/api/3/attachment/content/7201`, size: 48211 },
+    ]);
+    expect(trail.comments).toEqual(['## Evidence\n\n![SAMPLE-13-before.png](https://acme.example/content/7201)']);
+    expect(trail.references).toEqual([]);
+    expect(jira.sent.map(call => `${call.op} ${call.path}`)).toEqual([
+      `POST /rest/api/3/issue/${FIXTURE.item}/comment`,
+      `GET /rest/api/3/issue/${FIXTURE.item}?fields=attachment`,
+      `GET /rest/api/3/issue/${FIXTURE.item}/comment`,
+      `GET /rest/api/3/issue/${FIXTURE.item}/remotelink`,
+    ]);
+  });
+
+  it('the trail reports an item that carries nothing as empty, never as an error', async () => {
+    const { port } = tracker();
+    expect(await port.trail!.read(FIXTURE.case)).toEqual({ attachments: [], comments: [], references: [] });
+  });
+
+  it('the trail references a URL, and reads it back from the remote links', async () => {
+    const { jira, port } = tracker();
+    await port.trail!.reference(FIXTURE.item, { url: 'https://claude.ai/artifact/0000aaaa-7001', title: 'Evidence page' });
+    expect(jira.sent[0].path).toBe(`/rest/api/3/issue/${FIXTURE.item}/remotelink`);
+    expect(jira.sent[0].body).toEqual({ object: { url: 'https://claude.ai/artifact/0000aaaa-7001', title: 'Evidence page' } });
+    expect((await port.trail!.read(FIXTURE.item)).references).toEqual(['https://claude.ai/artifact/0000aaaa-7001']);
+  });
+
+  it('the trail refuses a malformed key and an empty reference, before any call', async () => {
+    const { jira, port } = tracker();
+    const malformed = await refusal(port.trail!.read(FIXTURE.malformed));
+    expect(malformed.code).toBe('refused');
+    expect(malformed.message).toContain(FIXTURE.malformed);
+    const empty = await refusal(port.trail!.reference(FIXTURE.item, { url: '  ' }));
+    expect(empty.code).toBe('refused');
+    expect(empty.message).toContain('URL');
+    expect(jira.calls).toEqual([]);
+  });
+
+  it('the trail reports a key the site does not hold as not-found', async () => {
+    const { port } = tracker();
+    const error = await refusal(port.trail!.read(FIXTURE.missing));
+    expect(error.code).toBe('not-found');
+    expect(error.message).toContain(FIXTURE.missing);
   });
 
   it('link writes the catalogued link type, with the covered issue as the object', async () => {

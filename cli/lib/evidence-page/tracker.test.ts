@@ -1,14 +1,17 @@
-import type { AdoToolCaller } from '../ado-mcp-client.ts';
+import type { ItemTrail, TrackerPort } from '../tracker/port.ts';
 
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 
-import { createEvidenceTracker, deepLinkLine, dryRunIO, evidenceCommentText, evidencePageUrl, isPng, liveTrackerIO, TRACKER_KINDS, WORK_ITEM_ID } from './tracker.ts';
+import { createAzureDevOpsTracker } from '../tracker/azure-devops.ts';
+import { resolveTracker } from '../tracker/index.ts';
+import { TrackerError } from '../tracker/port.ts';
+import { createEvidenceTracker, deepLinkLine, dryRunPort, evidenceCommentText, evidencePageUrl, isPng, noneEvidenceTracker, TRACKER_KINDS } from './tracker.ts';
 
 const HERE = import.meta.dir;
-/** SYNTHETIC replays (see fixtures/recorded/README.md): the shape of the MCP results, never a captured payload. */
+/** SYNTHETIC replays (see fixtures/recorded/README.md): the shape of the tracker results, never a captured payload. */
 const synthetic = <T>(name: string): T => JSON.parse(readFileSync(join(HERE, 'fixtures', 'recorded', name), 'utf8')) as T;
 
 const PROJECT = 'Example Project';
@@ -34,71 +37,127 @@ function thumbnail(): { path: string, size: number } {
 }
 
 interface Relation { rel: string, url: string, attributes?: { name?: string, resourceSize?: number } }
-interface Item { relations: Relation[], comments: Array<{ id: number, text: string }> }
-interface Call { tool: string, args: Record<string, unknown> }
+interface Item { attachments: ItemTrail['attachments'], comments: string[], references: string[] }
+interface Call { operation: string, args: Record<string, unknown> }
+
+/** The one shape the fake refuses: the id validation a real adapter does before any call. */
+const WORK_ITEM_ID = /^\d+$/;
+const NOT_AN_ID = (id: string): TrackerError => new TrackerError('refused', `${JSON.stringify(id)} is not an Azure DevOps work item id: ids are digits only (e.g. 12345, the value in @atc('<id>'))`);
+
+type Operation = 'attach' | 'comment' | 'reference' | 'trail';
 
 interface FakeOptions {
-  /** Tools whose write is accepted but never lands, so the read-back must catch it. */
-  ignore?: string[]
-  /** Tools that reject, with this message. */
-  reject?: Record<string, string>
-  /** The size the server reports for an attachment, whatever was sent. */
+  /** Operations whose write is accepted but never lands, so the read-back must catch it. */
+  ignore?: Operation[]
+  /** Operations that reject, with this message. */
+  reject?: Partial<Record<Operation, string>>
+  /** The size the tracker reports for an attachment, whatever was sent. */
   reportedSize?: number
-  /** `get` answers `{}` (no such work item). */
+  /** `trail.read` answers not-found (no such work item). */
   missing?: boolean
+  /** The port carries no trail at all: a tracker that cannot report what an item holds. */
+  noTrail?: boolean
 }
 
 type SeedItem = Partial<Item>;
 
-/** An in-memory Azure DevOps MCP behind the `AdoToolCaller` the client exposes: it records every call. */
-function fakeAdo(seed: Record<string, SeedItem> = {}, options: FakeOptions = {}): { call: AdoToolCaller, calls: Call[], item: (id: string) => Item, writes: () => string[] } {
+/**
+ * An in-memory tracker behind the `TrackerPort` the publisher depends on: it records every port
+ * operation, and its refusals are the ones a real adapter gives (a malformed id before any call,
+ * a missing work item as not-found). Ids are digits, like the tracker this fake stands in for.
+ */
+function fakeTracker(seed: Record<string, SeedItem> = {}, options: FakeOptions = {}): {
+  port: TrackerPort
+  calls: Call[]
+  item: (id: string) => Item
+  writes: () => string[]
+} {
   const items = new Map<string, Item>();
   const item = (id: string): Item => {
     let state = items.get(id);
     if (state === undefined) {
       const seeded = seed[id] ?? {};
-      state = { relations: structuredClone(seeded.relations ?? []), comments: structuredClone(seeded.comments ?? []) };
+      state = {
+        attachments: structuredClone(seeded.attachments ?? []),
+        comments: structuredClone(seeded.comments ?? []),
+        references: structuredClone(seeded.references ?? []),
+      };
       items.set(id, state);
     }
     return state;
   };
-  const uploads = new Map<string, { name: string, size: number }>();
   const calls: Call[] = [];
-  const call: AdoToolCaller = async (tool, args) => {
-    calls.push({ tool, args });
-    if (options.reject?.[tool] !== undefined) { throw new Error(options.reject[tool]); }
-    const id = String(args.id ?? args.workItemId);
-    const state = item(id);
-    const landed = !(options.ignore ?? []).includes(tool);
-    if (tool === 'wit_work_item' && args.action === 'get') {
-      if (options.missing === true) { return {}; }
-      return { id: Number(id), fields: {}, ...(args.expand === 'relations' ? { relations: state.relations } : {}) };
-    }
-    if (tool === 'wit_work_item' && args.action === 'list_comments') { return { count: state.comments.length, comments: state.comments }; }
-    if (tool === 'wit_work_item_attachment_upload') {
-      const { url } = synthetic<{ url: string }>('ado-attachment-upload.json');
-      uploads.set(url, { name: String(args.fileName), size: options.reportedSize ?? Buffer.from(String(args.content), 'base64').length });
-      return { id: 'synthetic', url };
-    }
-    if (tool === 'wit_work_item_attachment_link') {
-      const upload = uploads.get(String(args.attachmentUrl));
-      if (landed) { state.relations.push({ rel: 'AttachedFile', url: String(args.attachmentUrl), attributes: { name: upload?.name, resourceSize: upload?.size } }); }
-      return { id: Number(id) };
-    }
-    if (tool === 'wit_work_item_comment_write') {
-      if (landed) { state.comments.push({ id: state.comments.length + 2, text: String(args.text) }); }
-      return { id: 99 };
-    }
-    if (tool === 'wit_work_item_link_write') {
-      if (landed) { state.relations.push({ rel: 'Hyperlink', url: String(args.url) }); }
-      return { id: Number(id) };
-    }
-    throw new Error(`unexpected tool ${tool}`);
+  const landed = (operation: Operation): boolean => !(options.ignore ?? []).includes(operation);
+  const record = (operation: Operation, args: Record<string, unknown>): void => {
+    calls.push({ operation, args });
   };
-  return { call, calls, item, writes: () => calls.map(c => c.tool).filter(t => t !== 'wit_work_item') };
+  const refuse = (operation: string) => async (): Promise<never> => {
+    throw new TrackerError('refused', `the fake tracker does not answer ${operation}`);
+  };
+  const reference = async (id: string, target: { url: string, title?: string }): Promise<void> => {
+    if (!WORK_ITEM_ID.test(id)) { throw NOT_AN_ID(id); }
+    if (typeof target.url !== 'string' || target.url.trim() === '') { throw new TrackerError('refused', `reference(${id}) needs the URL to reference`); }
+    if (options.reject?.reference !== undefined) { throw new Error(options.reject.reference); }
+    record('reference', { id, url: target.url, ...(target.title === undefined ? {} : { title: target.title }) });
+    if (landed('reference')) { item(id).references.push(target.url); }
+  };
+  const read = async (id: string): Promise<ItemTrail> => {
+    if (!WORK_ITEM_ID.test(id)) { throw NOT_AN_ID(id); }
+    if (options.missing === true) { throw new TrackerError('not-found', `work item ${id} not found in project ${PROJECT}`); }
+    if (options.reject?.trail !== undefined) { throw new Error(options.reject.trail); }
+    record('trail', { id });
+    const state = item(id);
+    return { attachments: [...state.attachments], comments: [...state.comments], references: [...state.references] };
+  };
+
+  const port: TrackerPort = {
+    name: 'azure-devops',
+    health: async () => ({ ok: true, project: PROJECT, detail: `the fake tracker holds ${PROJECT}` }),
+    readItems: refuse('readItems'),
+    queryItems: refuse('queryItems'),
+    searchItems: refuse('searchItems'),
+    statesOf: refuse('statesOf'),
+    listCases: refuse('listCases'),
+    readCase: refuse('readCase'),
+    createCase: refuse('createCase'),
+    updateCaseSteps: refuse('updateCaseSteps'),
+    link: refuse('link'),
+    writeState: refuse('writeState'),
+
+    async comment(id, body) {
+      if (!WORK_ITEM_ID.test(id)) { throw NOT_AN_ID(id); }
+      if (typeof body !== 'string' || body.trim() === '') { throw new TrackerError('refused', `comment(${id}) needs a body: an empty comment is not history worth keeping`); }
+      if (options.reject?.comment !== undefined) { throw new Error(options.reject.comment); }
+      record('comment', { id, text: body });
+      if (landed('comment')) { item(id).comments.push(body); }
+    },
+
+    async attach(id, file) {
+      if (!WORK_ITEM_ID.test(id)) { throw NOT_AN_ID(id); }
+      if (typeof file.name !== 'string' || file.name.trim() === '') { throw new TrackerError('refused', `attach(${id}) needs a file name: the attachment is linked by it`); }
+      record('attach', { id, fileName: file.name, bytes: file.bytes.length });
+      if (options.reject?.attach !== undefined) { throw new Error(options.reject.attach); }
+      if (landed('attach')) {
+        const url = synthetic<{ url: string }>('ado-attachment-upload.json').url;
+        item(id).attachments.push({ name: file.name, url, size: options.reportedSize ?? file.bytes.length });
+        return url;
+      }
+      return synthetic<{ url: string }>('ado-attachment-upload.json').url;
+    },
+  };
+  if (options.noTrail !== true) { port.trail = { read, reference }; }
+  return { port, calls, item, writes: () => calls.map(call => call.operation).filter(operation => operation !== 'trail') };
 }
 
-const bugBefore = (): SeedItem => ({ relations: synthetic<{ relations: Relation[] }>('ado-bug-before.json').relations, comments: synthetic<{ comments: Array<{ id: number, text: string }> }>('ado-comments.json').comments });
+const bugBefore = (): SeedItem => {
+  const relations = synthetic<{ relations: Relation[] }>('ado-bug-before.json').relations;
+  const comments = synthetic<{ comments: Array<{ id: number, text: string }> }>('ado-comments.json').comments;
+  return {
+    attachments: relations.filter(relation => relation.rel === 'AttachedFile').map(relation => ({ name: relation.attributes?.name ?? '', url: relation.url, size: relation.attributes?.resourceSize ?? null })),
+    references: relations.filter(relation => relation.rel === 'Hyperlink').map(relation => relation.url),
+    comments: comments.map(comment => comment.text),
+  };
+};
 const UPLOAD_URL = synthetic<{ url: string }>('ado-attachment-upload.json').url;
 
 describe('helpers', () => {
@@ -111,205 +170,212 @@ describe('helpers', () => {
     expect(evidenceCommentText('7101-thumbnail.png', UPLOAD_URL)).toBe(`## Evidence\n\n![7101-thumbnail.png](${UPLOAD_URL})`);
   });
 
-  it('S6: a work item id is digits only', () => {
-    for (const ok of ['7101', '12345', '0']) { expect(WORK_ITEM_ID.test(ok)).toBe(true); }
-    for (const bad of ['ACME-7101', '', '71 01', '7101a', '-1']) { expect(WORK_ITEM_ID.test(bad)).toBe(false); }
-  });
-
   it('knows a PNG by its bytes', () => {
     expect(isPng(readFileSync(join(HERE, 'fixtures', 'demo', 'checkout-error.png')))).toBe(true);
     expect(isPng(new Uint8Array([1, 2, 3]))).toBe(false);
   });
 
-  it('offers the azure-devops and none trackers', () => {
-    expect([...TRACKER_KINDS]).toEqual(['azure-devops', 'none']);
+  it('S5: the publisher serves every source the configuration can select', () => {
+    expect([...TRACKER_KINDS]).toEqual(['jira-xray', 'jira-native', 'azure-devops', 'none']);
   });
 });
 
-describe('attachThumbnail on azure-devops', () => {
+describe('attachThumbnail behind the port', () => {
   it('uploads, links the attachment, posts the Evidence comment and reads each back', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: bugBefore() });
-    const tracker = createEvidenceTracker('azure-devops', ado.call, { project: PROJECT });
+    const fake = fakeTracker({ [BUG]: bugBefore() });
+    const tracker = createEvidenceTracker(fake.port);
     const result = await tracker.attachThumbnail(BUG, png.path);
 
+    expect(tracker.kind).toBe('azure-devops');
     expect(result.ok).toBe(true);
     expect(result.embedded).toBe(true);
     expect(result.fellBack).toBe(true);
     expect(result.error).toBeUndefined();
-    expect(ado.writes()).toEqual(['wit_work_item_attachment_upload', 'wit_work_item_attachment_link', 'wit_work_item_comment_write']);
-    const [upload, link, comment] = ado.calls.filter(c => c.tool !== 'wit_work_item');
-    expect(upload.args).toEqual({ project: PROJECT, fileName: '7101-thumbnail.png', content: readFileSync(png.path).toString('base64') });
-    expect(link.args).toEqual({ project: PROJECT, workItemId: 7101, attachmentUrl: UPLOAD_URL, comment: 'Evidence thumbnail' });
-    expect(comment.args).toEqual({ action: 'add', project: PROJECT, workItemId: 7101, format: 'Markdown', text: evidenceCommentText('7101-thumbnail.png', UPLOAD_URL) });
-    expect(ado.calls[0]).toEqual({ tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 7101, expand: 'relations' } });
+    expect(fake.writes()).toEqual(['attach', 'comment']);
+    const [attach, comment] = fake.calls.filter(call => call.operation !== 'trail');
+    expect(attach.args).toMatchObject({ id: BUG, fileName: '7101-thumbnail.png', bytes: png.size });
+    expect(comment.args).toEqual({ id: BUG, text: evidenceCommentText('7101-thumbnail.png', UPLOAD_URL) });
+    expect(fake.calls[0]).toEqual({ operation: 'trail', args: { id: BUG } });
     expect(result.lines.some(line => line.startsWith('read-back OK: 7101 holds 7101-thumbnail.png'))).toBe(true);
-    expect(ado.item(BUG).relations.filter(r => r.rel === 'AttachedFile').map(r => r.attributes?.name)).toEqual(['unrelated-screenshot.png', '7101-thumbnail.png']);
-    expect(ado.item(BUG).comments.at(-1)?.text).toContain(`![7101-thumbnail.png](${UPLOAD_URL})`);
+    expect(fake.item(BUG).attachments.map(file => file.name)).toEqual(['unrelated-screenshot.png', '7101-thumbnail.png']);
+    expect(fake.item(BUG).comments.at(-1)).toContain(`![7101-thumbnail.png](${UPLOAD_URL})`);
   });
 
   it('a second run writes nothing: the attachment and its comment are already there', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: bugBefore() });
-    const tracker = createEvidenceTracker('azure-devops', ado.call, { project: PROJECT });
+    const fake = fakeTracker({ [BUG]: bugBefore() });
+    const tracker = createEvidenceTracker(fake.port);
     expect((await tracker.attachThumbnail(BUG, png.path)).ok).toBe(true);
-    const sent = ado.calls.length;
+    const sent = fake.calls.length;
     const again = await tracker.attachThumbnail(BUG, png.path);
     expect(again.ok).toBe(true);
     expect(again.embedded).toBe(true);
-    expect(ado.calls.slice(sent).map(c => c.tool).filter(t => t !== 'wit_work_item')).toEqual([]);
+    expect(fake.calls.slice(sent).filter(call => call.operation !== 'trail')).toEqual([]);
     expect(again.lines).toContain('7101: 7101-thumbnail.png is already attached');
     expect(again.lines).toContain('7101: the thumbnail is already in an "Evidence" comment, nothing written');
-    expect(ado.item(BUG).comments.filter(c => c.text.includes(UPLOAD_URL))).toHaveLength(1);
+    expect(fake.item(BUG).comments.filter(comment => comment.includes(UPLOAD_URL))).toHaveLength(1);
   });
 
   it('an attachment without its comment gets only the comment', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: { ...bugBefore(), relations: [...bugBefore().relations!, { rel: 'AttachedFile', url: UPLOAD_URL, attributes: { name: '7101-thumbnail.png', resourceSize: png.size } }] } });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path);
+    const fake = fakeTracker({ [BUG]: { ...bugBefore(), attachments: [...bugBefore().attachments!, { name: '7101-thumbnail.png', url: UPLOAD_URL, size: png.size }] } });
+    const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path);
     expect(result.ok).toBe(true);
-    expect(ado.writes()).toEqual(['wit_work_item_comment_write']);
+    expect(fake.writes()).toEqual(['comment']);
   });
 
   it('refuses an earlier thumbnail of the same name and other bytes, with or without replace, and writes nothing', async () => {
     const png = thumbnail();
-    const earlier: Relation = { rel: 'AttachedFile', url: 'https://dev.azure.com/example-org/_apis/wit/attachments/old', attributes: { name: '7101-thumbnail.png', resourceSize: png.size + 1 } };
+    const earlier = { name: '7101-thumbnail.png', url: 'https://dev.azure.com/example-org/_apis/wit/attachments/old', size: png.size + 1 };
     for (const replace of [false, true]) {
-      const ado = fakeAdo({ [BUG]: { ...bugBefore(), relations: [...bugBefore().relations!, earlier] } });
-      const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path, { replace });
+      const fake = fakeTracker({ [BUG]: { ...bugBefore(), attachments: [...bugBefore().attachments!, earlier] } });
+      const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path, { replace });
       expect(result.ok).toBe(false);
       expect(result.embedded).toBeUndefined();
       expect(result.error).toContain('an earlier thumbnail of this bug is attached');
       expect(result.error).toContain('has no tool that removes an attachment');
-      expect(ado.writes()).toEqual([]);
+      expect(fake.writes()).toEqual([]);
     }
   });
 
-  it('read-back: a comment the server accepted but never stored is an error naming what is missing', async () => {
+  it('read-back: a comment the tracker accepted but never stored is an error naming what is missing', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: bugBefore() }, { ignore: ['wit_work_item_comment_write'] });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path);
+    const fake = fakeTracker({ [BUG]: bugBefore() }, { ignore: ['comment'] });
+    const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path);
     expect(result.ok).toBe(false);
     expect(result.error).toBe(`read-back: no comment on 7101 shows ${UPLOAD_URL}`);
     expect(result.embedded).toBeUndefined();
   });
 
-  it('read-back: an attachment the server never linked is an error', async () => {
+  it('read-back: an attachment the tracker never stored is an error', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: bugBefore() }, { ignore: ['wit_work_item_attachment_link'] });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path);
+    const fake = fakeTracker({ [BUG]: bugBefore() }, { ignore: ['attach'] });
+    const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path);
     expect(result.ok).toBe(false);
     expect(result.error).toBe('read-back: 7101 holds no attachment named 7101-thumbnail.png');
   });
 
   it('read-back: a stored size that differs from the file is an error', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: bugBefore() }, { reportedSize: png.size - 1 });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path);
+    const fake = fakeTracker({ [BUG]: bugBefore() }, { reportedSize: png.size - 1 });
+    const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path);
     expect(result.ok).toBe(false);
     expect(result.error).toBe(`read-back: 7101 7101-thumbnail.png is ${png.size - 1} bytes, the file is ${png.size}`);
   });
 
-  it('a tool error reaches the result with the server text and nothing after it is written', async () => {
+  it('a tracker error reaches the result with its own text and nothing after it is written', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({ [BUG]: bugBefore() }, { reject: { wit_work_item_attachment_upload: 'TF401232: work item does not exist' } });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path);
+    const fake = fakeTracker({ [BUG]: bugBefore() }, { reject: { attach: 'TF401232: work item does not exist' } });
+    const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path);
     expect(result).toEqual({ ok: false, lines: [], error: 'TF401232: work item does not exist' });
-    expect(ado.writes()).toEqual(['wit_work_item_attachment_upload']);
+    expect(fake.writes()).toEqual(['attach']);
   });
 
-  it('S6: a Jira-style key is refused before any call', async () => {
+  it('S6: a Jira-style key is refused by the port, before any call', async () => {
     const png = thumbnail();
-    const ado = fakeAdo();
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail('ACME-7101', png.path);
-    expect(result).toEqual({ ok: false, lines: [], error: '"ACME-7101" is not an Azure DevOps work item id (digits only, e.g. 12345)' });
-    expect(ado.calls).toEqual([]);
+    const fake = fakeTracker();
+    const result = await createEvidenceTracker(fake.port).attachThumbnail('ACME-7101', png.path);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('is not an Azure DevOps work item id');
+    expect(fake.calls).toEqual([]);
   });
 
   it('a work item that does not exist is an error and writes nothing', async () => {
     const png = thumbnail();
-    const ado = fakeAdo({}, { missing: true });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).attachThumbnail(BUG, png.path);
+    const fake = fakeTracker({}, { missing: true });
+    const result = await createEvidenceTracker(fake.port).attachThumbnail(BUG, png.path);
     expect(result.ok).toBe(false);
     expect(result.error).toBe(`work item 7101 not found in project ${PROJECT}`);
-    expect(ado.writes()).toEqual([]);
+    expect(fake.writes()).toEqual([]);
   });
 
   it('a missing file and a file that is not a PNG are errors before any call', async () => {
-    const ado = fakeAdo();
-    const tracker = createEvidenceTracker('azure-devops', ado.call, { project: PROJECT });
+    const fake = fakeTracker();
+    const tracker = createEvidenceTracker(fake.port);
     const absent = await tracker.attachThumbnail(BUG, join(tempDir(), 'nope.png'));
     expect(absent.ok).toBe(false);
     expect(absent.error).toContain('no such file');
-    const text = join(tempDir(), 'x.png');
-    writeFileSync(text, 'plain text, not a png');
-    const notPng = await tracker.attachThumbnail(BUG, text);
+    const notPngPath = join(tempDir(), 'x.png');
+    writeFileSync(notPngPath, 'plain text, not a png');
+    const notPng = await tracker.attachThumbnail(BUG, notPngPath);
     expect(notPng.ok).toBe(false);
     expect(notPng.error).toContain('not a PNG by its bytes');
-    expect(ado.calls).toEqual([]);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it('a port that cannot report what an item carries is refused once, by name', async () => {
+    const fake = fakeTracker({}, { noTrail: true });
+    expect(() => createEvidenceTracker(fake.port)).toThrow(/cannot report what a work item carries/);
+    expect(fake.calls).toEqual([]);
   });
 });
 
-describe('linkEvidence on azure-devops', () => {
-  it('adds a hyperlink relation and reads it back', async () => {
-    const ado = fakeAdo({ 7001: bugBefore() });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).linkEvidence('7001', { url: PAGE, title: 'ignored by the MCP tool' });
+describe('linkEvidence behind the port', () => {
+  it('references the page URL and reads it back', async () => {
+    const fake = fakeTracker({ 7001: bugBefore() });
+    const result = await createEvidenceTracker(fake.port).linkEvidence('7001', { url: PAGE, title: 'Evidence page' });
     expect(result.ok).toBe(true);
-    expect(ado.writes()).toEqual(['wit_work_item_link_write']);
-    expect(ado.calls.find(c => c.tool === 'wit_work_item_link_write')?.args).toEqual({ action: 'link', project: PROJECT, id: 7001, type: 'hyperlink', url: PAGE });
+    expect(fake.writes()).toEqual(['reference']);
+    expect(fake.calls.find(call => call.operation === 'reference')?.args).toEqual({ id: '7001', url: PAGE, title: 'Evidence page' });
     expect(result.lines.at(-1)).toBe(`read-back OK: 7001 links ${PAGE}`);
-    expect(ado.item('7001').relations.filter(r => r.rel === 'Hyperlink').map(r => r.url)).toEqual(['https://example.test/unrelated-link', PAGE]);
+    expect(fake.item('7001').references).toEqual(['https://example.test/unrelated-link', PAGE]);
+  });
+
+  it('sends no title when the caller names none: the reference is the URL', async () => {
+    const fake = fakeTracker({ 7001: bugBefore() });
+    await createEvidenceTracker(fake.port).linkEvidence('7001', { url: PAGE });
+    expect(fake.calls.find(call => call.operation === 'reference')?.args).toEqual({ id: '7001', url: PAGE });
   });
 
   it('a retest republishing to the same page URL adds no second link, deep link or not', async () => {
-    const ado = fakeAdo({ 7001: bugBefore() });
-    const tracker = createEvidenceTracker('azure-devops', ado.call, { project: PROJECT });
+    const fake = fakeTracker({ 7001: bugBefore() });
+    const tracker = createEvidenceTracker(fake.port);
     expect((await tracker.linkEvidence('7001', { url: PAGE })).ok).toBe(true);
     const again = await tracker.linkEvidence('7001', { url: `${PAGE}#7001.7111` });
     expect(again.ok).toBe(true);
     expect(again.lines[0]).toBe(`7001: ${PAGE} is already linked, nothing written`);
-    expect(ado.writes()).toEqual(['wit_work_item_link_write']);
+    expect(fake.writes()).toEqual(['reference']);
   });
 
   it('with a case id, adds the TC deep link as a comment once', async () => {
-    const ado = fakeAdo({ 7001: bugBefore() });
-    const tracker = createEvidenceTracker('azure-devops', ado.call, { project: PROJECT });
+    const fake = fakeTracker({ 7001: bugBefore() });
+    const tracker = createEvidenceTracker(fake.port);
     const result = await tracker.linkEvidence('7001', { url: PAGE }, { caseId: '7111' });
     expect(result.ok).toBe(true);
     const line = `Evidence: ${PAGE}#7001.7111`;
-    expect(ado.calls.find(c => c.tool === 'wit_work_item_comment_write')?.args).toEqual({ action: 'add', project: PROJECT, workItemId: 7001, format: 'Markdown', text: line });
+    expect(fake.calls.find(call => call.operation === 'comment')?.args).toEqual({ id: '7001', text: line });
     const again = await tracker.linkEvidence('7001', { url: PAGE }, { caseId: '7111' });
     expect(again.lines).toContain(`7001: a comment already carries ${line}`);
-    expect(ado.writes()).toEqual(['wit_work_item_link_write', 'wit_work_item_comment_write']);
+    expect(fake.writes()).toEqual(['reference', 'comment']);
   });
 
-  it('read-back: a link the server accepted but never stored is an error', async () => {
-    const ado = fakeAdo({ 7001: bugBefore() }, { ignore: ['wit_work_item_link_write'] });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).linkEvidence('7001', { url: PAGE });
+  it('read-back: a reference the tracker accepted but never stored is an error', async () => {
+    const fake = fakeTracker({ 7001: bugBefore() }, { ignore: ['reference'] });
+    const result = await createEvidenceTracker(fake.port).linkEvidence('7001', { url: PAGE });
     expect(result.ok).toBe(false);
     expect(result.error).toBe(`read-back: 7001 has no hyperlink to ${PAGE}`);
   });
 
   it('read-back: a deep-link comment never stored is an error', async () => {
-    const ado = fakeAdo({ 7001: bugBefore() }, { ignore: ['wit_work_item_comment_write'] });
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).linkEvidence('7001', { url: PAGE }, { caseId: '7111' });
+    const fake = fakeTracker({ 7001: bugBefore() }, { ignore: ['comment'] });
+    const result = await createEvidenceTracker(fake.port).linkEvidence('7001', { url: PAGE }, { caseId: '7111' });
     expect(result.ok).toBe(false);
     expect(result.error).toBe(`read-back: no comment on 7001 carries Evidence: ${PAGE}#7001.7111`);
   });
 
-  it('S6: a Jira-style key is refused before any call', async () => {
-    const ado = fakeAdo();
-    const result = await createEvidenceTracker('azure-devops', ado.call, { project: PROJECT }).linkEvidence('ACME-7001', { url: PAGE });
+  it('S6: a Jira-style key is refused by the port, before any call', async () => {
+    const fake = fakeTracker();
+    const result = await createEvidenceTracker(fake.port).linkEvidence('ACME-7001', { url: PAGE });
     expect(result.ok).toBe(false);
     expect(result.error).toContain('is not an Azure DevOps work item id');
-    expect(ado.calls).toEqual([]);
+    expect(fake.calls).toEqual([]);
   });
 });
 
 describe('the none tracker', () => {
   it('writes nothing and says where the thumbnail and the link live', async () => {
-    const ado = fakeAdo();
-    const tracker = createEvidenceTracker('none', ado.call, { project: PROJECT });
+    const tracker = noneEvidenceTracker();
     expect(tracker.kind).toBe('none');
     const png = thumbnail();
     const attached = await tracker.attachThumbnail(BUG, png.path);
@@ -317,66 +383,77 @@ describe('the none tracker', () => {
     const linked = await tracker.linkEvidence('7001', { url: PAGE });
     expect(linked.ok).toBe(true);
     expect(linked.lines[0]).toContain(`nothing linked on 7001; the link lives in the pack's artifact.url and on the board (bun run board evidence-artifact 7001 ${PAGE} --by worker)`);
-    expect(ado.calls).toEqual([]);
   });
 
   it('still refuses a thumbnail that is not a PNG', async () => {
-    const text = join(tempDir(), 'x.png');
-    writeFileSync(text, 'plain text, not a png');
-    const result = await createEvidenceTracker('none', fakeAdo().call, { project: PROJECT }).attachThumbnail(BUG, text);
+    const notPngPath = join(tempDir(), 'x.png');
+    writeFileSync(notPngPath, 'plain text, not a png');
+    const result = await noneEvidenceTracker().attachThumbnail(BUG, notPngPath);
     expect(result.ok).toBe(false);
     expect(result.error).toContain('not a PNG by its bytes');
   });
 });
 
 describe('--dry-run', () => {
-  it('prints every call of a first run, sends nothing, and never claims a read-back or an embed', async () => {
+  it('prints every operation of a first run, sends nothing, and never claims a read-back or an embed', async () => {
     const png = thumbnail();
-    const io = dryRunIO();
-    const result = await createEvidenceTracker('azure-devops', io.call, { project: PROJECT, dryRun: true }).attachThumbnail(BUG, png.path);
+    const io = dryRunPort('azure-devops');
+    const result = await createEvidenceTracker(io.port, { dryRun: true }).attachThumbnail(BUG, png.path);
     expect(result.ok).toBe(true);
     expect(result.dryRun).toBe(true);
     expect(result.embedded).toBe(false);
     expect(result.lines.some(line => line.startsWith('read-back OK'))).toBe(false);
     expect(result.lines.some(line => line.startsWith('DRY RUN: read-back not performed'))).toBe(true);
     expect(result.lines.filter(line => line.startsWith('(dry run, not sent)'))).toHaveLength(2);
-    const tools = io.calls.map(c => c.split(' ')[0]);
-    expect(tools).toEqual(['wit_work_item', 'wit_work_item_attachment_upload', 'wit_work_item_attachment_link', 'wit_work_item', 'wit_work_item_comment_write', 'wit_work_item', 'wit_work_item']);
-    const upload = io.calls.find(c => c.startsWith('wit_work_item_attachment_upload'))!;
-    expect(upload).toContain('<base64, ');
-    expect(upload).not.toContain(readFileSync(png.path).toString('base64').slice(0, 80));
+    expect(io.calls.map(call => call.split(' ')[0])).toEqual(['trail', 'attach', 'comment', 'trail']);
+    const attach = io.calls.find(call => call.startsWith('attach '))!;
+    expect(attach).toContain('"fileName":"7101-thumbnail.png"');
+    expect(attach).toContain(`"bytes":${png.size}`);
+    expect(attach).not.toContain(readFileSync(png.path).toString('base64').slice(0, 80));
   });
 
-  it('a link prints its calls and never claims a read-back', async () => {
-    const io = dryRunIO();
-    const result = await createEvidenceTracker('azure-devops', io.call, { project: PROJECT, dryRun: true }).linkEvidence('7001', { url: PAGE }, { caseId: '7111' });
+  it('a link prints its operations and never claims a read-back', async () => {
+    const io = dryRunPort('jira-xray');
+    const result = await createEvidenceTracker(io.port, { dryRun: true }).linkEvidence('7001', { url: PAGE }, { caseId: '7111' });
     expect(result.ok).toBe(true);
     expect(result.dryRun).toBe(true);
     expect(result.lines.filter(line => line.startsWith('read-back OK'))).toEqual([]);
-    expect(io.calls.some(c => c.startsWith('wit_work_item_link_write'))).toBe(true);
+    expect(io.calls.map(call => call.split(' ')[0])).toEqual(['trail', 'reference', 'trail', 'comment', 'trail']);
+    expect(io.port.name).toBe('jira-xray');
   });
 
   it('a seeded earlier thumbnail prints the refusal a live run would give', async () => {
     const png = thumbnail();
-    const io = dryRunIO({ earlier: { bugKey: BUG, filename: '7101-thumbnail.png' } });
-    const result = await createEvidenceTracker('azure-devops', io.call, { project: PROJECT, dryRun: true }).attachThumbnail(BUG, png.path, { replace: true });
+    const io = dryRunPort('azure-devops', { earlier: { bugKey: BUG, filename: '7101-thumbnail.png' } });
+    const result = await createEvidenceTracker(io.port, { dryRun: true }).attachThumbnail(BUG, png.path, { replace: true });
     expect(result.ok).toBe(false);
     expect(result.dryRun).toBe(true);
     expect(result.error).toContain('an earlier thumbnail of this bug is attached');
   });
 });
 
-describe('the live connection', () => {
-  it('names AZURE_DEVOPS_PROJECT before it connects to anything', async () => {
-    for (const env of [{}, { AZURE_DEVOPS_PROJECT: '  ' }]) {
-      const failure = await liveTrackerIO(env).then(() => null, (error: unknown) => error as Error);
-      expect(failure?.message).toContain('AZURE_DEVOPS_PROJECT is not set');
-    }
+describe('the wiring', () => {
+  it('names the missing project before any tracker call, the refusal a live run prints', async () => {
+    const calls: string[] = [];
+    const port = resolveTracker('azure-devops', {
+      call: async (tool) => { calls.push(tool); return {}; },
+      project: '  ',
+    });
+    const png = thumbnail();
+    const result = await createEvidenceTracker(port).attachThumbnail(BUG, png.path);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('AZURE_DEVOPS_PROJECT is not set');
+    expect(calls).toEqual([]);
   });
 
-  it('S3: the tracker module holds no token, no REST call and no sign-in code', () => {
+  it('S3/S5: the module holds no provider name, no tool call, no REST and no token', () => {
     const source = readFileSync(join(HERE, 'tracker.ts'), 'utf8');
-    expect(source).not.toMatch(/\bfetch\(|Authorization|Basic |Bearer |api[_-]?token|\bPAT\b|atlassian|\bjira\b|xray|graphql/i);
-    expect(source).toContain('import(\'../ado-mcp-client.ts\')');
+    expect(source).not.toMatch(/\bfetch\(|Authorization|Basic |Bearer |api[_-]?token|\bPAT\b|atlassian|\bjira\b|xray|graphql|azure|wit_work_item|ado-mcp/i);
+    expect(source).toContain('from \'../tracker/port.ts\'');
+  });
+
+  it('a resolved adapter carries the trail the publisher reads back through', () => {
+    const port = createAzureDevOpsTracker({ call: async () => ({}), project: PROJECT });
+    expect(() => createEvidenceTracker(port)).not.toThrow();
   });
 });

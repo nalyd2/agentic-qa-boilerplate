@@ -1,47 +1,45 @@
 /**
- * @fileoverview The tracker side of the evidence page: put a bug's ONE thumbnail
- * into Azure DevOps and link a published page from a work item (ADR-0021, its
- * tracker amendment; the `evidence-artifact` skill, `references/workflow.md` §3-§4).
+ * @fileoverview The tracker side of the evidence page: put a bug's ONE thumbnail into the
+ * configured tracker and link a published page from a work item (ADR-0021, its tracker
+ * amendment; the `evidence-artifact` skill, `references/workflow.md` §3-§4).
  *
- *   attachThumbnail(BUG, png)   the PNG attached to the bug work item and shown
+ *   attachThumbnail(BUG, png)   the PNG attached to the bug's work item and shown
  *                               in an `Evidence` comment (Markdown image), read back
- *   linkEvidence(ID, page)      a Hyperlink relation on the work item (a retest
+ *   linkEvidence(ID, page)      a URL reference on the work item (a retest
  *                               republishes to the same URL: one link, never two)
  *
- * Every call is a tool of the Azure DevOps MCP server (`@azure-devops/mcp`), made
- * through an injected `AdoToolCaller` (the shared client, `cli/lib/ado-mcp-client.ts`):
- * there is no REST client, no token and no sign-in code here.
+ * EVERY call is a member of the tracker port (`cli/lib/tracker/port.ts`), so no provider is
+ * named in this file: `attach` uploads the file and links it on the item, `comment` writes the
+ * `Evidence` comment, `trail.reference` writes the page's URL and `trail.read` is the read-back
+ * (the files, the comments and the references the item carries). The adapter behind the port
+ * owns the tool call, the request and the credentials; `board.source` — never this file —
+ * decides which tracker answers.
  *
- *   wit_work_item                   action get (relations) and list_comments: the read-backs
- *   wit_work_item_attachment_upload the PNG (base64), returns the attachment URL
- *   wit_work_item_attachment_link   the attachment on the work item
- *   wit_work_item_comment_write     the `Evidence` comment and the TC deep-link comment
- *   wit_work_item_link_write        the remote link (type hyperlink)
+ * LIMITS of the port, stated rather than worked around: no adapter removes an attachment, so a
+ * different earlier thumbnail of the same name is refused (a person removes it); nothing here
+ * edits the item's description, so the image lives in the `Evidence` comment.
  *
- * LIMITS of the MCP, stated rather than worked around: no tool deletes an attachment,
- * so a different earlier thumbnail of the same name is refused (a person removes it);
- * the Description is never edited, so the image lives in the `Evidence` comment.
- *
- * `none` writes nothing and says where the thumbnail and the link live. Every write
- * is read back at its destination (Rule #16) and a mismatch is an error naming what
- * is missing. `--dry-run` runs the same code against an in-memory Azure DevOps that
- * only records the calls.
+ * `none` writes nothing and says where the thumbnail and the link live. Every write is read
+ * back at its destination (Rule #16) and a mismatch is an error naming what is missing.
+ * `--dry-run` runs the same code against an in-memory tracker that only records the operations.
  */
 
-import type { AdoToolCaller } from '../ado-mcp-client.ts';
+import type { SourceKind } from '../sprint-source/types.ts';
+import type { ItemTrail, TrackerPort } from '../tracker/port.ts';
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+
+import { SOURCE_KINDS } from '../sprint-source/types.ts';
+import { TrackerError } from '../tracker/port.ts';
 
 // ============================================================================
 // SHAPES
 // ============================================================================
 
-export const TRACKER_KINDS = ['azure-devops', 'none'] as const;
-export type TrackerKind = (typeof TRACKER_KINDS)[number];
-
-/** An Azure DevOps work item id: digits only, the same shape as `@atc('<id>')`. */
-export const WORK_ITEM_ID = /^\d+$/;
+/** Every tracker the configuration can select; `none` writes nothing. */
+export const TRACKER_KINDS = SOURCE_KINDS;
+export type TrackerKind = SourceKind;
 
 export interface TrackerResult {
   ok: boolean
@@ -50,7 +48,7 @@ export interface TrackerResult {
   error?: string
   /** attach: the thumbnail is shown in the work item's `Evidence` comment and read back. */
   embedded?: boolean
-  /** attach: the image is in a comment, not in the Description (the MCP edits no Description here). Always true when embedded. */
+  /** attach: the image is in a comment, not in the item's description (this path edits none). Always true when embedded. */
   fellBack?: boolean
   /** Simulated (`--dry-run`): nothing was sent and nothing was read back. */
   dryRun?: boolean
@@ -58,16 +56,14 @@ export interface TrackerResult {
 
 export interface AttachOptions {
   /**
-   * Kept for the CLI flag. The Azure DevOps MCP has no tool that removes an attachment, so
-   * an earlier thumbnail (same name, other bytes) is refused either way and a person removes it.
+   * Kept for the CLI flag. No adapter removes an attachment, so an earlier thumbnail (same
+   * name, other bytes) is refused either way and a person removes it.
    */
   replace?: boolean
 }
 
 export interface TrackerOptions {
-  /** The Azure DevOps project that holds the work items (`AZURE_DEVOPS_PROJECT`). */
-  project: string
-  /** The caller only records the calls: result lines say so, never claim a read-back, and nothing counts as embedded. */
+  /** The port only records the operations: result lines say so, never claim a read-back, and nothing counts as embedded. */
   dryRun?: boolean
 }
 
@@ -82,17 +78,13 @@ export interface EvidenceTracker {
   linkEvidence: (targetId: string, page: { url: string, title?: string }, options?: LinkOptions) => Promise<TrackerResult>
 }
 
-interface AdoRelation { rel?: string, url?: string, attributes?: { name?: string, resourceSize?: number | string, comment?: string } }
-interface AdoComment { id?: number | string, text?: string }
-interface AdoWorkItem { id?: number | string, relations?: AdoRelation[], fields?: Record<string, unknown> }
-
 const PNG_MAGIC = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
 export function isPng(bytes: Uint8Array): boolean {
   return bytes.length >= 8 && PNG_MAGIC.every((b, i) => bytes[i] === b);
 }
 
-/** The page URL without its fragment: a deep link and the page share one remote link. */
+/** The page URL without its fragment: a deep link and the page share one remote reference. */
 export function evidencePageUrl(url: string): string {
   return url.split('#')[0];
 }
@@ -107,43 +99,6 @@ export function evidenceCommentText(name: string, attachmentUrl: string): string
   return `## Evidence\n\n![${name}](${attachmentUrl})`;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** The work item an MCP `get` returned: a bare item, or one wrapped as `{ workItem }`. Null when it is empty. */
-function workItemOf(result: unknown): AdoWorkItem | null {
-  if (!isObject(result)) { return null; }
-  if (isObject(result.workItem)) { return result.workItem as AdoWorkItem; }
-  return Object.keys(result).length === 0 ? null : result as AdoWorkItem;
-}
-
-function relationsOf(result: unknown): AdoRelation[] {
-  const item = workItemOf(result);
-  return Array.isArray(item?.relations) ? item.relations.filter(isObject) as AdoRelation[] : [];
-}
-
-/** The comment texts a `list_comments` returned: a bare array or `{ comments: [...] }`. */
-function commentTexts(result: unknown): string[] {
-  const list = Array.isArray(result) ? result : isObject(result) && Array.isArray(result.comments) ? result.comments : [];
-  return (list as AdoComment[]).filter(isObject).map(c => String(c.text ?? ''));
-}
-
-function attachmentsNamed(relations: AdoRelation[], name: string): AdoRelation[] {
-  return relations.filter(r => r.rel === 'AttachedFile' && r.attributes?.name === name);
-}
-
-function sizeOf(relation: AdoRelation): number | null {
-  const size = Number(relation.attributes?.resourceSize);
-  return relation.attributes?.resourceSize === undefined || Number.isNaN(size) ? null : size;
-}
-
-function uploadedUrl(result: unknown): string {
-  const url = typeof result === 'string' ? result : isObject(result) ? result.url : undefined;
-  if (typeof url !== 'string' || url === '') { throw new Error('the attachment upload returned no URL'); }
-  return url;
-}
-
 function readPng(pngPath: string): Uint8Array {
   if (!existsSync(pngPath)) { throw new Error(`${pngPath}: no such file (build it with bun run evidence build --pack <bug pack> --thumb <png>)`); }
   const bytes = new Uint8Array(readFileSync(pngPath));
@@ -151,80 +106,78 @@ function readPng(pngPath: string): Uint8Array {
   return bytes;
 }
 
-function requireId(id: string): number {
-  if (!WORK_ITEM_ID.test(id)) { throw new Error(`${JSON.stringify(id)} is not an Azure DevOps work item id (digits only, e.g. 12345)`); }
-  return Number(id);
+/** The files a read-back sees under one name: what the earlier-thumbnail rule and the proof read. */
+function filesNamed(trail: ItemTrail, name: string): ItemTrail['attachments'] {
+  return trail.attachments.filter(file => file.name === name);
 }
 
 // ============================================================================
 // FACTORY
 // ============================================================================
 
-export function createEvidenceTracker(kind: TrackerKind, call: AdoToolCaller, options: TrackerOptions): EvidenceTracker {
-  if (kind === 'none') { return noneTracker(); }
-  const { project } = options;
+/**
+ * The evidence tracker over the port the configured source resolved to.
+ *
+ * The port's trail is what a read-back needs, so a port that does not carry one is refused here,
+ * once, instead of writing half its steps and claiming them: `TrackerPort.trail` is a
+ * capability, and this is the consumer that requires it. The `kind` it reports is the adapter's
+ * own name — the source it serves — so a caller prints the tracker it actually ran on.
+ */
+export function createEvidenceTracker(port: TrackerPort, options: TrackerOptions = {}): EvidenceTracker {
+  const trail = port.trail;
+  if (trail === undefined) {
+    throw new TrackerError('unavailable', `${port.name} cannot report what a work item carries (its files, its comments and its references): the evidence page reads every write back, so this tracker cannot publish it.`);
+  }
   const dryRun = options.dryRun === true;
   /** A write line; in a dry run it says nothing was sent. */
   const wrote = (lines: string[], text: string) => lines.push(dryRun ? `(dry run, not sent) ${text}` : text);
   /** A read-back line; a dry run never claims one. */
   const readBack = (lines: string[], text: string) => lines.push(dryRun ? `DRY RUN: read-back not performed (a live run checks that ${text})` : `read-back OK: ${text}`);
 
-  const getItem = async (id: number): Promise<AdoWorkItem> => {
-    const item = workItemOf(await call('wit_work_item', { action: 'get', project, id, expand: 'relations' }));
-    if (item === null) { throw new Error(`work item ${id} not found in project ${project}`); }
-    return item;
-  };
-  const getRelations = async (id: number): Promise<AdoRelation[]> => relationsOf(await getItem(id));
-  const getComments = async (id: number): Promise<string[]> => commentTexts(await call('wit_work_item', { action: 'list_comments', project, id }));
-  const addComment = async (id: number, text: string) => call('wit_work_item_comment_write', { action: 'add', project, workItemId: id, format: 'Markdown', text });
-
   return {
-    kind,
+    kind: port.name as TrackerKind,
 
     async attachThumbnail(bugId, pngPath) {
       const lines: string[] = [];
       try {
         const bytes = readPng(pngPath);
         const name = basename(pngPath);
-        const id = requireId(bugId);
 
         // 1. what the bug already holds: attachments and comments
-        const before = await getRelations(id);
-        const named = attachmentsNamed(before, name);
-        const earlier = named.filter(r => sizeOf(r) !== null && sizeOf(r) !== bytes.length);
+        const before = await trail.read(bugId);
+        const named = filesNamed(before, name);
+        const earlier = named.filter(file => file.size !== null && file.size !== bytes.length);
         if (earlier.length > 0) {
-          throw new Error(`${bugId}: an earlier thumbnail of this bug is attached (${earlier.map(r => `${r.attributes?.name} ${sizeOf(r)} bytes`).join(', ')}); it may be unredacted, and the Azure DevOps MCP has no tool that removes an attachment: remove it from the work item by hand, then rerun`);
+          throw new Error(`${bugId}: an earlier thumbnail of this bug is attached (${earlier.map(file => `${file.name} ${file.size} bytes`).join(', ')}); it may be unredacted, and a tracker has no tool that removes an attachment: remove it from the work item by hand, then rerun`);
         }
 
         let url: string;
         const same = named[0];
-        if (same?.url !== undefined) {
+        if (same !== undefined) {
           url = same.url;
           lines.push(`${bugId}: ${name} is already attached`);
         }
         else {
-          // 2. upload, then link it on the work item
-          const base64 = Buffer.from(bytes).toString('base64');
-          url = uploadedUrl(await call('wit_work_item_attachment_upload', { project, fileName: name, content: base64 }));
-          await call('wit_work_item_attachment_link', { project, workItemId: id, attachmentUrl: url, comment: 'Evidence thumbnail' });
+          // 2. upload the bytes and attach them to the work item, in one port call
+          url = await port.attach(bugId, { name, bytes });
           wrote(lines, `${bugId}: attached ${name} (${bytes.length} bytes)`);
         }
 
         // 3. the Evidence comment that shows it, unless one already does
-        if ((await getComments(id)).some(text => text.includes(url))) {
+        if (before.comments.some(text => text.includes(url))) {
           lines.push(`${bugId}: the thumbnail is already in an "Evidence" comment, nothing written`);
         }
         else {
-          await addComment(id, evidenceCommentText(name, url));
+          await port.comment(bugId, evidenceCommentText(name, url));
           wrote(lines, `${bugId}: thumbnail posted in an "Evidence" comment`);
         }
 
         // 4. read back at the destination
-        const after = await getRelations(id);
-        const back = attachmentsNamed(after, name);
+        const after = await trail.read(bugId);
+        const back = filesNamed(after, name);
         if (back.length === 0) { throw new Error(`read-back: ${bugId} holds no attachment named ${name}`); }
-        if (!back.some(r => sizeOf(r) === null || sizeOf(r) === bytes.length)) { throw new Error(`read-back: ${bugId} ${name} is ${back.map(r => sizeOf(r)).join(' / ')} bytes, the file is ${bytes.length}`); }
-        if (!(await getComments(id)).some(text => text.includes(url))) { throw new Error(`read-back: no comment on ${bugId} shows ${url}`); }
+        if (!back.some(file => file.size === null || file.size === bytes.length)) { throw new Error(`read-back: ${bugId} ${name} is ${back.map(file => file.size).join(' / ')} bytes, the file is ${bytes.length}`); }
+        if (!after.comments.some(text => text.includes(url))) { throw new Error(`read-back: no comment on ${bugId} shows ${url}`); }
         readBack(lines, `${bugId} holds ${name} (${bytes.length} bytes) and the image is in its Evidence comment`);
         return { ok: true, lines, embedded: !dryRun, fellBack: true, ...(dryRun ? { dryRun } : {}) };
       }
@@ -236,31 +189,31 @@ export function createEvidenceTracker(kind: TrackerKind, call: AdoToolCaller, op
     async linkEvidence(targetId, page, linkOptions = {}) {
       const lines: string[] = [];
       try {
-        const id = requireId(targetId);
         const pageUrl = evidencePageUrl(page.url);
-        const hyperlinks = (relations: AdoRelation[]) => relations.filter(r => r.rel === 'Hyperlink' && r.url !== undefined && evidencePageUrl(r.url) === pageUrl);
+        const mine = (urls: string[]) => urls.filter(url => evidencePageUrl(url) === pageUrl);
 
-        if (hyperlinks(await getRelations(id)).length > 0) {
+        // 1. what the item already references, and what it already says
+        const before = await trail.read(targetId);
+        if (mine(before.references).length > 0) {
           lines.push(`${targetId}: ${pageUrl} is already linked, nothing written`);
         }
         else {
-          await call('wit_work_item_link_write', { action: 'link', project, id, type: 'hyperlink', url: page.url });
-          wrote(lines, `${targetId}: hyperlink -> ${page.url} (a republish to the same URL adds no second link)`);
+          await trail.reference(targetId, { url: page.url, ...(page.title === undefined ? {} : { title: page.title }) });
+          wrote(lines, `${targetId}: reference -> ${page.url} (a republish to the same URL adds no second link)`);
         }
-        const found = hyperlinks(await getRelations(id));
-        if (found.length === 0) { throw new Error(`read-back: ${targetId} has no hyperlink to ${pageUrl}`); }
+        if (mine((await trail.read(targetId)).references).length === 0) { throw new Error(`read-back: ${targetId} has no hyperlink to ${pageUrl}`); }
         readBack(lines, `${targetId} links ${pageUrl}`);
 
         if (linkOptions.caseId !== undefined) {
           const line = deepLinkLine(page.url, targetId, linkOptions.caseId);
-          if ((await getComments(id)).some(text => text.split('\n').includes(line))) {
+          if (before.comments.some(text => text.split('\n').includes(line))) {
             lines.push(`${targetId}: a comment already carries ${line}`);
           }
           else {
-            await addComment(id, line);
+            await port.comment(targetId, line);
             wrote(lines, `${targetId}: comment ${line}`);
           }
-          if (!(await getComments(id)).some(text => text.split('\n').includes(line))) { throw new Error(`read-back: no comment on ${targetId} carries ${line}`); }
+          if (!(await trail.read(targetId)).comments.some(text => text.split('\n').includes(line))) { throw new Error(`read-back: no comment on ${targetId} carries ${line}`); }
           readBack(lines, `${targetId} has a comment with ${line}`);
         }
         return { ok: true, lines, ...(dryRun ? { dryRun } : {}) };
@@ -272,7 +225,8 @@ export function createEvidenceTracker(kind: TrackerKind, call: AdoToolCaller, op
   };
 }
 
-function noneTracker(): EvidenceTracker {
+/** A tracker that writes nothing: `board.source none`, and every line says where the file and the link live. */
+export function noneEvidenceTracker(): EvidenceTracker {
   return {
     kind: 'none',
     async attachThumbnail(bugId, pngPath) {
@@ -291,92 +245,92 @@ function noneTracker(): EvidenceTracker {
 }
 
 // ============================================================================
-// DRY RUN: the same code against an in-memory Azure DevOps that records every call
+// DRY RUN: the same code against an in-memory tracker that records every operation
 // ============================================================================
 
-export interface DryRunIO { call: AdoToolCaller, calls: string[] }
+export interface DryRunIO { port: TrackerPort, calls: string[] }
 
 export interface DryRunSeed {
   /** The bug starts with an earlier thumbnail of this name (other bytes) attached, so the refusal prints. */
   earlier?: { bugKey: string, filename: string }
 }
 
-/** Long base64 payloads are printed by size, never inline. */
-function printable(args: Record<string, unknown>): string {
-  return JSON.stringify(args, (key, value) => (key === 'content' && typeof value === 'string' && value.length > 120 ? `<base64, ${value.length} chars>` : value));
+interface DryRunItem {
+  attachments: Array<{ name: string, url: string, size: number | null }>
+  comments: string[]
+  references: string[]
 }
 
 /**
- * An empty Azure DevOps: every work item starts with no attachment, no comment, no link. So
- * the dry run prints the calls of a first run; a live run reads first and may skip some.
- * Responses are the shapes the MCP tools return, trimmed to the fields the tracker reads
- * (SYNTHETIC: no live call produced them).
+ * An empty tracker of the selected source: every item starts with no attachment, no comment and
+ * no reference, so the dry run prints the operations of a first run — a live run reads first and
+ * may skip some. The record answers with the same state a real tracker would, so the code path
+ * is the one a live run takes, and every operation is printed as one line.
  */
-export function dryRunIO(seed: DryRunSeed = {}): DryRunIO {
+export function dryRunPort(source: TrackerKind, seed: DryRunSeed = {}): DryRunIO {
   const calls: string[] = [];
-  interface State { relations: AdoRelation[], comments: AdoComment[] }
-  const items = new Map<number, State>();
-  const item = (id: number): State => {
+  const items = new Map<string, DryRunItem>();
+  const item = (id: string): DryRunItem => {
     let state = items.get(id);
     if (state === undefined) {
-      state = { relations: [], comments: [] };
+      state = { attachments: [], comments: [], references: [] };
       items.set(id, state);
     }
     return state;
   };
-  if (seed.earlier !== undefined && WORK_ITEM_ID.test(seed.earlier.bugKey)) {
-    item(Number(seed.earlier.bugKey)).relations.push({ rel: 'AttachedFile', url: '<earlier attachment url>', attributes: { name: seed.earlier.filename, resourceSize: 0 } });
+  if (seed.earlier !== undefined) {
+    item(seed.earlier.bugKey).attachments.push({ name: seed.earlier.filename, url: '<earlier attachment url>', size: 0 });
   }
-  const uploads = new Map<string, { fileName: string, size: number }>();
-
-  const call: AdoToolCaller = async (tool, args) => {
-    calls.push(`${tool} ${printable(args)}`);
-    const id = Number(args.id ?? args.workItemId);
-    if (tool === 'wit_work_item' && args.action === 'get') {
-      const state = item(id);
-      return { id, fields: {}, ...(args.expand === 'relations' ? { relations: state.relations } : {}) };
-    }
-    if (tool === 'wit_work_item' && args.action === 'list_comments') { return { comments: item(id).comments }; }
-    if (tool === 'wit_work_item_attachment_upload') {
-      const url = `<attachment url of ${String(args.fileName)}>`;
-      uploads.set(url, { fileName: String(args.fileName), size: Buffer.from(String(args.content), 'base64').length });
-      return { url };
-    }
-    if (tool === 'wit_work_item_attachment_link') {
-      const upload = uploads.get(String(args.attachmentUrl));
-      item(id).relations.push({ rel: 'AttachedFile', url: String(args.attachmentUrl), attributes: { name: upload?.fileName, resourceSize: upload?.size, comment: String(args.comment ?? '') } });
-      return { id };
-    }
-    if (tool === 'wit_work_item_comment_write') {
-      item(id).comments.push({ id: item(id).comments.length + 1, text: String(args.text) });
-      return { id };
-    }
-    if (tool === 'wit_work_item_link_write') {
-      item(id).relations.push({ rel: 'Hyperlink', url: String(args.url) });
-      return { id };
-    }
-    return {};
+  const record = (operation: string, args: Record<string, unknown>): void => {
+    calls.push(`${operation} ${JSON.stringify(args)}`);
   };
-  return { call, calls };
-}
+  /** A dry run contacts no tracker, so an operation this path never performs refuses instead of answering an empty value. */
+  const notRun = (operation: string) => async (): Promise<never> => {
+    throw new TrackerError('refused', `a dry run contacts no tracker: ${operation} was not performed and cannot answer`);
+  };
 
-// ============================================================================
-// LIVE
-// ============================================================================
+  const port: TrackerPort = {
+    name: source,
 
-export interface LiveTracker { call: AdoToolCaller, project: string, close: () => Promise<void> }
+    health: async () => ({ ok: true, project: '', detail: 'a dry run contacts no tracker, so nothing was checked' }),
+    readItems: notRun('readItems'),
+    queryItems: notRun('queryItems'),
+    searchItems: notRun('searchItems'),
+    statesOf: notRun('statesOf'),
+    listCases: notRun('listCases'),
+    readCase: notRun('readCase'),
+    createCase: notRun('createCase'),
+    updateCaseSteps: notRun('updateCaseSteps'),
+    link: notRun('link'),
+    writeState: notRun('writeState'),
 
-/**
- * Connects to the Azure DevOps MCP server (the shared client starts `scripts/ado-mcp.ts`,
- * which owns the organization and the sign-in). The project is checked BEFORE the first
- * call, so a run never writes half of its steps. Never needs a token.
- */
-export async function liveTrackerIO(env: Record<string, string | undefined> = process.env): Promise<LiveTracker> {
-  const project = (env.AZURE_DEVOPS_PROJECT ?? '').trim();
-  if (project === '') {
-    throw new Error('AZURE_DEVOPS_PROJECT is not set: name the Azure DevOps project in .env (see .env.example), then restart the agent session.');
-  }
-  const { connectAdoMcp } = await import('../ado-mcp-client.ts');
-  const session = await connectAdoMcp({ env });
-  return { call: session.call, project, close: session.close };
+    async attach(id, file) {
+      const url = `<attachment url of ${file.name}>`;
+      item(id).attachments.push({ name: file.name, url, size: file.bytes.length });
+      record('attach', { id, fileName: file.name, bytes: file.bytes.length });
+      return url;
+    },
+
+    async comment(id, body) {
+      item(id).comments.push(body);
+      record('comment', { id, text: body });
+    },
+
+    trail: {
+      async read(id): Promise<ItemTrail> {
+        record('trail', { id });
+        const state = item(id);
+        return { attachments: [...state.attachments], comments: [...state.comments], references: [...state.references] };
+      },
+      async reference(id, reference): Promise<void> {
+        item(id).references.push(reference.url);
+        record('reference', { id, url: reference.url });
+      },
+    },
+  };
+
+  return {
+    port,
+    calls,
+  };
 }
