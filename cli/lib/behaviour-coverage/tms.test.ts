@@ -43,7 +43,14 @@ function asPort(raw: FakeItem): TrackerItem {
     areaPath: raw.area ?? null,
     description: raw.description ?? null,
     updatedAt: raw.changed ?? null,
+    createdAt: null,
+    priority: null,
+    iteration: null,
+    assignedTo: null,
+    component: null,
     links: raw.links ?? [],
+    edges: [],
+    extra: {},
   };
 }
 
@@ -80,11 +87,11 @@ function fakeTracker(items: FakeItem[], options: { planFails?: string, planMembe
       calls.push(`listCases:${ref.planId ?? ''}`);
       if (options.planFails !== undefined) { throw new Error(options.planFails); }
       const members = options.planMembers ?? [];
-      return members.map(id => ({ ...asPort(items.find(one => one.id === id) ?? item(id, 'Test Case')), steps: null, testPlanId: ref.planId ?? null }));
+      return members.map(id => ({ ...asPort(items.find(one => one.id === id) ?? item(id, 'Test Case')), steps: null, testPlanId: ref.planId ?? null, requirement: null }));
     },
     readCase: async (id) => {
       const found = items.find(one => one.id === id);
-      return found === undefined ? null : { ...asPort(found), steps: null, testPlanId: null };
+      return found === undefined ? null : { ...asPort(found), steps: null, testPlanId: null, requirement: null };
     },
     createCase: async () => { throw new Error('the inventory never creates a case'); },
     updateCaseSteps: async () => { throw new Error('the inventory never writes steps'); },

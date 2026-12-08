@@ -110,6 +110,7 @@ describe('azure-devops source: the sprint snapshot', () => {
       areaPath: 'Acme Store\\Checkout',
       description: null,
       updatedAt: '2026-01-14T10:00:00Z',
+      createdAt: null,
       priority: '1',
       iteration: 'Acme Store\\Sprint 7',
       assignedTo: 'Avery Dev',

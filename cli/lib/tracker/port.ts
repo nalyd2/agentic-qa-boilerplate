@@ -45,27 +45,27 @@ export interface TrackerItem {
   /** ISO timestamp of the last change; `null` when the tracker reported none. */
   updatedAt: string | null
   /** ISO timestamp of the creation; `null` when the tracker reported none. */
-  createdAt?: string | null
+  createdAt: string | null
   /**
    * The tracker's priority, as the tracker shows it (`1` on Azure DevOps, `High` on Jira): a
-   * board displays it, never computes with it. `null` when the item holds none; absent only on
-   * an adapter that does not read it.
+   * board displays it, never computes with it. `null` when the item holds none: every adapter
+   * reads it, so the field is always present.
    */
-  priority?: string | null
+  priority: string | null
   /**
    * The iteration the item sits in, as the tracker names it: the iteration path on Azure DevOps
-   * (`Acme Store\\Sprint 7`), the sprint name on Jira (`Sprint 7`). Absent on an adapter that
-   * reads none.
+   * (`Acme Store\\Sprint 7`), the sprint name on Jira (`Sprint 7`). `null` when the item holds
+   * none.
    */
-  iteration?: string | null
+  iteration: string | null
   /** The display name of the person the tracker assigns it to; `null` = unassigned. */
-  assignedTo?: string | null
+  assignedTo: string | null
   /**
    * The tracker's component when it has one (the first component on Jira): the classification a
    * board shows as its module. `null` on Azure DevOps, whose leaf area path answers the same
    * question and is read from `areaPath` instead.
    */
-  component?: string | null
+  component: string | null
   /**
    * The ids this item is linked to, whatever the link TYPE is (`tests`, `related`, a parent
    * edge, an attachment-free work item relation). Every edge id is here; `edges` adds the kind.
@@ -78,16 +78,16 @@ export interface TrackerItem {
    * the edges the adapter can name a kind for appear here (a hyperlink or an attachment names no
    * work item); a consumer that has to tell a coverage edge from a related one reads this.
    *
-   * Absent on an adapter that reads no kinds, and a consumer that needs to classify an edge must
-   * refuse by name rather than count zero.
+   * Empty when the item links nothing this adapter can name; a consumer that classifies an edge
+   * reads it here, never guesses from `links`.
    */
-  edges?: TrackerEdge[]
+  edges: TrackerEdge[]
   /**
    * The extra fields the adapter was CONFIGURED to read (`extraFields`), by the exact name it was
    * asked with (an Azure DevOps field reference, a Jira custom field id). A key the tracker
    * reported nothing for is absent. The board's QA-owner field is the one reader today.
    */
-  extra?: Record<string, string>
+  extra: Record<string, string>
 }
 
 /**
@@ -130,7 +130,7 @@ export interface TrackerCase extends TrackerItem {
    * (`requirement`): a membership read names it, a `readCase` does not. `null` when the tracker
    * links no coverable to the suite (Jira holds none) or when the case came from a plain read.
    */
-  requirement?: string | null
+  requirement: string | null
 }
 
 /**

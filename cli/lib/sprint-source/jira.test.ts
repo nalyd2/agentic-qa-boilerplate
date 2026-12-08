@@ -69,6 +69,7 @@ function item(id: string, type: string, title: string, state: string, extra: Par
     areaPath: null,
     description: null,
     updatedAt: '2026-01-14T10:00:00Z',
+    createdAt: null,
     priority: null,
     iteration: null,
     assignedTo: null,
@@ -378,7 +379,12 @@ describe('jira-xray source', () => {
   test('a tracker that reports no typed edges is refused by name, never read as zero tests', async () => {
     const stripped: TrackerPort = {
       ...fakePort({ outcomes: XRAY_OUTCOMES }),
-      readItems: async keys => keys.map(id => ({ ...ITEMS[id], edges: undefined })),
+      // The port requires `edges`, so the "tracker that reports none" case has to go through a
+      // deliberate omission cast: the point of the test is that the board refuses by name.
+      readItems: async keys => keys.map((id) => {
+        const { edges: _omitted, ...rest } = ITEMS[id]!;
+        return rest as unknown as TrackerItem;
+      }),
     };
     expect(await rejection(createJiraXraySource(config('bun xray'), stripped).snapshot({ now: NOW, keys: ['ACME-1'] }))).toThrow(/reports no typed edges/);
   });

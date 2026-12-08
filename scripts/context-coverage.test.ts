@@ -71,7 +71,14 @@ function asItem(one: WorkItem): TrackerItem {
     areaPath: one.area ?? null,
     description: one.description ?? null,
     updatedAt: one.changed ?? null,
+    createdAt: null,
+    priority: null,
+    iteration: null,
+    assignedTo: null,
+    component: null,
     links: (one.links ?? []).map(String),
+    edges: [],
+    extra: {},
   };
 }
 
