@@ -114,7 +114,7 @@
     "test:report": "bunx --bun playwright show-report",
     "test:retries": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --retries=2",
     "test:smoke": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --project=smoke-ui --project=smoke-api",
-    "test:sync": "bun --no-env-file scripts/launch.ts --warn bun tests/utils/adoSync.ts",
+    "test:sync": "bun --no-env-file scripts/launch.ts --warn bun cli/lib/tracker/sync.ts",
     "test:ui": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --ui",
     "tests:explain:render": "bun scripts/tests-explain-render.ts",
     "tests:map": "bun scripts/tests-map.ts",

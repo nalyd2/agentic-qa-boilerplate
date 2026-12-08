@@ -52,22 +52,43 @@ function durationCell(durationMs: number | null): string {
   return durationMs === null ? UNKNOWN_CELL : `${durationMs} ms`;
 }
 
-/** The Markdown comment written on the Test Case; ends with the idempotency marker. */
-export function buildResultComment(detail: ResultDetail): string {
+/** The seven values one result row carries, whatever vocabulary the tracker uses for them. */
+export interface ResultTable {
+  /** The verdict as the caller words it: `PASSED` on the port, `Passed` in the ADO sync's own table. */
+  outcome: string
+  runId: string
+  executedAt: string
+  durationMs: number | null
+  reference: string | null
+  error: string | null
+}
+
+/**
+ * The Markdown comment one result row renders to; ends with the idempotency marker.
+ *
+ * The outcome is rendered VERBATIM, never mapped: the board reads it back out of this table, so a
+ * caller that words it differently is changing that contract on purpose.
+ */
+export function renderResultComment(table: ResultTable): string {
   return [
     COMMENT_HEADING,
     '',
     '| Field | Value |',
     '| --- | --- |',
-    `| Outcome | ${detail.outcome} |`,
-    `| Run id | ${cell(detail.runId)} |`,
-    `| Executed at | ${cell(detail.executedAt)} |`,
-    `| Duration | ${durationCell(detail.durationMs)} |`,
-    `| Test | ${cell(detail.reference)} |`,
-    `| Error | ${errorCell(detail.error)} |`,
+    `| Outcome | ${table.outcome} |`,
+    `| Run id | ${cell(table.runId)} |`,
+    `| Executed at | ${cell(table.executedAt)} |`,
+    `| Duration | ${durationCell(table.durationMs)} |`,
+    `| Test | ${cell(table.reference)} |`,
+    `| Error | ${errorCell(table.error)} |`,
     '',
-    resultMarker(detail.runId),
+    resultMarker(table.runId),
   ].join('\n');
+}
+
+/** The Markdown comment written on the Test Case; ends with the idempotency marker. */
+export function buildResultComment(detail: ResultDetail): string {
+  return renderResultComment(detail);
 }
 
 /**

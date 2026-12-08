@@ -14,7 +14,9 @@
  *
  * `resolveResults` is the same resolution for the results side, which is a separate interface
  * because a provider may write results without being able to answer `queryItems` (and the other
- * way round).
+ * way round). It also takes the two names a `.env` selects a provider BY (`xray`, `jira`), because
+ * `TMS_PROVIDER` is written that way, and it answers `none` with a port that records nothing: a
+ * project with no tracker is a selection, and the sync turns it into a skip.
  */
 
 import type { AdoToolCaller } from '../ado-mcp-client.ts';
@@ -22,6 +24,7 @@ import type { JiraModality, JiraTrackerOptions } from './jira.ts';
 import type { ResultsPort, TrackerPort } from './port.ts';
 
 import { createAzureDevOpsTracker } from './azure-devops.ts';
+import { createJiraResults, jiraResultsFromEnv } from './jira-results.ts';
 import { createJiraTracker } from './jira.ts';
 import { TrackerError } from './port.ts';
 
@@ -41,6 +44,8 @@ export interface ResolveOptions {
   testPlanId?: string | null
   /** The Jira stack: `transport`, the board block slice and, when evidence is published, `uploadAttachment`. */
   jira?: JiraResolveOptions
+  /** Where the Jira results side reads its credentials and its run context; the process environment by default. */
+  env?: Readonly<Record<string, string | undefined>>
 }
 
 /** The Azure DevOps adapter, refusing by name when the caller this build needs was not passed. */
@@ -83,6 +88,51 @@ export function resolveTracker(source: string, options: ResolveOptions): Tracker
   }
 }
 
+/** The port of a source that records nothing: `none` is a selection, and the sync skips on it. */
+const NO_RESULTS: ResultsPort = {
+  async recordResult() {
+    return { written: false, skipped: true, reason: 'no tracker is configured' };
+  },
+};
+
+/** `xray` is what `TMS_PROVIDER` says; `jira-xray` is what the board source says. Same adapter. */
+function jiraModalityOf(source: string): JiraModality {
+  return source === 'xray' ? 'jira-xray' : source as JiraModality;
+}
+
+/** The Jira results side of either modality, over the same restored stack and its own two doors. */
+function resolveJiraResults(source: JiraModality, options: ResolveOptions): ResultsPort {
+  const jira = options.jira;
+  if (jira === undefined) {
+    throw new TrackerError('unconfigured', `the ${source} results side needs the Jira stack: resolve it with { jira: { transport, config } } — the restored Transport (cli/lib/sprint-source/transport.ts) and the board block's project key and catalogs.`);
+  }
+  const tracker = createJiraTracker({ ...jira, modality: source });
+  return createJiraResults({
+    ...jiraResultsFromEnv(options.env ?? process.env, jira.config.catalogs.fields),
+    modality: source,
+    comment: async (id, body) => tracker.comment(id, body),
+  });
+}
+
+/**
+ * The results port of the configured provider.
+ *
+ * Fails by name like `resolveTracker`, with one difference the sync depends on: `none` and an empty
+ * value resolve to a port that records nothing instead of throwing, so "this project has no
+ * tracker" is a skip rather than an error.
+ */
 export function resolveResults(source: string, options: ResolveOptions): ResultsPort {
-  return resolveTracker(source, options);
+  switch (source) {
+    case 'azure-devops':
+      return resolveAzureDevOps(options);
+    case 'xray':
+    case 'jira-xray':
+    case 'jira-native':
+      return resolveJiraResults(jiraModalityOf(source), options);
+    case '':
+    case 'none':
+      return NO_RESULTS;
+    default:
+      throw new TrackerError('refused', `${JSON.stringify(source)} is not a tracker source: use azure-devops, jira-xray, jira-native or none`);
+  }
 }
