@@ -101,6 +101,7 @@ export const HARNESS_LEVEL_HOWTO: Record<HarnessId, { where: string, how: string
 
 /** CLIs that keep their own session: nothing for `.env`. Commands from each CLI's own docs. */
 export const CLI_LOGINS: ReadonlyArray<{ cli: string, login: string, note: string }> = [
+  { cli: 'acli', login: 'echo "$ATLASSIAN_API_TOKEN" | acli jira auth login --site "$(bun run --silent jira:url --slug)" --email "$ATLASSIAN_EMAIL" --token', note: 'persistent session under ~/.config/acli/; the ATLASSIAN_* pair stays in .env for the REST scripts' },
   { cli: 'resend', login: 'resend login', note: 'keychain-backed; nothing in this repo reads RESEND_API_KEY' },
 ];
 

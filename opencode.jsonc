@@ -201,6 +201,7 @@
       "node *": "allow",
 
       "git *": "allow",
+      "acli *": "allow",
       "gh *": "allow",
 
       "ls *": "allow",
