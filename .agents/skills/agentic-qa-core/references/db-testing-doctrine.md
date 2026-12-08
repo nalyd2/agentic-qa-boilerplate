@@ -40,7 +40,7 @@ so the `DBHUB_*` variables `.env.example` declares must reach that process. That
 host starts it through the `.env` loader with those six names in its `--filter` (`.mcp.json`,
 `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`): the loader reads `.env` from the
 project root at spawn time and hands dbhub exactly those names. Parity is checked
-(`ado-mcp-integration.md` §8, MCP parity contract).
+(`references/<provider>/integration.md` §8, the MCP parity contract where the provider has one).
 
 It fails late and quietly. A missing variable does not stop startup: `dbhub` substitutes the
 literal `${DBHUB_HOST}` and the connection fails on the first query, which reads like a

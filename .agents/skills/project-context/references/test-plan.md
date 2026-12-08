@@ -58,7 +58,7 @@ Every approval wait in this mode (the UPDATE diff, the seed offer, the over-budg
 
 ## Altitude and budget
 
-The MTP is the product altitude of the planning ladder (`agentic-qa-core/references/planning-ladder.md`): strategy for the whole system. Feature depth belongs one rung down, in each feature's FTP (`FTP: {EPIC-ID}: {feature}`, parented to the same MTP Epic). That split also keeps the plan readable: the Epic description is an HTML field (`agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1), and a strategy page that grows past a screenful stops being read. The budget is a readability budget of 30,000 characters of stored description.
+The MTP is the product altitude of the planning ladder (`agentic-qa-core/references/planning-ladder.md`): strategy for the whole system. Feature depth belongs one rung down, in each feature's FTP (`FTP: {EPIC-ID}: {feature}`, parented to the same MTP Epic). That split also keeps the plan readable: the Epic description is an HTML field (`agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 1), and a strategy page that grows past a screenful stops being read. The budget is a readability budget of 30,000 characters of stored description.
 
 Run the size check on every write, CREATE and UPDATE alike:
 
@@ -218,7 +218,7 @@ Always present, kept short (one line per gap). List anything you could not groun
 
 ## Write to Azure DevOps: the MTP Epic
 
-This runs after the section body is composed (in UPDATE mode, after the diff is approved). The description is an HTML field, so the section is converted to HTML before the write (`agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1); every call is a `[ISSUE_TRACKER_TOOL]` call of the Azure DevOps MCP (`agentic-qa-core/references/ado-mcp-integration.md`).
+This runs after the section body is composed (in UPDATE mode, after the diff is approved). The description is an HTML field, so the section is converted to HTML before the write (`agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 1); every call is a `[ISSUE_TRACKER_TOOL]` call of the Azure DevOps MCP (`agentic-qa-core/references/azure-devops/integration.md`).
 
 ### Step 1: find or create the Epic
 

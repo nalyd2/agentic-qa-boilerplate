@@ -146,7 +146,7 @@ yes/no on one proposal goes through the question tool. With nobody at the keyboa
    without regression coverage", and the description lists each gap), components = the module. Its description carries the
    gap ids (one `coverage-gap-id:` line each, the dedupe key), source, bucket, risk, the weak rows with
    their evidence, and the `oracle: observed` line (doctrine §4).
-3. On approval, create each Tech Story through `[ISSUE_TRACKER_TOOL]`: `wit_work_item_write` action `add_child` (`parentId` = the QA Test Repository Epic id, `workItemType` = the project's tech work item type, `fields`: `System.Title`, `System.AreaPath` = the module, `System.Tags` = `coverage-gap; tech-story`, `System.Description` as HTML, `agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1).
+3. On approval, create each Tech Story through `[ISSUE_TRACKER_TOOL]`: `wit_work_item_write` action `add_child` (`parentId` = the QA Test Repository Epic id, `workItemType` = the project's tech work item type, `fields`: `System.Title`, `System.AreaPath` = the module, `System.Tags` = `coverage-gap; tech-story`, `System.Description` as HTML, `agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 1).
 4. Read each one back with `wit_work_item` action `get` (Critical Rule #16). Then write the work item id into that behaviour's `tech_story` in
    `judgments.json` and classify again.
 

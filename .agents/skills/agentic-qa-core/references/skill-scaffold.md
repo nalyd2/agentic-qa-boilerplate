@@ -61,7 +61,7 @@ Judgment versus fact inside a context skill: would two competent sessions write 
 | Business model, domain glossary (synthesis) | `business-domain-context`'s generated map, read through `bun run context:map business-domain-context` |
 | Architecture, NFRs, backend / frontend / infrastructure facts (synthesis) | `infra-context`'s generated map, read through `bun run context:map infra-context` |
 | The rule for reading that map ("orders are soft-deleted; a count without `deleted_at IS NULL` is wrong") | the skill's `## Rules` or `references/gotchas.md` |
-| Tracker content | read through the `azure-devops` MCP each time; no local mirror |
+| Tracker content | read through the selected tracker's tool each time (`references/<provider>/integration.md`); no local mirror |
 | A test-architecture decision | `.context/ADR/` |
 | The repo's own methodology (index + invariants) | `iql-context` (shipped upstream) |
 

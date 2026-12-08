@@ -6,7 +6,7 @@
 
 AI Effort is the categorical effort of the whole work item in an agentic workflow: implementing it and verifying it. It is neither a time nor a token estimate (tokens are measured later, by dev and QA). QA sets it in shift-left, before the sprint, because QA has just read the Story end to end for risk and coverage.
 
-The level is recorded as the tag `ai-effort-low`, `ai-effort-medium` or `ai-effort-high` on the Story (`System.Tags`, read-merge-write), or in the process's own field when `wit_work_item` action `get_type` shows one for the `User Story` type. When neither can be written, post the value as a structured comment headed `## AI Effort`. A missing field never blocks the handoff.
+The level is recorded as the tag `ai-effort-low`, `ai-effort-medium` or `ai-effort-high` on the Story (`the tag or label field`, read-merge-write), or in the process's own field when `[ISSUE_TRACKER_TOOL]` action `get_type` shows one for the `User Story` type. When neither can be written, post the value as a structured comment headed `## AI Effort`. A missing field never blocks the handoff.
 
 ## Why this check exists
 

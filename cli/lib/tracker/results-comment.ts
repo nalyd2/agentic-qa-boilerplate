@@ -1,6 +1,6 @@
 /**
  * @fileoverview The result comment: the one payload the results side writes on a Test Case when
- * the tracker has no tool to record a Test Run (`agentic-qa-core/references/ado-mcp-integration.md`
+ * the tracker has no tool to record a Test Run (`agentic-qa-core/references/azure-devops/integration.md`
  * §7).
  *
  * Pure: a heading, a field table and an idempotency marker, no I/O and no tracker. It lives in

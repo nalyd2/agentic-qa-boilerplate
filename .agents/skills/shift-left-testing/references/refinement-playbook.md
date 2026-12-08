@@ -26,7 +26,7 @@ Phases skipped:
   Phase 5  test-data generation strategy -> deferred to in-sprint
   Phase 6  Traceability + Ticket updates -> shift-left-testing Phase 3 owns this
   Phase 7  Final QA Feedback Report -> aggregated into batch report (Phase 3)
-  Phase 8  Commit                   -> no commit, Azure DevOps is canonical
+  Phase 8  Commit                   -> no commit, the tracker is canonical
 ```
 
 ---
@@ -46,10 +46,10 @@ The subagent never talks to a person, so the interview lives one level up. The o
 
 | Input | Source |
 |-------|--------|
-| Story (title, description, ACs, priority, tags, iteration, parent epic, comments) | `wit_work_item` action `get` (`expand: relations`) and `list_comments`, called directly. Read the acceptance criteria from `Microsoft.VSTS.Common.AcceptanceCriteria`. |
+| Story (title, description, ACs, priority, tags, iteration, parent epic, comments) | `[ISSUE_TRACKER_TOOL]` action `get` (`expand: relations`) and `list_comments`, called directly. Read the acceptance criteria from `the acceptance-criteria field`. |
 | Team Discussion | The `list_comments` result, same extraction rules as `session-entry-points.md` §Step 1b |
-| Parent epic (if any) | `wit_work_item` action `get` on the parent id: description and risk callouts only |
-| Project-wide context | the business context skills (`bun run context:map business-data-context` / `business-e2e-context` / `business-api-context`), the Master Test Plan Epic description (`wit_work_item` action `get`) |
+| Parent epic (if any) | `[ISSUE_TRACKER_TOOL]` action `get` on the parent id: description and risk callouts only |
+| Project-wide context | the business context skills (`bun run context:map business-data-context` / `business-e2e-context` / `business-api-context`), the Master Test Plan Epic description (`[ISSUE_TRACKER_TOOL]` action `get`) |
 | Module context (if it exists) | the feature Epic's `## Feature Test Plan (FTP)` comment (`list_comments` on the Epic), when one exists |
 | Code (light read) | `{{BACKEND_REPO}}/{{BACKEND_ENTRY}}` + `{{FRONTEND_REPO}}/{{FRONTEND_ENTRY}}`: read enough to confirm feasibility, not to reproduce |
 | Common gap catalog | `refinement-questions.md` (this skill) |
@@ -65,9 +65,9 @@ The subagent never talks to a person, so the interview lives one level up. The o
   shift-left-refinement.md     # working file, this subagent's deliverable
 ```
 
-`shift-left-refinement.md` follows the skeleton in `atp-outline-template.md`. Both files are local working artifacts; Azure DevOps content is only read through the MCP, never copied in as if it were authored here.
+`shift-left-refinement.md` follows the skeleton in `atp-outline-template.md`. Both files are local working artifacts; the tracker content is only read through the MCP, never copied in as if it were authored here.
 
-The subagent does not write to Azure DevOps. Phase 3 of the orchestrator skill owns every Azure DevOps write.
+The subagent does not write to the tracker. Phase 3 of the orchestrator skill owns every the tracker write.
 
 ---
 
@@ -148,7 +148,7 @@ For each refined scenario, give:
 - When: the triggering action with exact input values
 - Then: the expected UI result, the API status and body (if applicable), DB changes and system state
 
-Mark every scenario the refinement inferred (one the original Story does not literally state) with **NEEDS PO/DEV CONFIRMATION**. The marker carries into the Azure DevOps comment in Phase 3, so the PO sees it during sprint planning.
+Mark every scenario the refinement inferred (one the original Story does not literally state) with **NEEDS PO/DEV CONFIRMATION**. The marker carries into the tracker comment in Phase 3, so the PO sees it during sprint planning.
 
 One AC usually means several scenarios, so explode first and justify any collapse. Derive them from the AC's shape (`agentic-qa-core/references/test-design-doctrine.md` Part 2): a range or limit gives boundary scenarios (BVA); a status field gives valid and invalid transitions; two or more interacting conditions give a decision-table set; three or more factors give pairwise. Collapse an AC to one scenario only when it is trivially atomic (one boolean, no ranges, states or interactions) and say so. A one-line AC that hides a range or a state is not a one-scenario AC.
 
@@ -231,7 +231,7 @@ The orchestrator presents the per-Story summary to the user, waits for the OK, t
 
 Each item is out of scope here because another phase or skill owns it.
 
-- Azure DevOps writes: all updates land in Phase 3.
+- the tracker writes: all updates land in Phase 3.
 - Test execution: no smoke, no DB queries, no API calls. Refinement is doc-only.
 - Parametrization tables, test-data JSON and Faker recipes: deferred to in-sprint planning.
 - TC creation: `/sprint-testing` Stage 1 or Stage 4 `/test-documentation` creates them, per `testing.tc_creation_stage` and `sprint-testing/SKILL.md` §"Which stage creates the TCs".
@@ -246,12 +246,12 @@ Each item is out of scope here because another phase or skill owns it.
 ## Gotchas
 
 1. Light code reads. Reproduction-grade exploration is for `/sprint-testing` Stage 2. Here the bar is "is this feasible in the current codebase".
-2. The `NEEDS PO/DEV CONFIRMATION` marker goes on every inferred scenario, verbatim and in English, in the local file and later in the Azure DevOps comment.
+2. The `NEEDS PO/DEV CONFIRMATION` marker goes on every inferred scenario, verbatim and in English, in the local file and later in the tracker comment.
 3. Outline count comes from the techniques, not from a target. EP partitions, BVA boundaries, state transitions and decision-table rules decide it. Padding (an outline that explores nothing new) and under-derivation (a range with no boundary outline, a status field with no invalid-transition outline) are both failures. A 4-AC Story with two ranges and a state machine will legitimately exceed 6 outlines.
 4. Cite, do not duplicate. `acceptance-test-planning.md` is the source of truth for the Phase 1-5 mechanics, so a later change there reaches shift-left on its own.
 5. The coverage estimate matters. The per-Type counts feed the AI Effort call and the split decision (`references/ai-effort-checklist.md`): many Boundary or Integration outlines push toward Medium or High, and a High Story gets a size note (a warning, not a gate) in the handoff comment. Include the table even when some Types are 0.
 6. Module-context reuse. If the parent Epic carries an FTP comment, read it and skip module-level code exploration. Story-level reads only.
-7. Output language. The artifact and everything bound for Azure DevOps are in English; mirror the user's language only in conversation (AGENTS.md §1 Rule #14).
+7. Output language. The artifact and everything bound for the tracker are in English; mirror the user's language only in conversation (AGENTS.md §1 Rule #14).
 
 ---
 
@@ -262,5 +262,5 @@ Each item is out of scope here because another phase or skill owns it.
 - [ ] All inferred scenarios and edge cases carry `NEEDS PO/DEV CONFIRMATION`
 - [ ] Phase 4 coverage estimate table included; per-outline test-data JSON not included
 - [ ] Phase 5 edge-case names included; test-data generation strategy not included
-- [ ] No Azure DevOps writes performed
+- [ ] No the tracker writes performed
 - [ ] Compact JSON summary returned to the orchestrator

@@ -47,7 +47,7 @@ Conductor-only operations. Each of these mutates shared state that has exactly o
 |---|---|
 | Token minting (`bun run api:login`) | one writer per token file, see §7 |
 | `bun run api:sync` (OpenAPI → `api/schemas/`) | rewrites committed files; two writers corrupt them |
-| The sprint-queue WIQL (`wit_query` `wiql`) and the STP / STR comments on the QA Master Test Plan Epic | one correct roster and one planner; a worker's own `wit_work_item` `get` of its Story is fine |
+| The sprint-queue WIQL (`[ISSUE_TRACKER_TOOL] query` `wiql`) and the STP / STR comments on the QA Master Test Plan Epic | one correct roster and one planner; a worker's own `[ISSUE_TRACKER_TOOL]` `get` of its Story is fine |
 | Sprint `plan.md` + STP **comment body** | rewritten wholesale, so one writer (`sprint-orchestration.md` §STP parity) |
 | Sprint `progress.md` + `## STP log` **comments** | see §10 |
 | `launch.txt`, `roster.md`, `claims.md` | the fleet's own bookkeeping |
@@ -114,7 +114,7 @@ test-case format: Manual | Gherkin   ← decided once per batch by the conductor
 <title>
 
 ## User story / summary
-<verbatim from the Story, read through wit_work_item get>
+<verbatim from the Story, read through [ISSUE_TRACKER_TOOL] get>
 
 ## Acceptance criteria
 <VERBATIM — never paraphrased, never summarized>
@@ -391,6 +391,6 @@ The conductor waits for a person at these points: the executors answer (§2), th
 | N > 1 executors, test-case format | ask the user | the launching conductor decided it and put it in the brief | the delegating brief is the approval; without one, do the reversible prep (briefs, `launch.txt`), launch nothing and report |
 | round close | show the dashboard and form the next round | same | write the dashboard to the sprint record and form the next round |
 | deferral OK | ask the owner | the launcher asks the owner and returns the pointer | only an OK opened through a pointer the brief carries; otherwise the item stays in test and report |
-| third failed login | stop and ask | `escalation` to the conductor | stop the affected leg, mark `BLOCKED_AUTH_STALE`, report; no Azure DevOps write or message |
+| third failed login | stop and ask | `escalation` to the conductor | stop the affected leg, mark `BLOCKED_AUTH_STALE`, report; no the tracker write or message |
 
 A fleet worker never waits for a person: its `ask` goes to the conductor (§3, §10).

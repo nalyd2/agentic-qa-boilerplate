@@ -2,7 +2,7 @@
 
 Per-epic and per-story QA workspace shared by `/shift-left-testing`, `/sprint-testing`, `/test-documentation`, and `/test-automation`.
 
-> **Azure DevOps is the source of truth and nothing mirrors it onto this disk.** A Story, a Bug, an Epic, a Test Case, a Test Plan and its Test Suites are work items, read live through the `azure-devops` MCP server on every use. This tree holds only what a workflow authors locally: the committed automation plans and the disposable per-session scratch. Ownership rules live in `.agents/instructions/agent-local-context-pbi.md`; which tool serves which call is `.agents/skills/agentic-qa-core/references/ado-mcp-integration.md`.
+> **Azure DevOps is the source of truth and nothing mirrors it onto this disk.** A Story, a Bug, an Epic, a Test Case, a Test Plan and its Test Suites are work items, read live through the `azure-devops` MCP server on every use. This tree holds only what a workflow authors locally: the committed automation plans and the disposable per-session scratch. Ownership rules live in `.agents/instructions/agent-local-context-pbi.md`; which tool serves which call is `.agents/skills/agentic-qa-core/references/azure-devops/integration.md`.
 
 ## Two tiers, two lifecycles
 
@@ -57,7 +57,7 @@ Two consequences worth stating plainly:
 
 ## The planning ladder has no files here
 
-The MTP, FTP, STP, ATP, RTP, STR, ATR, RTR and ATS rungs are **not** materialized on disk as `.md` files. Each one is a titled comment on a work item, or a static Test Suite inside the project's Test Plan; a reader finds it with `list_comments` or `list_suites` and matches the title grammar. The object per rung, its home and the order the rungs are created in: `.agents/skills/agentic-qa-core/references/planning-ladder.md`. Suites and Test Case fields: `.agents/skills/test-documentation/references/ado-test-management.md`.
+The MTP, FTP, STP, ATP, RTP, STR, ATR, RTR and ATS rungs are **not** materialized on disk as `.md` files. Each one is a titled comment on a work item, or a static Test Suite inside the project's Test Plan; a reader finds it with `list_comments` or `list_suites` and matches the title grammar. The object per rung, its home and the order the rungs are created in: `.agents/skills/agentic-qa-core/references/planning-ladder.md`. Suites and Test Case fields: `.agents/skills/test-documentation/references/azure-devops/test-management.md`.
 
 The coverage edge is the same one: a Story shows coverage when its Test Cases carry the `tests` link to it, and a populated suite without that link leaves the story uncovered (`.agents/skills/agentic-qa-core/references/traceability-linking.md` §3).
 

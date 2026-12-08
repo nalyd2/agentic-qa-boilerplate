@@ -4,11 +4,11 @@ The Phase 2 Refinement subagent writes this body into the session folder, `stori
 
 It is the pre-sprint ATP at outline maturity, and the Story's single, real ATP. Before the sprint it lives as the `## Acceptance Test Plan (ATP)` comment on the Story. `/sprint-testing` Stage 1 later creates the Story's ATS suite and Test Cases from that comment and refines the same ATP into the executable superset (see `acceptance-test-planning.md` for that stage's full body). Between the two passes the scope changes, but the home stays the Story comment: the ATP is the same one.
 
-The skeleton below is the canonical body for `shift-left-refinement.md`, the `[LOCAL]` staging buffer. Phase 3 publishes it to Azure DevOps as the ATP comment on the Story (`wit_work_item_comment_write`, `format: Markdown`), plus a QA Refinements comment. The Phase 3 handoff comment is a pointer to the ATP comment (see `handoff-protocol.md`).
+The skeleton below is the canonical body for `shift-left-refinement.md`, the `[LOCAL]` staging buffer. Phase 3 publishes it to the tracker as the ATP comment on the Story (a `[ISSUE_TRACKER_TOOL]` comment write, `format: Markdown`), plus a QA Refinements comment. The Phase 3 handoff comment is a pointer to the ATP comment (see `handoff-protocol.md`).
 
 The `# Shift-Left Refinement: ...` heading below is only the local file heading. Phase 3 publishes it as the ATP comment, and Shift-Left creates no Test Case and no suite. The Story's ATS suite (`ATS: {US_ID}: {story title}`) and its Test Cases are created by `/sprint-testing` Stage 1 from the comment content. Use that exact comment heading and make no second ATP.
 
-Before Phase 3 publishes the ATP body, read `../../agentic-qa-core/references/ado-publishing-gotchas.md`. It covers what breaks at publish: Markdown versus HTML fields, and verifying after the write.
+Before Phase 3 publishes the ATP body, read `../../agentic-qa-core/references/<provider>/publishing-gotchas.md`. It covers what breaks at publish: Markdown versus HTML fields, and verifying after the write.
 
 ---
 
@@ -256,18 +256,18 @@ If Partial / No, list issues:
 | Phase 4 numbered test steps | YES | NO (titles + 1-line precondition + 1-line expected only) |
 | Phase 5 test-data generation strategy | YES | NO |
 | Phase 5 Faker recipes | YES | NO |
-| TC creation in Azure DevOps | YES: sprint Test Cases and the ATS suite in Stage 1 (per `testing.tc_creation_stage`) | NO: no Test Cases or suites pre-sprint |
+| TC creation in the tracker | YES: sprint Test Cases and the ATS suite in Stage 1 (per `testing.tc_creation_stage`) | NO: no Test Cases or suites pre-sprint |
 | Bug variant section | YES | NO: bugs out of scope |
 | Status flag at top | "Test Analysis — Ready for Execution" | "Refined — ready for sprint planning" |
 
-When `/sprint-testing` later runs Stage 1 on a Story with a fresh `shift-left-reviewed` tag (under 30 days), it reads the ATP comment from the Story (`wit_work_item` `list_comments`), which by then holds this body as published in Phase 3. Then it:
+When `/sprint-testing` later runs Stage 1 on a Story with a fresh `shift-left-reviewed` tag (under 30 days), it reads the ATP comment from the Story (`[ISSUE_TRACKER_TOOL]` `list_comments`), which by then holds this body as published in Phase 3. Then it:
 
 1. Validates that the Refined ACs still match the (possibly updated) Story description.
 2. Skips Phases 1-3 of `acceptance-test-planning.md`, which are already done.
 3. Adds the deferred sections: parametrization, test-data JSON, Faker recipes, numbered steps.
-4. Creates the Story's ATS suite and Test Cases (`testplan_test_suite_write`, `testplan_test_case_write` with `testsWorkItemId`) from the comment content, then writes the full ATP back as an updated ATP comment, as a superset of the pre-sprint body.
+4. Creates the Story's ATS suite and Test Cases (`[TMS_TOOL] membership write`, `[TMS_TOOL] case write` with the coverage edge) from the comment content, then writes the full ATP back as an updated ATP comment, as a superset of the pre-sprint body.
 
-There is one ATP per Story. `shift-left-refinement.md` is a local staging buffer between Phase 2 and Phase 3, not a durable artifact: once Phase 3 publishes, Azure DevOps holds the canonical copy: the ATP comment. The in-sprint short-circuit must not depend on the staging file being on disk, because it lives under a gitignored path and is missing on any other machine.
+There is one ATP per Story. `shift-left-refinement.md` is a local staging buffer between Phase 2 and Phase 3, not a durable artifact: once Phase 3 publishes, the tracker holds the canonical copy: the ATP comment. The in-sprint short-circuit must not depend on the staging file being on disk, because it lives under a gitignored path and is missing on any other machine.
 
 ---
 
@@ -277,4 +277,4 @@ There is one ATP per Story. `shift-left-refinement.md` is a local staging buffer
 2. `NEEDS PO/DEV CONFIRMATION` is a verbatim marker, never paraphrased. The Stage 0 DoD (`agentic-qa-core/references/stage-gates.md`) checks for it.
 3. Empty sections stay, with "None identified." A reviewer verifies completeness faster than they discover an absent section.
 4. The coverage estimate table shows 0 for empty Types. Hidden zeros bias the AI Effort call.
-5. The local file is the source of truth for what Phase 3 pushes to Azure DevOps. Any diff between them is an error.
+5. The local file is the source of truth for what Phase 3 pushes to the tracker. Any diff between them is an error.

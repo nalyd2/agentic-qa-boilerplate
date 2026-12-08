@@ -128,7 +128,7 @@ less. It supersedes nothing.
 When the settled answer looks wrong, that is a supersession, and it is explicit:
 
 - name the prior decision (its source and entry);
-- state the NEW evidence: an AC edited in Azure DevOps after the ruling, a behaviour the ruling did not know
+- state the NEW evidence: an AC edited in the tracker after the ruling, a behaviour the ruling did not know
   about, a failed run. A different preference is not evidence;
 - get it decided under §4 or §5, by its kind;
 - record it next to the original, citing it. Append; never rewrite or delete the prior entry.

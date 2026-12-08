@@ -1,8 +1,8 @@
-# Azure DevOps MCP integration: agentic-qa-boilerplate
+# Azure DevOps integration: the tracker surface for `issue_tracker: azure-devops`
 
-> Purpose: the one place that says which Azure DevOps MCP tool a QA workflow calls, with which `action`, and what the server cannot do. Every skill that reads a work item, documents a Test Case or records a result routes through this file. The skills call the tools directly; there is no CLI, no REST script and no local mirror in between.
-> Use when: a QA workflow calls `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]`. Load this before the first call.
-> Companion references: `traceability-linking.md` (link types, direction, verification), `ado-publishing-gotchas.md` (what breaks when a body is written), `../../test-documentation/references/ado-test-management.md` (Test Plan / Suite / Test Case model).
+> Purpose: the one place that says which Azure DevOps MCP tool a QA workflow calls, with which `action`, and what the server cannot do. Loaded only when `.agents/project.yaml` selects `issue_tracker: azure-devops`. Every skill that reads a work item, documents a Test Case or records a result routes here. The skills call the tools directly; there is no CLI, no REST script and no local mirror in between.
+> Use when: the selected provider is `azure-devops` and a QA workflow calls `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]`. Load this before the first call.
+> Companion references: `traceability.md` (link types, direction, verification), `publishing-gotchas.md` (what breaks when a body is written), `test-management.md` (the Test Plan / Suite / Test Case model), `../../test-documentation/references/azure-devops/test-management.md` (the artifact-authoring view of the same model).
 
 ---
 
@@ -30,7 +30,7 @@ Non-secret settings, read by name only:
 | `AZURE_DEVOPS_AUTH` | `interactive` (default) or `azcli` |
 | `AZURE_DEVOPS_TEST_PLAN_ID` | Optional id of the Test Plan the project's suites live in, passed as `planId` |
 
-`issue_tracker: azure-devops` in `.agents/project.yaml` is the config key that selects this integration. Run `bunx varlock load --agent` to learn whether a variable is set; never print a value.
+`issue_tracker: azure-devops` in `.agents/project.yaml` is the config key that selects this integration; `TMS_PROVIDER: azure-devops` selects this TMS. Run `bunx varlock load --agent` to learn whether a variable is set; never print a value.
 
 ## 3. Tool map (real tools only)
 
@@ -72,7 +72,7 @@ There is no local mirror of the tracker. Read through the MCP each time; the ses
 ## 6. Writing
 
 - One write per call; read the item back (`wit_work_item get`) after any create, link or state change and check the result at the destination (Critical Rule #16). A success response describes the call, not the outcome.
-- Comments use `format: Markdown`. Long structured bodies (ATP, ATR, bug evidence) are comments or the description field; see `ado-publishing-gotchas.md`.
+- Comments use `format: Markdown`. Long structured bodies (ATP, ATR, bug evidence) are comments or the description field; see `publishing-gotchas.md`.
 - State changes go through `wit_work_item_write update` on `System.State`. State names depend on the process template (Agile, Scrum, CMMI, Basic): read them with `wit_work_item get_type` before writing one, never from memory.
 - Every created work item gets `System.AreaPath` and `System.IterationPath` set from the story it belongs to, so it shows up on the same board.
 
@@ -105,6 +105,6 @@ The server is committed in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.c
 
 - A WIQL query is capped by `top`; page by narrowing the clause (iteration, area, date), not by repeating the call.
 - Writing a field the work item type does not have fails the whole update: check `get_type` first.
-- Linking the same pair twice fails; to fix a wrong direction unlink first, then link the right way round (`traceability-linking.md` §4).
+- Linking the same pair twice fails; to fix a wrong direction unlink first, then link the right way round (`traceability.md` §4).
 - A comment is append-only history for the team: edit one (`update`) only to correct your own latest comment, never to rewrite someone else's.
 - An empty read is not proof of absence: an unauthorised or wrong `project` also returns nothing. Confirm the project with `core_list_projects` before concluding a story does not exist.

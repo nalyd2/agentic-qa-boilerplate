@@ -4,7 +4,7 @@ Load this during Phase 1 (Plan) of the Plan, Code, Review pipeline. It says what
 
 SKILL.md §"Pick the planning scope first" decides which scope applies. This file assumes that is settled and documents what to produce.
 
-> **Two plans exist.** This playbook authors the **automation plan** (`automation-plan.md`): a hand-written file in the Epic's `test-specs/<scope>/` tree, committed to git, with no Azure DevOps counterpart. The Story's dev implementation plan is a different thing: it lives on the Story in Azure DevOps (a comment or description section), read as input with `wit_work_item` actions `get` / `list_comments` (`agentic-qa-core/references/ado-mcp-integration.md` §5) and never hand-written here. The names differ so the two cannot be mixed up.
+> **Two plans exist.** This playbook authors the **automation plan** (`automation-plan.md`): a hand-written file in the Epic's `test-specs/<scope>/` tree, committed to git, with no Azure DevOps counterpart. The Story's dev implementation plan is a different thing: it lives on the Story in Azure DevOps (a comment or description section), read as input with `wit_work_item` actions `get` / `list_comments` (`agentic-qa-core/references/azure-devops/integration.md` §5) and never hand-written here. The names differ so the two cannot be mixed up.
 
 > **Path model.** All `test-specs/` artifacts live at the **Epic** level: `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/` (sibling of `stories/`). Module = Epic (1:1). `<scope>` = the ticket or regression slug, or the module slug.
 
@@ -142,7 +142,7 @@ A Micro plan is the smallest unit of work. It is often just `spec.md` + `atc/*.m
 
 TCs in `spec.md` reference TMS-generated IDs, and every one has passed the TC source gate (SKILL.md §"TC source gate"). Before writing TCs:
 
-> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/ado-mcp-integration.md`); a missing server is the point-of-use stop of Critical Rule #10.
+> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/azure-devops/integration.md`); a missing server is the point-of-use stop of Critical Rule #10.
 
 1. Query the TMS for tests already linked to the ticket (`[TMS_TOOL]` `testplan` action `list_cases` on the Story's `ATS:` suite, or `[ISSUE_TRACKER_TOOL]` `wit_query` action `wiql` over the `tests` / `tested by` links).
 2. **Every TC exists with a signed `Candidate` verdict**: consume them as the base for `spec.md` and do not duplicate.
@@ -570,7 +570,7 @@ Named phase-transition checkpoints. Each blocks progression until its criteria a
 
 If G2 fails because a test uncovers a real product bug (not flaky, not a coding error), run this sub-protocol before using the soft override:
 
-> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/ado-mcp-integration.md`).
+> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/azure-devops/integration.md`).
 
 1. **Search the issue tracker** for an existing bug that matches the observed vs expected behaviour (`[ISSUE_TRACKER_TOOL]` `wit_query` action `wiql` over `Bug` work items).
 2. **If the bug is already reported**:

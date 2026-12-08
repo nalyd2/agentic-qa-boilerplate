@@ -13,10 +13,10 @@ This reference is for pre-sprint batch grooming. In-sprint triage lives in `spri
 | Input | Source |
 |-------|--------|
 | Candidate Story ids (explicit mode) | User argument: `12301,12302,12303` (work item ids) or a natural-language list |
-| Candidate Story ids (WIQL mode) | `wit_query` action `wiql` using the query in §WIQL Query below (ids only), then `wit_work_item` action `get_batch` for title, state, type, tags and priority |
-| Story metadata (detailed: description, ACs, comments) | `wit_work_item` action `get` / `get_batch` (fields: description, `Microsoft.VSTS.Common.AcceptanceCriteria`, tags, iteration path, parent) and `list_comments`, called directly. The candidate triage itself (type, tags, priority) needs only the `get_batch` result, and a per-Story `get` is for when a refined-AC-grade read is needed. |
-| Project-wide context | the business context skills (`bun run context:map business-data-context` / `business-e2e-context` / `business-api-context`, `--section <id>` for one entity or endpoint group), the Master Test Plan Epic description (`wit_work_item` action `get`, id from `qa.qa_epics.master_test_plan_epic`) |
-| Story and Task state names | `wit_work_item` action `get_type` for `User Story` and `Task` (never write a state from memory) |
+| Candidate Story ids (WIQL mode) | `[ISSUE_TRACKER_TOOL] query` action `wiql` using the query in §WIQL Query below (ids only), then `[ISSUE_TRACKER_TOOL]` action `get_batch` for title, state, type, tags and priority |
+| Story metadata (detailed: description, ACs, comments) | `[ISSUE_TRACKER_TOOL]` action `get` / `get_batch` (fields: description, `the acceptance-criteria field`, tags, iteration path, parent) and `list_comments`, called directly. The candidate triage itself (type, tags, priority) needs only the `get_batch` result, and a per-Story `get` is for when a refined-AC-grade read is needed. |
+| Project-wide context | the business context skills (`bun run context:map business-data-context` / `business-e2e-context` / `business-api-context`, `--section <id>` for one entity or endpoint group), the Master Test Plan Epic description (`[ISSUE_TRACKER_TOOL]` action `get`, id from `qa.qa_epics.master_test_plan_epic`) |
+| Story and Task state names | `[ISSUE_TRACKER_TOOL]` action `get_type` for `User Story` and `Task` (never write a state from memory) |
 
 ---
 
@@ -26,22 +26,22 @@ This reference is for pre-sprint batch grooming. In-sprint triage lives in `spri
 SELECT [System.Id] FROM WorkItems
 WHERE [System.TeamProject] = @project
   AND [System.WorkItemType] = 'User Story'
-  AND [System.State] IN ('New', 'Active')
+  AND [the lifecycle state] IN ('New', 'Active')
 ORDER BY [Microsoft.VSTS.Common.Priority] ASC, [System.CreatedDate] DESC
 ```
 
-Pass it as `wiql` to `wit_query` (action `wiql`, `top` set to the batch cap). The `IN (...)` list is the backlog states of the project's process: read the real names with `get_type` instead of trusting these examples.
+Pass it as `wiql` to `[ISSUE_TRACKER_TOOL] query` (action `wiql`, `top` set to the batch cap). The `IN (...)` list is the backlog states of the project's process: read the real names with `get_type` instead of trusting these examples.
 
 Optional filters the user may layer on:
 
 | Filter | When |
 |--------|------|
-| `AND [System.IterationPath] UNDER '<project>\<next sprint>'` | "Next sprint candidates only" |
-| `AND [System.Parent] = <EPIC_ID>` or `[System.AreaPath] UNDER ...` | Grooming one epic or area at a time (id supplied by the user at session start) |
-| `AND NOT [System.Tags] CONTAINS 'shift-left-reviewed'` | "Skip already-refined". Prefer surfacing those separately and letting the user decide (see §Step 2) |
+| `AND [the iteration field] UNDER '<project>\<next sprint>'` | "Next sprint candidates only" |
+| `AND [System.Parent] = <EPIC_ID>` or `[the product-area field] UNDER ...` | Grooming one epic or area at a time (id supplied by the user at session start) |
+| `AND NOT [the tag or label field] CONTAINS 'shift-left-reviewed'` | "Skip already-refined". Prefer surfacing those separately and letting the user decide (see §Step 2) |
 | `AND [System.ChangedDate] >= @Today - 14` | Recent additions only | <!-- volatile-ok: WIQL macro name, not a date claim -->
 
-The Selection subagent proposes the WIQL, runs it through `wit_query`, and tells the user the result count before Phase 1 triage starts. When the result set is above 12 Stories, recommend splitting it into several sessions.
+The Selection subagent proposes the WIQL, runs it through `[ISSUE_TRACKER_TOOL] query`, and tells the user the result count before Phase 1 triage starts. When the result set is above 12 Stories, recommend splitting it into several sessions.
 
 ---
 
@@ -67,7 +67,7 @@ Rejected (non-Story):
 
 ## Step 2: tag freshness check
 
-For each surviving candidate, check the tags (`System.Tags`):
+For each surviving candidate, check the tags (`the tag or label field`):
 
 | Tag state | Bucket | Default action |
 |-------------|--------|----------------|
@@ -197,7 +197,7 @@ The user replies with OKs or overrides. The orchestrator persists the final acce
 ## Gotchas
 
 1. **Non-Story rejection is loud.** Surfacing the rejected items is the value, since the user often discovers that what they took for a Story is a mislabeled Bug or Tech-debt.
-2. **Refresh detection.** A Story with `shift-left-reviewed` whose description changed after the dated tag (compare `list_revisions` of `wit_work_item`) has a stale refinement. Surface it.
+2. **Refresh detection.** A Story with `shift-left-reviewed` whose description changed after the dated tag (compare `list_revisions` of `[ISSUE_TRACKER_TOOL]`) has a stale refinement. Surface it.
 3. **WIQL result-set sanity.** More than 12 Stories in one session burns the user's attention. Suggest splitting by epic, priority or sprint candidate. 1 to 12 is the practical sweet spot.
 4. **Data-feasibility risk is a soft flag.** It blocks nothing: it becomes a critical PO question in Phase 2, and the Story still enters refinement.
 5. **The score is advisory.** The user can override LOW skips into the refinement set when they smell hidden complexity.

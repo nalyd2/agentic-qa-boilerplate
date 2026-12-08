@@ -85,8 +85,8 @@ A fleet has exactly one writer for anything shared. In this repo the conductor k
   must not share a token; workers only read `.auth/profiles/<name>/tokens.env`. Canon:
   `agentic-qa-core/references/api-testing-doctrine.md`.
 - **Schema sync**: `bun run api:sync`, one writer into `api/schemas/`, before the round.
-- **Tracker writes at fleet altitude**: the sprint plan and the shared Test Plan (one writer through
-  the `azure-devops` MCP). A worker reads its own work item.
+- **Tracker writes at fleet altitude**: the sprint plan and the shared plan or container (one writer,
+  through the selected tracker's tool). A worker reads its own work item.
 - **Generated registries**: `.agents/skills/REGISTRY.md` (`bun run skills:registry`) and the KATA
   manifest (`bun run kata:manifest`), regenerated once at integration (Critical Rule #12).
 

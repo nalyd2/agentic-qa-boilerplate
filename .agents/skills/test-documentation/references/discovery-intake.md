@@ -15,7 +15,7 @@ oracle, §5 the outcomes, §7 risk vs ROI).
 | Exploratory handoff | `.session/exploratory-testing/<round>/candidate-scenarios.md` (`../../exploratory-testing/references/handoff-and-reporting.md` §3) | candidates marked NEW / WEAK / COVERED, each with its observation, environment, outcome, oracle line and evidence |
 
 Both files are `[LOCAL]` and live only on the machine that made them. Use them as the work list, then read
-from Azure DevOps everything a decision rests on (§3).
+from the tracker everything a decision rests on (§3).
 
 ## 2. Map every candidate to one mark
 
@@ -30,14 +30,14 @@ A `weak` cover never dedupes a candidate: only a counted `exercises` cover makes
 ## 3. Fail-closed reads before anything is scored
 
 - The anchor exists. Every candidate hangs on a coverable: the gap's `tech_story`, or the handoff's
-  Anchor line. Read it back: `wit_work_item` action `get` with `id` = the Tech Story id and `expand: relations`, then `list_comments`
+  Anchor line. Read it back: `[ISSUE_TRACKER_TOOL]` action `get` with `id` = the Tech Story id and `expand: relations`, then `list_comments`
   (a Tech Story is a work item of the project's Story type). When the Anchor line names an existing Story or Bug instead, the
   scope is `ticket-driven` or `module-driven` (`{US_ID}` = that id), and the rest of this file applies
   unchanged. With no anchor, or an id that does not resolve, stop for that
   candidate and propose the coverage Tech Story through `project-context` mode `coverage` Step 5. A person
   approves it; this skill does not create it. Without a person, the proposal goes in the report.
-- The oracle answer is on Azure DevOps. `oracle: confirmed` counts only when the anchor's description or
-  comments carry it (who, where, when). A local `confirmed` line with no Azure DevOps record is `oracle: observed`.
+- The oracle answer is on the tracker. `oracle: confirmed` counts only when the anchor's description or
+  comments carry it (who, where, when). A local `confirmed` line with no the tracker record is `oracle: observed`.
 - The TMS was read. When the gap list's `sources` says the TMS was not read
   (`denominators.gaps_upper_bound`), a NEW behaviour may already have a Test: search the TMS for it before
   deriving anything.

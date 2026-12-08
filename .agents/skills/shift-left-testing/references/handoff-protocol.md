@@ -1,14 +1,14 @@
-# Handoff Protocol: Phase 3 (per-story Azure DevOps writes and batch report)
+# Handoff Protocol: Phase 3 (per-story the tracker writes and batch report)
 
-> **Subagent context**: this file is the "Context docs" reference for the Phase 3 Handoff subagent and the Batch Report subagent (see `shift-left-testing/SKILL.md` §Subagent Dispatch Strategy and §Phase 3). It owns the Azure DevOps writes and the final report. Refinement content comes from `atp-outline-template.md` and the per-Story `shift-left-refinement.md`.
+> **Subagent context**: this file is the "Context docs" reference for the Phase 3 Handoff subagent and the Batch Report subagent (see `shift-left-testing/SKILL.md` §Subagent Dispatch Strategy and §Phase 3). It owns the tracker writes and the final report. Refinement content comes from `atp-outline-template.md` and the per-Story `shift-left-refinement.md`.
 
-The Handoff subagent runs once per refined Story. The Batch Report subagent runs once per session, at the end. Both run sequentially. Both call the Azure DevOps MCP tools directly (`agentic-qa-core/references/ado-mcp-integration.md`).
+The Handoff subagent runs once per refined Story. The Batch Report subagent runs once per session, at the end. Both run sequentially. Both call the tracker MCP tools directly (`agentic-qa-core/references/<provider>/integration.md`).
 
-The goal of the handoff is that a PO, a dev lead and the later `/sprint-testing` run find everything they need in Azure DevOps, in the right place, without a second copy to reconcile. The protocol covers:
+The goal of the handoff is that a PO, a dev lead and the later `/sprint-testing` run find everything they need in the tracker, in the right place, without a second copy to reconcile. The protocol covers:
 
 1. The per-Story write sequence: ACs, QA refinements comment, ATP comment, AI Effort, handoff comment, tags, QA task close, trace verify.
 2. The ATP write is a comment on the Story. `/sprint-testing` Stage 1 later creates the ATS suite and Test Cases from it.
-3. The state guardrail: this skill never changes the Story's `System.State`.
+3. The state guardrail: this skill never changes the Story's `the lifecycle state`.
 4. The batch report template and the epic-comment posting rules.
 
 ---
@@ -18,34 +18,34 @@ The goal of the handoff is that a PO, a dev lead and the later `/sprint-testing`
 | Input | Source |
 |-------|--------|
 | Refinement file (working file) | `.session/shift-left-testing/<batch-id>/stories/<STORY_ID>/shift-left-refinement.md` |
-| Current Story state and tags | `wit_work_item` action `get` (`id`, fields `System.State`, `System.Tags`) |
-| Existing comments | `wit_work_item` action `list_comments`: find the ATP, QA refinements and handoff comments by heading |
-| Field names | `Microsoft.VSTS.Common.AcceptanceCriteria`, `System.Description`, `System.Tags`; the AI Effort field only when `get_type` shows one |
-| Tracking task | The `[QA] Shift-Left Review` child Task created in Phase 1. Step 5b closes it by updating `System.State` to the Task type's closing state (read with `get_type`). When the project has no Task type, Phase 1 skipped it, and Step 5b skips with a warning too |
+| Current Story state and tags | `[ISSUE_TRACKER_TOOL]` action `get` (`id`, fields `the lifecycle state`, `the tag or label field`) |
+| Existing comments | `[ISSUE_TRACKER_TOOL]` action `list_comments`: find the ATP, QA refinements and handoff comments by heading |
+| Field names | `the acceptance-criteria field`, `the description field`, `the tag or label field`; the AI Effort field only when `get_type` shows one |
+| Tracking task | The `[QA] Shift-Left Review` child Task created in Phase 1. Step 5b closes it by updating `the lifecycle state` to the Task type's closing state (read with `get_type`). When the project has no Task type, Phase 1 skipped it, and Step 5b skips with a warning too |
 | Artifact lifecycle | `agentic-qa-core/references/artifact-lifecycle.md`: §1 (Story and task rows), §2 (assignee = self on the task at create), §4 (unmapped-value fallback), §5 (light stage verifier) |
 
 ---
 
 ## Per-Story handoff sequence
 
-> **Prerequisite**: `agentic-qa-core/references/ado-mcp-integration.md` is loaded (Phase 0.2). `[TMS_TOOL]` is not needed, because this protocol creates no Test Cases or suites.
+> **Prerequisite**: `agentic-qa-core/references/<provider>/integration.md` is loaded (Phase 0.2). `[TMS_TOOL]` is not needed, because this protocol creates no Test Cases or suites.
 
 ### Step 1a: write refined ACs to the acceptance criteria field
 
-The refined Acceptance Criteria are canonical and belong in the Story's acceptance criteria field. Azure DevOps is the source of truth; there is no local mirror to edit.
+The refined Acceptance Criteria are canonical and belong in the Story's acceptance criteria field. the tracker is the source of truth; there is no local mirror to edit.
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_write action=update:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] update action=update:
   id: {STORY_ID}
   fields:
-    Microsoft.VSTS.Common.AcceptanceCriteria: <Refined ACs: Phase 3 of shift-left-refinement.md, as HTML>
+    the acceptance-criteria field: <Refined ACs: Phase 3 of shift-left-refinement.md, as HTML>
 ```
 
-The field is HTML (`../../agentic-qa-core/references/ado-publishing-gotchas.md` Gotcha 1). Write lists and tables as HTML, and keep the original AC text visible: append the refined block after it, headed "Refined (shift-left)", unless the PO asked to replace it.
+The field is HTML (`../../agentic-qa-core/references/<provider>/publishing-gotchas.md` Gotcha 1). Write lists and tables as HTML, and keep the original AC text visible: append the refined block after it, headed "Refined (shift-left)", unless the PO asked to replace it.
 
 Fallback when the Story type has no such field: post the refined ACs as a structured comment headed `## Acceptance Criteria`. A missing field never blocks the handoff.
 
-After writing, read the Story back (`wit_work_item` action `get`) to confirm the field (or the fallback comment) landed and renders.
+After writing, read the Story back (`[ISSUE_TRACKER_TOOL]` action `get`) to confirm the field (or the fallback comment) landed and renders.
 
 ### Step 1b: add supporting analysis as a comment
 
@@ -74,7 +74,7 @@ Comment template:
 ```
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add:
   workItemId: {STORY_ID}
   format: Markdown
   text: <the comment above>
@@ -89,7 +89,7 @@ Why a comment: the Story is not in a sprint yet and its scope may shrink (a PO m
 What marks this ATP as pre-sprint is the Story's `shift-left-reviewed` and `shift-left-{YYYY-MM-DD}` tags, not the title. Stage 1 reads those tags first, but they only claim a pass. The short-circuit opens only when the ATP comment published here is present too (`sprint-testing/references/acceptance-test-planning.md` §0.0, fail-closed).
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add:
   workItemId: {STORY_ID}
   format: Markdown
   text: |
@@ -104,10 +104,10 @@ Find-or-update: when a comment with this heading already exists, `update` it (`c
 This is QA's sizing call, made after the refinement is complete. Answer the ordered checklist in `references/ai-effort-checklist.md` from the refined ACs, the Phase 1 critical analysis and the coverage estimate, then record one level. AI Effort is the effort of the whole item in an agentic workflow (implementing and verifying it). It is not a time and not a token estimate.
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_write action=update:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] update action=update:
   id: {STORY_ID}
   fields:
-    System.Tags: <existing tags>; ai-effort-<low | medium | high>      # read, merge, write back
+    the tag or label field: <existing tags>; ai-effort-<low | medium | high>      # read, merge, write back
 ```
 
 Fallback when the tag cannot be written: post a structured comment headed `## AI Effort` with the level and the question numbers that tipped it. The handoff continues. Leave token-usage measures alone: the dev agent and the QA agent measure and write those later.
@@ -116,10 +116,10 @@ Idempotency: read the current tags first. A level a human set stays, and the che
 
 ### Step 3: handoff comment
 
-Azure DevOps is the source of truth, and the ATP lives in its own comment (Step 2). A mirrored copy in a second comment would only drift, so post one short handoff comment on the Story:
+the tracker is the source of truth, and the ATP lives in its own comment (Step 2). A mirrored copy in a second comment would only drift, so post one short handoff comment on the Story:
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add:
   workItemId: {STORY_ID}
   format: Markdown
   text: |
@@ -153,10 +153,10 @@ Mention rule: include `@PO_HANDLE` and `@DEV_LEAD_HANDLE` in the comment if thos
 ### Step 4: tags
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_write action=update:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] update action=update:
   id: {STORY_ID}
   fields:
-    System.Tags: <existing tags>; shift-left-reviewed; shift-left-{YYYY-MM-DD}
+    the tag or label field: <existing tags>; shift-left-reviewed; shift-left-{YYYY-MM-DD}
 ```
 
 - `shift-left-reviewed` is the soft marker. `/sprint-testing` Stage 1 reads it, but a marker is not evidence: the short-circuit also needs the published ATP comment (`sprint-testing/references/acceptance-test-planning.md` §0.0).
@@ -166,7 +166,7 @@ Both tags are appended and never replaced. If the Story already carries an older
 
 ### Step 5: Story state (guardrail, no write)
 
-> **Guardrail**: this skill never changes the Story's `System.State`. Sprint commitment and dev start belong to the PO and the dev lead.
+> **Guardrail**: this skill never changes the Story's `the lifecycle state`. Sprint commitment and dev start belong to the PO and the dev lead.
 
 Read the current state with the Step 4 read and record it in the per-Story log. A Story already past the backlog (in a sprint, active, resolved or closed) gets a warning in the log; the refinement still lands. A Story in a terminal state (closed, removed) gets a WARN to the user: the refinement is informational only. Moving a Story back to the backlog is a PO and dev decision.
 
@@ -180,15 +180,15 @@ Phase 1 found or created this child Task under the Story (assignee = self per `a
 2. Post the exhaustive session annotations on the task first: the long analysis, refinement traces and per-phase notes that are too verbose for the Story. The Story keeps only its canonical outputs (acceptance criteria, QA refinements comment, ATP comment, handoff comment, tags), and the task holds the full working trail.
 
 ```
-[ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add:
   workItemId: {TASK_ID}
   format: Markdown
   text: <exhaustive session annotations — analysis trail, refinement traces>
 
-[ISSUE_TRACKER_TOOL] wit_work_item_write action=update:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] update action=update:
   id: {TASK_ID}
   fields:
-    System.State: <the Task type's closing state, read with get_type>
+    the lifecycle state: <the Task type's closing state, read with get_type>
 ```
 
 > **On a state the type does not accept** (this project renamed or customised the task states):
@@ -203,11 +203,11 @@ Phase 1 found or created this child Task under the Story (assignee = self per `a
 There is no Test Case or suite to trace before the sprint:
 
 ```
-wit_work_item action=get id={STORY_ID}  +  action=list_comments id={STORY_ID}. Verify:
+[ISSUE_TRACKER_TOOL] action=get id={STORY_ID}  +  action=list_comments id={STORY_ID}. Verify:
   - the acceptance criteria field (or "## Acceptance Criteria" fallback comment) != empty
   - the "## Acceptance Test Plan (ATP)" comment is present with the full body
   - the handoff comment is present and points to the ATP comment
-  - System.Tags contains shift-left-reviewed and shift-left-{YYYY-MM-DD}
+  - the tag or label field contains shift-left-reviewed and shift-left-{YYYY-MM-DD}
   - the "[QA] Shift-Left Review" task (when created) is closed
 ```
 
@@ -216,7 +216,7 @@ wit_work_item action=get id={STORY_ID}  +  action=list_comments id={STORY_ID}. V
 Run the light stage verifier template in `agentic-qa-core/references/artifact-lifecycle.md` §5. The stage-specific lines are:
 
 ```
-[ ] The Story's System.State is unchanged (this skill never moves it)
+[ ] The Story's the lifecycle state is unchanged (this skill never moves it)
 [ ] AI Effort recorded (tag `ai-effort-*`, or the `## AI Effort` fallback comment); a High value carries
     the size note in the handoff comment
 [ ] `[QA] Shift-Left Review` task closed (stated N/A when the project has no Task type)
@@ -248,7 +248,7 @@ Run the light stage verifier template in `agentic-qa-core/references/artifact-li
 
 Warnings do not abort the per-Story handoff. They surface in the batch report.
 
-Errors abort. Per AGENTS.md §3 (Orchestration Mode), the orchestrator presents retry, skip or abort to the user. Azure DevOps writes are not rolled back automatically: they stay in the partial log so a future session can resume.
+Errors abort. Per AGENTS.md §3 (Orchestration Mode), the orchestrator presents retry, skip or abort to the user. the tracker writes are not rolled back automatically: they stay in the partial log so a future session can resume.
 
 ---
 
@@ -339,7 +339,7 @@ Sorted by risk + dependency:
 ### Posting rules
 
 1. Always write the file under `.session/shift-left-testing/<YYYY-MM-DD>-<descriptor>/batch-report.md`.
-2. If all refined Stories share one parent epic, post the batch report as a comment on that epic (`wit_work_item_comment_write`, `format: Markdown`). The team grooms by epic, so the report lands where decision-makers look.
+2. If all refined Stories share one parent epic, post the batch report as a comment on that epic (a `[ISSUE_TRACKER_TOOL]` comment write, `format: Markdown`). The team grooms by epic, so the report lands where decision-makers look.
 3. If the Stories span several epics or have no common parent, post to no epic and deliver the report inline to the user as the session-closing message.
 4. Post the report once, never on every Story. The per-Story handoff comment already landed in Step 3, and the batch report is a session-level artifact.
 
@@ -362,7 +362,7 @@ Each step is idempotent:
 | Step 2 ATP comment | If a comment headed `## Acceptance Test Plan (ATP)` already exists → `update` it, never add a second |
 | Step 2b AI Effort | Overwrite only a value this skill wrote; keep a human-set value |
 | Step 3 handoff comment | If a comment headed `## Shift-left review complete` already exists → skip |
-| Step 4 tags | `System.Tags` is read-merge-write; re-running adds nothing |
+| Step 4 tags | `the tag or label field` is read-merge-write; re-running adds nothing |
 | Step 5b QA task | Find by exact title (created in Phase 1); skip the state change if already closed; append annotations as a new comment, never overwrite |
 | Step 6 trace | Always re-verify |
 

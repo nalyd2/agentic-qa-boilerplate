@@ -119,7 +119,7 @@ export const MCP_ENV_LOADER_HEAD = ['x', '-p', 'varlock@1.20.0', 'varlock', 'run
 export function mcpEnvLoaderArgs(names: readonly string[]): string[] {
   return [...MCP_ENV_LOADER_HEAD, names.join(','), '--'];
 }
-// LINT.ThenChange(.agents/instructions/agent-critical-rules.md, .agents/instructions/agent-harnesses.md, .agents/skills/agentic-qa-core/references/ado-mcp-integration.md, docs/core/variables-de-entorno.html)
+// LINT.ThenChange(.agents/instructions/agent-critical-rules.md, .agents/instructions/agent-harnesses.md, .agents/skills/agentic-qa-core/references/azure-devops/integration.md, docs/core/variables-de-entorno.html)
 
 /**
  * The loader Codex used before the filter existed: every `.env` value, no

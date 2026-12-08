@@ -1,8 +1,8 @@
-# Azure DevOps Publishing Gotchas
+# Azure DevOps publishing gotchas
 
-> **Purpose**: QA workflows write Markdown-shaped bodies (ATP, ATR, bug evidence, Test Case descriptions, result comments) into Azure DevOps. This file lists what breaks or reads badly at publish time, so a workflow avoids it before the first write.
+> **Purpose**: QA workflows write Markdown-shaped bodies (ATP, ATR, bug evidence, Test Case descriptions, result comments) into Azure DevOps. This file lists what breaks or reads badly at publish time, so a workflow avoids it before the first write. Loaded only when the project selects `issue_tracker: azure-devops`.
 > **Use when**: a workflow is about to write a comment, a description or a Test Case body through the MCP, or a write came back wrong.
-> **Companion references**: `ado-mcp-integration.md` (tool map), `sprint-testing/references/reporting-templates.md`, `sprint-testing/references/acceptance-test-planning.md`, `test-documentation/references/ado-field-mapping.md`, `shift-left-testing/references/atp-outline-template.md`.
+> **Companion references**: `integration.md` (tool map), `test-management.md` (comment-versus-field model), `sprint-testing/references/reporting-templates.md`, `sprint-testing/references/acceptance-test-planning.md`, `../../../test-documentation/references/azure-devops/field-mapping.md`, `shift-left-testing/references/atp-outline-template.md`.
 
 ---
 

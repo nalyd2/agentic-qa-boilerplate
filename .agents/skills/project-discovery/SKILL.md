@@ -401,7 +401,7 @@ The content of each domain and infra map section lives in the phase references; 
 - API endpoint sync: `bun run api:sync` for technical types, `project-context` mode `api` for the business narrative.
 - IQL methodology questions: `iql-context`, the methodology index. It cites the official site https://upexgalaxy.com/metodologia for the narrative and `agentic-qa-core/references/stage-gates.md` for the enforced per-stage contract. This skill carries no IQL reference of its own.
 - Code exploration (grep, read files): use the built-in tools. For browser-driven, UI-first exploration, load the `/playwright-cli` skill.
-- Issue-tracker operations (Phase 4): resolve `[ISSUE_TRACKER_TOOL]` via AGENTS.md Tool Resolution. For Azure DevOps (the default), the MCP covers both the tracker and the Test Plans (`agentic-qa-core/references/ado-mcp-integration.md`).
+- Issue-tracker operations (Phase 4): resolve `[ISSUE_TRACKER_TOOL]` via AGENTS.md Tool Resolution. For Azure DevOps (the default), the MCP covers both the tracker and the Test Plans (`agentic-qa-core/references/azure-devops/integration.md`).
 - Database inspection: resolve `[DB_TOOL]`; read-only queries only during discovery.
 - Session contract (Phase 0 resume, plan.md and progress.md schemas, archive policy, Engram per-phase checkpoint): `../agentic-qa-core/references/session-management.md`. This skill produces `session/project-discovery/...` topic keys.
 

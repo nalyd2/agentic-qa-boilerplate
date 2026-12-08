@@ -345,7 +345,7 @@ Stage 2 updates two places: `test-session-memory.md` (live log, in the SESSION d
 ```
 .context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-{brief-title}/
   context.md                  # hand-authored (local-only)
-  evidence/                   # local-only; attach what the team needs to the work item (wit_work_item_attachment_upload + _link)
+  evidence/                   # local-only; attach what the team needs to the work item ([ISSUE_TRACKER_TOOL] attachment upload + _link)
     {id}-smoke-{desc}.png
     {id}-ac{N}-{desc}.png
 
@@ -353,7 +353,7 @@ Stage 2 updates two places: `test-session-memory.md` (live log, in the SESSION d
   test-session-memory.md      # Stage 2 live log (hand-authored)
 ```
 
-The PBI tree is gitignored and local-only: it mirrors nothing from Azure DevOps (the ATP and ATR are comments on the Story, read through the MCP). The live log sits in `.session/`, beside the session's `progress.md`, so every resume and sub-agent reads it.
+The PBI tree is gitignored and local-only: it mirrors nothing from the tracker (the ATP and ATR are comments on the Story, read through the MCP). The live log sits in `.session/`, beside the session's `progress.md`, so every resume and sub-agent reads it.
 
 ### 5.2 `test-session-memory.md` stage 2 block
 
@@ -426,4 +426,4 @@ The Stage-2 block of `test-session-memory.md` is the input Stage 3 consumes. The
 
 ## With nobody at the keyboard
 
-A blocking finding and a smoke FAIL both hand a decision to a person (`agentic-qa-core/references/decision-protocol.md`). With a person present, surface it and wait. A supervised worker reports the blocker to its conductor or launcher, which holds the gate. A routine with nobody stops deep exploration, records the blocker in Findings and reports, and files no bug, Azure DevOps comment or message unless a delegating brief covers it. For `testing.browser.pair_mode: null`, the routine assumes a single non-paired session and says so in the report.
+A blocking finding and a smoke FAIL both hand a decision to a person (`agentic-qa-core/references/decision-protocol.md`). With a person present, surface it and wait. A supervised worker reports the blocker to its conductor or launcher, which holds the gate. A routine with nobody stops deep exploration, records the blocker in Findings and reports, and files no bug, the tracker comment or message unless a delegating brief covers it. For `testing.browser.pair_mode: null`, the routine assumes a single non-paired session and says so in the report.

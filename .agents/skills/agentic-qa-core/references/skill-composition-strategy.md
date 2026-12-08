@@ -131,7 +131,7 @@ This is the most-overlapping pair on the QA side. SDD-* skills are powerful and 
 | SDD-* invocation forbidden from `/sprint-testing` | sprint-testing SKILL.md must not name any sdd-* skill in its dispatch table or composable list |
 | SDD-* invocation forbidden from `/test-automation` | test-automation Plan → Code → Review pipeline owns its own planning artifact (`spec.md` / `automation-plan.md`); SDD spec/design/tasks would duplicate it |
 | SDD-* invocation forbidden from `/regression-testing` | regression suites are pre-existing tests; SDD planning has no surface to act on |
-| SDD-* invocation forbidden from `/test-documentation` | TC documentation is owned by the TMS (Azure DevOps Test Plans); SDD specs would compete with the ATP/ATR contract |
+| SDD-* invocation forbidden from `/test-documentation` | TC documentation is owned by the TMS of the selected provider; SDD specs would compete with the ATP/ATR contract |
 | SDD-* invocation allowed only from `/framework-development` | The Phase 0 path self-check inside framework-development is the gate |
 | Stand-alone direct invocation of `/sdd-explore`, `/sdd-propose`, etc. | Allowed for the user, but only when the change is to framework surface (paths in §4.3 ALLOWED). The orchestrator verifies this before chaining the rest of SDD |
 
@@ -149,7 +149,7 @@ Forbidden surface always routes to a non-SDD skill:
 
 - `tests/e2e/`, `tests/integration/`, `tests/components/{module}/` → `/test-automation`
 - `.context/PBI/` → `/sprint-testing`
-- the Master Test Plan (the `QA Master Test Plan` Epic description in Azure DevOps) → `project-context` mode `test-plan`
+- the Master Test Plan (the `QA Master Test Plan` bucket's description, on the selected provider) → `project-context` mode `test-plan`
 - the context maps (`.agents/skills/<slug>/references/<map>.html` for every entry of `CONTEXT_MAP_SKILLS`) → each entry's `generator` (`project-context` modes `data` / `e2e` / `api` for the business maps, `project-discovery` for the domain and infra maps)
 - `.env`, credentials → manual edit only
 
@@ -203,8 +203,8 @@ Project-owned and project-dependency skills are named explicitly. Community skil
 | `accessibility` | `playwright-best-practices` (axe-core section) | `test-automation` (a11y suites), `sprint-testing` (manual a11y checks) |
 | `vcs` | (no T3/T4: `git-flow-master` is T1 and covers `gh` CLI usage natively) | `git-flow-master`, `regression-testing` (CI run inspection) |
 | `automation-cli` | (no T3/T4: runtime and library docs come from Context7, `[DOCS_TOOL]`) | `framework-development`, `test-automation` (script / bundler tweaks) |
-| `issue-tracker` | (the `azure-devops` MCP tools) | `sprint-testing`, `test-documentation` |
-| `tms` | (the `azure-devops` MCP `testplan` tools) | `test-documentation`, `sprint-testing` |
+| `issue-tracker` | (the selected provider's tracker integration) | `sprint-testing`, `test-documentation` |
+| `tms` | (the selected provider's test-management integration) | `test-documentation`, `sprint-testing` |
 | `meta-skill` | `skill-creator` (T3), `find-skills` | `skill-creator` is loaded silently by `framework-development` (the change is a skill) and by `project-context` mode `context-skill`; `find-skills` only as the §11.2 last resort; also `session-handoff` (session continuity) |
 | `ci-cd` | `github-actions-docs` | `regression-testing`, `framework-development` (CI workflow evolution) |
 | `framework-evolution` | (no T3/T4: concept-only category) | `framework-development` (self-tag) |
@@ -321,4 +321,4 @@ This doc does not:
 - Replace any skill's internal workflow. Each skill stays in charge of its own steps.
 - Rewrite SDD. Any SDD bundle a user installed is foreign upstream code.
 - Define the dev-side composition. Dev workflows are out of scope here and follow their own composition strategy.
-- Cover TMS tier nuances, which belong in `test-documentation/references/ado-test-management.md`.
+- Cover TMS tier nuances, which belong in `test-documentation/references/<provider>/test-management.md`.

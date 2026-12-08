@@ -1,6 +1,6 @@
 # Azure DevOps field mapping, TC creation and the Description template
 
-How a Test Case is written into Azure DevOps with the MCP: the field mapping, the Description template, the create and promote calls, and the checklist. Read it when creating or promoting a TC, or when the Description must be filled. Platform concepts: `ado-test-management.md`. Conventions: `tms-conventions.md`.
+How a Test Case is written into Azure DevOps with the MCP: the field mapping, the Description template, the create and promote calls, and the checklist. Read it when creating or promoting a TC, or when the Description must be filled. Platform concepts: `test-management.md`. Conventions: `../tms-conventions.md`.
 
 ### Tool tags used here
 
@@ -9,7 +9,7 @@ How a Test Case is written into Azure DevOps with the MCP: the field mapping, th
 | `[ISSUE_TRACKER_TOOL]` | `wit_*` tools |
 | `[TMS_TOOL]` | `testplan*` tools |
 
-Details and the verified `action` values: `../../agentic-qa-core/references/ado-mcp-integration.md` §3.
+Details and the verified `action` values: `../../../agentic-qa-core/references/azure-devops/integration.md` §3.
 
 ---
 
@@ -34,7 +34,7 @@ There is one modality. Azure DevOps Test Plans holds the TCs, suites and links; 
 4. The ATR comment is written at the end of execution (reporting), not at creation time.
 ```
 
-Verification and the repair of a wrong edge: `../../agentic-qa-core/references/traceability-linking.md` §4, §9, §10.
+Verification and the repair of a wrong edge: `../../../agentic-qa-core/references/traceability-linking.md` §4, §9, §10.
 
 ## 3. Field mapping
 
@@ -42,7 +42,7 @@ Verification and the repair of a wrong edge: `../../agentic-qa-core/references/t
 |---------|----------------------------|-------|
 | Title | `System.Title` (`title`) | `{US_ID}: TC#: should <outcome> [<connector> <condition>] [given <precondition>]`, max 255 chars |
 | Steps | `testplan_test_case_write` `steps` (`create`, `update_steps`) | Manual TCs: each step with its expected result |
-| Description | `System.Description` | HTML (`ado-publishing-gotchas.md` Gotcha 1): the full template of §4 |
+| Description | `System.Description` | HTML (`publishing-gotchas.md` Gotcha 1): the full template of §4 |
 | Priority | `Microsoft.VSTS.Common.Priority` (`priority`) | 1 critical, 2 high, 3 medium, 4 low |
 | Area | `System.AreaPath` (`areaPath`) | Inherited from the Story; mandatory (product module) |
 | Iteration | `System.IterationPath` (`iterationPath`) | The Story's iteration |
@@ -51,7 +51,7 @@ Verification and the repair of a wrong edge: `../../agentic-qa-core/references/t
 | Lifecycle | `System.State` | `Design`, `Ready`, `Closed` (verify with `get_type`) |
 | Automation | `Microsoft.VSTS.TCM.AutomationStatus` | `Not Automated`, `Planned`, `Automated` |
 | Automated test name | `Microsoft.VSTS.TCM.AutomatedTestName` | Spec path and test title once Automated |
-| Result | Comment `## Test Result: ...` | `ado-mcp-integration.md` §7 |
+| Result | Comment `## Test Result: ...` | `integration.md` §7 |
 
 ## 4. Description template (full TC documentation)
 
@@ -63,7 +63,7 @@ The Description carries the whole TC (the steps field only holds executable step
 
 ## Priority / ROI
 - Priority: {1|2|3|4}
-- ROI score: {number} (Frequency x Impact x Stability / Effort x Dependencies / 10, the `/ 10` normalization; see `tms-conventions.md` §9)
+- ROI score: {number} (Frequency x Impact x Stability / Effort x Dependencies / 10, the `/ 10` normalization; see `../tms-conventions.md` §9)
 - Outcome: {Candidate|Manual|Deferred}
 
 ## Prior bugs covered
@@ -194,7 +194,7 @@ Order on promotion: title first, then verify it, then tags and RTP membership (`
 
 ## 8. CI/CD results flow
 
-Automated results: the pipeline publishes JUnit (native Test Run); `bun run test:sync` then writes one result comment per `@atc` id on its Test Case (`ado-test-management.md` §6, §8). Manual results: the tester or the skill writes the same comment by hand. Evidence goes through `wit_work_item_attachment_upload` and `_link`. A comment is not a Test Run, and this is stated wherever results are reported.
+Automated results: the pipeline publishes JUnit (native Test Run); `bun run test:sync` then writes one result comment per `@atc` id on its Test Case (`test-management.md` §6, §8). Manual results: the tester or the skill writes the same comment by hand. Evidence goes through `wit_work_item_attachment_upload` and `_link`. A comment is not a Test Run, and this is stated wherever results are reported.
 
 ## 9. Gotchas
 

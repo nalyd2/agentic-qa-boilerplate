@@ -7,7 +7,7 @@ Run it on every case that is about to be written `BLOCKED` or `DEFERRED (executi
 
 ## 0. Scope test
 
-Read the acceptance criteria from the Story (`wit_work_item` action `get`, field `Microsoft.VSTS.Common.AcceptanceCriteria`) and the ATP (the `## Acceptance Test Plan (ATP)` comment, `list_comments`).
+Read the acceptance criteria from the Story (`[ISSUE_TRACKER_TOOL]` action `get`, field `the acceptance-criteria field`) and the ATP (the `## Acceptance Test Plan (ATP)` comment, `list_comments`).
 
 | Finding | Result |
 |---|---|

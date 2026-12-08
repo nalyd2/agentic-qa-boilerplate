@@ -4,7 +4,7 @@
 
 > Per-ticket PBI is not a Phase 4 output. `/sprint-testing` reads each work item through the MCP when it needs it and keeps only hand-authored local notes under `.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-<slug>/` (Module = Epic, 1:1). Azure DevOps stays the source of truth; there is no local mirror.
 
-> The access recipe already exists. How the backlog is reached is framework doctrine in `agentic-qa-core/references/ado-mcp-integration.md`, `.context/PBI/README.md` and `.agents/instructions/agent-local-context-pbi.md`. Phase 4 never writes `.context/PBI/README.md` or the committed `templates/`; it checks that the recipe works for this project.
+> The access recipe already exists. How the backlog is reached is framework doctrine in `agentic-qa-core/references/azure-devops/integration.md`, `.context/PBI/README.md` and `.agents/instructions/agent-local-context-pbi.md`. Phase 4 never writes `.context/PBI/README.md` or the committed `templates/`; it checks that the recipe works for this project.
 
 ---
 
@@ -19,7 +19,7 @@
 
 ## The check
 
-> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/ado-mcp-integration.md`).
+> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/azure-devops/integration.md`).
 
 1. **Tracker identified.** Take it from `.context/project-config.md` §Tools and Access (Phase 1), or ask once which tool manages the backlog. Azure DevOps goes through the MCP; GitHub Issues uses `gh issue`. Any other tracker has no dedicated skill here: record that as a discovery gap in `project-config.md`.
 2. **Connection.** One read through `[ISSUE_TRACKER_TOOL]` proves sign-in and host:

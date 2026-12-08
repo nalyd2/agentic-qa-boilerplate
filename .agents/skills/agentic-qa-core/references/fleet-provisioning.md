@@ -39,8 +39,8 @@ and the supervised launch has no command line at all. Both paths get credentials
   ADR-0011) reads the worktree's own `.env` and `.env.local` when the harness spawns the server.
 - Every other process loads its own config, and no secret is exported into the worker's shell. Bun
   scripts (`bun run api:login`, `bun run test:sync`) read `.env`
-  through Bun's autoload. The `azure-devops` MCP server owns its own sign-in (interactive browser,
-  or an `az login` session in CI) and `gh` uses its keyring. An app-API
+  through Bun's autoload. The selected tracker's integration owns its own sign-in
+  (`references/<provider>/integration.md` §2) and `gh` uses its keyring. An app-API
   `curl` runs `source .auth/tokens.env` in the same command. In secret-manager mode Bun's autoload
   does not resolve 1Password references, so such a script runs through `bunx varlock run -- <cmd>`.
 - A variable the human exported in the shell a line is pasted into still wins over `.env` for what

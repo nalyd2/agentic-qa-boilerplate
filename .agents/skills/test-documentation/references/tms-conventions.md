@@ -1,6 +1,6 @@
 # TMS Conventions: Naming, Formats, Fields, Labels, ROI
 
-The rulebook for documenting tests in Azure DevOps Test Plans. Read it when you name a TC, pick a format (Gherkin or Traditional), set fields, move a TC through its lifecycle, choose tags or score ROI. Titles, tags and ID formats here are parsed by later stages, so copy the literals exactly.
+The rulebook for documenting tests in the tracker (the provider `.agents/project.yaml` selects; its fields and statuses are in `../<provider>/test-management.md` and `../../agentic-qa-core/references/<provider>/field-mapping.md`). Read it when you name a TC, pick a format (Gherkin or Traditional), set fields, move a TC through its lifecycle, choose tags or score ROI. Titles, tags and ID formats here are parsed by later stages, so copy the literals exactly.
 
 ---
 
@@ -39,7 +39,7 @@ The prefix is always the User Story work item id (`{US_ID}`, a plain integer), n
 {US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]
 ```
 
-> Membership in the Story's ATS suite is written with `testplan_test_suite_write` action `add_test_cases` and never goes in the TC title (`../../agentic-qa-core/references/traceability-linking.md` §9).
+> Membership in the Story's ATS suite is written with `[TMS_TOOL] membership write` action `add_test_cases` and never goes in the TC title (`../../agentic-qa-core/references/traceability-linking.md` §9).
 
 ### Components
 
@@ -95,21 +95,21 @@ All Plans and Suites follow one grammar:
 - `scope-id`: the work item id of the thing under test at that altitude (Story id, feature Epic id), `Sprint#{N}`, or the project or module for the product-altitude RTP.
 - `descriptor`: human-readable text that embeds the testing term where required (`Story Testing`, `Regression Testing`).
 
-| Artifact | Azure DevOps object | Format | Example |
+| Artifact | the tracker object | Format | Example |
 |----------|---------------------|--------|---------|
 | User Story | `User Story` work item | id (integer) | `12345` |
 | ATP: Story Test Plan | Structured comment on the Story | `## Acceptance Test Plan (ATP)` | the comment header |
 | ATR: Story Test Results | Structured comment on the Story | `## Acceptance Test Results (ATR)` | the comment header |
 | ATS: Acceptance Test Suite (per Story, mandatory) | Static Test Suite in the Test Plan | `ATS: {US_ID}: {story title}` | `ATS: 12345: Apply discount at checkout` |
-| RTP: Regression Test Plan (product altitude, long-lived) | Static Test Suite `RTP` in the Test Plan (or a Test Plan of its own, `testplan_test_plan_write create`) | `RTP: {PROJECT\|module}: Regression Test Plan` | `RTP: Bunkai: Regression Test Plan` |
+| RTP: Regression Test Plan (product altitude, long-lived) | Static Test Suite `RTP` in the Test Plan (or a Test Plan of its own, `[TMS_TOOL] plan write create`) | `RTP: {PROJECT\|module}: Regression Test Plan` | `RTP: Bunkai: Regression Test Plan` |
 | Feature grouping (optional) | Static Test Suite | `TS: {EPIC id\|module}: Validate {feature}` | `TS: 12300: Validate checkout` |
 | ReTest record | Structured comment on the Test Case or Story | `ReTest: {bug id\|story id}: {summary}` | `ReTest: 12400: Does not show error when entering incorrect password` |
 | Precondition | Text in the Test Case description (steps to reach the state) | `{COMPONENT}: {required state}` | `Payment: Authenticated user with a saved card` |
 
 Notes:
 
-- The Test Plan is the project container (`AZURE_DEVOPS_TEST_PLAN_ID`). Every ATS and the RTP are suites inside it; create a suite with `testplan_test_suite_write` action `create` (`parentSuiteId`, `name`) only after `testplan list_suites` shows none with that title.
-- Tests (TCs) are `Test Case` work items. Scope (Story, feature, Sprint) travels on the `tests` link and the iteration path; product area travels on the area path (`areaPath` on `testplan_test_case_write`), inherited from the source Story and mandatory.
+- The Test Plan is the project container (the project's plan or container). Every ATS and the RTP are suites inside it; create a suite with `[TMS_TOOL] membership write` action `create` (`parentSuiteId`, `name`) only after `[TMS_TOOL] list_suites` shows none with that title.
+- Tests (TCs) are `Test Case` work items. Scope (Story, feature, Sprint) travels on the `tests` link and the iteration path; product area travels on the area path (`areaPath` on `[TMS_TOOL] case write`), inherited from the source Story and mandatory.
 - The ATS is mandatory per Story, even with a single TC, and holds all the Story's TCs. Coverage is the direct `tests` link of each TC, not the suite (`../../agentic-qa-core/references/traceability-linking.md` §3).
 - `Validate` stays the feature-level grouping word (consistent with the code `describe()` law); the `TS:` prefix adds the altitude signal on top. The per-Story `ATS:` mirrors the Story title instead.
 
@@ -117,7 +117,7 @@ Notes:
 
 ## 4. TC required fields
 
-Every TC in the TMS has these fields populated. Field names are the Azure DevOps ones; read the type definition (`wit_work_item` action `get_type`) when one is missing in your process template.
+Every TC in the TMS has these fields populated. Field names are the selected provider's (`../<provider>/field-mapping.md`); read the live type definition through `[ISSUE_TRACKER_TOOL]` when one is missing from your process template.
 
 ### Always required
 
@@ -125,15 +125,15 @@ Every TC in the TMS has these fields populated. Field names are the Azure DevOps
 |-------|---------|---------|
 | Id (`System.Id`) | Unique identifier, auto-generated; also the `@atc` id | `12346` |
 | Title (`System.Title`) | TC name following the naming convention | `12345: TC1: should ...` |
-| Steps (`testplan_test_case_write` `steps`) | Manual steps and expected results | See §6 |
-| Description | Full TC template: related Story, ROI, Gherkin or notes, Variables, Preconditions (`ado-field-mapping.md` §3) | |
-| State (`System.State`) | Lifecycle: `Design`, `Ready`, `Closed` (§5) | `Ready` |
-| Automation status (`Microsoft.VSTS.TCM.AutomationStatus`) | `Not Automated`, `Planned`, `Automated` (§5) | `Planned` |
+| Steps (`[TMS_TOOL] case write` `steps`) | Manual steps and expected results | See §6 |
+| Description | Full TC template: related Story, ROI, Gherkin or notes, Variables, Preconditions (`field-mapping.md` §3) | |
+| State (`the lifecycle state`) | Lifecycle: `Design`, `Ready`, `Closed` (§5) | `Ready` |
+| Automation status (`the automation status`) | `Not Automated`, `Planned`, `Automated` (§5) | `Planned` |
 | Priority (`Microsoft.VSTS.Common.Priority`) | 1 to 4 | `1` |
-| Tags (`System.Tags`) | Classification tags (§8) | `regression; smoke; e2e` |
+| Tags (`the tag or label field`) | Classification tags (§8) | `regression; smoke; e2e` |
 | Area path (`System.AreaPath`) | Affected product module, mandatory | `Bunkai\Payments` |
 | Iteration path (`System.IterationPath`) | The Story's iteration | `Bunkai\Sprint 30` |
-| Tested story (`tests` link) | Coverage edge to the Story (or the coverage Tech Story), written with `testsWorkItemId` at create | `12345` |
+| Tested story (`tests` link) | Coverage edge to the Story (or the coverage Tech Story), written with the coverage edge at create | `12345` |
 | Suite membership | Member of the Story's ATS | `ATS: 12345: ...` |
 
 ### Conditional
@@ -160,7 +160,7 @@ These are two independent things with two independent lifecycles. Mixing them is
 What this means for reporting:
 
 - "TC is `Automated`" (lifecycle) is compatible with "last CI run `Failed`" (result): the TC is live in CI, but its last run failed.
-- The MCP cannot create a Test Run or record a Test Result (`../../agentic-qa-core/references/ado-mcp-integration.md` §7). A result produced outside CI is a structured comment on the Test Case, and the native Test Runs come from the CI pipeline's JUnit publishing, read back with `testplan_show_test_results_from_build_id`.
+- Results are recorded in the terms of the selected provider (`../../agentic-qa-core/references/<provider>/test-management.md` §5): where the tool cannot create a Test Run, a result produced outside CI is a recorded entry on the Test Case and native Test Runs come from the CI pipeline's publish; where it can, the results import writes them.
 - A TC in `Design` never has a result, because it has not been executed yet.
 - When a skill says "Test Status: NOT RUN / PASSED / FAILED", it means the latest result comment on the Test Case.
 
@@ -168,7 +168,7 @@ What this means for reporting:
 
 ## 5. Lifecycle
 
-> Source of truth: the Test Case work item type of your process template. Read its states and fields with `wit_work_item` action `get_type` before writing one, and never write a state or field from memory. The lifecycle names below are the methodology's; this table maps each to Azure DevOps state, automation status and tag.
+> Source of truth: the Test Case work item type of your process template. Read its states and fields with `[ISSUE_TRACKER_TOOL]` action `get_type` before writing one, and never write a state or field from memory. The lifecycle names below are the methodology's; this table maps each to the tracker state, automation status and tag.
 
 ### The full lifecycle
 
@@ -182,7 +182,7 @@ Any stage -> Deprecated (feature removed)  -- recover --> Draft
 
 ### Stage mapping
 
-| Stage | `System.State` | `Microsoft.VSTS.TCM.AutomationStatus` | Tags added |
+| Stage | `the lifecycle state` | `the automation status` | Tags added |
 |-------|----------------|-------------------------------------|------------|
 | Draft | Design | Not Automated | none |
 | In Design | Design | Not Automated | none |
@@ -194,7 +194,7 @@ Any stage -> Deprecated (feature removed)  -- recover --> Draft
 | Automated | Ready | Automated | `automated` (`automation-candidate`, `in-automation` and `pr-open` removed); `Microsoft.VSTS.TCM.AutomatedTestName` set to the spec file and test title |
 | Deprecated | Closed | unchanged | `deprecated` |
 
-A TC moves with `wit_work_item_write` action `update` (`id`, `fields`). Tags are one semicolon-separated field (`System.Tags`): read it first, change only your tag, write the whole value back.
+A TC moves with `[ISSUE_TRACKER_TOOL] update` action `update` (`id`, `fields`). Tags are one semicolon-separated field (`the tag or label field`): read it first, change only your tag, write the whole value back.
 
 ### Stage definitions
 
@@ -376,7 +376,7 @@ Every TC with variables includes a table explaining how to obtain each one:
 
 ## 8. Tags and classification
 
-Tags are the `System.Tags` field of the Test Case.
+Tags are the `the tag or label field` field of the Test Case.
 
 ### Required (scope, at least one)
 
@@ -484,7 +484,7 @@ Verdict signed: <person>, <where>, <YYYY-MM-DD>
 
 How the signature is collected follows `AGENTS.md` §2: a batch of verdicts to react to point by point goes in the `mkd` decision deck, a single verdict through the question tool. Only an attended session writes the line. A subagent, a fleet worker or a routine lists the verdicts as pending in its report, and the session talking to the person collects them.
 
-`/test-automation`'s TC source gate reads this line from the Test Case's comments (`wit_work_item` action `list_comments`) and counts it only when the comment's created and modified timestamps both predate the automation run, so a signature cannot be written and used inside the same run.
+`/test-automation`'s TC source gate reads this line from the Test Case's comments (`[ISSUE_TRACKER_TOOL]` action `list_comments`) and counts it only when the comment's created and modified timestamps both predate the automation run, so a signature cannot be written and used inside the same run.
 
 #### The sign-only pass
 
@@ -493,7 +493,7 @@ This pass is for a Candidate (or Manual) TC whose verdict is recorded but unsign
 1. Show the person each TC with its recorded ROI comment (factors, score, verdict), as a batch in the `mkd` deck or one by one through the question tool.
 2. For each verdict the person confirms, add a new comment on the TC: the recorded `ROI:` line copied unchanged, then `Verdict signed:` with a checkable `<where>`. Leave the old comment unedited, since an edit moves its `updated` timestamp and hides what was recorded.
 3. A verdict the person changes is not a sign-only case: run Prioritize for that TC.
-4. Read each comment back through `wit_work_item` action `list_comments` (Critical Rule #16).
+4. Read each comment back through `[ISSUE_TRACKER_TOOL]` action `list_comments` (Critical Rule #16).
 
 The gate reads the latest comment that carries `Verdict signed:`.
 
@@ -526,10 +526,10 @@ Phase 0 fails -> Deferred. Phase 0 passes -> apply ROI.
 ### Marking a Candidate in the TMS
 
 ```
-wit_work_item_write action=update id={TC_ID}
-  fields: Microsoft.VSTS.TCM.AutomationStatus = Planned
-          System.Tags = <existing tags>; automation-candidate
-wit_work_item_comment_write action=add workItemId={TC_ID} format=Markdown
+[ISSUE_TRACKER_TOOL] update action=update id={TC_ID}
+  fields: the automation status = Planned
+          the tag or label field = <existing tags>; automation-candidate
+[ISSUE_TRACKER_TOOL] comment write action=add workItemId={TC_ID} format=Markdown
   text: "ROI assessment: Frequency=4, Impact=5, Stability=4, Effort=2, Dependencies=1. ROI=4.0. Prior bug: #7044. High-frequency critical path, low effort to automate."
 ```
 
@@ -595,8 +595,8 @@ When 3+ independent factors each have multiple values (browser × locale × plan
 
 | Link | Type | When |
 |------|------|------|
-| User Story | `tests` (TC to Story), written with `testsWorkItemId` at create | Always. This is the coverage edge. |
-| ATS suite | Membership (`testplan_test_suite_write` action `add_test_cases`) | Always. The ATS holds all the Story's TCs |
+| User Story | `tests` (TC to Story), written with the coverage edge at create | Always. This is the coverage edge. |
+| ATS suite | Membership (`[TMS_TOOL] membership write` action `add_test_cases`) | Always. The ATS holds all the Story's TCs |
 | Acceptance Criterion | Reference in the Description and in the ATP's AC-to-TC matrix | Always |
 | Bug (if blocked) | `related` link plus a `blocked by #id` line in the result comment | When a bug prevents execution |
 
@@ -604,14 +604,14 @@ The ATP and the ATR are comments on the Story and hold the AC-to-TC matrix and t
 
 ### Test repository
 
-The permanent test repository is the project's Test Plan (`AZURE_DEVOPS_TEST_PLAN_ID`) with one ATS suite per Story and one RTP suite for the promoted regression set. Resolve the plan before creating a TC:
+The permanent test repository is the project's Test Plan (the project's plan or container) with one ATS suite per Story and one RTP suite for the promoted regression set. Resolve the plan before creating a TC:
 
 ```
-testplan action=list_plans project={AZURE_DEVOPS_PROJECT}
-testplan action=list_suites project=... planId={plan id}
+[TMS_TOOL] action=list_plans project={the project}
+[TMS_TOOL] action=list_suites project=... planId={plan id}
 ```
 
-If no plan exists, ask the user before creating one (`testplan_test_plan_write` action `create`). A supervised worker leaves the creation to its conductor, and a routine with nobody present creates it only when the delegating brief covers it, otherwise reports the missing plan and stops (`../../agentic-qa-core/references/decision-protocol.md`).
+If no plan exists, ask the user before creating one (`[TMS_TOOL] plan write` action `create`). A supervised worker leaves the creation to its conductor, and a routine with nobody present creates it only when the delegating brief covers it, otherwise reports the missing plan and stops (`../../agentic-qa-core/references/decision-protocol.md`).
 
 Typical structure:
 
@@ -633,7 +633,7 @@ Automated results become native Test Runs only through the CI pipeline, and only
 2. REPORT  — JUnit XML plus reports/atc_results.json
 3. PUBLISH — the pipeline publishes the JUnit file (native Test Run; the MCP cannot create one)
 4. RECORD  — test:sync writes a structured result comment (+ optional evidence) on each Test Case work item, through the MCP
-5. NOTIFY  — the team sees the Test Run in Azure DevOps and the comment on the Test Case
+5. NOTIFY  — the team sees the Test Run in the tracker and the comment on the Test Case
 ```
 
 ### Rules
@@ -647,9 +647,9 @@ Automated results become native Test Runs only through the CI pipeline, and only
 ### Pseudocode
 
 ```
-testplan_show_test_results_from_build_id project=... buildid={CI build id}     # read the native Test Run summary (read only)
+[TMS_TOOL] build-results read project=... buildid={CI build id}     # read the native Test Run summary (read only)
 
-wit_work_item_comment_write action=add workItemId={TC_ID} format=Markdown      # the result record per Test Case
+[ISSUE_TRACKER_TOOL] comment write action=add workItemId={TC_ID} format=Markdown      # the result record per Test Case
   text: "## Test Result: PASSED
          - Environment: staging
          - Run: <CI build link>
@@ -686,15 +686,15 @@ Each item below breaks a rule stated earlier in this file:
 
 ---
 
-## 14. Reference implementation: Azure DevOps Test Plans
+## 14. Reference implementation: the tracker Test Plans
 
-| Convention | Azure DevOps implementation |
+| Convention | the tracker implementation |
 |------------|-----------------------------|
 | TC id | Work item id (integer) |
 | TC type | `Test Case` work item |
-| Lifecycle | `System.State` + `Microsoft.VSTS.TCM.AutomationStatus` + tags |
-| Test repository | The Test Plan `AZURE_DEVOPS_TEST_PLAN_ID` and its suites |
+| Lifecycle | `the lifecycle state` + `the automation status` + tags |
+| Test repository | The Test Plan the project's plan or container and its suites |
 | Execution results | CI JUnit publish (native Test Run) + structured comment on the Test Case |
-| Tooling | MCP server `azure-devops`, tools `wit_*` and `testplan_*` |
+| Tooling | the selected provider's tool, resolved through `[ISSUE_TRACKER_TOOL]` and `[TMS_TOOL]` (`../../agentic-qa-core/references/<provider>/integration.md` §3) |
 
 Other TMS tools apply the same naming, tagging, lifecycle and ROI conventions; only the underlying object types differ.

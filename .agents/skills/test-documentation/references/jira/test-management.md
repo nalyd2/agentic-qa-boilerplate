@@ -4,11 +4,11 @@ How to create and maintain Test, ATP and ATR artifacts in Jira, with and without
 
 ### Related references
 
-- `xray-platform.md`: the Xray concepts (issue types, RTM, data flow, API). Load it in Modality jira-xray when you need the what of Xray.
-- `jira-setup.md`: the one-time Jira and Xray project configuration checklist (issue types, custom fields, workflows, API access). Load it before the first skill run on a new project.
-- `tms-architecture.md` §Container per modality: which issue type ATP, ATR and TC map to in each modality.
-- `tms-conventions.md` §IQL: the Test Status (workflow) versus Execution Status (run) distinction.
-- `../../agentic-qa-core/references/jira-publishing-gotchas.md`: the ADF rich-text publishing gotchas (the `md-to-adf` mark collision and the MCP batched custom-field rejection, both of which fail silently with HTTP 400). Read it before publishing any Test, ATP or ATR body to a Jira rich-text field.
+- `./xray-platform.md`: the Xray concepts (issue types, RTM, data flow, API). Load it in Modality jira-xray when you need the what of Xray.
+- `../jira-setup.md`: the one-time Jira and Xray project configuration checklist (issue types, custom fields, workflows, API access). Load it before the first skill run on a new project.
+- `../tms-architecture.md` §Container per modality: which issue type ATP, ATR and TC map to in each modality.
+- `../tms-conventions.md` §IQL: the Test Status (workflow) versus Execution Status (run) distinction.
+- `../../../agentic-qa-core/references/jira/publishing-gotchas.md`: the ADF rich-text publishing gotchas (the `md-to-adf` mark collision and the MCP batched custom-field rejection, both of which fail silently with HTTP 400). Read it before publishing any Test, ATP or ATR body to a Jira rich-text field.
 
 ### Tool tags used here
 
@@ -117,7 +117,7 @@ Create a `Test` issue type in the Jira project with the fields below. This is ad
 |-------|------|---------|
 | Summary | Text | TC title per naming convention. |
 | Description | Long text (rich text) | Full TC documentation (Gherkin or steps + metadata). |
-| Test Status | Select list | The options that `test_status.options` in `.agents/jira-required.yaml` declares (Execution Status, per `tms-conventions.md` §IQL); the workflow status lives on the Test's own workflow (`.agents/jira-workflows.json` `work_types.test_case`). |
+| Test Status | Select list | The options that `test_status.options` in `.agents/jira-required.yaml` declares (Execution Status, per `../tms-conventions.md` §IQL); the workflow status lives on the Test's own workflow (`.agents/jira-workflows.json` `work_types.test_case`). |
 | Automation Candidate | Checkbox | Redundant with labels but easier to filter in JQL. |
 | Priority | Select list | `Critical`, `High`, `Medium`, `Low`. |
 | Labels | Multi-select | `regression`, `smoke`, `e2e`, `integration`, `automation-candidate`, `manual-only`, etc. |
@@ -175,7 +175,7 @@ The TC naming convention is identical in every modality. The prefix is always th
 
 The prefix never changes with mode. Membership in the Story's ATS is a TC→ATS issue link in both modalities, plus Xray-internal membership under Modality jira-xray (managed via `/xray-cli` add-to-set, read via `bun xray test enrich`). It is NEVER in the TC title, which keeps JQL by Story key reliable across the whole project.
 
-Related names follow the planning-ladder grammar `{ACRONYM}: {scope-id}: {descriptor}` (full table: `tms-conventions.md` §3):
+Related names follow the planning-ladder grammar `{ACRONYM}: {scope-id}: {descriptor}` (full table: `../tms-conventions.md` §3):
 
 | Entity | Jira work type | Pattern | Example |
 |--------|----------------|---------|---------|
@@ -232,7 +232,7 @@ Rules:
 
 ## 7. Description template (full TC documentation)
 
-The Description carries the whole TC in Jira Native mode, and it is still worth filling in Xray mode because Xray's Steps field is minimal. Paste it after the Test is created, with `[ISSUE_TRACKER_TOOL] Update Issue`. Format it per `../../acli/references/adf-authoring-style.md`: a table for the step-to-expected grid (more scannable than bullets), nested lists for multi-level preconditions, and a panel for a critical assumption. Add richness where it helps the reader, not as decoration.
+The Description carries the whole TC in Jira Native mode, and it is still worth filling in Xray mode because Xray's Steps field is minimal. Paste it after the Test is created, with `[ISSUE_TRACKER_TOOL] Update Issue`. Format it per `../../../acli/references/adf-authoring-style.md`: a table for the step-to-expected grid (more scannable than bullets), nested lists for multi-level preconditions, and a panel for a critical assumption. Add richness where it helps the reader, not as decoration.
 
 ```
 ## Related Story
@@ -240,7 +240,7 @@ The Description carries the whole TC in Jira Native mode, and it is still worth 
 
 ## Priority / ROI
 - Priority: {Critical|High|Medium|Low}
-- ROI score: {number} (Frequency x Impact x Stability / Effort x Dependencies / 10, the `/ 10` normalization; see `tms-conventions.md` §9)
+- ROI score: {number} (Frequency x Impact x Stability / Effort x Dependencies / 10, the `/ 10` normalization; see `../tms-conventions.md` §9)
 - Outcome: {Candidate|Manual|Deferred}
 
 ## Prior bugs covered
@@ -311,7 +311,7 @@ Notes:
 
 ## 8. Creating a TC: pseudocode by mode
 
-Parenting and components (binding, from `../../agentic-qa-core/references/defect-management-doctrine.md`). In both modalities every created `Test` (TC) parents to the QA Test Repository process epic, found or created by `qa.qa_epics.test_repository_epic.name` ("QA Test Repository"). Never parent it to a product or dev epic and never leave it unparented (Part 4). Its `components` field is mandatory and names the affected product module (Part 3).
+Parenting and components (binding, from `../../../agentic-qa-core/references/defect-management-doctrine.md`). In both modalities every created `Test` (TC) parents to the QA Test Repository process epic, found or created by `qa.qa_epics.test_repository_epic.name` ("QA Test Repository"). Never parent it to a product or dev epic and never leave it unparented (Part 4). Its `components` field is mandatory and names the affected product module (Part 3).
 
 The three-axis model splits the work: the parent says only which QA bucket, `components` carries the product area, and Story coverage travels on the link graph, never on the parent. That graph is the ATS→Story `is tested by` link (the coverage-panel link), with membership Xray-internal under jira-xray and TC→ATS links under jira-native. A direct TC→Story `is tested by` is the cascade's last resort, for setups with no ATS. The `epic:` / `REGRESSION_EPIC_KEY` in the blocks below resolves to the QA Test Repository epic.
 

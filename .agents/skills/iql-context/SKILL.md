@@ -77,7 +77,7 @@ Each row states one invariant and cites where it comes from. "web" is the anchor
 | Internal cycles | TMLC and TALC are pedagogical names mapped onto the stages; SDC (Story) and BLC (Bug) are the real state machines; PLC is declared empty | `#ciclos` | none by name: `references/phases-steps-cycles.md`; state machines read with `wit_work_item` action `get_type` |
 | Autonomy and verifier | a 0-5 scale per stage; a separate verifier where the stage says so | `#stages` | `agentic-qa-core/references/stage-gates.md` §"Autonomy scale (CSA 0-5)", §"Contract table" |
 | The human decides | agent executes, evidence proves, the human owns the decision; dense or batched decisions go to the `mkd` deck | `#principios` | `agentic-qa-core/references/decision-elicitation-doctrine.md`; `AGENTS.md` §2 |
-| Workflows per work item type | state NAMES come from the live work item type (`wit_work_item` action `get_type`), which wins over any SKILL.md | `#jira`, `/diagramas/jira-user-story`, `/diagramas/jira-test` (site anchors) | `agentic-qa-core/references/artifact-lifecycle.md` §1.0; `agentic-qa-core/references/ado-mcp-integration.md` §3 |
+| Workflows per work item type | state NAMES come from the live work item type (`wit_work_item` action `get_type`), which wins over any SKILL.md | `#jira`, `/diagramas/jira-user-story`, `/diagramas/jira-test` (site anchors) | `agentic-qa-core/references/artifact-lifecycle.md` §1.0; `agentic-qa-core/references/azure-devops/integration.md` §3 |
 | Trifuerza | UI · API · DB, the exploration model of Execution, run AFTER the smoke; surfaces chosen by triage, veto and risk score | `#trifuerza` | `.agents/skills/sprint-testing/SKILL.md`; `agentic-qa-core/references/preflight-gate.md` §5 |
 | Analyst + Automation Engineer | two roles, asynchronous and parallel; the TMLC → TALC seam is the I of Integrated | `#ciclos`, `#principios` | none: `references/agentic-contract.md` |
 | The thirteen invariants | `choreography` … `loop-not-sequence`, each with a slug | `#principios` | partial: `references/principles.md` maps each to its repo twin |
@@ -98,7 +98,7 @@ Each row states one invariant and cites where it comes from. "web" is the anchor
 
 - The product under test (entities, endpoints, infra, personas): `.context/` maps and the project's own `<aspect>-context` skills (`project-context` mode `context-skill`).
 - Any procedure, meaning what a stage does step by step: the owning workflow skill.
-- Azure DevOps content and state names: the work items themselves, read with the MCP (`agentic-qa-core/references/ado-mcp-integration.md`); `.context/PBI/` holds local notes only.
+- Azure DevOps content and state names: the work items themselves, read with the MCP (`agentic-qa-core/references/azure-devops/integration.md`); `.context/PBI/` holds local notes only.
 - A test-architecture decision: `.context/ADR/`.
 
 ## How a project adapts it (two seams, the body stays synced)

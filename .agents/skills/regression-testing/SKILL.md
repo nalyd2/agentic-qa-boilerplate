@@ -58,7 +58,7 @@ This skill takes a CI suite from trigger to release decision: it runs the suite,
 - `agentic-qa-core/references/defect-management-doctrine.md`: the authority for classifying (Bug / Defect / Improvement), the mandatory field matrix, QA-Assignee ownership and the QA process epic. Read it before filing a confirmed regression in Azure DevOps (Phase 3).
 - The RTP (Regression Test Plan): the Test Suite titled `RTP: {PROJECT|module}: Regression Test Plan` (`testplan` action `list_suites`; its members are the promoted `regression-candidate` Test Cases, `testplan` action `list_cases`). `/test-documentation` produces it; this skill neither creates nor writes into it.
 - The RTR (`## RTR: <<SCOPE_ID>>: Regression Testing`, a comment on the QA Master Test Plan Epic): written in Phase 1 before the trigger, finalized in Phase 3 after the verdict. One per verdict; Phase 1 covers its fields. The ladder grammar: `agentic-qa-core/references/planning-ladder.md`.
-- `agentic-qa-core/references/ado-mcp-integration.md`: the one place that says which Azure DevOps MCP tool and `action` each call uses, and what the server cannot do (§7). Read it before the first call.
+- `agentic-qa-core/references/azure-devops/integration.md`: the one place that says which Azure DevOps MCP tool and `action` each call uses, and what the server cannot do (§7). Read it before the first call.
 - `agentic-qa-core/references/artifact-lifecycle.md`: the authority for artifact states and ownership. Every work item this skill creates carries the QA assignee = self. Read it before changing the state of any work item.
 
 ---
@@ -609,7 +609,7 @@ On a NO-GO with regressions still being filed as issues, archive waits until iss
 - Setting up Allure locally for the first time, or the user asks whether Allure is up to date: run the §Allure version-currency check under §Local reporting.
 - Classifying a borderline failure (REGRESSION vs FLAKY vs ENVIRONMENT): read `references/failure-classification.md`.
 - Handing a run to a person as one small file (attach to a chat, publish as an artifact, "one-shot report"): read `references/oneshot-report.md`.
-- TMS result sync (`bun run test:sync`, the Azure DevOps MCP, its limitation on Test Runs): read `references/ci-cd-integration.md` §4, `test-automation/references/ci-integration.md` and `agentic-qa-core/references/ado-mcp-integration.md` §7.
+- TMS result sync (`bun run test:sync`, the Azure DevOps MCP, its limitation on Test Runs): read `references/ci-cd-integration.md` §4, `test-automation/references/ci-integration.md` and `agentic-qa-core/references/azure-devops/integration.md` §7.
 - Downloading traces or screenshots for a failure: use `[AUTOMATION_TOOL]` per AGENTS.md Tool Resolution, and load `/playwright-cli` for Playwright trace inspection.
 - The session contract (Phase 0 resume, plan.md/progress.md schemas, archive policy, Engram per-phase checkpoint, RUN_ID re-attach mechanism): read `../agentic-qa-core/references/session-management.md`. This skill produces `session/regression-testing/<scope>/...` topic keys.
 

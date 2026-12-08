@@ -2,13 +2,13 @@
 
 > **Subagent context**: this file is part of the "Context docs" briefing component for the Stage 1 Planning subagent (see `sprint-testing/SKILL.md` §Subagent Dispatch Strategy and `sprint-orchestration.md` §"Briefing 2 — Stage 1 Planning subagent").
 
-Stage 1 Planning for a single work item inside a sprint. The ATP is authored in-session and lives as a structured comment on the Story, headed `## Acceptance Test Plan (ATP)`: written with `wit_work_item_comment_write` (`format: Markdown`) and read back with `wit_work_item` action `list_comments`. Azure DevOps is the source of truth and there is no synced copy on disk to read or write. The container model (comments for ATP and ATR, a suite for the ATS, `Test Case` work items for the TCs) is `test-documentation/references/ado-test-management.md` §2.
+Stage 1 Planning for a single work item inside a sprint. The ATP is authored in-session and lives as a structured comment on the Story, headed `## Acceptance Test Plan (ATP)`: written with a `[ISSUE_TRACKER_TOOL]` comment write (`format: Markdown`) and read back with `[ISSUE_TRACKER_TOOL]` action `list_comments`. the tracker is the source of truth and there is no synced copy on disk to read or write. The container model (comments for ATP and ATR, a suite for the ATS, `Test Case` work items for the TCs) is `test-documentation/references/<provider>/test-management.md` §2.
 
 This reference covers **manual and exploratory in-sprint testing per work item (Stage 1 planning)**. Its output is **TC outlines** (names plus a one-line precondition and expected result), not the persistent regression TC set. What happens to the outlines follows `sprint-testing/SKILL.md` §"TC creation timing": Stage 1 **creates** `Test Case` work items for the outlines this sprint (per `testing.tc_creation_stage`), each with its `tests` edge to the Story and added to the Story's ATS suite, and **records the execution** as result comments on them; Stage 4 promotes the regression-worthy ones into the Regression Test Plan suite. ROI scores and Candidate/Manual/Deferred belong to `test-documentation` (Stage 4), automation `spec.md` to `test-automation/references/planning-playbook.md`, and bug reports to `reporting-templates.md` (pass 5c).
 
 For feature or multi-story scope see `feature-test-planning.md`.
 
-> **Before publishing the ATP body**, read `../../agentic-qa-core/references/ado-publishing-gotchas.md`. Comments take Markdown (`format: Markdown`), while `System.Description` and the acceptance criteria field are HTML fields that store Markdown as literal characters. Put the ATP in the comment and read the first write back before bulk-writing.
+> **Before publishing the ATP body**, read `../../agentic-qa-core/references/<provider>/publishing-gotchas.md`. Comments take Markdown (`format: Markdown`), while `the description field` and the acceptance criteria field are HTML fields that store Markdown as literal characters. Put the ATP in the comment and read the first write back before bulk-writing.
 > **Format for readability**: ATP test steps read best as a table (step, expected), and a shared precondition fits a short lead-in line. A scenario that must be Gherkin keeps its fenced block.
 
 ---
@@ -90,15 +90,15 @@ The phases below (0-8) are the concrete implementation of this pipeline for a si
 
 Read every item before planning. If a project-wide context file is missing, stop and hand off to `project-discovery`.
 
-> **Prerequisite**: load `../../agentic-qa-core/references/ado-mcp-integration.md` before any `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]` call. Skip the load if Session Start §0.1 in `SKILL.md` already did.
+> **Prerequisite**: load `../../agentic-qa-core/references/<provider>/integration.md` before any `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]` call. Skip the load if Session Start §0.1 in `SKILL.md` already did.
 
 | Input | Source |
 |-------|--------|
-| Work item (title, description, ACs, priority, comments) | `wit_work_item` action `get` (`id`, `expand: relations`, `fields`: `System.Title`, `System.Description`, `Microsoft.VSTS.Common.AcceptanceCriteria`, `System.Tags`, `System.AreaPath`, `System.IterationPath`), then `list_comments`. The id is the plain integer from `{STORY_PATH}/context.md` or the invocation. |
+| Work item (title, description, ACs, priority, comments) | `[ISSUE_TRACKER_TOOL]` action `get` (`id`, `expand: relations`, `fields`: `System.Title`, `the description field`, `the acceptance-criteria field`, `the tag or label field`, `the product-area field`, `the iteration field`), then `list_comments`. The id is the plain integer from `{STORY_PATH}/context.md` or the invocation. |
 | Team Discussion | The work item's comments (`list_comments`): extract decisions, tech notes, edge cases (see `session-entry-points.md`) |
-| Parent epic + feature plan | The `## Feature Test Plan (FTP)` comment on the parent Epic if it exists (`wit_work_item` `list_comments` on the Epic id) |
-| Project-wide context | `bun run context:map business-data-context` / `business-e2e-context` / `business-api-context` (per touched level; `--section <id>` for one entity, journey or endpoint group), the Master Test Plan (the `QA Master Test Plan` Epic description, `wit_work_item` `get`) |
-| Module context | The `## Module Context (QA)` section of the owning Epic's description (`wit_work_item` `get`) |
+| Parent epic + feature plan | The `## Feature Test Plan (FTP)` comment on the parent Epic if it exists (`[ISSUE_TRACKER_TOOL]` `list_comments` on the Epic id) |
+| Project-wide context | `bun run context:map business-data-context` / `business-e2e-context` / `business-api-context` (per touched level; `--section <id>` for one entity, journey or endpoint group), the Master Test Plan (the `QA Master Test Plan` Epic description, `[ISSUE_TRACKER_TOOL]` `get`) |
+| Module context | The `## Module Context (QA)` section of the owning Epic's description (`[ISSUE_TRACKER_TOOL]` `get`) |
 | Code | `{{BACKEND_REPO}}/{{BACKEND_ENTRY}}` + `{{FRONTEND_REPO}}/{{FRONTEND_ENTRY}}` (targeted reads only) |
 | Test data candidates | `[DB_TOOL]` on `{{DB_MCP}}` |
 | Architecture + API contracts (if generated) | `bun run context:map infra-context --section architecture` + its `nfr-*` sections; functional specs from the `business-e2e-context` `feature-*` sections; API contract from `api/openapi-types.ts` (types) + the `business-api-context` map (business) |
@@ -118,7 +118,7 @@ Read every item before planning. If a project-wide context file is missing, stop
 
 Also:
 - Write the ATP body as the Story's `## Acceptance Test Plan (ATP)` comment through `[ISSUE_TRACKER_TOOL]`, and append the refined AC section to the Story (the acceptance criteria field, or the QA refinements comment).
-- Read the comment back (`list_comments`) to confirm it landed and renders. There is no local ATP file: Azure DevOps holds the only copy, and nothing is saved under `.context/PBI/` for it.
+- Read the comment back (`list_comments`) to confirm it landed and renders. There is no local ATP file: the tracker holds the only copy, and nothing is saved under `.context/PBI/` for it.
 
 ---
 
@@ -134,23 +134,23 @@ This gate is **fail-closed** (`agentic-qa-core/references/orchestration-doctrine
 
 | Condition | Evidence to cite | When it is missing or doubtful |
 |---|---|---|
-| The Story carries the tag `shift-left-reviewed` AND a dated `shift-left-{YYYY-MM-DD}` tag | `System.Tags` of the Story (`wit_work_item` `get`) | no Shift-Left pass: normal in-sprint flow, go to §0.1 |
+| The Story carries the tag `shift-left-reviewed` AND a dated `shift-left-{YYYY-MM-DD}` tag | `the tag or label field` of the Story (`[ISSUE_TRACKER_TOOL]` `get`) | no Shift-Left pass: normal in-sprint flow, go to §0.1 |
 | The dated tag is less than 30 days old | the date parsed from that tag against the run date | full flow |
-| A pre-sprint ATP body exists in Azure DevOps | `wit_work_item` action `list_comments` on the Story returns a `## Acceptance Test Plan (ATP)` comment carrying an ATP body (refined ACs, outline names) | full flow. A tag with no body is a marker, not evidence |
+| A pre-sprint ATP body exists in the tracker | `[ISSUE_TRACKER_TOOL]` action `list_comments` on the Story returns a `## Acceptance Test Plan (ATP)` comment carrying an ATP body (refined ACs, outline names) | full flow. A tag with no body is a marker, not evidence |
 | The refined ACs still match the current Story description | the comparison done in the validation step below | full flow |
 
 Only `/shift-left-testing` produces this evidence. Stage 1 never adds the Shift-Left tags and never writes the ATP comment before this check, so it cannot open its own gate.
 
 Short-circuit mode action:
 
-- READ the ATP body cited above, the `## Acceptance Test Plan (ATP)` comment on the Story, through the `list_comments` call just made so it reflects Azure DevOps.
+- READ the ATP body cited above, the `## Acceptance Test Plan (ATP)` comment on the Story, through the `list_comments` call just made so it reflects the tracker.
 
-  > **Read the published ATP comment, never a local scratch file.** Shift-Left published its refinement as the `## Acceptance Test Plan (ATP)` comment on the Story (pre-sprint the ATP lives ONLY there: no suite and no Test Case exist yet, and the suite and the TCs are born in THIS stage). A local staging file under a gitignored path (such as `shift-left-refinement.md`) does not exist in a fresh session or on a teammate's machine, and a short-circuit that reads it silently degrades to a full re-run. Azure DevOps is the only copy every session can reach.
+  > **Read the published ATP comment, never a local scratch file.** Shift-Left published its refinement as the `## Acceptance Test Plan (ATP)` comment on the Story (pre-sprint the ATP lives ONLY there: no suite and no Test Case exist yet, and the suite and the TCs are born in THIS stage). A local staging file under a gitignored path (such as `shift-left-refinement.md`) does not exist in a fresh session or on a teammate's machine, and a short-circuit that reads it silently degrades to a full re-run. the tracker is the only copy every session can reach.
 
 - VALIDATE: do the refined ACs still match the current Story description? If yes, **SKIP Phases 1, 2, 3** of this reference, since they were done pre-sprint.
 - Continue from Phase 4 (Test Design, outlines), this time WITH parametrization tables, per-outline test-data JSON and numbered test steps. The pre-sprint draft outlined the names only; this Phase 4 fills in the executable detail.
 - Also continue with Phase 5 (test-data generation strategy and Faker recipes), which was skipped pre-sprint too.
-- The ATP authored here is a SUPERSET of the pre-sprint body. Refine the SAME comment in place when the acting user wrote it (`wit_work_item_comment_write` action `update`, `commentId`); otherwise add a new ATP comment that names the earlier one by id as superseded. There is one ATP per Story: the in-sprint version supersedes the pre-sprint one, and the `shift-left-{YYYY-MM-DD}` tag records when the early pass happened.
+- The ATP authored here is a SUPERSET of the pre-sprint body. Refine the SAME comment in place when the acting user wrote it (a `[ISSUE_TRACKER_TOOL]` comment write action `update`, `commentId`); otherwise add a new ATP comment that names the earlier one by id as superseded. There is one ATP per Story: the in-sprint version supersedes the pre-sprint one, and the `shift-left-{YYYY-MM-DD}` tag records when the early pass happened.
 
 If any row of the table fails, or its evidence cannot be cited (refined ACs no longer match the current Story, the dated tag is 30 days old or more, no ATP comment found), fall through to the standard Phase 0 below and run veto, risk and Phases 1-3 again. Re-running costs less than acting on stale or missing refinement.
 
@@ -192,7 +192,7 @@ For each AC, assess whether the test data is obtainable in staging. Classify wit
 |----|--------------|-------------|---------|-------|
 | AC1 | {state} | Yes / No | Discover / Modify / Generate | {entity found or blocker} |
 
-A critical precondition with no data path is flagged as a risk in the ATP. When a veto-level AC is blocked on data, escalate to the user before writing outlines (conductor for a supervised worker; in a routine, report the blocker and stop before any outline or Azure DevOps write).
+A critical precondition with no data path is flagged as a risk in the ATP. When a veto-level AC is blocked on data, escalate to the user before writing outlines (conductor for a supervised worker; in a routine, report the blocker and stop before any outline or the tracker write).
 
 ---
 
@@ -310,7 +310,7 @@ Examples:
 
 Names like `Login test`, `Login - error`, `Test the form` and `Negative case` fail, because they omit the behavior or the condition.
 
-**Note:** an outline name carries no prefix. When Stage 1 creates the `Test Case` work item for an outline (`SKILL.md` §"TC creation timing"), the title is the canonical `{US_ID}: TC#: should ...` form, with `{US_ID}` the Story's work item id (a plain integer, never the suite id); Stage 4 re-derives and verifies it on promotion. Suite membership is `testplan_test_suite_write` action `add_test_cases` (`agentic-qa-core/references/traceability-linking.md` §9), never part of the title.
+**Note:** an outline name carries no prefix. When Stage 1 creates the `Test Case` work item for an outline (`SKILL.md` §"TC creation timing"), the title is the canonical `{US_ID}: TC#: should ...` form, with `{US_ID}` the Story's work item id (a plain integer, never the suite id); Stage 4 re-derives and verifies it on promotion. Suite membership is `[TMS_TOOL] membership write` action `add_test_cases` (`agentic-qa-core/references/traceability-linking.md` §9), never part of the title.
 
 ### Outline structure (per scenario)
 
@@ -359,20 +359,20 @@ For each integration point from Phase 1:
 
 ## Phase 6 — Traceability + work item updates
 
-### Update the Story in Azure DevOps
+### Update the Story in the tracker
 
-Append a "QA Refinements (Shift-Left Analysis)" section to the Story: write the refined acceptance criteria into `Microsoft.VSTS.Common.AcceptanceCriteria` (an HTML field) with `wit_work_item_write` action `update`, and post the supporting analysis as a comment (`wit_work_item_comment_write`, `format: Markdown`):
+Append a "QA Refinements (Shift-Left Analysis)" section to the Story: write the refined acceptance criteria into `the acceptance-criteria field` (an HTML field) with `[ISSUE_TRACKER_TOOL] update` action `update`, and post the supporting analysis as a comment (a `[ISSUE_TRACKER_TOOL]` comment write, `format: Markdown`):
 - Refined Acceptance Criteria (Phase 3)
 - Edge Cases Identified (Phase 2)
 - Clarified Business Rules (Phase 2)
 
-Read the first write back to confirm how it renders (`ado-publishing-gotchas.md` Gotcha 1). When the Story type has no acceptance criteria field (`get_type`), the structured comment is the fallback.
+Read the first write back to confirm how it renders (`<provider>/publishing-gotchas.md` Gotcha 1). When the Story type has no acceptance criteria field (`get_type`), the structured comment is the fallback.
 
 ### Create ATP + ATR (comments on the Story, suite and Test Cases for the TCs)
 
-The Azure DevOps setup was resolved in Session Start (§0) and persisted into `test-session-memory.md`. The ATP and ATR are comments, the ATS is a Test Suite and the TCs are `Test Case` work items (`test-documentation/references/ado-test-management.md` §2).
+The the tracker setup was resolved in Session Start (§0) and persisted into `test-session-memory.md`. The ATP and ATR are comments, the ATS is a Test Suite and the TCs are `Test Case` work items (`test-documentation/references/<provider>/test-management.md` §2).
 
-> **Prerequisite**: load `../../agentic-qa-core/references/ado-mcp-integration.md` before executing any block below. Skip if Session Start §0.1 in `SKILL.md` already did.
+> **Prerequisite**: load `../../agentic-qa-core/references/<provider>/integration.md` before executing any block below. Skip if Session Start §0.1 in `SKILL.md` already did.
 
 > **Title grammar (QA planning ladder)**: every Plan, Suite and Run uses `{ACRONYM}: {scope-id}: {descriptor}`, where `{scope-id}` is a plain integer work item id.
 > - **ATP** (Story Test Plan): the `## Acceptance Test Plan (ATP)` comment on the Story, plan title `ATP: {STORY_ID}: {story title}`, e.g. `ATP: 12345: Apply discount at checkout`. Pre-sprint the ATP exists only when `/shift-left-testing` published it; Stage 1 finds-or-creates it and refines it in place.
@@ -382,7 +382,7 @@ The Azure DevOps setup was resolved in Session Start (§0) and persisted into `t
 >
 > Bug-fix verification keeps `ReTest: {BUG_ID}: {summary}` (a structured comment on the Bug and on the repro Test Case). At sprint altitude, `STP: Sprint#{N}: {objective}` is find-or-created at Session Start of the sprint's FIRST work item (SKILL.md §Session Start 0.7) and updated per tested work item; `STR: Sprint#{N}: Regression Testing` is written at sprint close (batch-close recap or `/regression-testing`, whichever arrives first). The ladder has no FTR or PRC rung: an FTR would duplicate the STR, and a Precondition is text in the Test Case description, without a ladder acronym.
 
-> **Comments, not work items**: Azure DevOps has no work item type for a plan or a run record, so the ATP, ATR, STP, FTP, STR and RTR are structured comments (`artifact-lifecycle.md` §1). The STP, STR and RTR live on the **QA Master Test Plan** Epic and the FTP on the feature Epic; the ATP and ATR live on the Story. Nothing links to a comment, so there is no ATP-to-Story or ATR-to-Story edge to create.
+> **Comments, not work items**: the tracker has no work item type for a plan or a run record, so the ATP, ATR, STP, FTP, STR and RTR are structured comments (`artifact-lifecycle.md` §1). The STP, STR and RTR live on the **QA Master Test Plan** Epic and the FTP on the feature Epic; the ATP and ATR live on the Story. Nothing links to a comment, so there is no ATP-to-Story or ATR-to-Story edge to create.
 
 #### Suite-first order (AUTHORITATIVE)
 
@@ -390,42 +390,42 @@ ATS = Test Suite, the Story's coverage backbone (MANDATORY per Story, even with 
 
 ```
 # ① ATS: find-or-create the Story's suite, create every TC with its coverage edge, add them to the suite
-[TMS_TOOL] testplan action=list_suites:                     # match the exact title first
-  project: <AZURE_DEVOPS_PROJECT>
-  planId: <AZURE_DEVOPS_TEST_PLAN_ID>
+[TMS_TOOL] [TMS_TOOL] action=list_suites:                     # match the exact title first
+  project: <the project>
+  planId: <the project's plan or container>
 
-[TMS_TOOL] testplan_test_suite_write action=create:         # only when no suite matched
-  project: <AZURE_DEVOPS_PROJECT>
-  planId: <AZURE_DEVOPS_TEST_PLAN_ID>
+[TMS_TOOL] [TMS_TOOL] membership write action=create:         # only when no suite matched
+  project: <the project>
+  planId: <the project's plan or container>
   parentSuiteId: {plan root suite or the feature suite}
   name: ATS: {US_ID}: {story title}
 
-[TMS_TOOL] testplan_test_case_write action=create:          # ONE per planned outline (SKILL.md §"TC creation timing")
-  project: <AZURE_DEVOPS_PROJECT>
+[TMS_TOOL] [TMS_TOOL] case write action=create:          # ONE per planned outline (SKILL.md §"TC creation timing")
+  project: <the project>
   title: {US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]
   priority: {1-4}
   areaPath: {the Story's area path}
   iterationPath: {the Story's iteration path}
-  testsWorkItemId: {STORY_ID}     # THE coverage edge (type `tests`), written as part of the create
+  the coverage edge: {STORY_ID}     # THE coverage edge (type `tests`), written as part of the create
   steps: [...]                    # Manual format only; a Gherkin TC keeps its scenario in the description
 
-[TMS_TOOL] testplan_test_suite_write action=add_test_cases: # suite membership: organisation, no coverage of its own
-  project: <AZURE_DEVOPS_PROJECT>
-  planId: <AZURE_DEVOPS_TEST_PLAN_ID>
+[TMS_TOOL] [TMS_TOOL] membership write action=add_test_cases: # suite membership: organisation, no coverage of its own
+  project: <the project>
+  planId: <the project's plan or container>
   suiteId: {ATS suite id}
   testCaseIds: [ALL of the Story's TCs]
 
-[ISSUE_TRACKER_TOOL] wit_work_item action=get:              # read each TC back (success describes the call, not the outcome)
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=get:              # read each TC back (success describes the call, not the outcome)
   id: {TC_ID}
   expand: relations               # the `tests` relation to the Story is present
 
 # ② ATP comment (find-or-create)
 #    Pre-sprint the ATP exists only when /shift-left-testing published it as a comment on the Story.
 #    List the comments first; create only if absent, refine in place if it is yours.
-[ISSUE_TRACKER_TOOL] wit_work_item action=list_comments:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=list_comments:
   id: {STORY_ID}                  # look for a comment headed `## Acceptance Test Plan (ATP)`
 
-[ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add | update:   # update needs commentId (the acting user's own comment only)
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add | update:   # update needs commentId (the acting user's own comment only)
   workItemId: {STORY_ID}
   format: Markdown
   text: |
@@ -435,12 +435,12 @@ ATS = Test Suite, the Story's coverage backbone (MANDATORY per Story, even with 
      authored fresh when there is none; the test list derived from the ATS membership}
 
 # ③ + ④ ATR comment: created WITH the Test Environment; test list derived from the ATS
-[TMS_TOOL] testplan action=list_cases:
-  project: <AZURE_DEVOPS_PROJECT>
-  planId: <AZURE_DEVOPS_TEST_PLAN_ID>
+[TMS_TOOL] [TMS_TOOL] action=list_cases:
+  project: <the project>
+  planId: <the project's plan or container>
   suiteId: {ATS suite id}         # the membership the lists derive from
 
-[ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add:
   workItemId: {STORY_ID}
   format: Markdown
   text: |
@@ -451,11 +451,11 @@ ATS = Test Suite, the Story's coverage backbone (MANDATORY per Story, even with 
     - Tests (derived from the ATS membership): {TC ids}
 ```
 
-> Link types are the built-in Azure DevOps names (`tests`, `tested by`, `related`, `predecessor`); verify the direction after each create (`agentic-qa-core/references/traceability-linking.md` §2 link types, §4 directionality + mandatory verification). The results limitation applies from here on: the ATR is a comment, each TC's result is a `## Test Result: ...` comment on the Test Case, and the MCP cannot create a Test Run or record a Test Result (`ado-mcp-integration.md` §7).
+> Link types are the built-in the tracker names (`tests`, `tested by`, `related`, `predecessor`); verify the direction after each create (`agentic-qa-core/references/traceability-linking.md` §2 link types, §4 directionality + mandatory verification). The results limitation applies from here on: the ATR is a comment, each TC's result is a `## Test Result: ...` comment on the Test Case, and the MCP cannot create a Test Run or record a Test Result (`<provider>/integration.md` §7).
 
 ### Action Required for the team
 
-The ATP comment itself is the notification: end it with an Action Required checklist (review ambiguities, answer critical questions, confirm edge-case behavior, validate the parametrization strategy) addressed to the PO, Dev and QA roles by name in the text. Do not use `@name` mentions unless the project convention or the person asked for them: a mention notifies people (`ado-publishing-gotchas.md` Gotcha 4). The comment is an outward Azure DevOps write, so a routine with nobody present posts it only when the delegating brief covers Azure DevOps writes, and otherwise stops before it and reports.
+The ATP comment itself is the notification: end it with an Action Required checklist (review ambiguities, answer critical questions, confirm edge-case behavior, validate the parametrization strategy) addressed to the PO, Dev and QA roles by name in the text. Do not use `@name` mentions unless the project convention or the person asked for them: a mention notifies people (`<provider>/publishing-gotchas.md` Gotcha 4). The comment is an outward the tracker write, so a routine with nobody present posts it only when the delegating brief covers the tracker writes, and otherwise stops before it and reports.
 
 ### Request the preconditions other people owe
 
@@ -476,25 +476,25 @@ Why QA cannot do it: {one line}
 
 3. Note it under each case in `test-session-memory.md` and in the ATP body: `Precondition owed: {what} | from {person} | by {date} | requested {comment link}`.
 
-That comment is the record a later deferral cites (`preflight-gate.md` §3). The comment is an Azure DevOps write of the stage, not a team message. Chat or Slack, a wired provider included, goes out only on the owner's order, one staged message per wave (`shift-right-deferral.md` §2), and never replaces the comment. The routine rules of `agentic-qa-core/references/stage-gates.md` apply:
+That comment is the record a later deferral cites (`preflight-gate.md` §3). The comment is an the tracker write of the stage, not a team message. Chat or Slack, a wired provider included, goes out only on the owner's order, one staged message per wave (`shift-right-deferral.md` §2), and never replaces the comment. The routine rules of `agentic-qa-core/references/stage-gates.md` apply:
 
 | Who runs | Request |
 |---|---|
 | A person is present | post it; ask who owes it when the sources do not say |
 | A supervised worker | post it on its own Story; an unknown name is an `ask` to the conductor |
-| A routine with nobody | post it only when the delegating brief covers Azure DevOps writes; otherwise note `not requested: {why}` under the case and report it |
+| A routine with nobody | post it only when the delegating brief covers the tracker writes; otherwise note `not requested: {why}` under the case and report it |
 
 ### Read back the written artifacts
 
-After the ATP content is in Azure DevOps, read it back and confirm: `wit_work_item` action `list_comments` shows the ATP and ATR comments with their headings and Test Environment line, and `testplan` action `list_cases` shows the ATS membership. A success response describes the call, not the outcome (Critical Rule #16). There is no local cache to materialize.
+After the ATP content is in the tracker, read it back and confirm: `[ISSUE_TRACKER_TOOL]` action `list_comments` shows the ATP and ATR comments with their headings and Test Environment line, and `[TMS_TOOL]` action `list_cases` shows the ATS membership. A success response describes the call, not the outcome (Critical Rule #16). There is no local cache to materialize.
 
 ### Status + ownership check (before the traceability check)
 
-Every work item this phase created carries `assignee` = the authenticated session user (`System.AssignedTo`), set at create time (`agentic-qa-core/references/artifact-lifecycle.md` §2). Suites and comments carry the author the server records. Each artifact leaves Stage 1 in the state below, starting from the one `create` gave it (§1):
+Every work item this phase created carries `assignee` = the authenticated session user (`the assignee field`), set at create time (`agentic-qa-core/references/artifact-lifecycle.md` §2). Suites and comments carry the author the server records. Each artifact leaves Stage 1 in the state below, starting from the one `create` gave it (§1):
 
 | Artifact | Do | Ends Stage 1 at |
 |---|---|---|
-| each sprint `Test Case` | `wit_work_item_write` action `update` on `System.State`: the `draft` moment, then `start_design`, then `ready_to_run` (live state names from `get_type`, `artifact-lifecycle.md` §1.0) | the `ready` moment (area path inherited from the Story, in the ATS) |
+| each sprint `Test Case` | `[ISSUE_TRACKER_TOOL] update` action `update` on `the lifecycle state`: the `draft` moment, then `start_design`, then `ready_to_run` (live state names from `get_type`, `artifact-lifecycle.md` §1.0) | the `ready` moment (area path inherited from the Story, in the ATS) |
 | ATP | none: a comment has no state | the comment is complete at Stage 3 (results are in), not now |
 | ATS | none: a suite has no state | stays as the Story's grouping; its TCs stay at `ready` until `/test-documentation` fills the ROI-dependent fields after the verdict |
 | ATR | none: a comment has no state | the skeleton comment stays open (the run has not happened) |
@@ -503,7 +503,7 @@ On an unmapped state, run the fallback protocol in `agentic-qa-core/references/a
 
 ### Traceability check
 
-After the writes, run the **three-edge check** (`agentic-qa-core/references/traceability-linking.md` §10: read the Test Case relations and the ATS membership back) and verify the suite-first model: **TC↔Story via the `tests` edge for every TC (the coverage link) + ATS membership complete (`testplan` action `list_cases`) + ATP/ATR test lists matching the ATS + the ATP and ATR comments present on the Story**.
+After the writes, run the **three-edge check** (`agentic-qa-core/references/traceability-linking.md` §10: read the Test Case relations and the ATS membership back) and verify the suite-first model: **TC↔Story via the `tests` edge for every TC (the coverage link) + ATS membership complete (`[TMS_TOOL]` action `list_cases`) + ATP/ATR test lists matching the ATS + the ATP and ATR comments present on the Story**.
 
 Traceability reads stay on `[TMS_TOOL]` and `[ISSUE_TRACKER_TOOL]`. A bug gets its repro Test Case only at fix-verification (or no TCs at all when none is created), so "missing TC" warnings on bugs before then are expected.
 
@@ -520,7 +520,7 @@ An executive summary covering:
 - Suggested story improvements (current state → suggested change → benefit)
 - Testing recommendations (pre / during / post implementation)
 - Risks & mitigation (likelihood / impact / which outlines mitigate)
-- What was done (Azure DevOps updates + local files + test coverage totals)
+- What was done (the tracker updates + local files + test coverage totals)
 - Next steps, plus a **BLOCKER** note if PO/Dev answers are required before Dev starts
 
 If risk is HIGH, add an extended-edge-cases callout and recommend a pre-implementation exploratory session.
@@ -529,11 +529,11 @@ If risk is HIGH, add an extended-edge-cases callout and recommend a pre-implemen
 
 ## Phase 8 — No commit
 
-Nothing is committed in this stage. The ATP is canonical in Azure DevOps and no local copy of it exists to commit. The session folder and the local work item folder are gitignored working files; never `git add -f` them.
+Nothing is committed in this stage. The ATP is canonical in the tracker and no local copy of it exists to commit. The session folder and the local work item folder are gitignored working files; never `git add -f` them.
 
 ## Bug Analysis variant
 
-Bugs get ATP + ATR. The ATR is the retest record `ReTest: {BUG_ID}: {summary}`, a structured comment on the Bug (and on the repro Test Case), ALWAYS created with the Test Environment from `active_env`. Plan ONE repro `Test Case` by default: it is created at fix-verification time (Stage 2) with `testplan_test_case_write` action `create` and `testsWorkItemId` = the Bug id (the `tests` edge; bugs are coverable), and executed in the retest with PASSED/FAILED recorded in the `ReTest` comment. Go 1:N only when the bug's scope genuinely covers distinct conditions, and justify it per `agentic-qa-core/references/test-design-doctrine.md`. With no Test Case created in-sprint, the bug itself is the implicit test case, and persistent-Test decisions defer to Stage 4 (golden rule unchanged). Replace Phases 1-4 with:
+Bugs get ATP + ATR. The ATR is the retest record `ReTest: {BUG_ID}: {summary}`, a structured comment on the Bug (and on the repro Test Case), ALWAYS created with the Test Environment from `active_env`. Plan ONE repro `Test Case` by default: it is created at fix-verification time (Stage 2) with `[TMS_TOOL] case write` action `create` and the coverage edge = the Bug id (the `tests` edge; bugs are coverable), and executed in the retest with PASSED/FAILED recorded in the `ReTest` comment. Go 1:N only when the bug's scope genuinely covers distinct conditions, and justify it per `agentic-qa-core/references/test-design-doctrine.md`. With no Test Case created in-sprint, the bug itself is the implicit test case, and persistent-Test decisions defer to Stage 4 (golden rule unchanged). Replace Phases 1-4 with:
 
 - **Reproduction**: exact steps from the bug ticket, expected vs actual
 - **Root cause hypothesis** (from code exploration)
@@ -551,11 +551,11 @@ Keep Phases 5-8 unchanged and skip Phase 3, since the bug ticket itself is the s
 2. **Specific data in scenarios**: "valid email" is not enough, write `"john+test@example.com"`.
 3. **Inferred behavior is flagged**: behavior you invented is marked **NEEDS PO/DEV CONFIRMATION** and called out in the final report.
 4. **Explode, then justify any collapse**: Phase 3 sets the rule. Forcing 10 empty outlines and stopping at 2 while boundaries and states go untested are both failures.
-5. **TC body**: when TCs exist, the `Test Case` description carries the context and, for a Gherkin TC, the scenario in a code block (HTML field, `ado-publishing-gotchas.md` Gotcha 1). Manual steps go through the structured steps field (`testplan_test_case_write`), never the description (Gotcha 2).
+5. **TC body**: when TCs exist, the `Test Case` description carries the context and, for a Gherkin TC, the scenario in a code block (HTML field, `<provider>/publishing-gotchas.md` Gotcha 1). Manual steps go through the structured steps field (`[TMS_TOOL] case write`), never the description (Gotcha 2).
 6. **Epic inheritance beats duplication**: if the feature plan already answered a risk or integration point, cite it.
 7. **Language**: artifacts and commit messages are in English, and the conversation mirrors the user's language.
 8. **Data feasibility blocks outlines**: see §0.3.
-9. **Source order**: the canonical ATP is the comment on the Story in Azure DevOps; no local copy exists (see the top of this file).
+9. **Source order**: the canonical ATP is the comment on the Story in the tracker; no local copy exists (see the top of this file).
 10. **No ROI here**: this stage only tags Priority per outline.
 
 ---

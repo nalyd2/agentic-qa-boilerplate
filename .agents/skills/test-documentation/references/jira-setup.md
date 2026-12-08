@@ -9,7 +9,7 @@ Configuration checklist for a Jira project that uses this boilerplate, for both 
 
 Skills that depend on this setup: `sprint-testing`, `test-documentation` (including mode `repair-traceability`), `regression-testing`.
 
-> Before publishing rich-text bodies to the Jira fields configured below (ATP, ATR, Test Case body, Test Plan body), read `../../agentic-qa-core/references/jira-publishing-gotchas.md`. It covers the two ADF conversion gotchas (`md-to-adf` mark collision and MCP batched custom-field rejection) that fail silently with HTTP 400.
+> Before publishing rich-text bodies to the Jira fields configured below (ATP, ATR, Test Case body, Test Plan body), read `../../agentic-qa-core/references/jira/publishing-gotchas.md`. It covers the two ADF conversion gotchas (`md-to-adf` mark collision and MCP batched custom-field rejection) that fail silently with HTTP 400.
 
 ---
 

@@ -10,7 +10,7 @@ paths: ['.context/PBI/']
 
 ## 9. LOCAL CONTEXT (PBI)
 
-Azure DevOps is the source of truth for every work item (Epic, Story, Bug, Test Case) and for the Test Plan. The agent reads and writes it through the `azure-devops` MCP server (`agentic-qa-core/references/ado-mcp-integration.md`); there is no CLI, no REST script and no local mirror to hydrate. `.context/PBI/` holds only what a workflow authors locally: the committed `test-specs/` and the disposable per-story scratch. An id in any path or title is the work item id, a plain integer (`12345`). (binding: `/sprint-testing`)
+Azure DevOps is the source of truth for every work item (Epic, Story, Bug, Test Case) and for the Test Plan. The agent reads and writes it through the `azure-devops` MCP server (`agentic-qa-core/references/azure-devops/integration.md`); there is no CLI, no REST script and no local mirror to hydrate. `.context/PBI/` holds only what a workflow authors locally: the committed `test-specs/` and the disposable per-story scratch. An id in any path or title is the work item id, a plain integer (`12345`). (binding: `/sprint-testing`)
 
 **Two tiers.** Every path under `.context/PBI/` is exactly one of these, so check before creating a file:
 

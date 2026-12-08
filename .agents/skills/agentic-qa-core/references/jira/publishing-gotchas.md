@@ -2,8 +2,8 @@
 
 > **Purpose**: QA workflows write Markdown to Jira rich-text fields (description, AC, ATP body, ATR body, bug evidence, scope, business rules, workflow narrative, story comments), and Jira stores them as ADF (Atlassian Document Format). Two converter and API edges cost real cycles; this file lets a workflow avoid both.
 > **Use when**: a QA workflow is about to publish to a Jira rich-text field (Story, Bug or Test issue body, or a custom field), or an HTTP 400 surfaces during a publish.
-> **Companion references (QA-side)**: `sprint-testing/references/reporting-templates.md`, `sprint-testing/references/acceptance-test-planning.md`, `test-documentation/references/jira-setup.md`, `test-documentation/references/jira-test-management.md`, `test-documentation/references/tms-architecture.md`, `shift-left-testing/references/atp-outline-template.md`, and `acli/references/gotchas.md` (acli CLI usage gotchas, a different surface).
-> **Scope boundary**: this file covers what breaks at publish (HTTP 400 edges). For what reads well (when a table, panel or nested list makes ATP, ATR or TC content scannable, including the supported GFM tables) see `../../acli/references/adf-authoring-style.md`.
+> **Companion references (QA-side)**: `sprint-testing/references/reporting-templates.md`, `sprint-testing/references/acceptance-test-planning.md`, `test-documentation/references/jira-setup.md`, `test-documentation/references/jira/test-management.md`, `test-documentation/references/tms-architecture.md`, `shift-left-testing/references/atp-outline-template.md`, and `acli/references/gotchas.md` (acli CLI usage gotchas, a different surface).
+> **Scope boundary**: this file covers what breaks at publish (HTTP 400 edges). For what reads well (when a table, panel or nested list makes ATP, ATR or TC content scannable, including the supported GFM tables) see `../../../acli/references/adf-authoring-style.md`.
 
 ---
 
@@ -47,6 +47,6 @@ Quick triage when a publish fails:
 
 ## Cross-references
 
-Cited from `sprint-testing/references/reporting-templates.md` (ATR and bug evidence rich-text writes), `sprint-testing/references/acceptance-test-planning.md` (ATP body publish to Story), `test-documentation/references/jira-setup.md` (custom-field configuration and initial body writes), `test-documentation/references/jira-test-management.md` (Modality jira-native Test issue body writes), `test-documentation/references/tms-architecture.md` (Test, TestPlan and TestExecution body writes), and `shift-left-testing/references/atp-outline-template.md` (pre-sprint ATP body publish during refinement). A workflow that publishes rich-text content to Jira links here for the two gotchas before its first write.
+Cited from `sprint-testing/references/reporting-templates.md` (ATR and bug evidence rich-text writes), `sprint-testing/references/acceptance-test-planning.md` (ATP body publish to Story), `test-documentation/references/jira-setup.md` (custom-field configuration and initial body writes), `test-documentation/references/jira/test-management.md` (Modality jira-native Test issue body writes), `test-documentation/references/tms-architecture.md` (Test, TestPlan and TestExecution body writes), and `shift-left-testing/references/atp-outline-template.md` (pre-sprint ATP body publish during refinement). A workflow that publishes rich-text content to Jira links here for the two gotchas before its first write.
 
 For acli CLI usage gotchas (pagination, transitions, custom-field payload shape, OAuth, rate limits, REST fallback) see `acli/references/gotchas.md`, which covers CLI tool behavior, where this file covers ADF rich-text publishing.

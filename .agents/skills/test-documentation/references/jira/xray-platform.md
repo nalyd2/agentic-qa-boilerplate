@@ -1,6 +1,6 @@
 # Xray platform reference (Modality jira-xray)
 
-What Xray is on Jira: issue types, the traceability matrix, the data flow from Playwright, environment variables and CI. Read it when the project is in Modality jira-xray (resolved in `SKILL.md` §Phase 0). Load `/xray-cli` for command syntax and `jira-setup.md` for the Jira-native fallback. How to write the tests themselves belongs to `test-automation`.
+What Xray is on Jira: issue types, the traceability matrix, the data flow from Playwright, environment variables and CI. Read it when the project is in Modality jira-xray (resolved in `SKILL.md` §Phase 0). Load `/xray-cli` for command syntax and `../jira-setup.md` for the Jira-native fallback. How to write the tests themselves belongs to `test-automation`.
 
 ---
 
@@ -24,7 +24,7 @@ Every TMS artifact becomes one of these:
 | Issue type | Purpose | Notes |
 |------------|---------|-------|
 | **Test** | Individual test case (Manual / Cucumber / Generic) | Child of Regression Epic; member of its Story's ATS (coverage reaches the Story via the ATS→Story link; a direct Test↔Story link is the cascade's last resort). |
-| **Test Set** | Two altitudes: **ATS** (per-Story, mandatory, holds all the Story's TCs even when there is one; its `is tested by` link to the Story fills the coverage panel) and **TS** (feature-level, optional grouping: smoke / regression / domain) | Membership is Xray-internal (manage via `/xray-cli`, read via the test enrich command of `/xray-cli`); for the ATS it is also a TC→ATS issue link (`../../agentic-qa-core/references/traceability-linking.md` §9). It is never the TC prefix (the TC prefix is always `{US_ID}`). The ATS→Story `is tested by` edge is a Jira link and is mandatory. Titles: `ATS: {US_ID}: {story title}` / `TS: {EPIC-KEY\|module}: Validate {feature}`. Components: inherited from the Story on the ATS (mandatory); optional on the feature-level `TS:` only (a feature Set spans modules by design). Both parented to **QA Test Artifacts**. |
+| **Test Set** | Two altitudes: **ATS** (per-Story, mandatory, holds all the Story's TCs even when there is one; its `is tested by` link to the Story fills the coverage panel) and **TS** (feature-level, optional grouping: smoke / regression / domain) | Membership is Xray-internal (manage via `/xray-cli`, read via the test enrich command of `/xray-cli`); for the ATS it is also a TC→ATS issue link (`../../../agentic-qa-core/references/traceability-linking.md` §9). It is never the TC prefix (the TC prefix is always `{US_ID}`). The ATS→Story `is tested by` edge is a Jira link and is mandatory. Titles: `ATS: {US_ID}: {story title}` / `TS: {EPIC-KEY\|module}: Validate {feature}`. Components: inherited from the Story on the ATS (mandatory); optional on the feature-level `TS:` only (a feature Set spans modules by design). Both parented to **QA Test Artifacts**. |
 | **Test Plan** | Strategic planning for a release / sprint | Planning-level container. Holds **FTP / STP / ATP / RTP** Plans (titles `FTP: …` / `STP: Sprint#{N}: {objective}` / `ATP: {STORY-KEY}: {story title}` / `RTP: {PROJECT_KEY\|module}: Regression Test Plan`). The `Regression Testing` suffix belongs to the STR, not the STP; the RTP is the long-lived product-altitude regression plan. Parented to **QA Master Test Plan**. |
 | **Test Execution** | One execution cycle; holds Test Runs | Holds **STR / ATR / RTR** Runs (titles `STR: Sprint#{N}: Regression Testing` / `ATR: {STORY-KEY}: Story Testing` / `RTR: {scope-id}: Regression Testing`). FTR is retired: feature results are read from the per-Story ATRs, and the STR is a sibling sprint recap, not an aggregate of them. Carries Environment, Begin/End Date. Target of CI result import. Parented to **QA Test Artifacts**. |
 | **Pre-Condition** | Reusable prerequisites | Associated to Tests that share setup. The association is Xray-internal (manage via `/xray-cli`, read via the test enrich command of `/xray-cli`) and never a Jira issue link. Title: `{COMPONENT}: {required state}` (no ladder acronym). The title states the required state and the content holds the setup steps, kept distinct, e.g. `Auth: User logged in as Admin`. Parented to **QA Test Artifacts**. |
@@ -62,13 +62,13 @@ The `Test Type` field is set at creation and cannot be changed afterwards withou
 | **Cucumber** | BDD, automation-candidate | `Gherkin Definition` (Feature / Scenario Outline) |
 | **Generic** | Automated test with a reference ID | `Generic Test Definition` (a free-form text that matches the test file's ATC ID) |
 
-Use Cucumber for every automation-candidate (Gherkin quality per `jira-test-management.md` §7). Use Generic only when the automation framework already has its own test spec and the TMS needs just a pointer.
+Use Cucumber for every automation-candidate (Gherkin quality per `test-management.md` §7). Use Generic only when the automation framework already has its own test spec and the TMS needs just a pointer.
 
 ---
 
 ## 4. Status fields (IQL has two)
 
-`tms-conventions.md` §IQL has the full treatment. In short:
+`../tms-conventions.md` §IQL has the full treatment. In short:
 
 - **Test Status** (workflow on the Test issue): `Draft` / `In Design` / `READY` / `MANUAL` / `In Review` / `Candidate` / `In Automation` / `Pull Request` / `AUTOMATED` / `DEPRECATED`. The exact names come from `.agents/jira-workflows.json` (`work_types.test_case`), the authoritative source. Long-lived lifecycle.
 - **Execution Status** (per Test Run inside a Test Execution): `TODO` / `EXECUTING` / `PASS` / `FAIL` / `ABORTED` / `BLOCKED`. Per run; resets each execution.
@@ -112,7 +112,7 @@ Backward: "Which requirement does this test verify?"
 
 Which link fills this panel (`xray-cli/SKILL.md` §Direction): only an `is tested by` edge from a **Test Set** (the Story's ATS) or a direct Test↔Story link counts as coverage. A Story linked `is tested by` to a Test Plan and a Test Execution, even ones holding all its Tests, shows UNCOVERED, 0 tests, because ATP/ATR links are administrative traceability and not coverage. That is why the per-Story ATS is mandatory: its ATS→Story link is the coverage anchor.
 
-The QA completeness checklist in `tms-architecture.md` §Completeness criteria applies this view at the User Story level.
+The QA completeness checklist in `../tms-architecture.md` §Completeness criteria applies this view at the User Story level.
 
 ---
 

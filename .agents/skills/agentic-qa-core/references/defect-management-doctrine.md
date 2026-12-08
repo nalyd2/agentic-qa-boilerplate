@@ -2,13 +2,15 @@
 
 > Shared doctrine, cited by `sprint-testing`, `test-documentation`, `test-automation` and `regression-testing`. It decides how a quality issue is classified (Bug, Defect or Improvement), which fields a report carries, who owns it (the QA owner) and which QA process epic it hangs from. Whenever a skill files a quality report or picks up a work item to test, this file is the authority. Cite it from a skill instead of copying it.
 
-A quality issue can surface mid-sprint, mid-regression, mid-automation or mid-documentation, and the rules below are the same wherever it is filed. How to write the report body (templates, repro steps, evidence capture) lives in each skill's own references. Tools: `ado-mcp-integration.md` §3.
+A quality issue can surface mid-sprint, mid-regression, mid-automation or mid-documentation, and the rules below are the same wherever it is filed. How to write the report body (templates, repro steps, evidence capture) lives in each skill's own references.
+
+**This file is provider-neutral.** It says which concept every quality issue carries and why. The concrete field, the product-area axis and the write calls of the selected provider are `references/<provider>/field-mapping.md` and `references/<provider>/integration.md` §6; this file names a concept where that provider names a field.
 
 ---
 
 ## Part 1: Issue-type classification (Bug vs Defect vs Improvement)
 
-Pick the type before filing. All three are `Bug` work items distinguished by a classification tag (`defect`, `improvement`; a Bug carries none). They share one lifecycle but mean different things, and a wrong type corrupts the metrics built on them (defect-escape rate, pre-release containment, enhancement backlog).
+Pick the type before filing. All three are the project's quality-issue work type, distinguished by a classification tag or the type itself (`defect`, `improvement`; a Bug carries none). They share one lifecycle but mean different things, and a wrong type corrupts the metrics built on them (defect-escape rate, pre-release containment, enhancement backlog).
 
 ### The decision rule (binding)
 
@@ -52,25 +54,25 @@ Something filed as Bug or Defect that turns out to be an enhancement is re-tagge
 
 ## Part 2: QA owner (the quality owner of the issue)
 
-The QA owner records which QA followed an issue and answers for it. Azure DevOps has no dedicated field for it, so two things carry it: the `System.AssignedTo` of the `[QA] Shift-Left Review` task of a Story (set in Shift-Left, kept for the Story's life), and the `System.AssignedTo` of every Bug the QA files. It differs from the creator (`System.CreatedBy`), because the person who raised an issue is often not the one who retests it. It also differs from the Story's own `System.AssignedTo`, which follows the dev model: it names the current holder and moves to the QA when the Story reaches ready for QA. The QA task's assignee survives every later reassignment of the Story.
+The QA owner records which QA followed an issue and answers for it. The tracker has no dedicated field for it, so two things carry it: the assignee of the `[QA] Shift-Left Review` task of a Story (set in Shift-Left, kept for the Story's life), and the assignee of every Bug the QA files. It differs from the creator, because the person who raised an issue is often not the one who retests it. It also differs from the Story's own assignee, which follows the dev model: it names the current holder and moves to the QA when the Story reaches ready for QA. The QA task's assignee survives every later reassignment of the Story.
 
 ### Scope
 
-It is recorded for every Story, tech story and tech debt QA takes (on its QA task) and on every Bug, Defect and Improvement QA files. Test Cases carry their own `System.AssignedTo` set at create (`artifact-lifecycle.md` §2) and live in the Test Plan (Part 4).
+It is recorded for every Story, tech story and tech debt QA takes (on its QA task) and on every Bug, Defect and Improvement QA files. Test Cases carry their own assignee set at create (`artifact-lifecycle.md` §2) and live in the project's case container (Part 4).
 
 ### When to set it (binding)
 
 - During Shift-Left, the first QA pickup of a Story (the refinement pass) sets the QA task's assignee to that QA. It stays for the Story's whole life, and the dev reads it to know whom to assign when the Story is deployed (ready for QA).
 - On first pickup to test, only if still empty: a Story (or tech story, tech debt) that reached testing without a Shift-Left pass gets a QA task assigned to the QA taking it, at `start_testing`.
-- On filing any Bug, Defect or Improvement, set `System.AssignedTo` to the QA who files (the same authenticated identity creating the report).
+- On filing any Bug, Defect or Improvement, set the assignee to the QA who files (the same authenticated identity creating the report).
 
 ### Who is "the QA" (binding)
 
 > The QA owner is the **authenticated user of the MCP session** doing the work:
 > you assign *yourself*. There is no identity variable to configure. It is whoever's
-> Azure DevOps account the MCP server is signed in as, exactly as that account
-> becomes the creator of anything it creates. `core_get_identity_ids` resolves the
-> identity when a write needs it.
+> account the selected tracker integration is signed in as, exactly as that account
+> becomes the creator of anything it creates. The provider reference names the call that
+> resolves the identity when a write needs it (`references/<provider>/integration.md` §2).
 
 ### Never-overwrite (binding)
 
@@ -79,26 +81,26 @@ If the QA owner is already set to another person, leave it. Each issue has its o
 - Replace an existing QA owner only when the user explicitly instructs it with a reason (for example, the assigned QA cannot run the test and hands the issue over). Record the handover rationale.
 - Mechanically this is read-before-write (Part 6): read the current value, and write only if it is empty or on an explicit, justified override.
 
-### The Story's `System.AssignedTo` follows the dev model (binding)
+### The Story's assignee follows the dev model (binding)
 
-When a Story reaches ready for QA, the dev moves `System.AssignedTo` to the QA. Moments that put the QA in `System.AssignedTo` (`start_testing`, `qa_sign_off`) are therefore expected, and the harness does not restore a previous owner after them.
+When a Story reaches ready for QA, the dev moves the assignee field to the QA. Moments that put the QA in the assignee field (`start_testing`, `qa_sign_off`) are therefore expected, and the harness does not restore a previous owner after them.
 
-1. `System.AssignedTo` changing is no reason to overwrite the QA owner. The QA task answers "who followed this Story", the Story field answers "who holds it now".
-2. A Story in testing whose `System.AssignedTo` is still someone else is not fixed silently. Note it in the report and ask before reassigning.
+1. The assignee changing is no reason to overwrite the QA owner. The QA task answers "who followed this Story", the Story field answers "who holds it now".
+2. A Story in testing whose assignee is still someone else is not fixed silently. Note it in the report and ask before reassigning.
 3. A mismatch is never solved by leaving the QA owner empty.
 
 ---
 
 ## Part 3: Area path (the affected product area)
 
-`System.AreaPath` is the native Azure DevOps field that names the product area, and it is the grouping axis for quality metrics, WIQL filters and dashboards. It is mandatory on every Bug, Defect and Improvement and on every Test Case.
+The **product area** is the field (or component axis) of the selected provider that names the product area, and it is the grouping axis for quality metrics, saved queries and dashboards. Its concrete name on each provider is `references/<provider>/field-mapping.md` §3-§4. It is mandatory on every Bug, Defect and Improvement and on every Test Case.
 
 - **Convention (binding): one area path node is one functional module of the application.** Area paths mirror the app's real surface (routes, features, bounded areas of the source: `/checkout/cart` becomes `Shop\Cart`, `/auth/login` becomes `Shop\Login`), not the planning taxonomy. They are deliberately finer than product Epics: an Epic is a unit of work, an area path is a unit of the running system, and a filter is only as useful as it is discriminating. Set the area path to the area the issue or test touches. A quality item inherits the area path of the Story it came from unless the failing module is a different one.
 - **An area path may be declared ahead of the code.** A feature under refinement has Stories, ACs and often Test Cases before it has a route, and all of them need somewhere to hang. Declare the node when the module becomes a known part of the product, and treat the source as evidence of what exists, not as the gate.
-- **Area paths must pre-exist.** Azure DevOps rejects a path the project does not define, and the MCP exposes no tool to create one: area paths are administered in the project settings. Populating them is an admin task. The AI may propose the module map; a human approves it and creates the nodes. When a needed node is missing, report it and use the closest existing parent; never invent a path string.
+- **Area values must pre-exist.** The tracker rejects an area the project does not define, and the integration exposes no call to create one: areas (paths or components) are administered in the project settings. Populating them is an admin task. The AI may propose the module map; a human approves it and creates the nodes. When a needed node is missing, report it and use the closest existing parent; never invent a path string.
 - **The module map comes from two inputs:** the app's source (what exists) and the backlog's Epics and Stories (what is coming). Source alone drops every planned module, and that shows up later as an issue nobody can classify.
 - **Prefix nodes with the product name when the product's domain vocabulary overlaps QA's** (a conditional recommendation, not a blanket rule). A test-management product has features named Tests, Runs and Bugs, so a node called `Tests` is ambiguous between the product feature and the QA artifacts about it. `Bunkai Tests` and `Bunkai Runs` remove the doubt. An e-commerce site has no such overlap, and there the prefix is noise. When the AI detects the overlap while proposing a plan, it raises it with the user and does not apply the prefix silently.
-- **One area path per item.** Azure DevOps allows exactly one `System.AreaPath` per work item. When an issue genuinely spans areas, set the most-affected module and name the others in the description and as tags.
+- **One area value per item** where the provider allows exactly one. When an issue genuinely spans areas, set the most-affected module and name the others in the description and as tags; where the provider carries a list of components, keep it to the module the issue really touches.
 - The area path answers "what part of the product broke". That is a different axis from `parent` ("which QA bucket tracks it", Part 4), so keep them apart.
 
 ---
@@ -116,8 +118,8 @@ area path           ->  PRODUCT module       ("what part of the product it affec
 ```
 
 - `parent` is the QA process epic (below), never a product or dev epic.
-- The link points to the originating Story or feature: `related` for a defect found against a Story, `predecessor` when it blocks the Story, `tests` for a Test Case covering a Story (`traceability-linking.md` §2-§3). The Test Case's `tests` link to the Story is the coverage-bearing edge; the ATP and ATR comments are administrative. Traceability lives here, not in the parent.
-- The area path is the affected product area (Part 3).
+- The link points to the originating Story or feature: `related` for a defect found against a Story, `predecessor` when it blocks the Story, `tests` for a Test Case covering a Story (`traceability-linking.md` §2-§3). The Test Case's coverage link to the Story is the coverage-bearing edge; the ATP and ATR artifacts are administrative. Traceability lives here, not in the parent.
+- The area axis is the affected product area (Part 3).
 
 ### The QA process epics
 
@@ -126,19 +128,15 @@ area path           ->  PRODUCT module       ("what part of the product it affec
 | **Master Test Plan epic** | the Master Test Plan (its description) and the STP / STR / RTR comments | `qa.qa_epics.master_test_plan_epic.name`, "QA Master Test Plan" |
 | **Defect epic** | every **Bug / Defect / Improvement** | `qa.qa_epics.defect_epic.name`, "QA Defect Management" |
 
-- The Master Test Plan epic is an Epic and the home of the plan-level comments (`planning-ladder.md` §1.1). Its description carries the Master Test Plan itself as the source of truth, read with `wit_work_item get`, plus a pointer to the official QA team repository. It is linked (`related`) to the Defect epic.
-- Test Cases need no epic bucket: they live in the project's Test Plan (`AZURE_DEVOPS_TEST_PLAN_ID`), grouped by Test Suite. The per-Story ATS suite is mandatory, one per Story even for a single Test Case, and its member Test Cases inherit the Story's area path. Only the optional feature-level `TS: {EPIC|module}: Validate {feature}` suite is exempt from a single-Story scope, since it may cross modules (smoke, regression, feature grouping).
+- The Master Test Plan epic is the home of the plan-level artifacts (`planning-ladder.md` §1.1). Its description carries the Master Test Plan itself as the source of truth, read through the provider (`references/<provider>/integration.md` §5), plus a pointer to the official QA team repository. It is linked (`related`) to the Defect epic.
+- Test Cases need no epic bucket: they live in the project's case container, grouped by container. The per-Story ATS is mandatory, one per Story even for a single Test Case, and its member Test Cases inherit the Story's product area. Only the optional feature-level `TS: {EPIC|module}: Validate {feature}` container is exempt from a single-Story scope, since it may cross modules (smoke, regression, feature grouping).
 - Epic identity (name and id) is configured per project in `.agents/project.yaml` under `qa.qa_epics:`. Skill content never hardcodes it. Resolve by the configured name; the resolver finds or creates the epic and caches the id.
 
 #### Every QA process epic carries the `QA-Artifact` tag (binding)
 
-Apply it at creation time, on every QA process epic. It tells tooling and readers that an Epic is a QA bucket and not a product module, and it keeps these Epics out of product roadmap queries. The `QA ` name prefix is a weaker signal because it misfires on a product Epic legitimately named "QA Tooling"; a WIQL query excludes process epics by tag, not by prefix.
+Apply it at creation time, on every QA process epic. It tells tooling and readers that the item is a QA bucket and not a product module, and it keeps these Epics out of product roadmap queries. The `QA ` name prefix is a weaker signal because it misfires on a product Epic legitimately named "QA Tooling"; a saved query excludes process epics by tag or label, not by prefix.
 
-```
-wit_work_item_write action=create workItemType=Epic
-  fields: System.Title = "QA Defect Management", System.Tags = "QA-Artifact",
-          System.AreaPath / System.IterationPath = from the project defaults
-```
+The creation call, with the provider's own field names, is `references/<provider>/field-mapping.md`.
 
 Adding the tag to an existing Epic is a one-field edit (read the tags, merge, write back).
 
@@ -156,62 +154,62 @@ Before filing a Bug, Defect or Improvement, resolve the relevant process epic by
 
 ## Part 5: Mandatory field matrix
 
-A rich report is not optional polish. These fields are the defect-management metrics (WIQL filters, dashboards, escape and containment rates), and a report that skips them is incomplete. This table is the per-work-type obligation and the only place it is stated. Field reference names differ per process template: confirm each with `wit_work_item` action `get_type` for `Bug` before the first write; a field the type lacks follows the fallback below and stays required here.
+A rich report is not optional polish. These fields are the defect-management metrics (saved queries, dashboards, escape and containment rates), and a report that skips them is incomplete. This table is the per-work-type obligation and the only place it is stated. Field reference names differ per provider and per process template: confirm each against the live type before the first write, and read `references/<provider>/field-mapping.md` for the concrete name of every row below. A field the type lacks follows the fallback below and stays required here.
 
-| Field | Azure DevOps field | Required | Source |
+| Field | Concept | Required | Source |
 |---|---|---|---|
-| Title | `System.Title` | ✅ | `<EPIC>: <AREA>: <what failed>` |
-| Steps to repro | `Microsoft.VSTS.TCM.ReproSteps` (Basic: `System.Description`) | ✅ | authored (HTML field: `ado-publishing-gotchas.md` Gotcha 1) |
-| Actual result | section of the repro steps | ✅ | observed |
-| Expected result | section of the repro steps | ✅ | per AC / correct behavior |
-| Severity | `Microsoft.VSTS.Common.Severity` | ✅ | impact-based (Part 5.1) |
-| Priority | `Microsoft.VSTS.Common.Priority` | ✅ | auto-derived from Severity (Part 5.1) |
-| Area path | `System.AreaPath` | ✅ | affected product module (Part 3) |
-| Root cause | tag `root-cause-<slug>` (or the process's own field when `get_type` shows one) | ✅* | set after diagnosis (*at-fix if unknown at filing) |
-| Error type | tag `error-<functional\|visual\|...\|security>` | ✅ | functional/visual/.../security |
-| Test environment | section of the repro steps (the process's `Microsoft.VSTS.TCM.SystemInfo` when present) | ✅ | where reproduced |
-| QA owner | `System.AssignedTo` | ✅ | self, never-overwrite (Part 2) |
-| Evidence | attachments (`wit_work_item_attachment_upload` then `_link`) | ✅ | screenshots / traces / logs |
+| Title | the issue title | ✅ | `<EPIC>: <AREA>: <what failed>` |
+| Steps to repro | the repro-steps field, or a description section | ✅ | authored (a rich-text field: `references/<provider>/publishing-gotchas.md` Gotcha 1) |
+| Actual result | section of the repro steps, or its own field | ✅ | observed |
+| Expected result | section of the repro steps, or its own field | ✅ | per AC / correct behavior |
+| Severity | the severity field | ✅ | impact-based (Part 5.1) |
+| Priority | the priority field | ✅ | auto-derived from Severity (Part 5.1) |
+| Product area | the area or component axis (Part 3) | ✅ | affected product module |
+| Root cause | the root-cause field, or a tag/label `root-cause-<slug>` | ✅* | set after diagnosis (*at-fix if unknown at filing) |
+| Error type | the error-type field, or a tag/label `error-<functional\|visual\|...\|security>` | ✅ | functional / visual / ... / security |
+| Test environment | a repro-steps section, or its own field | ✅ | where reproduced |
+| QA owner | the assignee axis (Part 2) | ✅ | self, never-overwrite |
+| Evidence | the evidence field, or attachments | ✅ | screenshots / traces / logs |
 | Workaround | section of the repro steps | ➖ | if a mitigation exists |
-| Fix (bugfix/hotfix) | section of the fix comment | ➖ | set at fix time |
-| Parent | `parent` link | ✅ | QA process epic (Part 4) |
-| Source link | `related` link (`predecessor` when it blocks) | ✅ | originating Story (Part 4) |
+| Fix (bugfix/hotfix) | section of the fix comment, or its own field | ➖ | set at fix time |
+| Parent | the parent relation | ✅ | QA process epic (Part 4) |
+| Source link | the reference relation (the blocking one when it blocks) | ✅ | originating Story (Part 4) |
 
 A required field the work item type lacks falls back to a structured section in the repro steps or a comment, or a tag where the table says so. A missing field never blocks the filing.
 
 ### Part 5.1: Severity to Priority (auto-derive, override allowed)
 
-`Microsoft.VSTS.Common.Priority` is set from `Microsoft.VSTS.Common.Severity` by this matrix. The QA may override it with a one-line justification when business urgency diverges from technical severity (a trivial typo in the landing hero may warrant a higher priority).
+Priority is set from Severity by this matrix. The QA may override it with a one-line justification when business urgency diverges from technical severity (a trivial typo in the landing hero may warrant a higher priority).
 
-| Severity (`Microsoft.VSTS.Common.Severity`) | Priority (`Microsoft.VSTS.Common.Priority`) |
+| Severity | Priority |
 |---|---|
-| `1 - Critical` | `1` |
-| `2 - High` | `2` |
-| `3 - Medium` | `3` |
-| `4 - Low` | `4` |
+| Critical | 1 / Highest |
+| High | 2 / High |
+| Medium | 3 / Medium |
+| Low | 4 / Low |
 
-Methodology severities map onto these four levels: critica = `1 - Critical`, mayor = `2 - High`, moderada = `3 - Medium`, menor and trivial = `4 - Low` (a trivial item carries the tag `severity-trivial` to keep the distinction). A process template whose Severity picklist differs is read with `get_type`; never write a value the picklist does not list.
+Methodology severities map onto these four levels: critica = Critical, mayor = High, moderada = Medium, menor and trivial = Low (a trivial item carries the tag or label `severity-trivial` to keep the distinction). Each provider's own picklist and the mapping onto its values are `references/<provider>/field-mapping.md`; never write a value the picklist does not list.
 
 ---
 
-## Part 6: Write mechanics (MCP tools, no bespoke tooling)
+## Part 6: Write mechanics (the tracker's tools, no bespoke tooling)
 
-Filing uses the Azure DevOps MCP tools; there is no special defect-management binary and no REST fallback. Read `ado-mcp-integration.md` first: it owns the tool map and the results limitation.
+Filing uses the selected tracker's own tool surface; there is no special defect-management binary and no REST fallback. Read `references/<provider>/integration.md` first: it owns the tool map and the results limitation. What holds on every provider:
 
-- **Create** the Bug with `wit_work_item_write` action `create` (`workItemType: Bug`), passing the fields of the matrix above in `fields` and the QA process epic as the parent (`parentId`, or a `parent` link through `wit_work_item_link_write`). Read it back with `wit_work_item get` and check each field landed (Critical Rule #16).
-- **Link** the Bug to its source Story with `wit_work_item_link_write` action `link` (`type: related`, or `predecessor` when it blocks), and verify the direction (`traceability-linking.md` §4).
-- **Evidence** is attached with `wit_work_item_attachment_upload` then `wit_work_item_attachment_link`.
-- **Never-overwrite (Part 2) is read-before-write.** Read the issue's current `System.AssignedTo` (or the QA task's) with `wit_work_item get` before setting it, and write only when it is empty or on an explicit, justified handover.
-- **Find-or-create the QA process epic** (Part 4): `wit_query` action `wiql` for an Epic with the configured name and the `QA-Artifact` tag, and if absent, `wit_work_item_write` action `create` with `workItemType: Epic`.
+- **Create** the issue with the classification, the fields of the matrix above and the QA process epic as its parent, then read it back and check each field landed (Critical Rule #16).
+- **Link** the issue to its source Story with the reference relation, or the blocking relation when it blocks, and verify the direction (`traceability-linking.md` §4).
+- **Evidence** is attached through the provider's attachment path (`references/<provider>/integration.md` §3).
+- **Never-overwrite (Part 2) is read-before-write.** Read the issue's current assignee (or the QA task's) before setting it, and write only when it is empty or on an explicit, justified handover.
+- **Find-or-create the QA process epic** (Part 4): query for the item with the configured name and the `QA-Artifact` tag or label, and create it only when absent.
 
 ---
 
 ## Part 7: Where this fires (per skill)
 
 - `/sprint-testing` is the primary filer. It sets the QA task's assignee when a Story is taken into testing (Stage 1) and the Shift-Left pass left it empty, classifies and files Bug, Defect and Improvement with the full matrix in Stage 3, parents to the Defect epic and links to the source Story.
-- `/regression-testing` classifies a regression failure and files it in Azure DevOps (Bug if the feature is live above Staging, Defect if pre-release) with the full matrix, not as a GitHub issue.
+- `/regression-testing` classifies a regression failure and files it in the tracker (Bug if the feature is live above Staging, Defect if pre-release) with the full matrix, not as a GitHub issue.
 - `/test-automation`, on exposing a real product issue, classifies it, delegates the filing (carrying the classification and fields) and records the id.
-- `/test-documentation` files no Bugs. It creates every Test Case in the Test Plan under its Story's ATS suite (Part 4), sets the area path, and may raise an Improvement when a test beyond the AC reveals an under-specified AC (Part 1).
+- `/test-documentation` files no Bugs. It creates every Test Case in the project's case container under its Story's ATS (Part 4), sets the product area, and may raise an Improvement when a test beyond the AC reveals an under-specified AC (Part 1).
 
 ---
 
@@ -251,6 +249,6 @@ Run before submitting any Bug, Defect or Improvement. A report that cannot answe
 
 The general rule is in `decision-protocol.md`. Where this doctrine waits for a person:
 
-- **A Story in testing whose `System.AssignedTo` is still someone else (Part 2):** a present person is asked before any reassignment. A supervised worker asks its conductor. A routine leaves it and notes the mismatch in the report.
+- **A Story in testing whose assignee is still someone else (Part 2):** a present person is asked before any reassignment. A supervised worker asks its conductor. A routine leaves it and notes the mismatch in the report.
 - **Replacing an existing QA owner (Part 2):** needs an explicit instruction with a reason, from the user or from the conductor. A routine changes it only when the delegating brief names the handover.
 - **Area path plan and product-name prefix (Part 3):** a person approves the map and the prefix and creates the nodes, and a conductor does for a worker. A routine writes the proposed plan to its report and applies nothing.

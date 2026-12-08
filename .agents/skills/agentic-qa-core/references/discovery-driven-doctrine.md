@@ -162,7 +162,7 @@ Every stage, report and board uses these words for the result of executing one c
 |---|---|---|
 | `PASSED` | observed doing what the expected result says | the Test Case's pass result comment (`PASSED`) |
 | `FAILED` | observed doing something else | the Test Case's fail result comment (`FAILED`) |
-| `NOT RUN` | not observed in the environment the precondition names | a result comment `NOT RUN` with its reason (the MCP records no Test Run or Test Result: `ado-mcp-integration.md` §7), never `FAILED` |
+| `NOT RUN` | not observed in the environment the precondition names | a result comment `NOT RUN` with its reason (the tool may record no Test Run or Test Result at all: `references/<provider>/test-management.md` §5), never `FAILED` |
 
 A `NOT RUN` carries exactly one reason:
 

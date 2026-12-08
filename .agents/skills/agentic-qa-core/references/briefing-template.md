@@ -149,7 +149,7 @@ Context docs:
   - <<REPO_ROOT>>/tests/components/TestFixture.ts
   - <<REPO_ROOT>>/.agents/skills/test-automation/references/planning-playbook.md
 
-Skills to load: none (the `azure-devops` MCP tools fetch the work item and read its existing Test Cases)
+Skills to load: none (the tracker's own tool fetches the work item and reads its existing Test Cases, per `references/<provider>/integration.md`)
 
 Exact instructions:
   1. Load the ticket via [ISSUE_TRACKER_TOOL] Get Issue: <<ISSUE_KEY>>.

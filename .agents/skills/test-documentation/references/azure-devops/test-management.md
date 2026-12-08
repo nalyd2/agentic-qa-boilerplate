@@ -2,7 +2,7 @@
 
 What Azure DevOps Test Plans provides, how the methodology's entities (US, ATS, ATP, ATR, TC, RTP) map onto it, the data flow from Playwright to Azure DevOps, what the MCP can and cannot do, and the configuration. Read it when resolving the TMS setup in `SKILL.md` §Phase 0, creating suites or Test Cases, or reporting results. How to write the tests themselves belongs to `test-automation`.
 
-Tool names and `action` values come from `../../agentic-qa-core/references/ado-mcp-integration.md` §3; they are not repeated in full here.
+Tool names and `action` values come from `../../../agentic-qa-core/references/azure-devops/integration.md` §3; they are not repeated in full here.
 
 ---
 
@@ -31,7 +31,7 @@ Azure DevOps keeps requirements, bugs and Test Cases as work items, and groups T
 | ATR | Comment `## Acceptance Test Results (ATR)` on the Story | `wit_work_item_comment_write` `add` |
 | Result record | Comment `## Test Result: ...` on the Test Case, evidence attached | `wit_work_item_comment_write` `add`, `wit_work_item_attachment_upload` + `_link` |
 
-The title grammar is in `tms-conventions.md` §2 and §3, the lifecycle in §5, the field mapping in `ado-field-mapping.md`.
+The title grammar is in `../tms-conventions.md` §2 and §3, the lifecycle in §5, the field mapping in `field-mapping.md`.
 
 A TC has no separate "Test Type" (Manual, Cucumber, Generic) in Azure DevOps. A Candidate keeps its Gherkin in the Description and is executed by its KATA ATC; a Manual TC keeps its steps in the structured steps field. Both are the same `Test Case` work item type.
 
@@ -48,7 +48,7 @@ Ask the user before creating anything outside a Story. Check each item exists, c
 
 | Status | Lives on | Values |
 |--------|----------|--------|
-| Lifecycle | The Test Case (`System.State`, `Microsoft.VSTS.TCM.AutomationStatus`, tags) | `Design` / `Ready` / `Closed`; `Not Automated` / `Planned` / `Automated` (`tms-conventions.md` §5) |
+| Lifecycle | The Test Case (`System.State`, `Microsoft.VSTS.TCM.AutomationStatus`, tags) | `Design` / `Ready` / `Closed`; `Not Automated` / `Planned` / `Automated` (`../tms-conventions.md` §5) |
 | Execution result | A result comment on the Test Case; the native Test Run for CI runs | `PASSED` / `FAILED` / `NOT RUN` (comment); the Test Run's own outcomes |
 
 The rollup of a Story's results (ATR) comes from the latest result comment of each of its Test Cases (and the CI Test Run when a pipeline published one), not from the lifecycle state.
@@ -57,7 +57,7 @@ The rollup of a Story's results (ATR) comes from the latest result comment of ea
 
 The MCP has no tool to create a Test Run or record a Test Result. Therefore:
 
-- A manual or local result is a structured comment on the Test Case plus optional evidence (`ado-mcp-integration.md` §7). It does not appear in the Test Results tab.
+- A manual or local result is a structured comment on the Test Case plus optional evidence (`integration.md` §7). It does not appear in the Test Results tab.
 - A native Test Run exists only when the CI pipeline publishes the JUnit file Playwright already emits. The MCP reads it afterwards: `testplan_show_test_results_from_build_id` (`project`, `buildid`, `outcomes`), read only.
 - Say so in every report that mentions results. "Result recorded" means a comment; "Test Run" means CI published one.
 
@@ -99,7 +99,7 @@ Matching rule: the `@atc('<id>')` id is the Test Case work item id, a plain inte
 | `TMS_PROVIDER` | `azure-devops` or `none` |
 | `AUTO_SYNC` | Whether `test:sync` runs automatically after a run |
 
-All are non-secret. Authentication belongs to the MCP server (`ado-mcp-integration.md` §2); no workflow handles a token.
+All are non-secret. Authentication belongs to the MCP server (`integration.md` §2); no workflow handles a token.
 
 ## 8. CI/CD integration (reference pattern)
 

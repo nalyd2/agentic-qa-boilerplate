@@ -1,6 +1,6 @@
 # Traceability fix
 
-Repairs broken TMS traceability between User Story, ATS suite and Test Cases by rebuilding the canonical coverage edges in Azure DevOps.
+Repairs broken TMS traceability between User Story, ATS suite and Test Cases by rebuilding the canonical coverage edges in the tracker.
 
 **Input:** $ARGUMENTS
 (Story work item id to fix, e.g. `12345`.)
@@ -29,7 +29,7 @@ Coverage is the direct edge. Each TC must resolve to its Story by the `tests` li
 Two layers, kept apart (`../../agentic-qa-core/references/traceability-linking.md` §3 and §9):
 
 - Work item links. The `tests` link (reverse relation `Microsoft.VSTS.Common.TestedBy-Reverse` on the Test Case, forward `TestedBy-Forward` on the Story) carries coverage. A coverage Tech Story (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §3) is a coverable: a TC reaching it is not an orphan. The ATP and ATR are comments on the Story, so there is no link to repair for them.
-- Suite membership. `TC ∈ ATS` is `testplan_test_suite_write` action `add_test_cases`, not a link. A TC in the ATS with no `tests` edge is uncovered; a TC with the edge outside the ATS is covered but not run with its siblings.
+- Suite membership. `TC ∈ ATS` is `[TMS_TOOL] membership write` action `add_test_cases`, not a link. A TC in the ATS with no `tests` edge is uncovered; a TC with the edge outside the ATS is covered but not run with its siblings.
 
 ## Naming conventions
 
@@ -49,18 +49,18 @@ Title grammar canon: `sprint-testing/references/acceptance-test-planning.md`.
 ### Step 1: Fetch the Story and its current artifacts
 
 ```
-wit_work_item action=get id={from $ARGUMENTS} expand=relations
-wit_work_item action=list_comments id={from $ARGUMENTS}
+[ISSUE_TRACKER_TOOL] action=get id={from $ARGUMENTS} expand=relations
+[ISSUE_TRACKER_TOOL] action=list_comments id={from $ARGUMENTS}
 ```
 
 Extract the Story's title, its tested-by relations (the TCs it knows) and whether the ATP / ATR comments exist.
 
 ```
-testplan action=list_suites planId={plan id}        # find ATS: {US_ID}: ...
-testplan action=list_cases planId={plan id} suiteId={ATS suite id}
+[TMS_TOOL] action=list_suites planId={plan id}        # find ATS: {US_ID}: ...
+[TMS_TOOL] action=list_cases planId={plan id} suiteId={ATS suite id}
 ```
 
-List every TC in the ATS. For each TC id (from the Story's relations and from the suite), read it back with `wit_work_item action=get_batch ids=[...] expand=relations` and note its `tests` relation.
+List every TC in the ATS. For each TC id (from the Story's relations and from the suite), read it back with `[ISSUE_TRACKER_TOOL] action=get_batch ids=[...] expand=relations` and note its `tests` relation.
 
 ### Step 2: Audit
 
@@ -80,32 +80,32 @@ Report every issue found before changing anything.
 
 ### Step 3: Present the fix plan
 
-List each issue and the proposed fix, then wait for the person's confirmation before changing any TMS artifact. Without a person (supervised worker, routine), follow `agentic-qa-core/references/decision-protocol.md`: the launcher holds the gate, or a delegating brief that covers the repair approves it. With neither, stop here and report the audit and the plan, because the fixes write to Azure DevOps.
+List each issue and the proposed fix, then wait for the person's confirmation before changing any TMS artifact. Without a person (supervised worker, routine), follow `agentic-qa-core/references/decision-protocol.md`: the launcher holds the gate, or a delegating brief that covers the repair approves it. With neither, stop here and report the audit and the plan, because the fixes write to the tracker.
 
 Common fixes:
 
 | Issue | Fix |
 |-------|-----|
-| No ATS for the Story | `testplan_test_suite_write` action `create` (`name: ATS: {US_ID}: {story title}`), then `add_test_cases` with all the Story's TCs |
-| TC not a member of the ATS | `testplan_test_suite_write` action `add_test_cases` |
-| TC has no `tests` edge | `wit_work_item_link_write` action `link`, `id` = the TC, `type` = `tests`, target the Story |
+| No ATS for the Story | `[TMS_TOOL] membership write` action `create` (`name: ATS: {US_ID}: {story title}`), then `add_test_cases` with all the Story's TCs |
+| TC not a member of the ATS | `[TMS_TOOL] membership write` action `add_test_cases` |
+| TC has no `tests` edge | `[ISSUE_TRACKER_TOOL] link write` action `link`, `id` = the TC, `type` = `tests`, target the Story |
 | Edge points the wrong way | Four steps: read the relation, `unlink` it, `link` it the right way round, read back (`traceability-linking.md` §4) |
 | Story's tested-by list and ATS disagree | Add the missing side: a suite member with no edge gets the edge; a related TC missing from the suite gets `add_test_cases` |
-| ATP / ATR comment missing | Add it with `wit_work_item_comment_write` (`format: Markdown`) from the session or the sprint artifacts, never invented |
-| Name does not follow convention | `wit_work_item_write` action `update` on `System.Title` |
+| ATP / ATR comment missing | Add it with a `[ISSUE_TRACKER_TOOL]` comment write (`format: Markdown`) from the session or the sprint artifacts, never invented |
+| Name does not follow convention | `[ISSUE_TRACKER_TOOL] update` action `update` on `System.Title` |
 
 ### Step 4: Apply the fixes
 
 One fix per call, read back after each (Critical Rule #16):
 
 ```
-wit_work_item_link_write action=link project=... id={tc-id} type=tests ... target={story id}
-wit_work_item action=get id={tc-id} expand=relations
+[ISSUE_TRACKER_TOOL] link write action=link project=... id={tc-id} type=tests ... target={story id}
+[ISSUE_TRACKER_TOOL] action=get id={tc-id} expand=relations
 ```
 
 ### Step 5: Verify
 
-Re-run the audit from Step 2 and read the result back from Azure DevOps. Done when every TC resolves at ① and ②, the Story's tested-by list equals the ATS membership, and the ATP / ATR comments exist.
+Re-run the audit from Step 2 and read the result back from the tracker. Done when every TC resolves at ① and ②, the Story's tested-by list equals the ATS membership, and the ATP / ATR comments exist.
 
 ### Step 6: Report
 
@@ -134,4 +134,4 @@ Re-run the audit from Step 2 and read the result back from Azure DevOps. Done wh
 - Repair toward the direct `tests` edge plus ATS membership; never replace coverage with suite membership alone.
 - Use the `tests` / `tested by` link types as the tool lists them; do not invent a type.
 - Verify all links and membership after applying fixes.
-- Tool references (`[TMS_TOOL]`, `[ISSUE_TRACKER_TOOL]`) resolve through `../../agentic-qa-core/references/ado-mcp-integration.md`.
+- Tool references (`[TMS_TOOL]`, `[ISSUE_TRACKER_TOOL]`) resolve through `../../agentic-qa-core/references/integration.md`.

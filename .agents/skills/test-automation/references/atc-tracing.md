@@ -267,7 +267,7 @@ None of these is a secret and there is no token variable: the MCP server owns au
 
 ### 8.4 Comment body sent to the TMS
 
-For each ATC, the sync writes a structured comment on the Test Case shaped like (`agentic-qa-core/references/ado-mcp-integration.md` §7):
+For each ATC, the sync writes a structured comment on the Test Case shaped like (`agentic-qa-core/references/azure-devops/integration.md` §7):
 
 ```
 ## Test Result: PASSED | FAILED

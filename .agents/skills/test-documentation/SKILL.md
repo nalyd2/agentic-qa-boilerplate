@@ -1,6 +1,6 @@
 ---
 name: test-documentation
-description: "Document already-validated tests in Azure DevOps Test Plans through the Azure DevOps MCP: ROI verdicts, Test Cases, ATP and ATR. Use when documenting test cases or deciding what to automate; repairing broken Story-ATS-TC traceability (repair-traceability); running the post-promotion merged pass. Not for test code (test-automation) or running suites (regression-testing)."
+description: "Document already-validated tests in the tracker the project selected (Jira or the tracker, resolved from `.agents/project.yaml`) through that tracker's tool: ROI verdicts, Test Cases, ATP and ATR. Use when documenting test cases or deciding what to automate; repairing broken Story-ATS-TC traceability (repair-traceability); running the post-promotion merged pass. Not for test code (test-automation) or running suites (regression-testing)."
 license: MIT
 compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
 complementary_categories: [tms, issue-tracker]
@@ -10,27 +10,27 @@ metadata:
 # compact_rules is consumed verbatim by scripts/build-skill-registry.ts (frontmatter first,
 # no truncation). It is the registry digest of the body's Compact Rules and Phase 3 rules.
 compact_rules: |
-  - Call the Azure DevOps MCP tools directly: read the Story with `wit_work_item` (`get`, `list_comments`) or `wit_query` (`wiql`); create and update Test Cases with `testplan_test_case_write` (`create`, `update_steps`); group them with `testplan_test_suite_write` (`add_test_cases`); link with `wit_work_item_link_write` (`tests` / `tested by`). No CLI, no REST script, no local mirror. Contract: `agentic-qa-core/references/ado-mcp-integration.md`.
+  - Read the provider from `.agents/project.yaml` (`issue_tracker`, `TMS_PROVIDER`) and call that tracker's tool through the resolution tags: read the Story through `[ISSUE_TRACKER_TOOL]`, create and update Test Cases and their container through `[TMS_TOOL]`, link through `[ISSUE_TRACKER_TOOL]`. No REST script and no local mirror. Mechanics: `agentic-qa-core/references/<provider>/integration.md` and `references/<provider>/field-mapping.md` (the provider the project selected).
   - An AC-to-TC map is the floor: at least one TC per AC is a minimum, never a target. Coverage is AC conformance plus risk beyond the AC, so the set includes the boundary, negative, state and anomaly cases the AC is silent on. Canon: `agentic-qa-core/references/test-design-doctrine.md`.
   - 1:N applies to derivation, not to the regression repository. Only regression-worthy scenarios (Candidate or Manual) are persisted; most are Deferred. When Stage 1 already made the sprint Test Cases, Stage 4 promotes the regression-worthy ones into the RTP suite and enriches them; otherwise Stage 4 creates Test Cases for those only (Deferred is report-only). Document because it will be re-run, never to hit a count.
   - Techniques by trigger: EP always; BVA for a range, limit, length or date window; State-Transition for stateful entities; Decision Table when 2+ conditions interact; Pairwise when 3+ factors combine.
   - Parametrize: same-behavior data variants are ONE Test (`Scenario Outline` + `Examples` rows) per partition. Split only when action, outcome, status or state differs. Canon: doctrine §"Part 2.5".
   - Cross-cutting characteristics (XSS, perf, a11y) deferred to app-level suites are an explicit handoff: name the receiving suite or file the gap.
   - Document already-validated behavior only (discovery-driven: `oracle: confirmed`). Exploration belongs to `/sprint-testing` and `/exploratory-testing`.
-  - TC identity is Precondition + Action + verifiable outcome. Naming: `{US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]` where `{US_ID}` is the Story's work item id; `Validate <feature>` is reserved for the grouping layer. Reject `"Login test"`, `"Login - error"`, `"TC1: Test form"`.
+  - TC identity is Precondition + Action + verifiable outcome. Naming: `{US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]` where `{US_ID}` is the Story's id in the provider's own id shape; `Validate <feature>` is reserved for the grouping layer. Reject `"Login test"`, `"Login - error"`, `"TC1: Test form"`.
   - ROI gives each TC one verdict: Candidate (feeds test-automation), Manual, Deferred. Prioritize by risk.
   - No ROI verdict while a scenario is `oracle: observed`: it needs a person's answer to "is this intended?" first (decision-protocol kind 1). Canon: `agentic-qa-core/references/discovery-driven-doctrine.md` §4.
   - A Candidate or Manual verdict is fired only after a person signs it (a batch through the `mkd` deck, one verdict through the question tool). The ROI comment then carries `Verdict signed: <who>, <where>, <when>` with a checkable `<where>`, the line the TC source gate of `/test-automation` reads. Only an attended session writes it; a subagent, worker or routine lists verdicts as pending. Format: `references/tms-conventions.md` §9.
   - Discovery intake (`references/discovery-intake.md`): a COVERED candidate is dropped with a line, a WEAK one becomes a strengthen proposal for the existing test (never a new Test), a NEW one runs the full pipeline anchored to its coverage Tech Story. The >50% alarm is computed per chunk.
   - `PASSED` or `FAILED` only from a run observed in the environment the TC's precondition names, else `NOT RUN` with its reason (doctrine §5), written `BLOCKED` or `DEFERRED (execution)` only after the unblock preflight (`sprint-testing/references/preflight-gate.md`). `Automated` only once the spec is on the production branch, through mode `post-promotion` (doctrine §6).
-  - Results limitation, stated wherever results are discussed: the MCP cannot create Test Runs or record Test Results. A result is a structured comment on the Test Case (plus optional evidence attachment); native Test Runs come from the CI pipeline's JUnit publish.
+  - Results, stated wherever results are discussed, in the words of the selected provider (`agentic-qa-core/references/<provider>/test-management.md` §5): where the tool cannot create Test Runs, a result is a recorded entry on the Test Case plus optional evidence, and native Test Runs come from the CI pipeline's publish; where it can, the results import writes them.
   - Cardinality: US to TC is 1:N; AC to TC is N:1 or N:M.
   - Mode from `$ARGUMENTS`: a first token matching a mode in Mode routing (`repair-traceability`, `post-promotion`, `document`) is the mode and the rest is forwarded. Otherwise `document` for plain documentation work; ask when it could be either.
   - Bug-driven (golden rule): a regression-worthy bug must end with a Test. Reuse the existing failed Test Case if the bug came from one, else create one. A non-qualifying bug is treated like a failed test: Deferred, no new Test.
-  - The ATS is mandatory per Story (`ATS: {US_ID}: {story title}`, even with one TC): a static Test Suite holding all the Story's TCs, in the project's Test Plan. The ATP and ATR are structured comments on the Story, not work items.
+  - The ATS is mandatory per Story (`ATS: {US_ID}: {story title}`, even with one TC): the Story's coverage container holding all its TCs. The ATP and ATR are first-class artifacts homed on the Story; whether that home is a comment or a plan/execution item is the provider's decision (`agentic-qa-core/references/<provider>/test-management.md` §1).
   - Create the ATS first: find or create it before the first TC (module-driven pre-creates it because parallel TC sharding needs the target). Add each TC to the ATS, then derive the ATP matrix and the ATR from the ATS membership.
-  - Coverage truth: each TC is linked to its Story by the direct `tests` edge (`testsWorkItemId` at create, or `wit_work_item_link_write` type `tests`), verified by reading the relations back. Suite membership organises execution and covers nothing. A TC with no `tests` edge is an orphan.
-  - Membership: TC in the ATS is `testplan_test_suite_write` action `add_test_cases`, never part of the TC title. Promotion into the RTP is the same call on the RTP suite (canon: `../agentic-qa-core/references/traceability-linking.md` §9).
+  - Coverage truth: each TC is linked to its Story by the direct coverage edge, written at create where the provider allows it, and verified by reading the relations back. Container membership organises execution and covers nothing. A TC with no coverage edge is an orphan.
+  - Membership: TC in the ATS is the container's membership operation, never part of the TC title. Promotion into the RTP is the same operation on the RTP container (canon: `../agentic-qa-core/references/traceability-linking.md` §9; the provider call is `../agentic-qa-core/references/<provider>/traceability.md` §4).
 ---
 
 ## Forbidden invocations
@@ -39,29 +39,31 @@ Never invoke `/sdd-*` skills from this workflow: SDD is an optional ceremony use
 
 # Test Documentation: QA Bridge
 
-Formalize already-validated tests in Azure DevOps Test Plans with full traceability, the right priority and a clear automation verdict, in three phases: Analyze, Prioritize (ROI), Document. Prioritizing is not optional, because most scenarios should end up Deferred, not automated.
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is the only place the provider's tool name, field name, state name and link type are written. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
+Formalize already-validated tests in the project's tracker with full traceability, the right priority and a clear automation verdict, in three phases: Analyze, Prioritize (ROI), Document. Prioritizing is not optional, because most scenarios should end up Deferred, not automated.
 
 One prerequisite: the tests describe behavior that is already validated (a Story the QA team approved, a closed bug or a finished exploratory session). The TMS protects regression; it is not an exploration tool.
 
 ---
 
-## How this skill talks to Azure DevOps
+## How this skill talks to the tracker
 
-This skill calls the Azure DevOps MCP tools directly (server `azure-devops`, tools `mcp__azure-devops__*`). There is no CLI in between, no REST script and no local mirror of the tracker. Full tool and `action` map: `agentic-qa-core/references/ado-mcp-integration.md` §3.
+This skill never names a provider. It reads `.agents/project.yaml` (`issue_tracker`, `TMS_PROVIDER`), then loads that provider's reference folder and calls the tracker's own tool through the resolution tags. Full tool and action map: `agentic-qa-core/references/<provider>/integration.md` §3.
 
-| Step | Tool call |
-|---|---|
-| Query the Story and its acceptance criteria | `wit_work_item` action `get` (`id`, `expand: relations`), then `list_comments` |
-| Find stories by criteria | `wit_query` action `wiql` (`SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'User Story' AND [System.State] = ...`) |
-| Find the ATS suite and the Story's TCs | `testplan` actions `list_suites`, `list_cases` |
-| Create a Test Case | `testplan_test_case_write` action `create` (`title`, `priority`, `areaPath`, `iterationPath`, `testsWorkItemId`, `steps`) |
-| Update a Test Case (steps) | `testplan_test_case_write` action `update_steps` |
-| Update a Test Case (description, tags, lifecycle) | `wit_work_item_write` action `update` |
-| Add TCs to the ATS or the RTP | `testplan_test_suite_write` action `add_test_cases` |
-| Link a TC to its Story | `wit_work_item_link_write` action `link`, type `tests` (or `tested by` from the Story) |
-| Record ATP, ATR, ROI and result comments | `wit_work_item_comment_write` action `add` (`format: Markdown`) |
+| Step | Resolves to | Provider mechanics |
+|---|---|---|
+| Query the Story and its acceptance criteria | `[ISSUE_TRACKER_TOOL]` read, with relations and comments | `agentic-qa-core/references/<provider>/integration.md` §5 |
+| Find stories by criteria | `[ISSUE_TRACKER_TOOL]` search | `agentic-qa-core/references/<provider>/integration.md` §5 |
+| Find the Story's container and its TCs | `[TMS_TOOL]` read | `agentic-qa-core/references/<provider>/test-management.md` §2 |
+| Create a Test Case | `[TMS_TOOL]` create (title, priority, product area, iteration or equivalent, coverage edge, steps) | `references/<provider>/field-mapping.md` §2 |
+| Update a Test Case (steps) | `[TMS_TOOL]` update-steps | `references/<provider>/field-mapping.md` §2 |
+| Update a Test Case (description, tags, lifecycle) | `[ISSUE_TRACKER_TOOL]` update | `references/<provider>/field-mapping.md` §3 |
+| Add TCs to the ATS or the RTP | `[TMS_TOOL]` membership, or the provider's membership call | `agentic-qa-core/references/<provider>/traceability.md` §4 |
+| Link a TC to its Story | `[ISSUE_TRACKER_TOOL]` link, coverage type | `agentic-qa-core/references/<provider>/traceability.md` §1-§2 |
+| Record ATP, ATR, ROI and result entries | `[ISSUE_TRACKER_TOOL]` comment or update | `references/<provider>/publishing-gotchas.md` |
 
-Limitation, honest and permanent: the MCP cannot create Test Runs or record Test Results. A result is a structured comment on the Test Case, with an optional evidence attachment; native Test Runs come from the CI pipeline's JUnit publishing (`agentic-qa-core/references/ado-mcp-integration.md` §7).
+Results, in the selected provider's own terms (`agentic-qa-core/references/<provider>/test-management.md` §5): where the tool cannot create Test Runs, a result is a recorded entry on the Test Case with optional evidence, and native Test Runs come from the CI pipeline's publish; where it can, the results import writes them. Never claim a run the selected provider cannot create.
 
 ---
 
@@ -69,10 +71,11 @@ Limitation, honest and permanent: the MCP cannot create Test Runs or record Test
 
 Requires `agentic-qa-core`. Loads on demand:
 
-- `agentic-qa-core/references/ado-mcp-integration.md`: the tool map, ids, comment shapes and the results limitation. Read before the first MCP call.
+- `agentic-qa-core/references/<provider>/integration.md`: the tool map, ids, read and write calls and the results limitation. Read before the first tracker call.
 - `agentic-qa-core/references/test-design-doctrine.md`: read before deriving TCs from acceptance criteria. It governs the 1:N TC explosion, the formal-technique triggers and the floor-not-ceiling coverage model.
 - `agentic-qa-core/references/defect-management-doctrine.md`: read before raising an Improvement. It governs the mandatory area-path axis (Part 3) and the Improvement bridge for under-specified ACs (Part 1). This skill files no Bugs.
 - `agentic-qa-core/references/briefing-template.md`, `agentic-qa-core/references/dispatch-patterns.md`, `agentic-qa-core/references/orchestration-doctrine.md`, `agentic-qa-core/references/session-management.md`, `agentic-qa-core/references/preflight-gate.md`, `agentic-qa-core/references/traceability-linking.md`: cited inline by the sections that use them.
+- `agentic-qa-core/references/<provider>/test-management.md`, `traceability.md`, `lifecycle.md`, `publishing-gotchas.md`, plus this skill's `references/<provider>/test-management.md` and `references/<provider>/field-mapping.md`: the mechanics of the provider the project selected. Resolve `<provider>` in Phase 0; nothing in this skill re-states them.
 
 ## Compact Rules
 
@@ -128,19 +131,19 @@ Every dispatch follows the 7-component briefing in `.agents/skills/agentic-qa-co
 | Phase 0: Resolve the TMS setup                         | inline     | orchestrator only; the probe in §Phase 0                                                                                                                    |
 | Phase 1: Analyze scope                                 | Single     | inline; planning lives in the orchestrator (delegating it is an anti-pattern)                                                                               |
 | Phase 2: ROI / Candidate-Manual-Deferred verdict       | Single     | inline; decisions live in the orchestrator                                                                                                                  |
-| Phase 3: TMS TC creation (N > 10 TCs)                  | Parallel   | M subagents, chunks of ~5-10 TCs per agent; cap = 10 to avoid server throttling; each subagent calls the `azure-devops` MCP tools directly                    |
+| Phase 3: TMS TC creation (N > 10 TCs)                  | Parallel   | M subagents, chunks of ~5-10 TCs per agent; cap = 10 to avoid server throttling; each subagent calls the selected tracker's tool directly through `[TMS_TOOL]`     |
 | Phase 3: TMS TC creation (N ≤ 10 TCs)                  | Single     | inline; dispatch overhead is not justified for small batches                                                                                                |
 | Phase 3: Traceability linking (US <-> ATS <-> TCs)     | Single     | inline; it needs the aggregated state of all created entities                                                                                               |
 | Phase 3: Final report / reports (`COVERAGE-MATRIX-<scope>.md`, `PRIORITIZATION-<scope>.md`) | Single | inline; synthesis lives in the orchestrator                                                                                                |
 
-- Concurrency cap is 10 subagents for Parallel TC creation: wider fan-out risks throttling responses from Azure DevOps. A module with more than 100 TCs gets chunks larger than 10 per subagent (the cap is on subagent count, not chunk size).
+- Concurrency cap is 10 subagents for Parallel TC creation: wider fan-out risks throttling responses from the tracker. A module with more than 100 TCs gets chunks larger than 10 per subagent (the cap is on subagent count, not chunk size).
 - Error protocol: on any subagent failure, stop and report the partial state (which TCs landed, which failed, with work item ids and errors), then present retry, skip and abort. Do not auto-fix or auto-rollback (see `.agents/skills/agentic-qa-core/references/orchestration-doctrine.md`). A skill that itself broke (a wrong step, a missing verifier, a stale rule) is reported upstream per `../agentic-qa-core/references/upstream-feedback.md`: drafted and redacted locally, filed only on explicit OK, verified with `gh issue view`.
 
 ---
 
 ## With nobody at the keyboard
 
-A supervised worker sends each question below to its conductor or launcher, which holds the gate. A routine takes the delegating brief as the approval when the brief covers the decision (`agentic-qa-core/references/decision-protocol.md`). Otherwise do the reversible work (analysis, the local plan, the reports), stop before any Azure DevOps write, and report what is waiting.
+A supervised worker sends each question below to its conductor or launcher, which holds the gate. A routine takes the delegating brief as the approval when the brief covers the decision (`agentic-qa-core/references/decision-protocol.md`). Otherwise do the reversible work (analysis, the local plan, the reports), stop before any the tracker write, and report what is waiting.
 
 | Gate | With nobody present |
 |---|---|
@@ -161,8 +164,8 @@ Questions inside Phase 3 follow the same rule.
 
 | Capability | Need | Why here |
 |---|---|---|
-| Azure DevOps MCP (`[ISSUE_TRACKER_TOOL]`, `[TMS_TOOL]`) | REQUIRED | TC, suite and comment creation, linking, updates. Evidence: a read call answers (`core_list_projects`, then `wit_work_item` `get` on the Story). Sign-in is the MCP server's own (interactive browser or `az login`); a failure is the Critical Rule #10 stop, naming `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT` and `AZURE_DEVOPS_AUTH`. |
-| Test Plan | REQUIRED | `AZURE_DEVOPS_TEST_PLAN_ID` set, or a plan found with `testplan` action `list_plans`. Resolve before Phase 1; ask before creating one. |
+| Tracker access (`[ISSUE_TRACKER_TOOL]`, `[TMS_TOOL]`) | REQUIRED | TC, container and artifact creation, linking, updates. Evidence: a read call answers (the probe is the provider's, `agentic-qa-core/references/<provider>/integration.md` §2). Sign-in belongs to that integration; a failure is the Critical Rule #10 stop, naming the provider's variables. |
+| Test container | REQUIRED | The project's plan or container resolves, or the provider says none is needed. Resolve before Phase 1; ask before creating one (`references/<provider>/test-management.md` §5). |
 | Source repos readable | OPTIONAL | Phase 1 source-code validation reads backend and frontend code, not a running env, so no live-env or DB/API/browser probe is needed. |
 
 Active env, test-user creds, DBHub, OpenAPI / API token, Playwright, `resend` and `kata-manifest.json` (owned by `/test-automation`) are N/A: documentation never hits a live system and writes no test code. When every REQUIRED row is GREEN, continue to Phase -1.
@@ -187,12 +190,12 @@ The critical resume case is a Phase 3 parallel bulk create interrupted mid-batch
 
 ## Phase 0 — Resolve the TMS setup (mandatory gate)
 
-There is one TMS: Azure DevOps Test Plans, through the MCP. Resolve its setup **before** Phase 1. No plugin detection is needed.
+There is one TMS: the provider `.agents/project.yaml` selects (`TMS_PROVIDER`), reached through the tracker integration `issue_tracker` names. Resolve its setup **before** Phase 1. No plugin detection is needed; the provider's reference folder does the resolving.
 
-1. Confirm the MCP answers: `core_list_projects`, and that `AZURE_DEVOPS_PROJECT` is among them. Set variables are checked by name only (`bunx varlock load --agent`); `TMS_PROVIDER` must read `azure-devops`.
-2. Resolve the Test Plan: `AZURE_DEVOPS_TEST_PLAN_ID`, else `testplan` action `list_plans`. A plan found is cached in the session `plan.md`; a missing plan is a question to the user (creation is `testplan_test_plan_write` action `create`).
-3. Read the Story with `wit_work_item` action `get` (`expand: relations`) and `list_comments`: its Test Cases, ATP, ATR and acceptance criteria are inputs of Phase 1.
-4. **Fail closed**: no answer from the MCP means no TMS write. A sign-in failure is the Critical Rule #10 stop; name the variables and the failure, write nothing.
+1. Read the selection and load `agentic-qa-core/references/<provider>/` plus `references/<provider>/`. Set variables are checked by name only (`bunx varlock load --agent`).
+2. Confirm the tool answers with a read call, and resolve the project's plan or container (`references/<provider>/test-management.md` §5). A plan found is cached in the session `plan.md`; a missing one is a question to the user.
+3. Read the Story with its relations and comments: its Test Cases, ATP, ATR and acceptance criteria are inputs of Phase 1.
+4. **Fail closed**: no answer from the tool means no tracker write. A sign-in failure is the Critical Rule #10 stop; name the provider's variables and the failure, write nothing.
 
 ### Resolve `testing.tc_creation_stage` in the same gate
 
@@ -210,10 +213,10 @@ Whatever the verb, the title rule is identical: a created TC is titled to the fo
 
 Once resolved, save the Test Plan id, the ATS suite id and the resolved `testing.tc_creation_stage` into `.session/test-documentation/<scope>/plan.md` §Inputs (the canonical session record). Treat it as sticky: do not re-resolve mid-session. If you detect drift (for example the MCP suddenly fails), stop and ask the user before re-resolving.
 
-Reference implementations:
-- Entities, objects, setup, results limitation and CI flow: `references/ado-test-management.md`
-- Field mapping, TC creation calls, Description template: `references/ado-field-mapping.md`
-- Entity model, links, parallel creation briefing: `references/tms-architecture.md`
+Reference implementations, per provider:
+- Entities, objects, setup, results and CI flow: `references/<provider>/test-management.md`
+- Field mapping, TC creation calls, Description template: `references/<provider>/field-mapping.md`
+- Provider-neutral entity model, links, parallel creation briefing: `references/tms-architecture.md`
 
 ---
 
@@ -243,8 +246,8 @@ Not every bug becomes a regression Test: a one-time typo in a stable area is tre
 2. Was the bug found FROM an existing, already-executed Test Case?  (a TC that ran and failed)
    YES -> REUSE that existing Test Case for the bug's retest + regression. It already lives in the ATS suite;
           ensure it is linked to the bug (`related`) and promoted into the RTP suite. Do NOT duplicate.
-   NO  -> CREATE + design the corresponding Test Case for the bug's retest (testplan_test_case_write create,
-          testsWorkItemId = the Story the bug was found against), add it to that Story's ATS suite.
+   NO  -> CREATE + design the corresponding Test Case for the bug's retest ([TMS_TOOL] case write create,
+          the coverage edge = the Story the bug was found against), add it to that Story's ATS suite.
           Link it to the bug (`related`).
 ```
 
@@ -278,8 +281,8 @@ Then append `## Phase -1 — Session resume check — <ts>` with `status: comple
 | Closed bugs linked to the story | Summary, root cause, fix area | Prior-bug prioritization rule |
 | Exploratory session notes | Validated scenarios, observations; from `/exploratory-testing`, its `candidate-scenarios.md` (marks and scoring rules: `references/discovery-intake.md`; only `oracle: confirmed` ones are scored) | Reuse nomenclature already used; never re-document a `COVERED` candidate |
 | Coverage gap list | `.session/project-context/coverage/gap-list.json` (`project-context` mode `coverage`): behaviours by bucket, each with its coverage Tech Story; same marks and fail-closed reads (`references/discovery-intake.md`) | Discovery-driven work list in risk order; never a Test without its anchor |
-| Existing ATP (if present) | Comment `## Acceptance Test Plan (ATP)` on the Story (`wit_work_item` action `list_comments`, `id` = the Story); its AC-to-TC matrix and the TCs already listed in the ATS suite (`testplan` action `list_cases`) | Scenarios may already exist; do not reinvent |
-| Existing ATR (if present) | Comment `## Acceptance Test Results (ATR)` on the Story, plus the latest `## Test Result:` comment of each TC and, for CI runs, `testplan_show_test_results_from_build_id` | Prior run results; do not re-execute what is already recorded |
+| Existing ATP (if present) | Comment `## Acceptance Test Plan (ATP)` on the Story (`[ISSUE_TRACKER_TOOL]` action `list_comments`, `id` = the Story); its AC-to-TC matrix and the TCs already listed in the ATS suite (`[TMS_TOOL]` action `list_cases`) | Scenarios may already exist; do not reinvent |
+| Existing ATR (if present) | Comment `## Acceptance Test Results (ATR)` on the Story, plus the latest `## Test Result:` comment of each TC and, for CI runs, `[TMS_TOOL] build-results read` | Prior run results; do not re-execute what is already recorded |
 | Implementation plan / source code | Actual files, APIs, test IDs | Validate that the design matches the implementation before documenting |
 | `business-domain-context` (`bun run context:map business-domain-context`; one term: `--section term-<slug>`) | Canonical entity + process names, their UI labels | Vocabulary reference for TC names, steps and preconditions. Terms must match the map (a placeholder map means no glossary: say so, do not invent terms) |
 
@@ -428,15 +431,15 @@ If more than 50% of candidates end up Candidate or Manual, re-apply Phase 0 more
 
 ## Phase 3 — Document in TMS
 
-Phase 3 turns the Phase 2 verdicts into TMS artifacts: suites, TCs, links, and the hand-off to the Regression Test Plan. Every ask-first step in this phase (the Test Plan, the feature TS, the RTP, an artifact owned by someone else) follows `## With nobody at the keyboard`: unattended, stop before the Azure DevOps write and report.
+Phase 3 turns the Phase 2 verdicts into TMS artifacts: suites, TCs, links, and the hand-off to the Regression Test Plan. Every ask-first step in this phase (the project plan, the feature TS, the RTP, an artifact owned by someone else) follows `## With nobody at the keyboard`: unattended, stop before the tracker write and report.
 
 ### Preflight: Test Plan and suites (ATS mandatory per Story, TS optional feature grouping)
 
-The project's single test repository is its Test Plan (`AZURE_DEVOPS_TEST_PLAN_ID`). Resolve it found-or-created: `testplan` action `list_plans`; when none exists, ask the user before `testplan_test_plan_write` action `create`, and ask them to record the id in the variable.
+The project's single test repository is its Test Plan (the project's plan or container). Resolve it found-or-created: `[TMS_TOOL]` action `list_plans`; when none exists, ask the user before `[TMS_TOOL] plan write` action `create`, and ask them to record the id in the variable.
 
 Two suite altitudes, and they are different things:
 
-- The ATS (Acceptance Test Suite), `ATS: {US_ID}: {story title}`, is mandatory per Story, even with a single TC. It holds all the Story's TCs. Coverage does not flow through it: each TC carries its own `tests` link to the Story (`agentic-qa-core/references/traceability-linking.md` §3). Phase 3 is suite-first: find-or-create the ATS (`testplan` action `list_suites`, match the exact title; else `testplan_test_suite_write` action `create`), add the TCs to it, then derive the ATP matrix and the ATR from its membership.
+- The ATS (Acceptance Test Suite), `ATS: {US_ID}: {story title}`, is mandatory per Story, even with a single TC. It holds all the Story's TCs. Coverage does not flow through it: each TC carries its own `tests` link to the Story (`agentic-qa-core/references/traceability-linking.md` §3). Phase 3 is suite-first: find-or-create the ATS (`[TMS_TOOL]` action `list_suites`, match the exact title; else `[TMS_TOOL] membership write` action `create`), add the TCs to it, then derive the ATP matrix and the ATR from its membership.
 - The TS (feature-level suite), `TS: <EPIC id|module>: Validate <feature>`, is optional grouping (smoke, regression or a feature suite), 1:1 with the Epic or module. Ask the user before creating one; the AI creates it lazily, only when a promotion needs it. Only promoted, regression-worthy Tests (Candidate or Manual) go into it; Deferred sprint Tests do not.
 
 ### Entity model: ATP / ATR / ATS / TC
@@ -457,25 +460,25 @@ Read `references/tms-architecture.md` when creating ATP/ATR/TC for a ticket, che
 ### Linking order (always suite-first)
 
 ```
-1. Find-or-create the Story's ATS suite                    (testplan list_suites / testplan_test_suite_write create)
-2. Find-or-create the ATP comment on the Story             (wit_work_item list_comments; wit_work_item_comment_write add)
+1. Find-or-create the Story's ATS suite                    ([TMS_TOOL] list_suites / [TMS_TOOL] membership write create)
+2. Find-or-create the ATP comment on the Story             ([ISSUE_TRACKER_TOOL] list_comments; [ISSUE_TRACKER_TOOL] comment write add)
    (pre-sprint content comes from shift-left; the comment usually exists from /sprint-testing Stage 1;
     create here only when module-driven and no Story ATP exists)
 3. Create the ATR comment skeleton on the Story
 4. For each TC:
-     Create TC with testsWorkItemId = the Story id          (the coverage edge, in the create call)
-               -> add to the ATS                            (testplan_test_suite_write add_test_cases)
-               -> read back the relations and the suite     (wit_work_item get expand=relations; testplan list_cases)
+     Create TC with the coverage edge = the Story id          (the coverage edge, in the create call)
+               -> add to the ATS                            ([TMS_TOOL] membership write add_test_cases)
+               -> read back the relations and the suite     ([ISSUE_TRACKER_TOOL] get expand=relations; [TMS_TOOL] list_cases)
      # The TC reaches the Story by the direct `tests` edge, never only through the suite.
      # AC coverage is recorded in the ATP's AC-to-TC matrix and in the TC Description.
 5. Derive the ATP matrix and the ATR from the ATS membership (the ATS holds ALL the Story's TCs).
 6. For each PROMOTED (regression-worthy) TC:
      FIRST -> re-derive the canonical title and, if the live title differs, rewrite it
-              (wit_work_item_write update System.Title),
+              ([ISSUE_TRACKER_TOOL] update update System.Title),
               THEN verify it matches before anything else touches the TC (see §"Title on
               promotion"). A wrongly-titled TC must never reach the RTP or carry the tag.
-     THEN  -> add it to the OPTIONAL feature TS and to the RTP suite (testplan_test_suite_write add_test_cases)
-              + tag `regression-candidate` (wit_work_item_write update System.Tags, read-merge-write)
+     THEN  -> add it to the OPTIONAL feature TS and to the RTP suite ([TMS_TOOL] membership write add_test_cases)
+              + tag `regression-candidate` ([ISSUE_TRACKER_TOOL] update update the tag or label field, read-merge-write)
 ```
 
 Every artifact this skill creates keeps the Story's area path and iteration path, so it lands on the same board and in the same filters (`agentic-qa-core/references/artifact-lifecycle.md` §2). If find-or-create returns an artifact owned by someone else, ask the user before editing it.
@@ -488,7 +491,7 @@ Suite and TC lifecycle (`agentic-qa-core/references/artifact-lifecycle.md` §1, 
 | ATS (per-Story suite) | created in Stage 1 | stays as the Story's grouping; after the ROI verdict, write the ROI-dependent fields on its TCs (priority, automation status, tags) | long-lived |
 | TS (optional feature suite) | created lazily | stays for the life of the feature | retired when its Epic closes |
 
-Per-operation tool resolution and the Gherkin-enrichment path are in `references/ado-field-mapping.md` §6.
+Per-operation tool resolution and the Gherkin-enrichment path are in `references/<provider>/field-mapping.md` §6.
 
 ### Where candidates go: the RTP handoff
 
@@ -512,10 +515,10 @@ The same authentication or checkout TC is consumed by several end-to-end journey
 
 | TC type | Calls |
 |-----------|-------|
-| Manual test | `testplan_test_case_write` action `create` with `steps` (each with its expected result), `testsWorkItemId`, `areaPath`, `iterationPath`, `priority`; then `wit_work_item_write` action `update` to paste the full Description template and set tags |
-| Automation-candidate test | `testplan_test_case_write` action `create` (title, `testsWorkItemId`, area, iteration, priority), then `wit_work_item_write` action `update` with the Description template (Gherkin inside it), tags `regression; automation-candidate`, and automation status `Planned` only after the verdict is signed |
+| Manual test | `[TMS_TOOL] case write` action `create` with `steps` (each with its expected result), the coverage edge, `areaPath`, `iterationPath`, `priority`; then `[ISSUE_TRACKER_TOOL] update` action `update` to paste the full Description template and set tags |
+| Automation-candidate test | `[TMS_TOOL] case write` action `create` (title, the coverage edge, area, iteration, priority), then `[ISSUE_TRACKER_TOOL] update` action `update` with the Description template (Gherkin inside it), tags `regression; automation-candidate`, and automation status `Planned` only after the verdict is signed |
 
-Always fill the Description with the full TC template (Related Story, Priority, ROI, Prior bugs, Test Design gherkin or steps, Variables table, Implementation Code table, Architecture, Available Test IDs, Preconditions, Expected Results). Read `references/ado-field-mapping.md` when the Description must be filled.
+Always fill the Description with the full TC template (Related Story, Priority, ROI, Prior bugs, Test Design gherkin or steps, Variables table, Implementation Code table, Architecture, Available Test IDs, Preconditions, Expected Results). Read `references/<provider>/field-mapping.md` when the Description must be filled.
 
 Dispatch follows `## Subagent Dispatch Strategy`. The briefing, the sharding rule, the error protocol and the aggregation contract are in `references/tms-architecture.md` §"Parallel TC creation"; the serial flow above is what each subagent runs for its chunk.
 
@@ -557,7 +560,7 @@ Rules that always apply:
 
 ### Lifecycle moves
 
-Stage names and their Azure DevOps mapping (`System.State`, `Microsoft.VSTS.TCM.AutomationStatus`, tags) are in `references/tms-conventions.md` §5; read the live states with `wit_work_item` action `get_type` before writing one.
+Stage names and their the tracker mapping (`the lifecycle state`, `the automation status`, tags) are in `references/tms-conventions.md` §5; read the live states with `[ISSUE_TRACKER_TOOL]` action `get_type` before writing one.
 
 ```
 Draft -> In Design -> Ready -+-- manual verdict  --> Manual     (terminal manual)
@@ -572,8 +575,8 @@ The ROI verdict decides which branch a TC takes. All three end in a recorded sta
 
 | Verdict | Update to write | TC ends at |
 |---|---|---|
-| Candidate | `System.State = Ready`, `Microsoft.VSTS.TCM.AutomationStatus = Planned`, tag `automation-candidate` | Candidate (this is what `/test-automation` picks up) |
-| Manual | `System.State = Ready`, automation status `Not Automated`, tag `manual-only` | Manual |
+| Candidate | `the lifecycle state = Ready`, `the automation status = Planned`, tag `automation-candidate` | Candidate (this is what `/test-automation` picks up) |
+| Manual | `the lifecycle state = Ready`, automation status `Not Automated`, tag `manual-only` | Manual |
 | Deferred | none | stays as it is (the unpromoted sprint Test Case; or no TC was created at all) |
 
 Candidate and Manual are written only after a person signs the verdict, and the TC's ROI comment then carries `Verdict signed: <who>, <where>, <when>` (format, who may write it, and the sign-only pass for a legacy unsigned Candidate: `references/tms-conventions.md` §9). A Candidate without that line does not pass `/test-automation`'s TC source gate.
@@ -588,7 +591,7 @@ When a state or field does not exist in the Test Case type, run the fallback pro
 {US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]
 ```
 
-- The prefix is always `{US_ID}`, the work item id of the coverable: the User Story, or the coverage Tech Story of a discovery-driven scope (`agentic-qa-core/references/discovery-driven-doctrine.md` §3). Suite membership is a `testplan_test_suite_write` call and never appears in the TC title.
+- The prefix is always `{US_ID}`, the work item id of the coverable: the User Story, or the coverage Tech Story of a discovery-driven scope (`agentic-qa-core/references/discovery-driven-doctrine.md` §3). Suite membership is a `[TMS_TOOL] membership write` call and never appears in the TC title.
 - The expected outcome is a verb plus object after `should`, the asserted behavior (`grant access`, `reject login`, `cap input length`).
 - The conditional part is the optional connector clause (`when …` or `if …`) plus an optional `given <precondition>`. Omit it for unconditional behavior.
 - Entity and process names inside `<expected outcome>` and `<condition>` come from the `business-domain-context` map when generated. Use canonical business terms only; code identifiers do not appear in TC titles or bodies.
@@ -604,7 +607,7 @@ On every promotion (a sprint Test Case selected into the RTP, or a Stage-4 Test 
 
 1. Re-derive the title from the TC's own Precondition + Action + verifiable outcome, not from the sprint outline's wording, which was written for an in-sprint run.
 2. Keep the `{US_ID}: TC#:` prefix. `{US_ID}` is the source Story id and never changes on promotion. `#` is a stable index within that Story, assigned once and reused forever. Renumbering breaks every ATP/ATR matrix row and `@atc` reference that cites the TC, so leave the gap a deferred sibling creates.
-3. Rewrite the title when the live value differs (`wit_work_item_write` action `update`, `System.Title`).
+3. Rewrite the title when the live value differs (`[ISSUE_TRACKER_TOOL] update` action `update`, `System.Title`).
 4. Read the TC back and verify the stored title matches the form and carries no anti-pattern, then apply `regression-candidate` and add the TC to the RTP. Tag and membership come last, so a wrongly-titled TC is never reachable from the regression plan.
 
 Note each old and new title in the promotion step's `progress.md` checkpoint.
@@ -617,11 +620,11 @@ Every TC gets at least one scope tag and, as it moves, one status tag:
 - Status (applied as the TC moves): `automation-candidate`, `manual-only`, `automated`. `automation-candidate` and `manual-only` are mutually exclusive, and `automation-candidate` comes off once the TC is `automated`.
 - Priority is the native field (1 to 4), never a tag.
 
-`System.Tags` is one string: read it, merge your change, write the whole value. Full reference: `references/tms-conventions.md` §8.
+`the tag or label field` is one string: read it, merge your change, write the whole value. Full reference: `references/tms-conventions.md` §8.
 
 ### No local mirror
 
-There is no synced copy of the Story or its Test Cases: read them through the MCP each time (`wit_work_item` `get`, `get_batch`, `list_comments`; `testplan` `list_cases`). The session files under `.session/test-documentation/<scope>/` and the two reports below are the only local artifacts, and none is authoritative.
+There is no synced copy of the Story or its Test Cases: read them through the MCP each time (`[ISSUE_TRACKER_TOOL]` `get`, `get_batch`, `list_comments`; `[TMS_TOOL]` `list_cases`). The session files under `.session/test-documentation/<scope>/` and the two reports below are the only local artifacts, and none is authoritative.
 
 ### Reports: fixed filenames
 
@@ -637,7 +640,7 @@ Phase 3 writes exactly two files to `.context/reports/`, both named from the ses
 Both files are `[LOCAL]`, not deliverables: `.context/reports/` is gitignored and exists only on the generating machine (`.context/reports/README.md`), so nothing downstream may depend on either. Candidate and Manual verdicts survive as Test Case work items with their ROI comment, but Deferred scenarios create no TMS item by design, so their reasoning needs a second home. After `PRIORITIZATION-<scope>.md` is written, mirror its Deferred list as a comment on the scope's Story or Epic:
 
 ```
-wit_work_item_comment_write action=add workItemId={SCOPE_ID} format=Markdown
+[ISSUE_TRACKER_TOOL] comment write action=add workItemId={SCOPE_ID} format=Markdown
   text: |
     ## Prioritization — Deferred scenarios
 
@@ -684,10 +687,10 @@ Once the Phase 3 final report and both reports land and the Deferred list is mir
 - The prior-bug rule overrides ROI thresholds: a scenario tied to a closed bug enters regression even at ROI 1.5-3.0. Source: `references/tms-conventions.md` §9, Phase 0 filter Q2 (prior bugs get priority even at moderate ROI) plus the `1.5-3.0` "Case by case" band.
 - Cross-cutting concerns ("Mobile responsive", "XSS prevention", "Performance") are never TCs on their own. Validate them inside other TCs or in an app-level suite.
 - Create the ATS and the ATP comment before the first TC. Creating TCs first leaves them outside any suite, and mode `repair-traceability` is then the only way out. This suite-first order is an intended asymmetry with `/sprint-testing` Stage 1 (TCs first, ATS grown incrementally): module-driven Stage 4 pre-creates the targets because parallel TC-creation sharding needs them to exist.
-- Two calls per TC: `testplan_test_case_write` `create`, then `wit_work_item_write` `update` to paste the full Description. Without the second, the TC has no readable documentation.
+- Two calls per TC: `[TMS_TOOL] case write` `create`, then `[ISSUE_TRACKER_TOOL] update` `update` to paste the full Description. Without the second, the TC has no readable documentation.
 - The steps field and the Description are different fields: steps are executable in the Test Plan, the Description documents. Manual TCs get steps; a Gherkin body lives in the Description.
-- `testsWorkItemId` writes the coverage edge. A TC created without it, or with a wrong id, is an orphan until the `tests` link is added and read back.
-- `System.Tags` is one string: writing only your tag erases the others.
+- the coverage edge writes the coverage edge. A TC created without it, or with a wrong id, is an orphan until the `tests` link is added and read back.
+- `the tag or label field` is one string: writing only your tag erases the others.
 - One (precondition, action) pair is one TC, and every expected result of it belongs to that TC. Splitting assertions into separate TCs is the most-diagnosed anti-pattern in reviews.
 - A bug qualifies for a regression Test only after the Bug-driven decision in Compact Rules: a closed bug is strong evidence the area regresses, so most lean Candidate, but a one-time typo in a stable area is Deferred with no new Test.
 - The ATP was written before code, so validate against source: grep for `data-testid=`, routes and text formats, and log discrepancies in a Refinement Notes section on the TC.
@@ -701,11 +704,11 @@ Once the Phase 3 final report and both reports land and the Deferred list is mir
 
 - Creating ATP/ATR/TC or checking links: `references/tms-architecture.md` (entity model, required fields, linking sequence, completeness criteria).
 - Naming a TC, picking tags, or choosing Gherkin vs Traditional: `references/tms-conventions.md` (naming formulas, tag taxonomy, lifecycle, ROI table).
-- The Azure DevOps objects, the MCP tools, the results limitation and the Description template: `references/ado-test-management.md` and `references/ado-field-mapping.md`.
+- The tracker objects, the tool calls, the results limitation and the Description template: `references/<provider>/test-management.md` and `references/<provider>/field-mapping.md`.
 - Fixing broken traceability (TC not linked to its Story, not in the ATS, wrong name): the Linking order above, backed by `references/tms-architecture.md` §Traceability Rules and mode `repair-traceability`.
 - Deciding whether a bug deserves a regression TC: the Bug-driven decision (§"When to use each scope"), Phase 0 Q2 plus ROI. A regression-worthy bug reuses the existing failed Test Case or gets a new one (golden rule); otherwise it is treated as a failed test: Deferred, no new Test.
-- TMS operations: call the `azure-devops` MCP tools directly (`agentic-qa-core/references/ado-mcp-integration.md`). `[TMS_TOOL]` is `testplan*`, `[ISSUE_TRACKER_TOOL]` is `wit_*`.
-  - Reads and writes both go through the MCP. Detailed reads (acceptance criteria, ATP/ATR comments, linked bugs, prior results) use `wit_work_item` (`get`, `get_batch`, `list_comments`) or `wit_query` (`wiql`) directly; there is no local mirror to sync.
+- TMS operations: call the selected tracker's tool directly (`agentic-qa-core/references/<provider>/integration.md`). `[TMS_TOOL]` and `[ISSUE_TRACKER_TOOL]` are the tags; the provider reference maps each to its real tool and action.
+  - Reads and writes both go through the MCP. Detailed reads (acceptance criteria, ATP/ATR comments, linked bugs, prior results) use `[ISSUE_TRACKER_TOOL]` (`get`, `get_batch`, `list_comments`) or `[ISSUE_TRACKER_TOOL] query` (`wiql`) directly; there is no local mirror to sync.
 - Session contract (resume, plan.md/progress.md schemas, per-chunk checkpoint, archive policy, Engram per-phase checkpoint): `../agentic-qa-core/references/session-management.md`. This skill produces `session/test-documentation/<scope>/...` topic keys.
 
 ---
@@ -714,24 +717,24 @@ Once the Phase 3 final report and both reports land and the Deferred list is mir
 
 The reading order for an AI starting cold. Stop early when the scope is narrow enough that later inputs add no signal.
 
-Phase 0 resolves the TMS setup from the MCP and `.agents/project.yaml` (`issue_tracker: azure-devops`, `testing.tc_creation_stage`), sticky in `plan.md`. Tag taxonomy defaults live in `references/tms-conventions.md`. No external TMS config file is read.
+Phase 0 resolves the TMS setup from the MCP and `.agents/project.yaml` (`issue_tracker: <provider>`, `testing.tc_creation_stage`), sticky in `plan.md`. Tag taxonomy defaults live in `references/tms-conventions.md`. No external TMS config file is read.
 
-1. The Story, read through the MCP: `wit_work_item` `get` with `expand: relations` and the fields you need (title, description, acceptance criteria, area and iteration path, tags), then `list_comments` for clarifications, the ATP and the ATR. Read every comment, not only the last.
-2. The Story's current Test Cases: `testplan` `list_cases` on its ATS suite (find the suite with `list_suites`), then `wit_work_item` `get_batch` for their fields and relations.
+1. The Story, read through the MCP: `[ISSUE_TRACKER_TOOL]` `get` with `expand: relations` and the fields you need (title, description, acceptance criteria, area and iteration path, tags), then `list_comments` for clarifications, the ATP and the ATR. Read every comment, not only the last.
+2. The Story's current Test Cases: `[TMS_TOOL]` `list_cases` on its ATS suite (find the suite with `list_suites`), then `[ISSUE_TRACKER_TOOL]` `get_batch` for their fields and relations.
 3. `agentic-qa-core/references/artifact-lifecycle.md`: the canonical authority for artifact lifecycle. It holds the verdict-to-state mapping for TCs, the RTP that never completes, area and iteration inheritance on every artifact this skill makes, the unmapped-value fallback (§4) and the light stage verifier that closes the stage (§5). Read it before writing a lifecycle field.
 4. The Master Test Plan content, when the project keeps one: the Test Plan's description, or the QA process Epic named in `qa.qa_epics.master_test_plan_epic` of `.agents/project.yaml`, read through the MCP. It holds the prioritization rubric, what to test and why.
-5. A TC body is the Test Case's Description plus its steps field: read both (`wit_work_item` `get` returns the Description; `testplan` `list_cases` returns the steps).
+5. A TC body is the Test Case's Description plus its steps field: read both (`[ISSUE_TRACKER_TOOL]` `get` returns the Description; `[TMS_TOOL]` `list_cases` returns the steps).
 
 ---
 
 ## Anti-patterns
 
-- D1. Do not hand-write markup that a field does not accept: comments take Markdown (`format: Markdown`), the Description is HTML. Check how the first write renders before bulk-writing (`agentic-qa-core/references/ado-publishing-gotchas.md`).
-- D2. Do not ship a Test Case without its `tests` link to a Story or Epic: orphan TCs are unauditable. Link at create time (`testsWorkItemId`) and read the relation back.
+- D1. Do not hand-write markup that a field does not accept: comments take Markdown (`format: Markdown`), the Description is HTML. Check how the first write renders before bulk-writing (`agentic-qa-core/references/<provider>/publishing-gotchas.md`).
+- D2. Do not ship a Test Case without its `tests` link to a Story or Epic: orphan TCs are unauditable. Link at create time (the coverage edge) and read the relation back.
 - D3. Do not over-detail Test Case steps: the spec or KATA ATC is the source of truth, and the step list is a pointer.
 - D4. Do not skip ROI scoring: every TC has a Candidate, Manual or Deferred verdict before the handoff to `/test-automation`.
-- D5. Do not invent a tool, an `action` or a field. Use the tools in `ado-mcp-integration.md` §3 and read the Test Case type with `get_type` for fields.
-- D6. Do not write a state, automation status or field value from memory. Read the live type first (`wit_work_item` `get_type`).
+- D5. Do not invent a tool, an `action` or a field. Use the tools in `agentic-qa-core/references/<provider>/integration.md` §3, and read the Test Case type's live fields through the provider before writing one.
+- D6. Do not write a state, automation status or field value from memory. Read the live type first (`[ISSUE_TRACKER_TOOL]` `get_type`).
 - D7. Do not put results anywhere that implies a Test Run: a result is a structured comment on the Test Case; native Test Runs come only from the CI pipeline.
 - D8. Do not reopen a Closed bug to attach a regression TC. File a new TC and link it to the bug (`related`), so bug history stays immutable.
 
@@ -739,82 +742,82 @@ Phase 0 resolves the TMS setup from the MCP and `.agents/project.yaml` (`issue_t
 
 ## Quick reference: pseudocode
 
-`[TMS_TOOL]` is the `testplan*` tools and `[ISSUE_TRACKER_TOOL]` the `wit_*` tools of the `azure-devops` MCP server (`agentic-qa-core/references/ado-mcp-integration.md`).
+`[TMS_TOOL]` and `[ISSUE_TRACKER_TOOL]` are resolution tags; the real tool and action behind each on the selected provider is `agentic-qa-core/references/<provider>/integration.md` §3. The pseudocode below uses the tags, so it reads the same on both providers.
 
 ### Test Plan (run once per project)
 
 ```
-testplan action=list_plans project={AZURE_DEVOPS_PROJECT}                 # find the plan
+[TMS_TOOL] action=list_plans project={the project}                 # find the plan
 # If none, ask the user before creating:
-testplan_test_plan_write action=create project=... name="<project> Test Plan"
+[TMS_TOOL] plan write action=create project=... name="<project> Test Plan"
 ```
 
 ### ATS, ATP, ATR and a Test Case (per Story)
 
 ```
 # ATS = static Test Suite, MANDATORY per Story (suite-first: create it FIRST)
-testplan action=list_suites project=... planId=...                         # find-or-create by exact title
-testplan_test_suite_write action=create project=... planId=... parentSuiteId=... name="ATS: {US_ID}: {story title}"
+[TMS_TOOL] action=list_suites project=... planId=...                         # find-or-create by exact title
+[TMS_TOOL] membership write action=create project=... planId=... parentSuiteId=... name="ATS: {US_ID}: {story title}"
 
 # ATP = structured comment on the Story (find-or-create by heading)
-wit_work_item action=list_comments project=... id={STORY_ID}
-wit_work_item_comment_write action=add project=... workItemId={STORY_ID} format=Markdown
+[ISSUE_TRACKER_TOOL] action=list_comments project=... id={STORY_ID}
+[ISSUE_TRACKER_TOOL] comment write action=add project=... workItemId={STORY_ID} format=Markdown
   text: |
     ## Acceptance Test Plan (ATP)
     {Test Analysis body, AC-to-TC matrix}
 
 # ATR = structured comment on the Story (skeleton now, filled after execution)
-wit_work_item_comment_write action=add project=... workItemId={STORY_ID} format=Markdown
+[ISSUE_TRACKER_TOOL] comment write action=add project=... workItemId={STORY_ID} format=Markdown
   text: |
     ## Acceptance Test Results (ATR)
     {Test Report body}
 
 # TC = Test Case work item, linked to the Story at create time
-testplan_test_case_write action=create project=...
+[TMS_TOOL] case write action=create project=...
   title: {US_ID}: TC#: should <expected outcome> [<connector> <condition>] [given <precondition>]
   priority: {1-4}
   areaPath: {from the Story}
   iterationPath: {from the Story}
-  testsWorkItemId: {STORY_ID}
+  the coverage edge: {STORY_ID}
   steps: {manual steps with expected results}                             # Manual TCs
 
-wit_work_item_write action=update project=... id={TC_ID}
-  fields: System.Description = {full Description template}
-          System.Tags = "regression; automation-candidate; e2e"
-          Microsoft.VSTS.TCM.AutomationStatus = Planned                   # Candidate only, after the signed verdict
+[ISSUE_TRACKER_TOOL] update action=update project=... id={TC_ID}
+  fields: the description field = {full Description template}
+          the tag or label field = "regression; automation-candidate; e2e"
+          the automation status = Planned                   # Candidate only, after the signed verdict
 
-testplan_test_suite_write action=add_test_cases project=... planId=... suiteId={ATS_ID} testCaseIds=[{TC_ID}]
+[TMS_TOOL] membership write action=add_test_cases project=... planId=... suiteId={ATS_ID} testCaseIds=[{TC_ID}]
 
 # read back: both the edge and the membership
-wit_work_item action=get project=... id={TC_ID} expand=relations
-testplan action=list_cases project=... planId=... suiteId={ATS_ID}
+[ISSUE_TRACKER_TOOL] action=get project=... id={TC_ID} expand=relations
+[TMS_TOOL] action=list_cases project=... planId=... suiteId={ATS_ID}
 ```
 
 ### Linking an existing Test Case to a Story
 
 ```
-wit_work_item_link_write action=link project=... id={TC_ID} type=tests ...target {STORY_ID}
-wit_work_item action=get project=... id={TC_ID} expand=relations          # verify the reverse tested-by relation
+[ISSUE_TRACKER_TOOL] link write action=link project=... id={TC_ID} type=tests ...target {STORY_ID}
+[ISSUE_TRACKER_TOOL] action=get project=... id={TC_ID} expand=relations          # verify the reverse tested-by relation
 ```
 
 ### Promotion into the RTP
 
 ```
-wit_work_item_write action=update id={TC_ID} fields={System.Title: <re-derived title>}      # FIRST, then verify
-wit_work_item_write action=update id={TC_ID} fields={System.Tags: <existing>; regression-candidate}
-testplan_test_suite_write action=add_test_cases planId=... suiteId={RTP_ID} testCaseIds=[{TC_ID}]
+[ISSUE_TRACKER_TOOL] update action=update id={TC_ID} fields={System.Title: <re-derived title>}      # FIRST, then verify
+[ISSUE_TRACKER_TOOL] update action=update id={TC_ID} fields={the tag or label field: <existing>; regression-candidate}
+[TMS_TOOL] membership write action=add_test_cases planId=... suiteId={RTP_ID} testCaseIds=[{TC_ID}]
 ```
 
 ### Recording a result (never a Test Run)
 
 ```
-wit_work_item_comment_write action=add workItemId={TC_ID} format=Markdown
+[ISSUE_TRACKER_TOOL] comment write action=add workItemId={TC_ID} format=Markdown
   text: |
     ## Test Result: PASSED | FAILED | NOT RUN
     - Environment: {env}
     - Run: {CI build link or manual session}
     - Date: {YYYY-MM-DD}
     - Notes: {failure, blocking bug id, or the reason for NOT RUN}
-wit_work_item_attachment_upload project=... fileName=... content=...        # optional evidence
-wit_work_item_attachment_link project=... workItemId={TC_ID} attachmentUrl=... comment=...
+[ISSUE_TRACKER_TOOL]_attachment_upload project=... fileName=... content=...        # optional evidence
+[ISSUE_TRACKER_TOOL]_attachment_link project=... workItemId={TC_ID} attachmentUrl=... comment=...
 ```

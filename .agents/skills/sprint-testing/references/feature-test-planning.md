@@ -2,7 +2,7 @@
 
 Use this when the Stage 1 scope is a whole feature (epic, module, multi-story batch) rather than one story. The output is a feature-level test plan that informs the per-ticket ATPs.
 
-The FTP is a comment, found or refreshed in place. Whenever this skill loads an Epic's context, it finds or creates the structured comment `## Feature Test Plan (FTP)` on the feature Epic (`wit_work_item` action `list_comments`, then `wit_work_item_comment_write` action `add` or `update`, `format: Markdown`), titled `FTP: {EPIC_ID}: {feature}`, authors or refreshes the plan in its body, and reads it as context from then on. Azure DevOps has no work item type for a test plan, so the comment is the only home (`agentic-qa-core/references/artifact-lifecycle.md` §1). There is no local copy: the plan is read through the MCP each time and never saved as a file.
+The FTP is a comment, found or refreshed in place. Whenever this skill loads an Epic's context, it finds or creates the structured comment `## Feature Test Plan (FTP)` on the feature Epic (`[ISSUE_TRACKER_TOOL]` action `list_comments`, then a `[ISSUE_TRACKER_TOOL]` comment write action `add` or `update`, `format: Markdown`), titled `FTP: {EPIC_ID}: {feature}`, authors or refreshes the plan in its body, and reads it as context from then on. the tracker has no work item type for a test plan, so the comment is the only home (`agentic-qa-core/references/artifact-lifecycle.md` §1). There is no local copy: the plan is read through the MCP each time and never saved as a file.
 
 For single-story Stage 1 work read `acceptance-test-planning.md` instead. This planning is manual and exploratory. It differs from `test-automation`'s `planning-playbook.md` (which produces `spec.md` for automation code) and from `test-documentation`'s ROI scoring (which decides which tests enter the regression backlog).
 
@@ -35,16 +35,16 @@ Two properties follow from the feature altitude, and both change how the plan is
 
 Paths are relative to the repo root.
 
-> **Prerequisite**: load `../../agentic-qa-core/references/ado-mcp-integration.md` before any `[ISSUE_TRACKER_TOOL]` call. Skip the load when Session Start §0.1 in `SKILL.md` already did it.
+> **Prerequisite**: load `../../agentic-qa-core/references/<provider>/integration.md` before any `[ISSUE_TRACKER_TOOL]` call. Skip the load when Session Start §0.1 in `SKILL.md` already did it.
 
 | Input | Source |
 |-------|--------|
-| Epic / feature work item (detail) | `wit_work_item` action `get` (`id`, `expand: relations`), then `list_comments` (the FTP comment, PO / Dev answers) |
-| Child story list | the child links of the Epic read with `expand: relations`, then `wit_work_item` action `get_batch` on those ids (or a WIQL clause through `wit_query` for a filtered list) |
-| Business context | `bun run context:map business-data-context` + `bun run context:map business-e2e-context` (journeys) + the Master Test Plan (the `QA Master Test Plan` Epic description, `wit_work_item` `get`) |
+| Epic / feature work item (detail) | `[ISSUE_TRACKER_TOOL]` action `get` (`id`, `expand: relations`), then `list_comments` (the FTP comment, PO / Dev answers) |
+| Child story list | the child links of the Epic read with `expand: relations`, then `[ISSUE_TRACKER_TOOL]` action `get_batch` on those ids (or a WIQL clause through `[ISSUE_TRACKER_TOOL] query` for a filtered list) |
+| Business context | `bun run context:map business-data-context` + `bun run context:map business-e2e-context` (journeys) + the Master Test Plan (the `QA Master Test Plan` Epic description, `[ISSUE_TRACKER_TOOL]` `get`) |
 | API context | `bun run context:map business-api-context` (business angle) + `api/schemas/` (generated types from `bun run api:sync`) |
 | Architecture + NFRs (if generated) | `bun run context:map infra-context --section architecture` and the `nfr-*` sections (`--list` shows them); functional specs live in the `business-e2e-context` `feature-*` sections. API contract comes from `api/openapi-types.ts` and the `business-api-context` map |
-| Prior epic discussions | The epic's comments (`wit_work_item` `list_comments`; Team Discussion extraction, see `session-entry-points.md`) |
+| Prior epic discussions | The epic's comments (`[ISSUE_TRACKER_TOOL]` `list_comments`; Team Discussion extraction, see `session-entry-points.md`) |
 
 When project-wide context files are missing, stop and hand off to `project-discovery`: partial context produces a plan built on guesses.
 
@@ -65,7 +65,7 @@ When project-wide context files are missing, stop and hand off to `project-disco
 This doc owns the feature altitude, so its artifact is named here per the QA Planning Ladder (`.agents/skills/agentic-qa-core/references/planning-ladder.md`). Grammar:
 `{ACRONYM}: {scope-id}: {descriptor}`.
 
-| Artifact | Azure DevOps object | Title pattern | Example | Home (axis 1) | Scope (axis 2) |
+| Artifact | the tracker object | Title pattern | Example | Home (axis 1) | Scope (axis 2) |
 |----------|----------------|---------------|---------|----------------------|---------------------|
 | **FTP** (Feature Test Plan) | Comment `## Feature Test Plan (FTP)` | `FTP: {EPIC_ID}: {feature}` | `FTP: 12000: Checkout & Payments` | the product **feature Epic** itself | the feature Epic it is written on |
 
@@ -227,9 +227,9 @@ Feed this section into each child ATP so per-story planning only says "uses shar
 
 ## Output rules for the AI
 
-1. Write to Azure DevOps first, and keep no local copy of the plan. Find or create the `## Feature Test Plan (FTP)` comment on the feature Epic, titled `FTP: {EPIC_ID}: {feature}`, with the plan as its body (`wit_work_item_comment_write`, `format: Markdown`; the acting user's own comment is refreshed with `action: update`, anyone else's earns a new dated comment). The FTP is a comment on the Epic, so there is no work item to link to it.
-2. Update the epic in Azure DevOps via `[ISSUE_TRACKER_TOOL]`: append a "QA Test Strategy — Shift-Left Analysis" section to the epic description (an HTML field, `ado-publishing-gotchas.md` Gotcha 1) with a summary (top 3 risks, total TC estimate, critical questions pointer, test strategy headline), and add the tag `test-plan-ready` (`System.Tags`: read, merge, write the whole value).
-3. Read the comment and the epic back (`wit_work_item` actions `list_comments` and `get`) to confirm the write landed and renders. A success response describes the call, not the outcome.
+1. Write to the tracker first, and keep no local copy of the plan. Find or create the `## Feature Test Plan (FTP)` comment on the feature Epic, titled `FTP: {EPIC_ID}: {feature}`, with the plan as its body (a `[ISSUE_TRACKER_TOOL]` comment write, `format: Markdown`; the acting user's own comment is refreshed with `action: update`, anyone else's earns a new dated comment). The FTP is a comment on the Epic, so there is no work item to link to it.
+2. Update the epic in the tracker via `[ISSUE_TRACKER_TOOL]`: append a "QA Test Strategy — Shift-Left Analysis" section to the epic description (an HTML field, `<provider>/publishing-gotchas.md` Gotcha 1) with a summary (top 3 risks, total TC estimate, critical questions pointer, test strategy headline), and add the tag `test-plan-ready` (`the tag or label field`: read, merge, write the whole value).
+3. Read the comment and the epic back (`[ISSUE_TRACKER_TOOL]` actions `list_comments` and `get`) to confirm the write landed and renders. A success response describes the call, not the outcome.
 4. Report to the user: an executive summary covering complexity, top 3 risks, open PO/Dev questions and the estimated total test count.
 
 The comment on the Epic is the single source of truth; nothing local mirrors it.
@@ -239,19 +239,19 @@ The comment on the Epic is the single source of truth; nothing local mirrors it.
 ## Pseudocode for the full pass
 
 ```
-Resolve the epic id from the invocation or from the Story's parent link (`wit_work_item` action `get`, `expand: relations`)
-Read business + technical + feature context per "Inputs required" (through the MCP for the Azure DevOps detail)
+Resolve the epic id from the invocation or from the Story's parent link (`[ISSUE_TRACKER_TOOL]` action `get`, `expand: relations`)
+Read business + technical + feature context per "Inputs required" (through the MCP for the tracker detail)
 Apply triage rubric: decide Full / Code-Review-only / Skip
 If Skip or Code-Review-only:
   Comment on epic with triage result, stop
 Else:
   Section 1..7 = produce content from inputs
   # Comment-first:
-  [ISSUE_TRACKER_TOOL] wit_work_item action=list_comments: id=<EPIC_ID>        # find `## Feature Test Plan (FTP)`
-  [ISSUE_TRACKER_TOOL] wit_work_item_comment_write action=add | update:
+  [ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=list_comments: id=<EPIC_ID>        # find `## Feature Test Plan (FTP)`
+  [ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] comment write action=add | update:
     workItemId=<EPIC_ID>, format=Markdown, text="## Feature Test Plan (FTP)\nFTP: <EPIC_ID>: {feature}\n{the 7-section plan}"
-  [ISSUE_TRACKER_TOOL] wit_work_item_write action=update: id=<EPIC_ID>, fields={System.Description: <summary section as HTML>, System.Tags: <existing>; test-plan-ready}
-  [ISSUE_TRACKER_TOOL] wit_work_item action=list_comments / get   # read both back to confirm
+  [ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] update action=update: id=<EPIC_ID>, fields={the description field: <summary section as HTML>, the tag or label field: <existing>; test-plan-ready}
+  [ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=list_comments / get   # read both back to confirm
   Report executive summary to user
   Hold sprint start until PO/Dev answer critical questions
 ```
@@ -283,7 +283,7 @@ Else:
 
 ## With nobody at the keyboard
 
-Two points wait on a person: the executive-summary report, and holding sprint start until PO/Dev answer the critical questions (`agentic-qa-core/references/decision-protocol.md`). With a person present, report and hold as written. A supervised worker sends the summary and the open questions to its conductor or launcher, which holds the gate. A routine with nobody authors the plan, then stops before the Azure DevOps writes (FTP comment, epic description, `test-plan-ready` tag) unless a delegating brief covers them, and reports what it would have written.
+Two points wait on a person: the executive-summary report, and holding sprint start until PO/Dev answer the critical questions (`agentic-qa-core/references/decision-protocol.md`). With a person present, report and hold as written. A supervised worker sends the summary and the open questions to its conductor or launcher, which holds the gate. A routine with nobody authors the plan, then stops before the tracker writes (FTP comment, epic description, `test-plan-ready` tag) unless a delegating brief covers them, and reports what it would have written.
 
 ---
 

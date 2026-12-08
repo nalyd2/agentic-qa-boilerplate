@@ -6,7 +6,7 @@
  * `cli/lib/ado-mcp-client.ts`: no REST client, no token and no sign-in code here. The caller is
  * injected, so a test replays synthetic responses and never starts a server.
  *
- * Tool map, `action` included (`.agents/skills/agentic-qa-core/references/ado-mcp-integration.md`
+ * Tool map, `action` included (`.agents/skills/agentic-qa-core/references/azure-devops/integration.md`
  * §3 is the table a reviewer checks this against):
  *
  *   core_list_projects                     health: is the configured project one this org lists

@@ -39,12 +39,12 @@ Act as a Senior QA Engineer preparing a testing session for a work item (User St
 
 ### Input
 
-- `WORK-ITEM-ID` (required): the Azure DevOps work item id, a plain integer, e.g. `12345`.
+- `WORK-ITEM-ID` (required): the tracker work item id, a plain integer, e.g. `12345`.
 - Environment: defaults to `{{DEFAULT_ENV}}`; ask if ambiguous. For an ad-hoc URL not in `project.yaml` (broken staging, ephemeral preview deploy, hotfix branch URL), record it as a session override instead of editing config: see Step 6b and the `WEB_URL_OVERRIDE` / `API_URL_OVERRIDE` slot.
 
 ### Step 0 — Environment + inbox preflight (reachability gate)
 
-Run this before reading the work item and before any ATP or Azure DevOps write, once the active environment (or its session override) is resolved. It is a cheap probe that prevents the costliest waste in a run: authoring an ATP against an environment that turns out to be unreachable.
+Run this before reading the work item and before any ATP or the tracker write, once the active environment (or its session override) is resolved. It is a cheap probe that prevents the costliest waste in a run: authoring an ATP against an environment that turns out to be unreachable.
 
 1. Reachability probe. Issue a generic HTTP request to the active `{{WEB_URL}}` and `{{API_URL}}` root (HEAD or GET, e.g. `curl -sI {{WEB_URL}}`). A 2xx or 3xx (including a login redirect) is reachable. A 404, 410 or 5xx on root, a connection refusal, or a dead-deployment page (`DEPLOYMENT_NOT_FOUND` and similar) means the environment is not testable.
 2. Inbox receive-check (conditional). Only when the ticket depends on email, a magic link or an auth token: confirm the configured mailbox or provider can receive mail, not just send it. A send-only provider cannot complete a magic-link flow.
@@ -54,32 +54,32 @@ The gate answers "is the environment up, can we get the email?". It does not rep
 
 ### Step 0b — Sprint Test Plan (STP) find-or-create (orchestrator-inline, sprint-wide mode only, first work item of the sprint)
 
-**Mode gate:** this step runs only in `sprint-wide` mode. In `single-issue` mode skip it entirely: that mode creates no sprint session pair and no STP (`SKILL.md` §scope table). Resolve the work item's sprint number N from its iteration: `wit_work_item` action `get` with `System.IterationPath`, where N is the last path segment (`Sprint 12`). For a whole-sprint run the queue comes from one WIQL over that iteration path (`SKILL.md` §"Sprint scope is a WIQL query"), which resolves N once for the whole sprint. A work item with no iteration: ask the user, never guess. Then read the comments of the **QA Master Test Plan** Epic (`wit_work_item` action `list_comments`) and find `## STP: Sprint#{N}: {objective}`. Missing: add it (`wit_work_item_comment_write` action `add`; `/regression-testing` creates it as fallback if it runs suites first). Present: update it in place. The STP is a living sprint planner: add this work item to its scope and refresh progress after each tested work item.
+**Mode gate:** this step runs only in `sprint-wide` mode. In `single-issue` mode skip it entirely: that mode creates no sprint session pair and no STP (`SKILL.md` §scope table). Resolve the work item's sprint number N from its iteration: `[ISSUE_TRACKER_TOOL]` action `get` with `the iteration field`, where N is the last path segment (`Sprint 12`). For a whole-sprint run the queue comes from one WIQL over that iteration path (`SKILL.md` §"Sprint scope is a WIQL query"), which resolves N once for the whole sprint. A work item with no iteration: ask the user, never guess. Then read the comments of the **QA Master Test Plan** Epic (`[ISSUE_TRACKER_TOOL]` action `list_comments`) and find `## STP: Sprint#{N}: {objective}`. Missing: add it (a `[ISSUE_TRACKER_TOOL]` comment write action `add`; `/regression-testing` creates it as fallback if it runs suites first). Present: update it in place. The STP is a living sprint planner: add this work item to its scope and refresh progress after each tested work item.
 
 The STP comment body mirrors the sprint `plan.md` (rewritten in place: read-first, one writer). Its log comments (`## STP log: Sprint#{N}: <id>`) mirror the sprint `progress.md` (append-only, one comment per work item close, so concurrent testers never clobber each other). Where a log comment and a Story's ATR disagree, the ATR wins. The sprint recap comment `## STR: Sprint#{N}: Regression Testing` is written at sprint close, not here (see `sprint-orchestration.md` §STEP 7). A project with no QA Master Test Plan Epic: skip with a note (no sprint-altitude fallback); non-blocking.
 
 ### Step 1 — Read the work item through the MCP
 
-> **Prerequisite**: every read and write here goes through the Azure DevOps MCP tools (`agentic-qa-core/references/ado-mcp-integration.md`); no tool skill and no CLI is loaded. If Session Start §0.1 in `SKILL.md` already loaded the contract, skip.
+> **Prerequisite**: every read and write here goes through the tracker MCP tools (`agentic-qa-core/references/<provider>/integration.md`); no tool skill and no CLI is loaded. If Session Start §0.1 in `SKILL.md` already loaded the contract, skip.
 
 ```
 # Detailed read: title, description, acceptance criteria, state, tags, area and iteration path, relations
-[ISSUE_TRACKER_TOOL] wit_work_item action=get:
-  project: <AZURE_DEVOPS_PROJECT>
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=get:
+  project: <the project>
   id: {WORK-ITEM-ID}
   expand: relations
-  fields: [System.Title, System.State, System.Description,
-           Microsoft.VSTS.Common.AcceptanceCriteria, System.Tags,
-           System.AreaPath, System.IterationPath]
-# a field the type lacks fails the call: `wit_work_item action=get_type` lists the real fields
+  fields: [System.Title, the lifecycle state, the description field,
+           the acceptance-criteria field, the tag or label field,
+           the product-area field, the iteration field]
+# a field the type lacks fails the call: `[ISSUE_TRACKER_TOOL] action=get_type` lists the real fields
 
-[ISSUE_TRACKER_TOOL] wit_work_item action=list_comments:    # Team Discussion, prior ATP / ATR
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=list_comments:    # Team Discussion, prior ATP / ATR
   id: {WORK-ITEM-ID}
 
 # The Test Cases already linked to the Story (optional, used in Stage 1 later): traceability stays on [TMS_TOOL]
-[TMS_TOOL] testplan action=list_cases:
-  project: <AZURE_DEVOPS_PROJECT>
-  planId: <AZURE_DEVOPS_TEST_PLAN_ID>
+[TMS_TOOL] [TMS_TOOL] action=list_cases:
+  project: <the project>
+  planId: <the project's plan or container>
   suiteId: {the Story's ATS suite id, when it exists}
 ```
 
@@ -126,7 +126,7 @@ Compare them in the SUT repository: `git merge-base --is-ancestor <merge> <deplo
 | Verdict | What happens |
 |---|---|
 | **CONTAINED** | continue. Record the deployed build id in `test-session-memory.md` §Environment; Stage 3 carries it into the ATR's environment line |
-| **NOT CONTAINED** | stop before any ATP or Azure DevOps write. Surface it to the user with both ids: the tracker says ready, the environment does not have it. Do not test it and do not file a defect against the feature, because the feature is not there. The work item is not testable yet |
+| **NOT CONTAINED** | stop before any ATP or the tracker write. Surface it to the user with both ids: the tracker says ready, the environment does not have it. Do not test it and do not file a defect against the feature, because the feature is not there. The work item is not testable yet |
 | **UNVERIFIED** (no build id exposed, or no merge linked) | do not block. Say which value was missing, record `deploy: UNVERIFIED (<what was missing>)` in `test-session-memory.md` §Environment, and include it in Step 2's explanation. Stage 2's smoke test becomes the first evidence: a smoke failure in this state is triaged as "not deployed?" before it is filed as a defect |
 
 A worker in a fleet reports the verdict in its stage report. An unattended routine that selects Stories for testing runs this check on each candidate before opening a worker, because the deployed environment is truth and the tracker is a hint: a NOT CONTAINED candidate is a dropped item with both build ids in the routine's report and gets no worker, and an UNVERIFIED one goes to its worker with the gap named in the brief. Regression triage follows the same rule: its report names the build the run tested.
@@ -176,7 +176,7 @@ bun run context:map business-e2e-context     # user journeys, feature catalog, C
 bun run context:map business-api-context     # auth model, critical journey endpoints, external integrations
 ```
 
-and the Master Test Plan: the description of the `QA Master Test Plan` Epic (`qa.qa_epics.master_test_plan_epic`), read with `wit_work_item` action `get` (testing guide: what to test and why).
+and the Master Test Plan: the description of the `QA Master Test Plan` Epic (`qa.qa_epics.master_test_plan_epic`), read with `[ISSUE_TRACKER_TOOL]` action `get` (testing guide: what to test and why).
 
 Together they give business flows, journeys and the feature inventory, API contracts and the authentication model, and the test strategy. A command that prints the placeholder notice counts as missing: a file existing is not enough. If all four are still missing, stop and hand off to the `project-discovery` skill (or invoke the individual `project-context` modes `data` / `e2e` / `api` + `test-plan`). Sprint-testing cannot plan without them.
 
@@ -186,7 +186,7 @@ The hierarchy is: Project (system-wide), Epic/Module (a feature area like Orders
 
 Derive `<EPIC_ID>` from the work item's parent Epic (the `parent` relation of the Step 1 read) and `<EPIC_SLUG>` from the epic/module title, in kebab-case (e.g. "Checkout Improvements" becomes `checkout`). The module folder is `epics/EPIC-<EPIC_ID>-<EPIC_SLUG>/`.
 
-**Azure DevOps owns the module context.** It lives in the Epic's `System.Description` under a heading `Module Context (QA)` (written `## Module Context (QA)` throughout this skill; an `<h2>` in the HTML description). There is no dedicated field on purpose: `System.Description` exists on every work item type, so this works on a project that never customizes its process. Read it with `wit_work_item` action `get` on the Epic (`fields: [System.Description]`) during Step 1.
+**the tracker owns the module context.** It lives in the Epic's `the description field` under a heading `Module Context (QA)` (written `## Module Context (QA)` throughout this skill; an `<h2>` in the HTML description). There is no dedicated field on purpose: `the description field` exists on every work item type, so this works on a project that never customizes its process. Read it with `[ISSUE_TRACKER_TOOL]` action `get` on the Epic (`fields: [the description field]`) during Step 1.
 
 | Module Context | Action |
 |----------------|--------|
@@ -203,24 +203,24 @@ Draft the body from the template at `.context/PBI/templates/module-context-templ
 ```
 # 1. READ the current Epic description first — this is an APPEND, never an overwrite.
 #    The PO owns the text above; QA owns only the 'Module Context (QA)' section.
-[ISSUE_TRACKER_TOOL] wit_work_item action=get: id=<EPIC_ID>, fields=[System.Description]
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=get: id=<EPIC_ID>, fields=[the description field]
 
-[ISSUE_TRACKER_TOOL] wit_work_item_write action=update:
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] update action=update:
   id: <EPIC_ID>
   fields:
-    System.Description: |
+    the description field: |
       <existing description, verbatim>
 
       <h2>Module Context (QA)</h2>
-      <the drafted body, as HTML: the field is HTML (ado-publishing-gotchas.md Gotcha 1)>
+      <the drafted body, as HTML: the field is HTML (<provider>/publishing-gotchas.md Gotcha 1)>
 
 # 2. Read it back and check how it renders
-[ISSUE_TRACKER_TOOL] wit_work_item action=get: id=<EPIC_ID>, fields=[System.Description]
+[ISSUE_TRACKER_TOOL] [ISSUE_TRACKER_TOOL] action=get: id=<EPIC_ID>, fields=[the description field]
 ```
 
 **A fleet worker does not publish.** In fleet mode (`fleet-conductor.md` §3) the worker keeps the drafted body, or what it learned about an existing one, under a `## Module Learnings (candidate)` heading in its own `test-session-memory.md`, and the conductor publishes it at the issue close (`fleet-conductor.md` §10 "Module learnings"). Several workers replacing one Epic section race, and the last writer erases the others.
 
-If a `Module Context (QA)` section already exists in the description, replace that section only and leave the rest untouched. Module context is reusable: the next work item in the same module reads it from Azure DevOps and skips exploration, on any machine.
+If a `Module Context (QA)` section already exists in the description, replace that section only and leave the rest untouched. Module context is reusable: the next work item in the same module reads it from the tracker and skips exploration, on any machine.
 
 Document story-specific code that is not in the module context at work-item level only.
 
@@ -230,12 +230,12 @@ Document story-specific code that is not in the module context at work-item leve
 Use skill: playwright-cli     # browser automation for UI testing
 ```
 
-Skip skills that are not configured for the project. There is no tracker or TMS skill to load: the Azure DevOps MCP tools are called directly.
+Skip skills that are not configured for the project. There is no tracker or TMS skill to load: the tracker MCP tools are called directly.
 
 ### Step 6 — Create the local folder structure
 
 ```
-.context/PBI/                          # ENTIRELY gitignored — local working files only, never an Azure DevOps mirror
+.context/PBI/                          # ENTIRELY gitignored — local working files only, never an the tracker mirror
   templates/                           # do not edit (committed)
     module-context-template.md
   epics/
@@ -252,7 +252,7 @@ Skip skills that are not configured for the project. There is no tracker or TMS 
 
 Folder naming: `<EPIC_SLUG>` is kebab-case from the work item's epic/module title; `<STORY_SLUG>` is an AI-generated summary of about 5 words, kebab-case.
 
-Create the folders and the hand-authored files (`context.md`, `evidence/`) now, plus `test-session-memory.md` under `.session/sprint-testing/<scope>/`. Nothing here mirrors Azure DevOps: the module context, the ATP, the ATR and the Test Cases live in Azure DevOps and are read through the MCP. A local copy of them would go stale and be invisible to every other machine.
+Create the folders and the hand-authored files (`context.md`, `evidence/`) now, plus `test-session-memory.md` under `.session/sprint-testing/<scope>/`. Nothing here mirrors the tracker: the module context, the ATP, the ATR and the Test Cases live in the tracker and are read through the MCP. A local copy of them would go stale and be invisible to every other machine.
 
 ### Step 6b — Session env override (record once, session-only)
 
@@ -267,13 +267,13 @@ Every stage resolves `{{WEB_URL}}` / `{{API_URL}}` through this slot first (the 
 
 ### Step 7 — Write the initial context.md
 
-> `context.md` is a hand-authored local file: session notes, related code, open questions. ACs live in the Story's acceptance criteria field, the full work item in Azure DevOps, and Team Discussion in its comments (all read through `wit_work_item`). Reference them here; do not copy them.
+> `context.md` is a hand-authored local file: session notes, related code, open questions. ACs live in the Story's acceptance criteria field, the full work item in the tracker, and Team Discussion in its comments (all read through `[ISSUE_TRACKER_TOOL]`). Reference them here; do not copy them.
 
 ```markdown
 # {work item id}: {Title}
 **Work item:** {work item id} | **Epic/Module:** EPIC-<EPIC_ID>-<EPIC_SLUG> | **State:** {state} | **Sprint:** {iteration}
 
-> Azure DevOps detail (not copied here): the work item fields, acceptance criteria and comments — read with `wit_work_item` actions `get` and `list_comments`.
+> the tracker detail (not copied here): the work item fields, acceptance criteria and comments — read with `[ISSUE_TRACKER_TOOL]` actions `get` and `list_comments`.
 
 ## Team Discussion (analysis only — source is the work item's comments)
 ### Key Decisions
@@ -316,7 +316,7 @@ Context loaded / Code explored / Environment
 
 | Situation | Action |
 |-----------|--------|
-| Work item not found | Verify the id and `AZURE_DEVOPS_PROJECT`, confirm the project with `core_list_projects` (an unauthorised read also returns nothing) |
+| Work item not found | Verify the id and `the project`, confirm the project with `core_list_projects` (an unauthorised read also returns nothing) |
 | Env unreachable (404/410/5xx on root, dead deployment) | Stop at Step 0, surface to user, author no ATP; offer a session env override (Step 6b) |
 | Inbox send-only (email/auth story) | Stop at Step 0, surface to user; a magic-link flow cannot complete without a receiving inbox |
 | Work item not ready for testing, or Step 1c verdict NOT CONTAINED | Wait for deployment; surface both build ids to the user |
@@ -345,7 +345,7 @@ Several steps above and below wait for a person: the Step 2 confirmation, the St
 |-----|--------------------|
 | A person is present | The person, as written in each step |
 | A supervised worker (fleet) | The conductor or launcher: the worker writes the question or verdict into `test-session-memory.md` and its stage report, then waits for the answer |
-| A routine with nobody | The delegating brief, when it covers the decision (for example a triage outcome it pre-authorised). Without one, do the reversible work (reads, local files, the session memory), stop before any outward or irreversible action (Azure DevOps writes, state changes, comments, pushes, messages), and report what is pending |
+| A routine with nobody | The delegating brief, when it covers the decision (for example a triage outcome it pre-authorised). Without one, do the reversible work (reads, local files, the session memory), stop before any outward or irreversible action (the tracker writes, state changes, comments, pushes, messages), and report what is pending |
 
 ---
 
@@ -367,7 +367,7 @@ After Session Start, run Stages 1, 2 and 3 for the story. Then hand off to Stage
 ### Prerequisites
 
 - [ ] Session Start executed.
-- [ ] Story is at the `ready_for_qa` moment (live state name from `wit_work_item` `get_type`).
+- [ ] Story is at the `ready_for_qa` moment (live state name from `[ISSUE_TRACKER_TOOL]` `get_type`).
 - [ ] Feature deployed to the active env (`{{WEB_URL}}` / `{{API_URL}}`): Step 1c verdict CONTAINED, or UNVERIFIED and stated.
 - [ ] Project context files loaded.
 
@@ -378,24 +378,24 @@ Prompts / references:
 - `references/acceptance-test-planning.md`: ATP body, Test Analysis, TC nomenclature, traceability.
 - `references/feature-test-planning.md`: higher-granularity feature plan (optional).
 
-> **Prerequisite**: load `agentic-qa-core/references/ado-mcp-integration.md` before any `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]` call. If Session Start §0.1 already loaded it, skip.
+> **Prerequisite**: load `agentic-qa-core/references/<provider>/integration.md` before any `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]` call. If Session Start §0.1 already loaded it, skip.
 
 Actions:
 
-1. Read the story (ACs, business rules, dependencies) through `wit_work_item` action `get` (`expand: relations`) and `list_comments`.
+1. Read the story (ACs, business rules, dependencies) through `[ISSUE_TRACKER_TOOL]` action `get` (`expand: relations`) and `list_comments`.
 2. Triage (veto or risk score). Outputs: Full Plan, Quick Plan or Skip.
 3. Discover test data via `[DB_TOOL]` on `{{DB_MCP}}` (and/or `[API_TOOL]`).
-4. Create the ATS suite and the TCs per SKILL.md §"TC creation timing" and §"Stage 1 suite-first order": find or create the Story's `ATS: {US_ID}: {story title}` suite (`testplan_test_suite_write`), then each sprint `Test Case` at executable detail (`testplan_test_case_write` action `create`, `testsWorkItemId` = the Story id, `areaPath` and `iterationPath` from the Story) and add it to the ATS with `add_test_cases` (`agentic-qa-core/references/traceability-linking.md` §9). The `tests` edge is the coverage link.
+4. Create the ATS suite and the TCs per SKILL.md §"TC creation timing" and §"Stage 1 suite-first order": find or create the Story's `ATS: {US_ID}: {story title}` suite (`[TMS_TOOL] membership write`), then each sprint `Test Case` at executable detail (`[TMS_TOOL] case write` action `create`, the coverage edge = the Story id, `areaPath` and `iterationPath` from the Story) and add it to the ATS with `add_test_cases` (`agentic-qa-core/references/traceability-linking.md` §9). The `tests` edge is the coverage link.
 5. ATP comment (find-or-create): find or create the `## Acceptance Test Plan (ATP)` comment `ATP: {STORY_ID}: {story title}` on the Story. Pre-sprint it exists only when `/shift-left-testing` published it: refine it in place when the acting user wrote it, else add a new comment that supersedes it by id; author fresh when none exists. Suite-first: the ATS comes first, the ATP comment second (SKILL.md §"Stage 1 suite-first order").
-6. ATR with environment: add the `## Acceptance Test Results (ATR)` comment (`ATR: {STORY_ID}: Story Testing`) always carrying the `Test Environment` line from `active_env`. No ATR exists without an environment (hard gate). Derive the ATP's and the ATR's test lists from the ATS membership (`testplan` action `list_cases`), never independent id lists. A comment has no work item link, so there is no ATP-to-Story or ATR-to-Story edge to create.
+6. ATR with environment: add the `## Acceptance Test Results (ATR)` comment (`ATR: {STORY_ID}: Story Testing`) always carrying the `Test Environment` line from `active_env`. No ATR exists without an environment (hard gate). Derive the ATP's and the ATR's test lists from the ATS membership (`[TMS_TOOL]` action `list_cases`), never independent id lists. A comment has no work item link, so there is no ATP-to-Story or ATR-to-Story edge to create.
 7. Fill Test Analysis in the ATP (scope, risks, scenarios, variables, test data, AC gaps).
 8. Verify with the **three-edge check** (`agentic-qa-core/references/traceability-linking.md` §10: the `tests` edge of every TC, the ATS membership, the ATP and ATR comments). Traceability reads stay on `[ISSUE_TRACKER_TOOL]` / `[TMS_TOOL]`.
-9. States + ownership (`agentic-qa-core/references/artifact-lifecycle.md` §1 + §2). Assignee = self (`System.AssignedTo`) on every `Test Case` and QA task, set at create time. Then:
+9. States + ownership (`agentic-qa-core/references/artifact-lifecycle.md` §1 + §2). Assignee = self (`the assignee field`) on every `Test Case` and QA task, set at create time. Then:
      - each `Test Case`: the `draft` moment -> `start_design` -> `ready_to_run` = the `ready` moment (live state names from `get_type`), area and iteration paths inherited from the Story, member of the ATS.
      - ATP and ATR: comments, no state. The ATP is completed at Stage 3, once the ATR results are in.
      - ATS: a suite, no state. Its TCs stay at `ready` with the ROI-dependent fields empty until Stage 4 (`/test-documentation`, after the ROI verdict). State it; do not "fix" it.
      On an unmapped state run the §4 fallback (list live states, ask ONE `AskUserQuestion`, write the live state or the qa tag); never skip silently.
-10. Read every artifact back (`list_comments`, `testplan` `list_cases`, `wit_work_item` `get`): there is no local cache to materialize.
+10. Read every artifact back (`list_comments`, `[TMS_TOOL]` `list_cases`, `[ISSUE_TRACKER_TOOL]` `get`): there is no local cache to materialize.
 
 Output checkpoint:
 
@@ -414,14 +414,14 @@ Reference: `references/exploration-patterns.md`.
 
 Actions:
 
-0. Mark the work item as actively testing (idempotent, non-blocking): resolve the `start_testing` moment and the `in_test` state for the work type from `wit_work_item` action `get_type` (`agentic-qa-core/references/artifact-lifecycle.md` §1.0), and move `<WORK_ITEM_ID>` to the in-test state with `wit_work_item_write` action `update` on `System.State` if it is not already there. Skip cleanly (or tag it `qa-in-test`) when the type has no in-test state. Detail in `sprint-orchestration.md` Briefing 3 Step 1.
+0. Mark the work item as actively testing (idempotent, non-blocking): resolve the `start_testing` moment and the `in_test` state for the work type from `[ISSUE_TRACKER_TOOL]` action `get_type` (`agentic-qa-core/references/artifact-lifecycle.md` §1.0), and move `<WORK_ITEM_ID>` to the in-test state with `[ISSUE_TRACKER_TOOL] update` action `update` on `the lifecycle state` if it is not already there. Skip cleanly (or tag it `qa-in-test`) when the type has no in-test state. Detail in `sprint-orchestration.md` Briefing 3 Step 1.
 1. Smoke test (5-10 min, always first): verify basic functionality works with no blocking errors. Go (proceed) or No-Go (stop and report).
 2. Deep exploration as applicable:
    - UI on `{{WEB_URL}}` via `[AUTOMATION_TOOL]`.
    - API on `{{API_URL}}` via `[API_TOOL]`.
    - DB cross-validation via `[DB_TOOL]` on `{{DB_MCP}}`.
 3. Use TCs as guides but explore beyond them (edge cases, boundaries, data variations, user perspectives). Create new TCs for significant discoveries.
-4. Record each TC's result as a `## Test Result: PASSED | FAILED | NOT RUN` comment on its Test Case (`wit_work_item_comment_write`, environment, run, date, evidence, notes; `ado-mcp-integration.md` §7): PASSED / FAILED only when observed in the precondition's environment, else NOT RUN with its ladder reason. The MCP has no Test Run or Test Result tool, so the comment is the record.
+4. Record each TC's result as a `## Test Result: PASSED | FAILED | NOT RUN` comment on its Test Case (a `[ISSUE_TRACKER_TOOL]` comment write, environment, run, date, evidence, notes; `<provider>/integration.md` §7): PASSED / FAILED only when observed in the precondition's environment, else NOT RUN with its ladder reason. The MCP has no Test Run or Test Result tool, so the comment is the record.
 5. File any bugs per `references/reporting-templates.md` (Bug Report template).
 6. Decision: PASSED (incl. recorded deferrals) goes to Stage 3. BLOCKED runs the unblock preflight (`sprint-testing/references/preflight-gate.md`) and the blocking ladder (recreate, then QA defers an external cause only, with a follow-up task, then developers, then the owner if unsure or when a non-external block leaves nothing to try; `agentic-qa-core/references/discovery-driven-doctrine.md` §5), never an open-ended wait. FAILED is triaged first (a FAIL is not auto-Critical). A **blocking** failure (smoke/env down, data integrity, security-exploitable) stops the pass and is surfaced now; a **non-blocking** finding is logged, the TC marked FAILED, and the pass continues, with the finding surfaced at Stage 2 close. See `exploration-patterns.md` "Finding triage".
 
@@ -439,16 +439,16 @@ Output checkpoint:
 
 Reference: `references/reporting-templates.md`.
 
-> **Prerequisite**: load `agentic-qa-core/references/ado-mcp-integration.md` before any `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]` call (QA comment, state change, bug filing, result comments). Skip if Session Start §0.1 already loaded it.
+> **Prerequisite**: load `agentic-qa-core/references/<provider>/integration.md` before any `[ISSUE_TRACKER_TOOL]` or `[TMS_TOOL]` call (QA comment, state change, bug filing, result comments). Skip if Session Start §0.1 already loaded it.
 
 Actions:
 
 1. Compile the TC summary (total, PASSED, FAILED, pass rate) from the `## Test Result` comments on the Test Cases.
    A Story, Tech Story or Tech Debt with any `DEFERRED (execution)` case first runs `shift-right-deferral.md` §2-3 (notice, then the owner's OK, verified). With the OK pending (waiting for owner OK) or refused (the cases return to `BLOCKED`): no ATR completion, ATP and ATS untouched, no pass result comment, no state change.
-2. Fill the ATR Test Report: write the final `## Acceptance Test Results (ATR)` comment on the Story (update the skeleton from Stage 1 in place, `wit_work_item_comment_write` action `update`, `format: Markdown`). Mark the ATR complete. State in it that results are comments on the Test Cases and that native Test Runs come from the CI pipeline's JUnit publishing: the MCP cannot create a Test Run or record a Test Result.
-3. Read the ATR back (`wit_work_item` action `list_comments`) and confirm it rendered. There is no local cache to materialize.
+2. Fill the ATR Test Report: write the final `## Acceptance Test Results (ATR)` comment on the Story (update the skeleton from Stage 1 in place, a `[ISSUE_TRACKER_TOOL]` comment write action `update`, `format: Markdown`). Mark the ATR complete. State in it that results are comments on the Test Cases and that native Test Runs come from the CI pipeline's JUnit publishing: the MCP cannot create a Test Run or record a Test Result.
+3. Read the ATR back (`[ISSUE_TRACKER_TOOL]` action `list_comments`) and confirm it rendered. There is no local cache to materialize.
 4. Post the QA comment on the work item via `[ISSUE_TRACKER_TOOL]`, using the user-story templates (PASSED / FAILED) from `reporting-templates.md`.
-5. Change the work item state via the lifecycle moments. Decision tree: Story PASSED (every case PASSED, or `DEFERRED (execution)` listed in the QA comment, and then only with the notice posted, the owner's own OK verified (§3 there) and cited and the `qa.deferral.label` tag read back first, per `shift-right-deferral.md`) -> the `qa_sign_off` moment (a Tech Story or Tech Debt under the same gate: `test_finished`); Bug PASSED with the repro case observed `PASSED` (never on a deferral) -> `retest_passed`; Story FAILED with `{{FORMAL_BLOCKED_GATE}}=true` -> `defect_reported` (`in_test` -> `blocked`); Story FAILED non-strict (flag false or no `blocked` state) -> leave at `in_test` with the linked bug; Bug FAILED -> leave at `ready_for_qa` (or `back` / `re_open` if previously closed). Each moment is a live `System.State` read with `get_type` (`artifact-lifecycle.md` §1.0, §4). `sprint-orchestration.md` Briefing 4 Step 5 has the full decision tree.
+5. Change the work item state via the lifecycle moments. Decision tree: Story PASSED (every case PASSED, or `DEFERRED (execution)` listed in the QA comment, and then only with the notice posted, the owner's own OK verified (§3 there) and cited and the `qa.deferral.label` tag read back first, per `shift-right-deferral.md`) -> the `qa_sign_off` moment (a Tech Story or Tech Debt under the same gate: `test_finished`); Bug PASSED with the repro case observed `PASSED` (never on a deferral) -> `retest_passed`; Story FAILED with `{{FORMAL_BLOCKED_GATE}}=true` -> `defect_reported` (`in_test` -> `blocked`); Story FAILED non-strict (flag false or no `blocked` state) -> leave at `in_test` with the linked bug; Bug FAILED -> leave at `ready_for_qa` (or `back` / `re_open` if previously closed). Each moment is a live `the lifecycle state` read with `get_type` (`artifact-lifecycle.md` §1.0, §4). `sprint-orchestration.md` Briefing 4 Step 5 has the full decision tree.
 6. Give the user the evidence screenshot paths to attach.
 
 Output checkpoint:
@@ -475,8 +475,8 @@ Output checkpoint:
 ```
 USER STORY (12345)
     |
-    +--> TC (Test Case, `{US_ID}: TC#: ...`)    <- `tests` edge: THE coverage link (written at create, `testsWorkItemId`)
-    |        every TC is also a member of the ATS suite (`testplan_test_suite_write` add_test_cases)
+    +--> TC (Test Case, `{US_ID}: TC#: ...`)    <- `tests` edge: THE coverage link (written at create, the coverage edge)
+    |        every TC is also a member of the ATS suite (`[TMS_TOOL] membership write` add_test_cases)
     |
     +--> ATS (Test Suite `ATS: {US_ID}: {story title}`)   <- organisation only, zero coverage of its own
     +--> ATP (comment `## Acceptance Test Plan (ATP)` on the Story)   <- no link: a comment
@@ -571,7 +571,7 @@ Present the decision with sections for VETO SKIP, VETO REQUIRE, or SCORE-BASED. 
 
 #### Code Review workflow (low-risk path)
 
-> **Prerequisite**: load `agentic-qa-core/references/ado-mcp-integration.md` before the final `[ISSUE_TRACKER_TOOL]` post in step 4. Skip if Session Start §0.1 already loaded it.
+> **Prerequisite**: load `agentic-qa-core/references/<provider>/integration.md` before the final `[ISSUE_TRACKER_TOOL]` post in step 4. Skip if Session Start §0.1 already loaded it.
 
 If triage is Code Review, skip Phases 2 and 3:
 
@@ -592,7 +592,7 @@ If triage is Code Review, skip Phases 2 and 3:
    No ATP/ATR created (low risk fix).
    Ready for the `closed` state.
    ```
-4. Post it as a comment on the Bug via `[ISSUE_TRACKER_TOOL]` (`wit_work_item_comment_write`, `format: Markdown`). This ends the Code Review workflow.
+4. Post it as a comment on the Bug via `[ISSUE_TRACKER_TOOL]` (a `[ISSUE_TRACKER_TOOL]` comment write, `format: Markdown`). This ends the Code Review workflow.
 
 #### Step 1.5 — Create ATP + ATR (repro Test Case)
 
@@ -602,7 +602,7 @@ For bugs that need Full Retesting:
 - ATR: the retest record `ReTest: {BUG_ID}: {summary}`, a structured comment on the Bug (and on the repro Test Case), always created with the Test Environment from `active_env` (no ATR without environment: hard gate, `agentic-qa-core/references/stage-gates.md` §Stage 1)
 - The ATP and ATR are comments, so no link joins them
 
-**Repro Test Case (in-sprint)**: plan ONE repro `Test Case` by default. Use 1:N only when the bug's scope genuinely covers distinct conditions, and justify it per `agentic-qa-core/references/test-design-doctrine.md`. It is created at fix-verification time (Phase 2) with `testplan_test_case_write` action `create` and `testsWorkItemId` = the Bug id (the `tests` edge; bugs are coverable), executed in the retest, and its run recorded PASSED/FAILED in the `ReTest` comment (Phase 3).
+**Repro Test Case (in-sprint)**: plan ONE repro `Test Case` by default. Use 1:N only when the bug's scope genuinely covers distinct conditions, and justify it per `agentic-qa-core/references/test-design-doctrine.md`. It is created at fix-verification time (Phase 2) with `[TMS_TOOL] case write` action `create` and the coverage edge = the Bug id (the `tests` edge; bugs are coverable), executed in the retest, and its run recorded PASSED/FAILED in the `ReTest` comment (Phase 3).
 
 **With no Test Case created in-sprint**: the bug is the implicit immediate retest case. Reproduction steps are the test steps; Expected vs Actual are the pass/fail criteria. **Regression follow-up (golden rule)**: if the bug is regression-worthy, Stage 4 (`test-documentation` bug-driven decision) ensures a persistent Test covers it: reuse the existing failed Test Case (or the in-sprint repro Test Case) or create one. Not every bug qualifies (a one-time typo in a stable area is treated like a failed test).
 
@@ -652,7 +652,7 @@ Use skill: playwright-cli
 
 #### Step 1.9 — Verify traceability
 
-Confirm the ATP and ATR comments are on the Bug (`wit_work_item` `list_comments`). Missing-TCs "gaps" are expected at this point: the repro Test Case only arrives at fix-verification time in Phase 2, and with none created the bug stays the implicit TC.
+Confirm the ATP and ATR comments are on the Bug (`[ISSUE_TRACKER_TOOL]` `list_comments`). Missing-TCs "gaps" are expected at this point: the repro Test Case only arrives at fix-verification time in Phase 2, and with none created the bug stays the implicit TC.
 
 ### Phase 2: Execution
 
@@ -660,7 +660,7 @@ The detailed smoke / evidence-config / regression-check playbook lives in `refer
 
 1. Configure evidence: do not repoint the shared `.playwright/cli.config.json` `outputDir` (`agentic-qa-core/references/evidence-conventions.md` §1 Bucket A + §5). Pass the full destination path in `--filename` on every capture, resolving to `.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-{brief-title}/evidence`. `outputDir` does not apply to `.png` screenshots anyway, so the full path is required regardless. Open a named session for the work item (`-s=<ID>`) and `state-load` the role the repro needs (`agentic-qa-core/references/browser-sessions.md` §4).
 2. Verify the fix: navigate to the affected area, reproduce the original scenario, observe the bug is gone, verify the expected behaviour, and screenshot the correct behaviour. Evidence naming: `.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-{brief-title}/evidence/<id>-{brief-description}.png`.
-2b. Create the repro Test Case now, at fix-verification time, per Step 1.5: ONE `Test Case` covering the repro scenario by default (1:N only if the scope genuinely covers distinct conditions, citing the test-design-doctrine justification), created with `testsWorkItemId` = the Bug id (the `tests` edge) and assignee self. With none created in-sprint, skip (defers to Stage 4).
+2b. Create the repro Test Case now, at fix-verification time, per Step 1.5: ONE `Test Case` covering the repro scenario by default (1:N only if the scope genuinely covers distinct conditions, citing the test-design-doctrine justification), created with the coverage edge = the Bug id (the `tests` edge) and assignee self. With none created in-sprint, skip (defers to Stage 4).
 3. Quick regression check: adjacent features still work, similar scenarios still work, edge cases (empty / null / max) are still handled. If a regression is found, document it and file a new bug.
 
 ### Phase 3: Reporting
@@ -668,11 +668,11 @@ The detailed smoke / evidence-config / regression-check playbook lives in `refer
 Templates (ATR body, QA comment Template C PASSED / Template D FAILED, evidence-attachment rules) live in `references/reporting-templates.md`. Bug-specific flow:
 
 1. Automation opportunity assessment: rate 0-2 each for Reproducibility, Stability, Risk, Frequency, Complexity. Totals: 8-10 HIGH / 5-7 MEDIUM / 0-4 LOW. Record the suggested test type (E2E / API / DB) and effort (Low / Medium / High). The `test-documentation` skill uses this for the formal ROI decision.
-2. Update ATR: if none exists, add the retest record `ReTest: {BUG_ID}: {summary}` as a structured comment on the Bug (`wit_work_item_comment_write`, `format: Markdown`; always with the `Test Environment` line from `active_env`; the Bug it files or the repro Test Case carries `assignee` = self, `agentic-qa-core/references/artifact-lifecycle.md` §2). Fill it with the work item, environment, result (PASSED/FAILED), step-by-step verification, regression check and automation assessment. When a repro Test Case exists, record its run on it as a `## Test Result: PASSED | FAILED` comment too: the MCP cannot create a Test Run or record a Test Result, so the comments are the record. A comment has no state, so "mark complete" means the comment is final and the Bug's state change below follows.
-3. Work item state + comment: PASSED adds the verification summary via Template C and moves the Bug with the `retest_passed` moment (`ready_for_qa` -> `closed`). FAILED adds the failure details via Template D, leaves the bug at `ready_for_qa` and tags the developer; if the bug was already `closed` (regression caught after sign-off), use the `back` moment (`closed` -> `ready_for_qa`) or `re_open` (any -> `open`) per project policy. Each moment is a live `System.State` read with `wit_work_item` `get_type` (`artifact-lifecycle.md` §1.0, §4 for an unmapped state). Prepare the comment before changing the state, every time.
+2. Update ATR: if none exists, add the retest record `ReTest: {BUG_ID}: {summary}` as a structured comment on the Bug (a `[ISSUE_TRACKER_TOOL]` comment write, `format: Markdown`; always with the `Test Environment` line from `active_env`; the Bug it files or the repro Test Case carries `assignee` = self, `agentic-qa-core/references/artifact-lifecycle.md` §2). Fill it with the work item, environment, result (PASSED/FAILED), step-by-step verification, regression check and automation assessment. When a repro Test Case exists, record its run on it as a `## Test Result: PASSED | FAILED` comment too: the MCP cannot create a Test Run or record a Test Result, so the comments are the record. A comment has no state, so "mark complete" means the comment is final and the Bug's state change below follows.
+3. Work item state + comment: PASSED adds the verification summary via Template C and moves the Bug with the `retest_passed` moment (`ready_for_qa` -> `closed`). FAILED adds the failure details via Template D, leaves the bug at `ready_for_qa` and tags the developer; if the bug was already `closed` (regression caught after sign-off), use the `back` moment (`closed` -> `ready_for_qa`) or `re_open` (any -> `open`) per project policy. Each moment is a live `the lifecycle state` read with `[ISSUE_TRACKER_TOOL]` `get_type` (`artifact-lifecycle.md` §1.0, §4 for an unmapped state). Prepare the comment before changing the state, every time.
 4. Evidence paths for the user: after posting, tell them the 1-2 most important screenshot paths to attach (the bug-showing-fix for PASSED; before/after for regressions; skip navigation screenshots).
 5. Update local PBI `context.md`: Type Bug, Status VERIFIED/FAILED, Verified date, Bug Summary (Was/Now), Verification Result + evidence path, Automation Assessment (Candidate/Priority/Reason), Notes.
-6. Report to user with a `Bug Verification Complete` block: bug, dev, result, verification summary table, evidence path, automation assessment, Azure DevOps artifacts (the ATR / `ReTest` comment id), next steps (ready for prod / add to automation backlog / return to dev).
+6. Report to user with a `Bug Verification Complete` block: bug, dev, result, verification summary table, evidence path, automation assessment, the tracker artifacts (the ATR / `ReTest` comment id), next steps (ready for prod / add to automation backlog / return to dev).
 
 ### Bug workflow quality checklist
 
