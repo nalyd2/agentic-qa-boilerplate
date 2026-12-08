@@ -74,4 +74,3 @@ export function replay(options: { raw?: boolean, comments?: Record<string, unkno
   call.calls = calls;
   return call;
 }
-

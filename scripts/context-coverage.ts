@@ -230,7 +230,7 @@ export async function collect(root: string, opts: { tms: string | null }, deps: 
   // Azure DevOps names the project in the environment (AZURE_DEVOPS_PROJECT); project_key stays the
   // fallback for a copy that reuses it as the project name.
   const projectName = process.env.AZURE_DEVOPS_PROJECT?.trim() || project.project?.project_key || null;
-  const modality = opts.tms === 'none' ? 'none' : 'azure-devops' ;
+  const modality = opts.tms === 'none' ? 'none' : 'azure-devops';
   const design = designStatusSlugs();
   let tms: TmsSource = { modality, state: 'unavailable', reason: null };
   let tmsTests: Awaited<ReturnType<typeof readTmsInventory>> | null = null;

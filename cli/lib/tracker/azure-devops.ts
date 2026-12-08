@@ -1,0 +1,445 @@
+/**
+ * @fileoverview The `azure-devops` adapter of the tracker port.
+ *
+ * Every method is one tool of the Azure DevOps MCP server (`@azure-devops/mcp`, launched by
+ * `scripts/ado-mcp.ts`), called through the injected `AdoToolCaller` of
+ * `cli/lib/ado-mcp-client.ts`: no REST client, no token and no sign-in code here. The caller is
+ * injected, so a test replays synthetic responses and never starts a server.
+ *
+ * Tool map, `action` included (`.agents/skills/agentic-qa-core/references/ado-mcp-integration.md`
+ * §3 is the table a reviewer checks this against):
+ *
+ *   core_list_projects                     health: is the configured project one this org lists
+ *   wit_work_item   get | get_batch        readItems / queryItems / readCase / recordResult
+ *   wit_work_item   get_type               statesOf
+ *   wit_work_item   list_comments          recordResult's idempotency read
+ *   wit_query       wiql                   queryItems
+ *   testplan        list_suites|list_cases listCases
+ *   testplan_test_case_write  create       createCase
+ *   testplan_test_case_write  update_steps updateCaseSteps
+ *   wit_work_item_comment_write  add       comment / recordResult
+ *   wit_work_item_attachment_upload + _link  attach
+ *   wit_work_item_link_write  link         link (`tests`, `tested by`, `related`, `child`, `parent`)
+ *   wit_work_item_write  update            writeState (`/fields/System.State`)
+ *
+ * RESULTS ARE A COMMENT. The server has no tool that creates a Test Run or records a Test
+ * Result (integration reference §7), so `recordResult` writes the structured comment of
+ * `./results-comment.ts` on the Test Case and says so; a run already on the case is skipped,
+ * never written twice.
+ *
+ * Ids are plain integers: any other value is refused before a tool call, by name.
+ */
+
+import type { AdoToolCaller } from '../ado-mcp-client.ts';
+import type { CaseInput, LinkKind, ResultDetail, ResultsPort, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
+
+import { TrackerError } from './port.ts';
+import { buildResultComment, hasResultMarker } from './results-comment.ts';
+
+const TEST_CASE_TYPE = 'Test Case';
+/** An Azure DevOps id: digits only, the same shape `@atc('<id>')` takes. */
+const WORK_ITEM_ID = /^\d+$/;
+/** How the server words a missing work item, so `readCase` can answer `null` instead of an error. */
+const NOT_FOUND = /does not exist|not found|TF401232|VS402625|\b404\b/i;
+/** Ids per `get_batch`, the chunk the server takes comfortably. */
+const BATCH = 200;
+/** Rows per WIQL read; a result this long is refused rather than read partially. */
+const WIQL_TOP = 1000;
+
+const FIELD = {
+  id: 'System.Id',
+  type: 'System.WorkItemType',
+  title: 'System.Title',
+  state: 'System.State',
+  tags: 'System.Tags',
+  area: 'System.AreaPath',
+  description: 'System.Description',
+  changed: 'System.ChangedDate',
+  steps: 'Microsoft.VSTS.TCM.Steps',
+} as const;
+
+const ITEM_FIELDS = [FIELD.id, FIELD.type, FIELD.title, FIELD.state, FIELD.tags, FIELD.area, FIELD.description, FIELD.changed];
+const CASE_FIELDS = [...ITEM_FIELDS, FIELD.steps];
+
+/** The port's link kind, as the tool's `type` value (`traceability-linking.md` §2). */
+const LINK_TYPES: Record<LinkKind, string> = {
+  'tests': 'tests',
+  'tested-by': 'tested by',
+  'related': 'related',
+  'child': 'child',
+  'parent': 'parent',
+};
+
+export interface AzureDevOpsOptions {
+  /** The MCP caller; `connectAdoMcp().call` live, a fake in a test. */
+  call: AdoToolCaller
+  /** `AZURE_DEVOPS_PROJECT`: the project every call names. */
+  project: string
+  /** `AZURE_DEVOPS_TEST_PLAN_ID`: the default plan `listCases` walks. */
+  testPlanId?: string | null
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+
+const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** The rows of a list response: a bare array, or the array under one of the wrapper keys. */
+function rowsOf(data: unknown, ...keys: string[]): unknown[] {
+  if (Array.isArray(data)) { return data; }
+  if (isRecord(data)) {
+    for (const key of [...keys, 'value', 'results']) {
+      if (Array.isArray(data[key])) { return data[key] as unknown[]; }
+    }
+  }
+  return [];
+}
+
+/** An id from the shapes the tools return: a number, digits as text, `{ id }` or `{ workItem: { id } }`. */
+function idOf(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isInteger(value)) { return String(value); }
+  if (typeof value === 'string' && WORK_ITEM_ID.test(value)) { return value; }
+  if (isRecord(value)) {
+    const nested = value.id ?? (isRecord(value.workItem) ? value.workItem.id : undefined);
+    return nested === undefined ? null : idOf(nested);
+  }
+  return null;
+}
+
+const fieldsOf = (raw: unknown): Record<string, unknown> => (isRecord(raw) && isRecord(raw.fields) ? raw.fields : isRecord(raw) ? raw : {});
+
+/** `System.Tags` arrives as `a; b` on a work item and as an array in some tool outputs. */
+function tagsOf(value: unknown): string[] {
+  if (Array.isArray(value)) { return value.map(text).filter((tag): tag is string => tag !== null); }
+  const tags = text(value);
+  return tags === null ? [] : tags.split(';').map(tag => tag.trim()).filter(Boolean);
+}
+
+/** One tool row as the port's item; `null` when it carries no id. */
+function toItem(raw: unknown): TrackerItem | null {
+  const id = idOf(raw);
+  if (id === null) { return null; }
+  const fields = fieldsOf(raw);
+  return {
+    id,
+    type: text(fields[FIELD.type]) ?? '',
+    title: text(fields[FIELD.title]) ?? id,
+    state: text(fields[FIELD.state]) ?? '',
+    tags: tagsOf(fields[FIELD.tags]),
+    areaPath: text(fields[FIELD.area]),
+    description: text(fields[FIELD.description]),
+    updatedAt: text(fields[FIELD.changed]),
+  };
+}
+
+const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: '\'', nbsp: ' ' };
+const STEP_BLOCK = /<step\b[^>]*>([\s\S]*?)<\/step>/gi;
+const PARAMETER = /<parameterizedString\b[^>]*>([\s\S]*?)<\/parameterizedString>/gi;
+
+function decodeEntities(value: string): string {
+  return value.replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, (whole: string, code: string) => {
+    if (code.startsWith('#x') || code.startsWith('#X')) {
+      const point = Number.parseInt(code.slice(2), 16);
+      return Number.isNaN(point) ? whole : String.fromCodePoint(point);
+    }
+    if (code.startsWith('#')) {
+      const point = Number.parseInt(code.slice(1), 10);
+      return Number.isNaN(point) ? whole : String.fromCodePoint(point);
+    }
+    return ENTITIES[code.toLowerCase()] ?? whole;
+  });
+}
+
+/** Stored rich text as one plain line: tags dropped, entities decoded, whitespace collapsed. */
+function plainText(value: string): string {
+  return decodeEntities(value.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * `Microsoft.VSTS.TCM.Steps` in the port's plain form: one `N. action|expected` line per step.
+ *
+ * The stored value is the envelope the server itself builds from that same plain form
+ * (`testplan_test_case_write`), one `parameterizedString` for the action and one for the
+ * expected result, so the read gives back what a write took. A value that is not that envelope
+ * is returned as its own plain text, never guessed at. `null` when there is nothing to say.
+ */
+function stepsFromXml(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim() === '') { return null; }
+  const lines: string[] = [];
+  for (const block of value.matchAll(STEP_BLOCK)) {
+    const parts = [...block[1].matchAll(PARAMETER)].map(part => plainText(part[1]));
+    const action = parts[0] ?? '';
+    const expected = parts[1] ?? '';
+    lines.push(`${lines.length + 1}. ${action}${expected === '' ? '' : `|${expected}`}`);
+  }
+  if (lines.length > 0) { return lines.join('\n'); }
+  const fallback = plainText(value);
+  return fallback === '' ? null : fallback;
+}
+
+function stepsOf(raw: unknown): string | null {
+  return stepsFromXml(fieldsOf(raw)[FIELD.steps]);
+}
+
+export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPort & ResultsPort {
+  const { call } = options;
+  const project = (options.project ?? '').trim();
+  const defaultPlan = (options.testPlanId ?? '').trim();
+
+  /** The project every call names; a tracker without one refuses rather than querying at random. */
+  function requireProject(): string {
+    if (project === '') {
+      throw new TrackerError('unconfigured', 'AZURE_DEVOPS_PROJECT is not set: the azure-devops tracker needs the project name (see .env.example), then restart the agent session.');
+    }
+    return project;
+  }
+
+  function requireId(id: string, what = 'work item'): number {
+    if (typeof id !== 'string' || !WORK_ITEM_ID.test(id)) {
+      throw new TrackerError('refused', `${JSON.stringify(id)} is not an Azure DevOps ${what} id: ids are digits only (e.g. 12345, the value in @atc('<id>'))`);
+    }
+    return Number(id);
+  }
+
+  /** One `wit_work_item get`; `null` when the tracker says the id names nothing. */
+  async function getRaw(projectName: string, id: number, fields: readonly string[]): Promise<unknown | null> {
+    try {
+      return await call('wit_work_item', { action: 'get', project: projectName, id, fields: [...fields] });
+    }
+    catch (error) {
+      if (NOT_FOUND.test(reasonOf(error))) { return null; }
+      throw new TrackerError('unavailable', reasonOf(error));
+    }
+  }
+
+  async function readItemsOf(projectName: string, ids: number[], fields: readonly string[] = ITEM_FIELDS): Promise<TrackerItem[]> {
+    const out: TrackerItem[] = [];
+    for (let index = 0; index < ids.length; index += BATCH) {
+      const data = await call('wit_work_item', { action: 'get_batch', project: projectName, ids: ids.slice(index, index + BATCH), fields: [...fields] });
+      out.push(...rowsOf(data, 'workItems').map(toItem).filter((item): item is TrackerItem => item !== null));
+    }
+    return out;
+  }
+
+  async function suiteIdsOf(projectName: string, planId: number): Promise<number[]> {
+    const data = await call('testplan', { action: 'list_suites', project: projectName, planId });
+    const ids: number[] = [];
+    const walk = (rows: unknown[]): void => {
+      for (const row of rows) {
+        if (!isRecord(row)) { continue; }
+        const id = idOf(row);
+        if (id !== null) { ids.push(Number(id)); }
+        walk(Array.isArray(row.children) ? row.children : []);
+      }
+    };
+    walk(rowsOf(data, 'testSuites'));
+    return ids;
+  }
+
+  /** One case id per suite row: the tool wraps each case as `{ workItem: { id } }`. */
+  async function caseIdsOf(projectName: string, planId: number, suiteId: number): Promise<string[]> {
+    const data = await call('testplan', { action: 'list_cases', project: projectName, planId, suiteId });
+    return rowsOf(data, 'testCases')
+      .map((row): string | null => idOf(isRecord(row) && isRecord(row.workItem) ? row.workItem : row))
+      .filter((id): id is string => id !== null);
+  }
+
+  const casesOf = async (projectName: string, planId: number, ids: string[]): Promise<TrackerCase[]> => {
+    const items = await readItemsOf(projectName, ids.map(Number));
+    return items.map(item => ({ ...item, steps: null, testPlanId: String(planId) }));
+  };
+
+  /** The one comment write, shared by `comment` and `recordResult`. */
+  async function addComment(projectName: string, id: number, body: string): Promise<void> {
+    await call('wit_work_item_comment_write', { action: 'add', project: projectName, workItemId: id, format: 'Markdown', text: body });
+  }
+
+  return {
+    name: 'azure-devops',
+
+    async health() {
+      if (project === '') {
+        return { ok: false, project, detail: 'AZURE_DEVOPS_PROJECT is not set: name the Azure DevOps project in .env (see .env.example), then restart the agent session.' };
+      }
+      try {
+        const data = await call('core_list_projects', { projectNameFilter: project });
+        const names = rowsOf(data)
+          .map(row => text(isRecord(row) ? row.name : null))
+          .filter((name): name is string => name !== null);
+        if (!names.some(name => name.toLowerCase() === project.toLowerCase())) {
+          const listed = names.length === 0 ? '' : `; core_list_projects returned: ${names.join(', ')}`;
+          return { ok: false, project, detail: `core_list_projects returned no project named "${project}"${listed}. Check AZURE_DEVOPS_PROJECT and AZURE_DEVOPS_ORG.` };
+        }
+        return { ok: true, project, detail: `core_list_projects lists "${project}"` };
+      }
+      catch (error) {
+        return { ok: false, project, detail: reasonOf(error) };
+      }
+    },
+
+    async readItems(ids) {
+      const numeric = ids.map(id => requireId(id));
+      if (numeric.length === 0) { return []; }
+      return readItemsOf(requireProject(), numeric);
+    },
+
+    async queryItems(query, fields) {
+      const projectName = requireProject();
+      if (typeof query !== 'string' || query.trim() === '') {
+        throw new TrackerError('refused', 'query is empty: a WIQL query is required (e.g. "SELECT [System.Id] FROM WorkItems WHERE …")');
+      }
+      const data = await call('wit_query', { action: 'wiql', project: projectName, wiql: query, top: WIQL_TOP });
+      const ids = [...new Set(rowsOf(data, 'workItems').map(idOf).filter((id): id is string => id !== null))];
+      if (ids.length >= WIQL_TOP) {
+        throw new TrackerError('refused', `the WIQL query returned ${WIQL_TOP} rows, the most one read takes: narrow it (iteration, area, dates) instead of reading a partial result`);
+      }
+      if (ids.length === 0) { return []; }
+      return readItemsOf(projectName, ids.map(Number), fields === undefined ? ITEM_FIELDS : fields);
+    },
+
+    async statesOf(type) {
+      const projectName = requireProject();
+      if (typeof type !== 'string' || type.trim() === '') {
+        throw new TrackerError('refused', 'statesOf needs a work item type name (e.g. "Test Case")');
+      }
+      const data = await call('wit_work_item', { action: 'get_type', project: projectName, workItemType: type });
+      const states = isRecord(data) && Array.isArray(data.states) ? data.states : [];
+      return states.map(state => text(isRecord(state) ? state.name : null)).filter((name): name is string => name !== null);
+    },
+
+    async listCases(ref) {
+      const projectName = requireProject();
+      const asked = (ref.planId ?? '').trim();
+      const plan = asked === '' ? defaultPlan : asked;
+      if (plan === '') {
+        throw new TrackerError('unconfigured', 'AZURE_DEVOPS_TEST_PLAN_ID is not set and no planId was given: listCases needs the Test Plan whose suites hold the cases.');
+      }
+      const planId = requireId(plan, 'test plan');
+      const wanted = ref.suiteId === undefined || ref.suiteId === '' ? null : requireId(ref.suiteId, 'test suite');
+      const suiteIds = wanted === null ? await suiteIdsOf(projectName, planId) : [wanted];
+
+      const ids: string[] = [];
+      for (const suiteId of suiteIds) {
+        for (const id of await caseIdsOf(projectName, planId, suiteId)) {
+          if (!ids.includes(id)) { ids.push(id); }
+        }
+      }
+      return ids.length === 0 ? [] : casesOf(projectName, planId, ids);
+    },
+
+    async readCase(id) {
+      const numeric = requireId(id);
+      const projectName = requireProject();
+      const raw = await getRaw(projectName, numeric, CASE_FIELDS);
+      const item = toItem(raw);
+      if (item === null) { return null; }
+      if (item.type !== TEST_CASE_TYPE) {
+        throw new TrackerError('refused', `${id} is a "${item.type}", not a "${TEST_CASE_TYPE}": readCase reads Test Cases only`);
+      }
+      return { ...item, steps: stepsOf(raw), testPlanId: defaultPlan === '' ? null : defaultPlan };
+    },
+
+    async createCase(input: CaseInput) {
+      const projectName = requireProject();
+      if (typeof input.title !== 'string' || input.title.trim() === '') {
+        throw new TrackerError('refused', 'a Test Case needs a title');
+      }
+      const args: Record<string, unknown> = { action: 'create', project: projectName, title: input.title };
+      if (input.steps !== undefined) { args.steps = input.steps; }
+      if (input.priority !== undefined) { args.priority = input.priority; }
+      if (input.areaPath !== undefined) { args.areaPath = input.areaPath; }
+      if (input.iterationPath !== undefined) { args.iterationPath = input.iterationPath; }
+
+      const raw = await call('testplan_test_case_write', args);
+      const item = toItem(raw);
+      if (item === null) {
+        throw new TrackerError('unavailable', 'testplan_test_case_write create returned no work item id: read the case back to see whether it exists');
+      }
+      return { ...item, steps: input.steps ?? stepsOf(raw), testPlanId: defaultPlan === '' ? null : defaultPlan };
+    },
+
+    async updateCaseSteps(id, steps) {
+      const numeric = requireId(id);
+      const projectName = requireProject();
+      if (typeof steps !== 'string' || steps.trim() === '') {
+        throw new TrackerError('refused', `updateCaseSteps(${id}) needs the steps: one "N. action|expected" line each`);
+      }
+      await call('testplan_test_case_write', { action: 'update_steps', project: projectName, id: numeric, steps });
+    },
+
+    async comment(id, body) {
+      const numeric = requireId(id);
+      const projectName = requireProject();
+      if (typeof body !== 'string' || body.trim() === '') {
+        throw new TrackerError('refused', `comment(${id}) needs a body: an empty comment is not history worth keeping`);
+      }
+      await addComment(projectName, numeric, body);
+    },
+
+    async attach(id, file) {
+      const numeric = requireId(id);
+      const projectName = requireProject();
+      if (typeof file.name !== 'string' || file.name.trim() === '') {
+        throw new TrackerError('refused', `attach(${id}) needs a file name: the attachment is linked by it`);
+      }
+      const content = Buffer.from(file.bytes).toString('base64');
+      const uploaded = await call('wit_work_item_attachment_upload', { project: projectName, fileName: file.name, content });
+      const url = typeof uploaded === 'string' ? uploaded : isRecord(uploaded) ? text(uploaded.url) : null;
+      if (url === null) {
+        throw new TrackerError('unavailable', `wit_work_item_attachment_upload returned no URL for ${file.name}: nothing can be linked`);
+      }
+      await call('wit_work_item_attachment_link', { project: projectName, workItemId: numeric, attachmentUrl: url, comment: `Evidence: ${file.name}` });
+      return url;
+    },
+
+    async link(from, to, kind) {
+      const source = requireId(from);
+      const target = requireId(to);
+      const projectName = requireProject();
+      const type: string | undefined = LINK_TYPES[kind];
+      if (type === undefined) {
+        throw new TrackerError('refused', `${JSON.stringify(kind)} is not a link kind: use ${Object.keys(LINK_TYPES).join(', ')}`);
+      }
+      await call('wit_work_item_link_write', { action: 'link', project: projectName, updates: [{ id: source, linkToId: target, type }] });
+    },
+
+    async writeState(id, state) {
+      const numeric = requireId(id);
+      const projectName = requireProject();
+      if (typeof state !== 'string' || state.trim() === '') {
+        throw new TrackerError('refused', `writeState(${id}) needs the state name: read the type's own states with statesOf(type) first`);
+      }
+      await call('wit_work_item_write', {
+        action: 'update',
+        project: projectName,
+        id: numeric,
+        updates: [{ op: 'replace', path: `/fields/${FIELD.state}`, value: state }],
+      });
+    },
+
+    async recordResult(detail: ResultDetail) {
+      const numeric = requireId(detail.caseId);
+      const projectName = requireProject();
+      if (typeof detail.runId !== 'string' || detail.runId.trim() === '') {
+        throw new TrackerError('refused', `${detail.caseId}: a result needs a runId, it is what makes the write idempotent`);
+      }
+
+      const raw = await getRaw(projectName, numeric, [FIELD.type]);
+      const item = toItem(raw);
+      if (item === null) {
+        throw new TrackerError('not-found', `work item ${detail.caseId} does not exist in project ${projectName}: a result is recorded on a Test Case that exists`);
+      }
+      if (item.type !== TEST_CASE_TYPE) {
+        throw new TrackerError('refused', `${detail.caseId} is a "${item.type}", not a "${TEST_CASE_TYPE}": a result is recorded on an existing Test Case, never on a ${item.type === '' ? 'work item of unknown type' : item.type}`);
+      }
+
+      const comments = await call('wit_work_item', { action: 'list_comments', project: projectName, workItemId: numeric });
+      if (hasResultMarker(comments, detail.runId)) {
+        return { written: false, skipped: true, reason: `run ${detail.runId} is already recorded on ${detail.caseId}` };
+      }
+      await addComment(projectName, numeric, buildResultComment(detail));
+      return { written: true, skipped: false, reason: null };
+    },
+  } satisfies TrackerPort & ResultsPort;
+}

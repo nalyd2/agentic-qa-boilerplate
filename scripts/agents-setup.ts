@@ -101,7 +101,7 @@ import { confirm, input, select } from '@inquirer/prompts';
 import { parse as parseYaml } from 'yaml';
 
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
-import { boardStatusPlan, defaultBoardWiql, fillBoardIfValid, STATUS_WORK_TYPES, statesByDomain } from '../cli/lib/board-setup.ts';
+import { boardStatusPlan, defaultBoardWiql, fillBoardIfValid, statesByDomain, STATUS_WORK_TYPES } from '../cli/lib/board-setup.ts';
 import { readStates, withAdo } from '../cli/lib/sprint-source/ado.ts';
 import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
 import { remoteSlug } from './lib/edd/git.ts';
@@ -1221,7 +1221,7 @@ function azureDevOpsProject(): string | null {
 async function readBoardStates(project: string): Promise<Record<StatusDomain, AdoState[]> | null> {
   try {
     const workItemTypes = [...STATUS_WORK_TYPES.tickets, ...STATUS_WORK_TYPES.bugs];
-    return statesByDomain(await withAdo({}, call => readStates(call, project, workItemTypes)));
+    return statesByDomain(await withAdo({}, async call => readStates(call, project, workItemTypes)));
   }
   catch (err) {
     log.warn(`board.statuses: the work item states could not be read from ${project} (${(err as Error).message}); fill them by hand.`);

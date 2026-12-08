@@ -35,7 +35,7 @@ export type CurrentBuckets = Record<StatusDomain, Record<string, readonly string
 
 const CANCELLED_TICKET = /abort|cancel|reject|duplicat|won'?t|obsolete|invalid|remov/i;
 const CANCELLED_BUG = /abort|cancel|reject|duplicat|cannot reproduce|not reproducible|won'?t|not a bug|invalid|enhancement|obsolete|remov/i;
-const IN_TEST = /(?:ready for (?:qa|test(?:ing)?)|in (?:qa|test(?:ing)?)|testing|qa in progress|under test)/i;
+const IN_TEST = /ready for (?:qa|test(?:ing)?)|in (?:qa|test(?:ing)?)|testing|qa in progress|under test/i;
 const AWAITING_RETEST = /ready for (?:qa|test|retest)|retest|in test|in qa|fixed|verif/i;
 
 export function suggestTicketBucket(name: string, category: string | null): TicketBucket {

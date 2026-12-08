@@ -16,8 +16,8 @@ export function skipTrackerPhase(tracker: IssueTracker, skipEnv: boolean): boole
  */
 const TRACKER_CLIS: Readonly<Record<IssueTracker, readonly string[]>> = {
   'azure-devops': [],
-  github: ['gh'],
-  none: [],
+  'github': ['gh'],
+  'none': [],
 };
 
 /** Which of the tracker phase's CLIs are missing on this machine. */

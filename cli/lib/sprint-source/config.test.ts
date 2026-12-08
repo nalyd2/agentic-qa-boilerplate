@@ -1,13 +1,13 @@
 import type { BoardConfigResult, Catalogs } from './config.ts';
-import { SOURCE_KINDS } from './types.ts';
-
 import { readFileSync } from 'node:fs';
+
 import { join } from 'node:path';
-
 import { describe, expect, test } from 'bun:test';
-import { parse as parseYaml } from 'yaml';
 
+import { parse as parseYaml } from 'yaml';
 import { DEFAULT_TEST_STATUSES, deriveBugWiql, loadBoardConfig, resolveBoardConfig, sourceFromIssueTracker } from './config.ts';
+
+import { SOURCE_KINDS } from './types.ts';
 
 const ENV = { AZURE_DEVOPS_ORG: 'acme-org', AZURE_DEVOPS_PROJECT: 'Acme Store', AZURE_DEVOPS_TEST_PLAN_ID: '77' };
 const STORY_WIQL = 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = \'User Story\' AND [System.IterationPath] = @CurrentIteration';

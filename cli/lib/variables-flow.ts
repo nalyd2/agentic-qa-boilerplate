@@ -50,7 +50,7 @@ import {
   reloadDotEnv,
 } from '../install.ts';
 import * as tui from './tui.ts';
-import { criticalVars, VAR_MANIFEST, varsFor } from './variables-manifest.ts';
+import { criticalVars, varsFor } from './variables-manifest.ts';
 
 // ----------------------------------------------------------------------------
 // Constants + options

@@ -79,7 +79,7 @@ describe('suggested buckets', () => {
 describe('writing them into project.yaml', () => {
   test('on the shipped template (every bucket null) the result validates with no status left unbucketed', () => {
     const template = readFileSync(join(REPO, '.agents', 'project.schema.yaml'), 'utf8')
-      .replace(/^ {2}wiql: null/m, "  wiql: SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'User Story'");
+      .replace(/^ {2}wiql: null/m, '  wiql: SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = \'User Story\'');
     const suggestions = suggestStatusBuckets(STATES, currentBuckets(parseYaml(template)));
     const result = applyStatusSuggestions(template, suggestions);
     expect(result.ok).toBe(true);

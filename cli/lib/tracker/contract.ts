@@ -1,0 +1,308 @@
+/**
+ * @fileoverview The contract every tracker adapter passes (the `tracker-port` feature).
+ *
+ * ONE suite, every implementation: `jira-xray`, `jira-native` and `azure-devops` each call
+ * `trackerContractTests(name, make)` from their own test file, and a method that drifts away
+ * from the port — a missing refusal, a read that silently returns nothing, a result written
+ * twice — fails there instead of in a consumer five files away.
+ *
+ * The suite never knows a provider's ids, tool names or query syntax: the factory hands back
+ * the seeded fixture the adapter's fake holds (`ContractFixture`), so the assertions are about
+ * BEHAVIOUR (this call, this answer, this refusal by `code`). An adapter's own test pins the
+ * tool and the arguments, next to this suite, because that is what is provider-specific.
+ *
+ * The one addition to the port shape a factory needs is the ability to build the same adapter
+ * UNCONFIGURED (`{ project: '' }`): "the tracker is not set" is a refusal the contract has to
+ * see, and no configured adapter can show it.
+ */
+
+import type { LinkKind, ResultDetail, ResultsPort, TrackerCase, TrackerErrorCode, TrackerPort } from './port.ts';
+
+import { describe, expect, it } from 'bun:test';
+
+import { TrackerError } from './port.ts';
+
+export type TrackerSubject = TrackerPort & ResultsPort;
+
+/**
+ * The seeded ids a fake adapter exposes, so the assertions below stay provider-neutral.
+ * Every id is a well-formed id OF THAT TRACKER; which shape that is, is the adapter's business.
+ */
+export interface ContractFixture {
+  /** A Test Case the tracker holds, with steps. */
+  case: string
+  /** A second Test Case, in the same plan. */
+  otherCase: string
+  /** A work item that is NOT a Test Case: recording a result on it is refused. */
+  nonCase: string
+  /** A work item the port may comment on, link and move, and which a query returns. */
+  item: string
+  /** A well-formed id that names nothing. */
+  missing: string
+  /** An id of the wrong shape for this tracker. */
+  malformed: string
+  /** The Test Plan holding `case` and `otherCase`. */
+  plan: string
+  /** A suite of `plan`. */
+  suite: string
+  /** The tracker's name for `case`'s type (`Test Case`, `Test`). */
+  caseType: string
+  /** Text the seeded steps of `case` carry, so a read proves it normalizes them. */
+  stepText: string
+  /** A query in this tracker's own syntax that returns `item`. */
+  query: string
+}
+
+export interface ContractCase {
+  port: TrackerSubject
+  /** One `tool:action` string per call the adapter made, in order. */
+  calls: string[]
+  fixture: ContractFixture
+}
+
+export interface ContractOptions {
+  /** Build the adapter with this project instead of its configured one; `''` = unconfigured. */
+  project?: string
+}
+
+/** Builds the adapter under test over a seeded fake; a fresh one per assertion. */
+export type ContractFactory = (options?: ContractOptions) => ContractCase;
+
+const LINK_KINDS: readonly LinkKind[] = ['tests', 'tested-by', 'related', 'child', 'parent'];
+
+/** Awaits a call that must refuse and returns the `TrackerError` it refused with. */
+async function refusal(attempt: Promise<unknown>): Promise<TrackerError> {
+  try {
+    await attempt;
+  }
+  catch (error) {
+    if (error instanceof TrackerError) { return error; }
+    throw error;
+  }
+  throw new Error('the port was expected to refuse, but it resolved');
+}
+
+function expectRefusal(error: TrackerError, code: TrackerErrorCode, named: string): void {
+  expect(error).toBeInstanceOf(TrackerError);
+  expect(error.code).toBe(code);
+  expect(error.message).toContain(named);
+}
+
+function resultOf(caseId: string, outcome: ResultDetail['outcome'] = 'PASSED'): ResultDetail {
+  return {
+    caseId,
+    outcome,
+    runId: 'contract-run-1',
+    executedAt: '2024-05-01T10:00:00.000Z',
+    durationMs: 900,
+    reference: 'tests/contract.spec.ts:7 › runs',
+    error: null,
+  };
+}
+
+export function trackerContractTests(name: string, make: ContractFactory): void {
+  describe(`${name} against the tracker port`, () => {
+    it('names the source it implements', () => {
+      const { port } = make();
+      expect(typeof port.name).toBe('string');
+      expect(port.name.length).toBeGreaterThan(0);
+    });
+
+    it('answers health() with the project it read, not with a guess', async () => {
+      const { port, calls } = make();
+      const health = await port.health();
+      expect(health.ok).toBe(true);
+      expect(health.project.length).toBeGreaterThan(0);
+      expect(health.detail.length).toBeGreaterThan(0);
+      expect(calls.length).toBeGreaterThan(0);
+    });
+
+    it('reports an unconfigured project as unhealthy without throwing and without a call', async () => {
+      const { port, calls } = make({ project: '' });
+      const health = await port.health();
+      expect(health.ok).toBe(false);
+      expect(health.detail.length).toBeGreaterThan(0);
+      expect(calls).toEqual([]);
+    });
+
+    it('reads the items it is asked for, and nothing for an empty list', async () => {
+      const { port, fixture } = make();
+      expect(await port.readItems([])).toEqual([]);
+
+      const items = await port.readItems([fixture.case, fixture.item]);
+      expect(items.map(item => item.id).sort()).toEqual([fixture.case, fixture.item].sort());
+      for (const item of items) {
+        expect(item.type.length).toBeGreaterThan(0);
+        expect(item.title.length).toBeGreaterThan(0);
+        expect(typeof item.state).toBe('string');
+        expect(Array.isArray(item.tags)).toBe(true);
+      }
+    });
+
+    it('refuses a malformed id by name, before any call', async () => {
+      const { port, calls, fixture } = make();
+      expectRefusal(await refusal(port.readItems([fixture.malformed])), 'refused', fixture.malformed);
+      expect(calls).toEqual([]);
+    });
+
+    it('queries through the tracker and folds the rows like a read', async () => {
+      const { port, fixture } = make();
+      const items = await port.queryItems(fixture.query);
+      expect(items.map(item => item.id)).toContain(fixture.item);
+      for (const item of items) {
+        expect(item.type.length).toBeGreaterThan(0);
+      }
+    });
+
+    it('refuses an empty query instead of reading the whole tracker', async () => {
+      const { port, calls } = make();
+      expectRefusal(await refusal(port.queryItems('   ')), 'refused', 'query');
+      expect(calls).toEqual([]);
+    });
+
+    it('lists the states of a work item type', async () => {
+      const { port, fixture } = make();
+      const states = await port.statesOf(fixture.caseType);
+      expect(Array.isArray(states)).toBe(true);
+      expect(states.length).toBeGreaterThan(0);
+      expect(states.every(state => typeof state === 'string' && state.length > 0)).toBe(true);
+    });
+
+    it('lists the cases of a plan, membership without a body', async () => {
+      const { port, fixture } = make();
+      const cases = await port.listCases({ planId: fixture.plan });
+      const ids = cases.map(one => one.id);
+      expect(ids).toContain(fixture.case);
+      expect(ids).toContain(fixture.otherCase);
+      expect(cases.every(one => one.testPlanId === fixture.plan)).toBe(true);
+    });
+
+    it('lists the cases of one suite when a suite is named', async () => {
+      const { port, fixture } = make();
+      const cases = await port.listCases({ planId: fixture.plan, suiteId: fixture.suite });
+      expect(cases.map(one => one.id)).toContain(fixture.case);
+    });
+
+    it('reads a case with its steps in the port\'s own plain form', async () => {
+      const { port, fixture } = make();
+      const found: TrackerCase | null = await port.readCase(fixture.case);
+      expect(found).not.toBeNull();
+      expect(found!.id).toBe(fixture.case);
+      expect(found!.type).toBe(fixture.caseType);
+      expect(found!.steps).toContain(fixture.stepText);
+    });
+
+    it('reads an absent case as null, never as an error', async () => {
+      const { port, fixture } = make();
+      expect(await port.readCase(fixture.missing)).toBeNull();
+    });
+
+    it('refuses a malformed case id by name', async () => {
+      const { port, fixture } = make();
+      expectRefusal(await refusal(port.readCase(fixture.malformed)), 'refused', fixture.malformed);
+    });
+
+    it('creates a case and reads it back', async () => {
+      const { port, fixture } = make();
+      const created = await port.createCase({ title: '13: TC9: created by the contract suite', steps: '1. Open the page|The page renders' });
+      expect(created.id.length).toBeGreaterThan(0);
+      expect(created.title).toBe('13: TC9: created by the contract suite');
+      expect(created.type).toBe(fixture.caseType);
+
+      const read = await port.readCase(created.id);
+      expect(read).not.toBeNull();
+      expect(read!.title).toBe(created.title);
+    });
+
+    it('writes steps and reads them back in the port\'s own plain form', async () => {
+      const { port, fixture } = make();
+      await port.updateCaseSteps(fixture.case, '1. Pay with the saved card|The order is confirmed\n2. Reload|The cart is empty');
+      const read = await port.readCase(fixture.case);
+      expect(read!.steps).toContain('Pay with the saved card');
+      expect(read!.steps).toContain('The order is confirmed');
+      expect(read!.steps).toContain('2. Reload');
+    });
+
+    it('comments on an item and attaches a file, returning its URL', async () => {
+      const { port, fixture } = make();
+      await port.comment(fixture.item, '## A comment\n\nWritten by the contract suite.');
+      const url = await port.attach(fixture.item, { name: 'evidence.png', bytes: new Uint8Array([0x89, 0x50, 0x4E, 0x47]) });
+      expect(typeof url).toBe('string');
+      expect(url.length).toBeGreaterThan(0);
+    });
+
+    it('writes every link kind the port names', async () => {
+      const { port, fixture } = make();
+      for (const kind of LINK_KINDS) {
+        await port.link(fixture.case, fixture.item, kind);
+      }
+    });
+
+    it('moves an item to another state', async () => {
+      const { port, fixture } = make();
+      await port.writeState(fixture.item, 'Closed');
+    });
+
+    it('records a result once and skips the same run afterwards', async () => {
+      const { port, fixture } = make();
+      const first = await port.recordResult(resultOf(fixture.case));
+      expect(first.written).toBe(true);
+      expect(first.skipped).toBe(false);
+      expect(first.reason).toBeNull();
+
+      const second = await port.recordResult(resultOf(fixture.case));
+      expect(second.written).toBe(false);
+      expect(second.skipped).toBe(true);
+      expect(second.reason).not.toBeNull();
+      expect(second.reason!).toContain('contract-run-1');
+    });
+
+    it('keeps two runs of the same case apart', async () => {
+      const { port, fixture } = make();
+      await port.recordResult(resultOf(fixture.case));
+      const other = await port.recordResult({ ...resultOf(fixture.case), runId: 'contract-run-2' });
+      expect(other.written).toBe(true);
+    });
+
+    it('refuses a result on something that is not a Test Case, naming the id', async () => {
+      const { port, fixture } = make();
+      expectRefusal(await refusal(port.recordResult(resultOf(fixture.nonCase))), 'refused', fixture.nonCase);
+    });
+
+    it('refuses a malformed case id in a result, before any call', async () => {
+      const { port, calls, fixture } = make();
+      expectRefusal(await refusal(port.recordResult(resultOf(fixture.malformed))), 'refused', fixture.malformed);
+      expect(calls).toEqual([]);
+    });
+
+    it('refuses a result without a run id: nothing idempotent can be written', async () => {
+      const { port, fixture } = make();
+      expectRefusal(await refusal(port.recordResult({ ...resultOf(fixture.case), runId: '  ' })), 'refused', fixture.case);
+    });
+
+    it('refuses every operation with one named code while the project is unset', async () => {
+      const { port, calls, fixture } = make({ project: '' });
+      const attempts: Array<[string, () => Promise<unknown>]> = [
+        ['readItems', async () => port.readItems([fixture.case])],
+        ['queryItems', async () => port.queryItems(fixture.query)],
+        ['statesOf', async () => port.statesOf(fixture.caseType)],
+        ['listCases', async () => port.listCases({ planId: fixture.plan })],
+        ['readCase', async () => port.readCase(fixture.case)],
+        ['createCase', async () => port.createCase({ title: 'unconfigured' })],
+        ['updateCaseSteps', async () => port.updateCaseSteps(fixture.case, '1. a|b')],
+        ['comment', async () => port.comment(fixture.item, 'unconfigured')],
+        ['attach', async () => port.attach(fixture.item, { name: 'a.png', bytes: new Uint8Array([1]) })],
+        ['link', async () => port.link(fixture.case, fixture.item, 'tests')],
+        ['writeState', async () => port.writeState(fixture.item, 'Closed')],
+        ['recordResult', async () => port.recordResult(resultOf(fixture.case))],
+      ];
+
+      for (const [label, attempt] of attempts) {
+        const error = await refusal(attempt());
+        expect(`${label}: ${error.code}`).toBe(`${label}: unconfigured`);
+        expect(error.message.length).toBeGreaterThan(0);
+      }
+      expect(calls).toEqual([]);
+    });
+  });
+}

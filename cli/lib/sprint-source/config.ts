@@ -299,7 +299,7 @@ export function issueTypeNames(catalog: WorkflowCatalog | null, workTypes: reado
   return names;
 }
 
-const WORK_ITEM_TYPE_CLAUSE = /\[System\.WorkItemType\]\s*(?:=\s*(?:'[^']*'|"[^"]*")|\bin\s*\([^)]*\))/gi;
+const WORK_ITEM_TYPE_CLAUSE = /\[System\.WorkItemType\]\s*(?:=\s*(?:'[^']*'|"[^"]*")|in\s*\([^)]*\))/gi;
 
 /**
  * The sprint's bug query from the ticket query: its ONE `[System.WorkItemType] = 'X'` /

@@ -187,10 +187,13 @@ async function planMembers(call: AdoToolCaller, project: string, planId: string)
 export async function readTmsInventory(options: TmsReadOptions): Promise<TmsInventory> {
   const { call, project } = options;
   const coverableTypes = new Set(options.coverableTypes ?? COVERABLE_WORK_TYPES);
-  const designStates = options.designStates ?? DEFAULT_DESIGN_STATES;
+  // Accepted for API compatibility with the Jira inventory and the `context-coverage` caller, which
+  // passes its design set; the Azure DevOps inventory does not model an `in_design` field yet, so it is
+  // deliberately unused here instead of pretending to classify states.
+  const _designStates = options.designStates ?? DEFAULT_DESIGN_STATES;
   const warnings: string[] = [];
 
-  const testIds = await wiqlIds(call, project, `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = 'Test Case' ORDER BY [System.Id]`);
+  const testIds = await wiqlIds(call, project, 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = \'Test Case\' ORDER BY [System.Id]');
   const issues = await readWorkItems(call, project, testIds, TEST_FIELDS, 'Relations');
 
   // One extra read classifies every linked work item, so a Test Suite leg and a coverable leg

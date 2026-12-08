@@ -170,8 +170,8 @@ describe('the tracker selection: one provider at a time (S3)', () => {
     .sort();
 
   const OWNED_BY: Record<string, string[]> = {
-    xray: ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET', 'XRAY_PROJECT_KEY', 'STP_EXECUTION_KEY', 'RTP_KEY'],
-    jira: ['ATLASSIAN_URL', 'ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN'],
+    'xray': ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET', 'XRAY_PROJECT_KEY', 'STP_EXECUTION_KEY', 'RTP_KEY'],
+    'jira': ['ATLASSIAN_URL', 'ATLASSIAN_EMAIL', 'ATLASSIAN_API_TOKEN'],
     'azure-devops': ['AZURE_DEVOPS_ORG', 'AZURE_DEVOPS_PROJECT', 'AZURE_DEVOPS_AUTH', 'AZURE_DEVOPS_TEST_PLAN_ID'],
   };
 

@@ -201,8 +201,8 @@ function commentLines(html: string): string[] {
 /** The outcome a result comment states (`Outcome: PASSED`), upper-cased, or `null` when the comment carries none. */
 export function outcomeOfComment(comment: string): string | null {
   for (const line of commentLines(comment)) {
-    const match = /^outcome\s*[:=]\s*(.+)$/i.exec(line);
-    if (match) { return match[1].trim().toUpperCase().replace(/[\s_-]+/g, ' '); }
+    const lead = /^outcome\s*[:=]/i.exec(line);
+    if (lead) { return line.slice(lead[0].length).trim().toUpperCase().replace(/[\s_-]+/g, ' '); }
   }
   return null;
 }
@@ -260,7 +260,7 @@ export async function readStates(call: AdoToolCaller, project: string, workItemT
 /** Open a session, run `use`, and always close what was opened. */
 export async function withAdo<T>(options: AdoSourceOptions, use: (call: AdoToolCaller) => Promise<T>): Promise<T> {
   if (options.call) { return use(options.call); }
-  const session = await (options.connect ?? (() => connectAdoMcp()))();
+  const session = await (options.connect ?? (async () => connectAdoMcp()))();
   try { return await use(session.call); }
   finally { await session.close(); }
 }
@@ -272,7 +272,7 @@ export async function withAdo<T>(options: AdoSourceOptions, use: (call: AdoToolC
 export function createAdoSource(config: BoardConfig, options: AdoSourceOptions = {}): Source {
   return {
     kind: 'azure-devops',
-    snapshot: (snapshotOptions = {}) => withAdo(options, call => snapshot(config, reader(call), snapshotOptions)),
+    snapshot: async (snapshotOptions = {}) => withAdo(options, async call => snapshot(config, reader(call), snapshotOptions)),
   };
 }
 

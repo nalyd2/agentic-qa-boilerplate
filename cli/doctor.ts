@@ -919,7 +919,7 @@ export function azureDevOpsReadiness(input: { org: string, project: string, auth
   const problems: string[] = [];
   const auth = input.auth === '' ? 'interactive' : input.auth;
   if (input.org === '') { problems.push('AZURE_DEVOPS_ORG is not set'); }
-  else if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(input.org)) { problems.push('AZURE_DEVOPS_ORG must be the organization NAME, not a URL'); }
+  else if (!/^[A-Z0-9][A-Z0-9-]*$/i.test(input.org)) { problems.push('AZURE_DEVOPS_ORG must be the organization NAME, not a URL'); }
   if (auth !== 'interactive' && auth !== 'azcli') { problems.push(`AZURE_DEVOPS_AUTH must be interactive or azcli (got "${auth}")`); }
   if (!input.launcherExists) { problems.push('scripts/ado-mcp.ts is missing'); }
   if (!input.bunAvailable) { problems.push('bun is not on PATH (the launcher runs the server with `bun x`)'); }

@@ -74,8 +74,8 @@ const SELECTED = [
 
 /** A configuration that satisfies its provider, for the positive control. */
 const COMPLETE: Record<string, Partial<Snapshot>> = {
-  xray: { XRAY_CLIENT_ID: 'client-id', XRAY_CLIENT_SECRET: 'client-secret' },
-  jira: { ATLASSIAN_URL: 'https://acme.atlassian.net', ATLASSIAN_EMAIL: 'qa@example.test', ATLASSIAN_API_TOKEN: 'token' },
+  'xray': { XRAY_CLIENT_ID: 'client-id', XRAY_CLIENT_SECRET: 'client-secret' },
+  'jira': { ATLASSIAN_URL: 'https://acme.atlassian.net', ATLASSIAN_EMAIL: 'qa@example.test', ATLASSIAN_API_TOKEN: 'token' },
   'azure-devops': { AZURE_DEVOPS_ORG: 'contoso', AZURE_DEVOPS_PROJECT: 'MyProject', AZURE_DEVOPS_AUTH: 'azcli' },
 };
 
