@@ -409,7 +409,7 @@ export const PATH_PREREQUISITES: Record<string, PathPrerequisite> = {
     gate: 'bun test cli/lib/agents-schema.test.ts',
   },
   '.github/workflows/regression.yml': {
-    requiredBy: 'the CI write-back to Azure DevOps: results are recorded through the Azure DevOps MCP server by `bun run test:sync` (tests/utils/adoSync.ts), signed in with the `azcli` method over an OIDC `az login`, so a kept workflow that still runs the retired JUnit import stops writing results on every run with the write-back on, while CI stays green (the step is `continue-on-error`). Port upstream\'s AdoSync job: upload each test job\'s `reports/atc_results.json` and `reports/test-outcomes.json` as `*-atc-results` artifacts, sign in with `azure/login` (no token or PAT is stored), run `bun run test:sync <atc_results.json>`, and make sure every `@atc` id is an existing Azure DevOps Test Case work item id before the first run',
+    requiredBy: 'the CI write-back to the selected tracker: results are recorded by `bun run test:sync` (cli/lib/tracker/sync.ts, through the tracker the configuration selects) and the workflow that does it is the `TrackerSync` job, whose credentials follow `vars.TMS_PROVIDER` — `azure/login` over OIDC for azure-devops, the Atlassian/Xray secrets for jira/xray, nothing for none. Port upstream\'s version of that job: upload each test job\'s `reports/atc_results.json` and `reports/test-outcomes.json` as `*-atc-results` artifacts, sign in with `azure/login` (no token or PAT is stored), run `bun run test:sync <atc_results.json>`, and make sure every `@atc` id is an existing Test Case work item id before the first run',
     gate: 'grep -q \'test:sync\' .github/workflows/regression.yml',
   },
   'scripts/api-login.ts': {

@@ -159,12 +159,11 @@ inline; everything else is the link. An API/DB-only bug has no thumbnail: link o
    already in the Description, or in the `Evidence` comment an earlier fallback wrote: nothing to do.
    An EARLIER thumbnail of the bug (same name, other bytes, for instance before a missed `redact` box
    was fixed) may be unredacted, so it is never appended beside the new one: `attach` stops and says
-   so. Ask a person; on their OK, rerun with `--replace`, which takes that image out of the
-   Description (or deletes its `Evidence` comment), DELETES the attachment this tool embedded, reads
-   the bug back, then attaches the new one.
-   Deleting a tracker attachment cannot be undone, so `--replace` waits for that OK (a supervised
-   worker asks its conductor; a routine with nobody leaves the earlier thumbnail and reports that
-   `attach` stopped). An attachment of that name `attach` did not embed is left for the person.
+   so. `--replace` is accepted and REMOVES NOTHING — no tracker adapter can delete an attachment (the
+   Azure DevOps MCP exposes no delete tool and the Jira path only uploads) — so a person removes the
+   earlier thumbnail in the tracker, and then `attach` runs again under a name of its own, reads the
+   bug back and reports what was left alone. A supervised worker asks its conductor first; a routine
+   with nobody reports that `attach` stopped and leaves the earlier thumbnail in place.
 2. It uploads the PNG and links it to the bug unless that copy is already there, then appends ONE image
    at the END of the Description. The text above it is never
    rewritten. The calls are the provider's: mechanics:

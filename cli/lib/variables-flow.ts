@@ -434,18 +434,18 @@ function noticeMcpRestart(): void {
 // ----------------------------------------------------------------------------
 
 /**
- * If any XRAY_* / ATLASSIAN_* secret was pushed, print a one-line reminder that
- * their `env:` lines in `.github/workflows/regression.yml` are commented out.
+ * If any XRAY_* / ATLASSIAN_* secret was pushed, print a one-line reminder that the CI write-back
+ * only passes them to its step when `vars.TMS_PROVIDER` selects that provider.
  * We do NOT edit the workflow (D6 default = notify only).
  */
 function maybeNoticeXrayAtlassian(setNames: string[]): void {
   const touched = setNames.filter(n => n.startsWith('XRAY_') || n.startsWith('ATLASSIAN_'));
   if (touched.length === 0) { return; }
   process.stdout.write(
-    `\n${COLORS.yellow}Note:${COLORS.reset} pushed ${touched.join(', ')} as secrets, but their `
-    + `${COLORS.bold}env:${COLORS.reset} lines in `
-    + `${COLORS.bold}.github/workflows/regression.yml${COLORS.reset} are commented out. `
-    + 'Uncomment them if you run AUTO_SYNC in CI.\n',
+    `\n${COLORS.yellow}Note:${COLORS.reset} pushed ${touched.join(', ')} as secrets. The `
+    + `${COLORS.bold}TrackerSync${COLORS.reset} job in `
+    + `${COLORS.bold}.github/workflows/regression.yml${COLORS.reset} passes them to the write step only `
+    + 'when `vars.TMS_PROVIDER` selects that provider; set it (and `AUTO_SYNC=true`) to run the write-back in CI.\n',
   );
 }
 
