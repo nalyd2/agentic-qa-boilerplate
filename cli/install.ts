@@ -14,13 +14,16 @@
  *             compatibility repair. The questions below are asked meanwhile.
  *   project   `.agents/project.yaml` identity and environments (agents:setup,
  *             absorbed: the page asks, `agents-setup --non-interactive` writes).
- *   creds     Where secrets live, MCP variables, day-0 Azure DevOps names
- *             (organization, project: no secret), API login (only when its
- *             credentials exist and the API answers).
- *   jira      The tracker readiness check. The phase id keeps its old name
- *             because the UI module's phase list is keyed by it. For Azure
- *             DevOps it reports whether the MCP launcher has what it needs;
- *             sign-in itself belongs to the MCP server, so nothing is asked.
+ *   creds     Where secrets live, MCP variables, day-0 names of the selected
+ *             tracker (organization and project for Azure DevOps: no secret),
+ *             API login (only when its credentials exist and the API answers).
+ *   jira      The tracker readiness check, per SELECTION (`.agents/project.yaml`
+ *             `issue_tracker`, through `cli/lib/tracker-gating.ts`). The phase id
+ *             keeps its old name because the UI module's phase list is keyed by
+ *             it. Azure DevOps: reports whether the MCP launcher has the two
+ *             names it needs (sign-in belongs to the MCP server, so nothing is
+ *             asked). Jira: reports whether `acli` is on the PATH. GitHub and
+ *             `none` skip it; a GitHub project still gets its board-scope probe.
  *   github    Optional repository + push (waits for the Install lane).
  *   verify    External CLIs (information only), state, plaintext copies.
  *   done      One report: what was done, what is pending, what to run next.
@@ -69,7 +72,7 @@
 import type { Harness } from './lib/harness-selection.ts';
 import type { IssueTracker } from './lib/issue-tracker.ts';
 import type { RtkDeps } from './lib/rtk-setup.ts';
-import type { NextStep, Tile } from './lib/ui/events.ts';
+import type { Lang, NextStep, Tile } from './lib/ui/events.ts';
 import type { InstallerUi } from './lib/ui/installer-run.ts';
 import type { AskInput, StepHandle } from './lib/ui/reporter.ts';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -110,9 +113,10 @@ import {
   readSecretsConfig,
   SECRET_PROVIDERS,
 } from './lib/secret-providers.ts';
+import { skipTrackerPhase, trackerReadiness } from './lib/tracker-gating.ts';
 import * as tui from './lib/tui.ts';
 import { startInstallerUi } from './lib/ui/installer-run.ts';
-import { pickLang } from './lib/ui/strings.ts';
+import { pickLang, trackerName } from './lib/ui/strings.ts';
 import { devLinkedDestinations } from './lib/user-skills-update.ts';
 import { runVariablesFlow } from './lib/variables-flow.ts';
 import { criticalVars, nonCriticalVars, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
@@ -223,7 +227,7 @@ interface InstallState {
   github?: GithubRemoteInfo
   postInstall: {
     agentsSetup: 'pending' | 'completed' | 'skipped-non-interactive' | 'failed'
-    adoMcp: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-org'
+    adoMcp: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-org' | 'skipped-no-acli'
   }
 }
 
@@ -650,8 +654,21 @@ let GH_PROJECT_SCOPE_OK = false;
 function applyTracker(): IssueTracker {
   try { TRACKER = issueTrackerOf(readFileSync(PROJECT_YAML_FILE, 'utf8')).tracker; }
   catch { TRACKER = 'azure-devops'; }
-  SKIP_TRACKER = SKIP_TRACKER_ENV || TRACKER !== 'azure-devops';
+  // The phase's own gating (`none` and `github` have no readiness phase of their own; Jira and
+  // Azure DevOps do) lives in one table, shared with the preflight: never a second comparison.
+  SKIP_TRACKER = skipTrackerPhase(TRACKER, SKIP_TRACKER_ENV);
   return TRACKER;
+}
+
+/**
+ * Whether a manifest var is offered at day-0 for the SELECTED provider. Azure DevOps is the one
+ * selection whose identity names are provider-scoped: they are asked only when it is selected,
+ * and every other var is offered to everyone (ADR-0005: skip is a first-class answer, so the
+ * offered set never blocks). One predicate, used by the day-0 step and by the done report, so
+ * the two can never disagree about which keys this project owes.
+ */
+function offeredForTracker(spec: { name: string }): boolean {
+  return TRACKER === 'azure-devops' || !spec.name.startsWith('AZURE_DEVOPS_');
 }
 const SKIP_API = process.env.INSTALL_SKIP_API === '1';
 const SKIP_COMMUNITY = process.env.INSTALL_SKIP_COMMUNITY === '1';
@@ -663,6 +680,11 @@ const SKIP_COMMUNITY = process.env.INSTALL_SKIP_COMMUNITY === '1';
 const LANG = pickLang(process.env);
 /** The run's copy in the run's language: Spanish when unsure. */
 const tr = (es: string, en: string): string => (LANG === 'en' ? en : es);
+/**
+ * The same pick, for a helper the tests call with an explicit language: the selection reaches
+ * copy that is asserted in both languages, so the helper takes the language it writes.
+ */
+const say = (lang: Lang, es: string, en: string): string => (lang === 'en' ? en : es);
 
 const COLORS = {
   reset: '\x1B[0m',
@@ -1956,9 +1978,8 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
     newValues.TEST_ENV = nonCriticalVars().find(s => s.name === 'TEST_ENV')?.defaultValue ?? 'local';
   }
 
-  const tracked = (spec: { name: string }): boolean => TRACKER === 'azure-devops' || !spec.name.startsWith('AZURE_DEVOPS_');
-  const plain = criticalVars().filter(tracked).filter(spec => !spec.secret && !has(spec.name));
-  const secrets = criticalVars().filter(tracked).filter(spec => spec.secret && !has(spec.name));
+  const plain = criticalVars().filter(offeredForTracker).filter(spec => !spec.secret && !has(spec.name));
+  const secrets = criticalVars().filter(offeredForTracker).filter(spec => spec.secret && !has(spec.name));
 
   if (plain.length > 0) {
     const fieldOf = (name: string): { label: string, short: string, placeholder?: string, prefix?: string, pattern?: string, patternMsg?: string } => {
@@ -2825,9 +2846,130 @@ export function reloadDotEnv(): void {
 }
 
 /**
- * The tracker readiness phase (phase id `jira` is a historical UI key). For Azure
- * DevOps nothing is authenticated here: the MCP server signs in by itself the first
- * time a tool runs (interactive browser, or `az login` when `AZURE_DEVOPS_AUTH=azcli`).
+ * The tracker readiness phase (phase id `jira` is a historical UI key) and its copy. The
+ * selection decides everything here (tracker-port S3/T6): which step runs, which CLI it probes
+ * and which provider the label names. Nothing in this section compares the tracker ID to a
+ * provider name of its own: the gate is `cli/lib/tracker-gating.ts` and the brand names come
+ * from `trackerName()`.
+ */
+
+/**
+ * The phase header for a selection. Azure DevOps, GitHub and `none` keep the copy they had
+ * before the tracker became selectable; a Jira project reads its own.
+ */
+export function trackerPhaseBlurb(tracker: IssueTracker, lang: Lang): string {
+  switch (tracker) {
+    case 'jira':
+      return say(
+        lang,
+        `Comprobamos que la CLI de Atlassian (<code>acli</code>) esté en el PATH: es lo que usan las skills para leer y escribir en ${trackerName(tracker)}.`,
+        `We check that the Atlassian CLI (<code>acli</code>) is on the PATH: it is what the skills use to read from and write to ${trackerName(tracker)}.`,
+      );
+    case 'github':
+      return say(
+        lang,
+        `Este proyecto usa ${trackerName(tracker)} como tracker: comprobamos que gh pueda mover el tablero de GitHub Projects.`,
+        `This project uses ${trackerName(tracker)} as its tracker: we check that gh can move the GitHub Projects board.`,
+      );
+    case 'none':
+      return say(lang, 'Este proyecto no usa tracker: no hay nada que conectar.', 'This project uses no tracker: there is nothing to connect.');
+    case 'azure-devops':
+      return say(
+        lang,
+        `Comprobamos que el servidor MCP de ${trackerName(tracker)} tenga lo que necesita. No hay token: inicia sesión por su cuenta. [[mcp|Qué es?]]`,
+        `We check that the ${trackerName(tracker)} MCP server has what it needs. There is no token: it signs in on its own. [[mcp|What is it?]]`,
+      );
+  }
+}
+
+/**
+ * Why a selection's phase does not run. `INSTALL_SKIP_TRACKER=1` keeps its own line, identical
+ * for every tracker; otherwise the label names the SELECTED tracker, so a project never reads
+ * about a provider it did not pick.
+ */
+export function trackerSkipReason(tracker: IssueTracker, skipEnv: boolean, lang: Lang): string {
+  if (skipEnv) { return 'INSTALL_SKIP_TRACKER=1'; }
+  const name = trackerName(tracker);
+  switch (tracker) {
+    case 'github':
+      return say(
+        lang,
+        `issue_tracker: ${tracker}: la preparación de ${name} es la fila <code>gh</code> del chequeo previo`,
+        `issue_tracker: ${tracker}: ${name}'s readiness is the preflight's <code>gh</code> row`,
+      );
+    case 'none':
+      return say(
+        lang,
+        `issue_tracker: ${tracker}: ${name} seleccionado, no hay nada que conectar`,
+        `issue_tracker: ${tracker}: ${name} selected, so there is nothing to connect`,
+      );
+    default:
+      return say(
+        lang,
+        `issue_tracker: ${tracker}: ${name} no tiene fase de conexión`,
+        `issue_tracker: ${tracker}: ${name} has no readiness phase`,
+      );
+  }
+}
+
+/**
+ * The `creds` phase header. An Azure DevOps project keeps today's copy, a GitHub or `none`
+ * project keeps it too, and a Jira project is told where its own keys live instead of reading
+ * that the project does not use Azure DevOps.
+ */
+export function credsPhaseBlurb(tracker: IssueTracker, lang: Lang): string {
+  switch (tracker) {
+    case 'azure-devops':
+      return say(
+        lang,
+        `Las skills hablan con ${trackerName(tracker)} a través de su servidor MCP, que inicia sesión por su cuenta. Te pedimos solo los nombres que se usan hoy; el resto lo cargas cuando lo necesites.`,
+        `The skills talk to ${trackerName(tracker)} through its MCP server, which signs in on its own. We ask only for the names used today; the rest you add when you need it.`,
+      );
+    case 'jira':
+      return say(
+        lang,
+        `Te pedimos solo las claves que se usan hoy; el resto lo cargas cuando lo necesites. Este proyecto usa ${trackerName(tracker)}: sus claves de Atlassian viven en <code>.env</code>.`,
+        `We ask only for the keys used today; the rest you add when you need it. This project uses ${trackerName(tracker)}: its Atlassian keys live in <code>.env</code>.`,
+      );
+    default:
+      return say(lang, 'Te pedimos solo las claves que se usan hoy; el resto lo cargas cuando lo necesites. Este proyecto no usa Azure DevOps.', 'We ask only for the keys used today; the rest you add when you need it. This project does not use Azure DevOps.');
+  }
+}
+
+/**
+ * The `done` report's pending tracker step, per selection: what this project still needs before
+ * its readiness phase can pass. `null` for a selection whose phase does not run.
+ */
+export function pendingTrackerStep(tracker: IssueTracker, lang: Lang): NextStep | null {
+  switch (tracker) {
+    case 'azure-devops':
+      return {
+        title: say(lang, `Completa tu organización de ${trackerName(tracker)}`, `Fill in your ${trackerName(tracker)} organization`),
+        text: say(
+          lang,
+          'El servidor MCP <code>azure-devops</code> necesita <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code> (solo nombres, ningún token). El inicio de sesión se abre en tu navegador la primera vez que una skill lo use.',
+          'The <code>azure-devops</code> MCP server needs <code>AZURE_DEVOPS_ORG</code> and <code>AZURE_DEVOPS_PROJECT</code> (just names, no token). Sign-in opens in your browser the first time a skill uses it.',
+        ),
+        cmd: 'bun setup --variables',
+      };
+    case 'jira':
+      return {
+        title: say(lang, 'Instala la CLI de Atlassian (<code>acli</code>)', 'Install the Atlassian CLI (<code>acli</code>)'),
+        text: say(
+          lang,
+          `La fase de ${trackerName(tracker)} necesita <code>acli</code> en el PATH: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Después, <code>bun setup</code> vuelve a comprobarlo.`,
+          `The ${trackerName(tracker)} phase needs <code>acli</code> on the PATH: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Then <code>bun setup</code> checks it again.`,
+        ),
+        cmd: 'bun setup',
+      };
+    default:
+      return null;
+  }
+}
+
+/**
+ * The Azure DevOps step. Nothing is authenticated here: the MCP server signs in by itself the
+ * first time a tool runs (interactive browser, or `az login` when `AZURE_DEVOPS_AUTH=azcli`).
  * The step only reports whether the launcher has the two names it needs.
  */
 function adoReadinessStep(state: InstallState): void {
@@ -2879,13 +3021,40 @@ function githubTrackerStep(): void {
     : tr('no pudimos leer los permisos del token; revisa <code>gh auth status</code>', 'the token\'s scopes could not be read; check <code>gh auth status</code>'));
 }
 
+/**
+ * The Jira step: the Atlassian CLI is what the Jira skills and the `jira:*` scripts run, so its
+ * absence is a warning with the install line, never a claim that the project has no tracker.
+ */
+function acliReadinessStep(state: InstallState): void {
+  const title = tr('CLI de Atlassian (acli)', 'Atlassian CLI (acli)');
+  const path = which('acli');
+  if (path === null) {
+    state.postInstall.adoMcp = 'skipped-no-acli';
+    saveState(state);
+    UI!.step({ phase: 'jira', title }).end('warn', tr(
+      `falta <code>acli</code>: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. ${trackerName('jira')} la necesita para leer y escribir; después: <code>bun setup</code>`,
+      `<code>acli</code> is missing: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. ${trackerName('jira')} needs it to read and write; later: <code>bun setup</code>`,
+    ));
+    return;
+  }
+  state.postInstall.adoMcp = 'completed';
+  saveState(state);
+  UI!.step({ phase: 'jira', title }).end('ok', `<code>${path}</code> · ${trackerName('jira')}`);
+}
+
 async function trackerPhase(state: InstallState): Promise<void> {
   if (SKIP_TRACKER) {
     const skipped = SKIP_TRACKER_ENV ? 'skipped-non-interactive' : 'skipped-tracker';
     state.postInstall.adoMcp = skipped;
     saveState(state);
-    UI!.step({ phase: 'jira', title: tr('Tracker', 'Tracker') }).end('skipped', SKIP_TRACKER_ENV ? 'INSTALL_SKIP_TRACKER=1' : tr(`issue_tracker: ${TRACKER}: este proyecto no usa Azure DevOps`, `issue_tracker: ${TRACKER}: this project does not use Azure DevOps`));
-    if (!SKIP_TRACKER_ENV && TRACKER === 'github') { githubTrackerStep(); }
+    UI!.step({ phase: 'jira', title: tr('Tracker', 'Tracker') }).end('skipped', trackerSkipReason(TRACKER, SKIP_TRACKER_ENV, LANG));
+    // A GitHub project's readiness is the `gh` row of the preflight; the board scope is this
+    // phase's one contribution, so it still runs where the phase itself is skipped.
+    if (!SKIP_TRACKER_ENV && trackerReadiness(TRACKER) === 'github') { githubTrackerStep(); }
+    return;
+  }
+  if (trackerReadiness(TRACKER) === 'acli') {
+    acliReadinessStep(state);
     return;
   }
   adoReadinessStep(state);
@@ -2905,7 +3074,7 @@ function missingCriticalVarNames(): string[] {
     try { envValues = parseEnvFile(readFileSync(ENV_PATH, 'utf8')); }
     catch { /* unreadable .env → treat all as empty */ }
   }
-  return criticalVars().filter(spec => TRACKER === 'azure-devops' || !spec.name.startsWith('AZURE_DEVOPS_')).filter((spec) => {
+  return criticalVars().filter(offeredForTracker).filter((spec) => {
     return (envValues[spec.name] ?? process.env[spec.name] ?? '').trim().length === 0;
   }).map(spec => spec.name);
 }
@@ -2960,7 +3129,8 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
     next.push({ title: tr('Dale a gh el permiso del tablero', 'Give gh the board scope'), text: tr('El tracker es GitHub: <code>gh project</code> necesita el permiso <code>project</code> en la cuenta activa. Lo corre el dueño de la cuenta, una vez.', 'The tracker is GitHub: <code>gh project</code> needs the <code>project</code> scope on the active account. The account owner runs it once.'), cmd: GH_PROJECT_SCOPE_FIX });
   }
   if (!SKIP_TRACKER && state.postInstall.adoMcp !== 'completed') {
-    next.push({ title: tr('Completa tu organización de Azure DevOps', 'Fill in your Azure DevOps organization'), text: tr('El servidor MCP <code>azure-devops</code> necesita <code>AZURE_DEVOPS_ORG</code> y <code>AZURE_DEVOPS_PROJECT</code> (solo nombres, ningún token). El inicio de sesión se abre en tu navegador la primera vez que una skill lo use.', 'The <code>azure-devops</code> MCP server needs <code>AZURE_DEVOPS_ORG</code> and <code>AZURE_DEVOPS_PROJECT</code> (just names, no token). Sign-in opens in your browser the first time a skill uses it.'), cmd: 'bun setup --variables' });
+    const pendingTracker = pendingTrackerStep(TRACKER, LANG);
+    if (pendingTracker !== null) { next.push(pendingTracker); }
   }
   const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : 'pi';
   next.push({ title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún valor llega al shell del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no value reaches the agent\'s shell.'), cmd: opener });
@@ -3320,9 +3490,7 @@ async function main(): Promise<void> {
   ui.phaseEnd('project');
 
   // ── creds ──────────────────────────────────────────────────────────────
-  ui.phase('creds', TRACKER === 'azure-devops'
-    ? tr('Las skills hablan con Azure DevOps a través de su servidor MCP, que inicia sesión por su cuenta. Te pedimos solo los nombres que se usan hoy; el resto lo cargas cuando lo necesites.', 'The skills talk to Azure DevOps through its MCP server, which signs in on its own. We ask only for the names used today; the rest you add when you need it.')
-    : tr('Te pedimos solo las claves que se usan hoy; el resto lo cargas cuando lo necesites. Este proyecto no usa Azure DevOps.', 'We ask only for the keys used today; the rest you add when you need it. This project does not use Azure DevOps.'));
+  ui.phase('creds', credsPhaseBlurb(TRACKER, LANG));
   {
     const step = ui.step({ phase: 'creds', title: tr('Variables retiradas en <code>.env</code>', 'Retired keys in <code>.env</code>') });
     await cleanRetiredEnvKeys(stepOut(step));
@@ -3335,13 +3503,9 @@ async function main(): Promise<void> {
   ui.phaseEnd('creds');
 
   // ── jira ───────────────────────────────────────────────────────────────
-  ui.phase('jira', TRACKER === 'github'
-    ? tr('Este proyecto usa GitHub como tracker: comprobamos que gh pueda mover el tablero de GitHub Projects.', 'This project uses GitHub as its tracker: we check that gh can move the GitHub Projects board.')
-    : TRACKER === 'none'
-      ? tr('Este proyecto no usa tracker: no hay nada que conectar.', 'This project uses no tracker: there is nothing to connect.')
-      : tr('Comprobamos que el servidor MCP de Azure DevOps tenga lo que necesita. No hay token: inicia sesión por su cuenta. [[mcp|Qué es?]]', 'We check that the Azure DevOps MCP server has what it needs. There is no token: it signs in on its own. [[mcp|What is it?]]'));
+  ui.phase('jira', trackerPhaseBlurb(TRACKER, LANG));
   await trackerPhase(state);
-  ui.phaseEnd('jira', !SKIP_TRACKER_ENV && TRACKER === 'github' ? (GH_PROJECT_SCOPE_OK ? 'done' : 'warn') : SKIP_TRACKER || NON_INTERACTIVE ? 'skipped' : state.postInstall.adoMcp === 'completed' ? 'done' : 'warn');
+  ui.phaseEnd('jira', !SKIP_TRACKER_ENV && trackerReadiness(TRACKER) === 'github' ? (GH_PROJECT_SCOPE_OK ? 'done' : 'warn') : SKIP_TRACKER || NON_INTERACTIVE ? 'skipped' : state.postInstall.adoMcp === 'completed' ? 'done' : 'warn');
 
   // ── github (needs the whole tree: the pre-push hooks lint what the lane wrote) ──
   ui.phase('github', tr('Opcional. Crea el repositorio remoto y sube este primer commit, para que el equipo y CI lo vean.', 'Optional. Creates the remote repository and pushes this first commit, so the team and CI see it.'));

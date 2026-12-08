@@ -102,6 +102,10 @@ interface FixtureOptions {
   extraSkills?: Array<{ slug: string, kind?: string, capabilities?: string[], body?: string }>
   /** Slugs rendered into `USER_LEVEL_SKILLS` (T4). Omitted = the array is empty. */
   userLevelSkills?: string[]
+  /** `issue_tracker.issue_tracker` in `.agents/project.yaml`. Omitted = no yaml at all. */
+  issueTracker?: string
+  /** A `tms_provider:` leaf in the same yaml, for a project that keeps the TMS there. */
+  tmsProvider?: string
 }
 
 function fixture(options: FixtureOptions): string {
@@ -160,13 +164,28 @@ function fixture(options: FixtureOptions): string {
     STALE_CITATION,
     '',
   ].join('\n'));
+
+  // The tracker selection the provider-aware rules read (tracker-port S3).
+  if (options.issueTracker !== undefined || options.tmsProvider !== undefined) {
+    write(root, '.agents/project.yaml', [
+      '# fixture project',
+      'issue_tracker:',
+      `  issue_tracker: ${options.issueTracker ?? 'null'}`,
+      ...(options.tmsProvider === undefined ? [] : [`tms_provider: ${options.tmsProvider}`]),
+      '',
+    ].join('\n'));
+  }
   return root;
 }
 
-function runLint(root: string): { exitCode: number, output: string } {
+function runLint(root: string, extraEnv: Record<string, string> = {}): { exitCode: number, output: string } {
+  // TMS_PROVIDER is a selection input: inherit nothing, so the host machine's value can never
+  // decide a fixture's verdict.
+  const inherited = { ...process.env };
+  delete inherited.TMS_PROVIDER;
   const result = Bun.spawnSync({
     cmd: ['bun', LINT_SCRIPT],
-    env: { ...process.env, LINT_SKILLS_ROOT: root },
+    env: { ...inherited, LINT_SKILLS_ROOT: root, ...extraEnv },
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -651,5 +670,95 @@ describe('lint-skills STALE-PATH on boilerplate-only files', () => {
 
     expect(output).not.toContain('STALE-PATH:');
     expect(exitCode).toBe(0);
+  });
+});
+
+/**
+ * SKILL-LITERAL-TOOL / SKILL-HARDCODED-CFID follow the project's TRACKER SELECTION
+ * (tracker-port S3/S6): a Jira project is not punished for naming its own tools in the
+ * skills that own them, and an Azure DevOps project keeps exactly today's verdicts.
+ *
+ * The selection is `.agents/project.yaml` `issue_tracker` plus `TMS_PROVIDER` (the leaf
+ * or the environment variable). Neither one is read from a skill body.
+ */
+describe('lint-skills tool-owner allowlist follows the tracker selection', () => {
+  const JIRA_COMMAND = 'Run `acli jira workitem view BK-1 --json` and read the status.';
+  const JIRA_FIELD = 'Send `customfield_10042` in the payload.';
+  const owner = { slug: 'jira-administration', kind: 'workflow', body: JIRA_COMMAND };
+  const fieldOwner = { slug: 'jira-administration', kind: 'workflow', body: JIRA_FIELD };
+  const workflow = { slug: 'acme-flow', kind: 'workflow', body: JIRA_COMMAND };
+
+  test('azure-devops: the Jira owner is not exempt, which is today\'s verdict', () => {
+    const { exitCode, output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops', extraSkills: [owner] }));
+
+    expect(output).toContain('[SKILL-LITERAL-TOOL]');
+    expect(output).toContain('.agents/skills/jira-administration/SKILL.md');
+    expect(exitCode).toBe(1);
+  });
+
+  test('jira: the skill that owns the tool may name it', () => {
+    const { exitCode, output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'jira', extraSkills: [owner] }));
+
+    expect(output).not.toContain('SKILL-LITERAL-TOOL:');
+    expect(exitCode).toBe(0);
+  });
+
+  test('jira never exempts a workflow skill that does not own the tool', () => {
+    const { exitCode, output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'jira', extraSkills: [workflow] }));
+
+    expect(output).toContain('[SKILL-LITERAL-TOOL]');
+    expect(output).toContain('.agents/skills/acme-flow/SKILL.md');
+    expect(exitCode).toBe(1);
+  });
+
+  test('azure-devops with TMS_PROVIDER=xray legitimises the Jira owner: the TMS is a selection too', () => {
+    const { exitCode, output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops', extraSkills: [owner] }), { TMS_PROVIDER: 'xray' });
+
+    expect(output).not.toContain('SKILL-LITERAL-TOOL:');
+    expect(exitCode).toBe(0);
+  });
+
+  test('a `tms_provider` leaf in project.yaml counts as well', () => {
+    const { exitCode } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops', tmsProvider: 'jira', extraSkills: [owner] }));
+
+    expect(exitCode).toBe(0);
+  });
+
+  test('TMS_PROVIDER=none leaves the base allowlist alone', () => {
+    const { exitCode, output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops', extraSkills: [owner] }), { TMS_PROVIDER: 'none' });
+
+    expect(output).toContain('[SKILL-LITERAL-TOOL]');
+    expect(output).toContain('.agents/skills/jira-administration/SKILL.md');
+    expect(exitCode).toBe(1);
+  });
+
+  test('the base owners stay exempt under azure-devops: their own tools, unchanged', () => {
+    const skills = [
+      { slug: 'acli', kind: 'utility', body: JIRA_COMMAND },
+      { slug: 'xray-cli', kind: 'utility', body: 'Run `xray test import report.json`.' },
+    ];
+    const { exitCode, output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops', extraSkills: skills }));
+
+    expect(output).not.toContain('SKILL-LITERAL-TOOL:');
+    expect(exitCode).toBe(0);
+  });
+
+  test('the customfield rule follows the same selection', () => {
+    const azure = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops', extraSkills: [fieldOwner] }));
+    expect(azure.output).toContain('[SKILL-HARDCODED-CFID]');
+    expect(azure.output).toContain('.agents/skills/jira-administration/SKILL.md');
+    expect(azure.exitCode).toBe(1);
+
+    const jira = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'jira', extraSkills: [fieldOwner] }));
+    expect(jira.output).not.toContain('SKILL-HARDCODED-CFID:');
+    expect(jira.exitCode).toBe(0);
+  });
+
+  test('the run states the selection its verdicts were made for', () => {
+    const { output } = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'jira' }));
+    expect(output).toContain('Tracker selection: jira');
+
+    const azure = runLint(fixture({ listCommunityInAgentsMd: true, issueTracker: 'azure-devops' }));
+    expect(azure.output).toContain('Tracker selection: azure-devops');
   });
 });

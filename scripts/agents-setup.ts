@@ -54,7 +54,7 @@
  *     BACKEND_REPO, BACKEND_STACK, BACKEND_ENTRY
  *     FRONTEND_REPO, FRONTEND_STACK, FRONTEND_ENTRY
  *     DB_TYPE
- *     ISSUE_TRACKER
+ *     ISSUE_TRACKER          jira | azure-devops | github | none (anything else is refused by name)
  *     DEFAULT_ENV
  *
  *   ENV-SCOPED — pattern <KEY>_<ENV>, where KEY is the env-scoped leaf and
@@ -102,6 +102,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
 import { boardStatusPlan, defaultBoardWiql, fillBoardIfValid, statesByDomain, STATUS_WORK_TYPES } from '../cli/lib/board-setup.ts';
+import { validateIssueTrackerAnswer } from '../cli/lib/issue-tracker.ts';
 import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
 import { readStates, withAdo } from '../cli/lib/tracker/azure-devops.ts';
 import { remoteSlug } from './lib/edd/git.ts';
@@ -157,7 +158,7 @@ const log = {
 // FIELD CATALOG — flat fields, env-scoped leaf keys
 // ============================================================================
 
-type ValidatorKind = 'url' | 'project_key' | 'repo_path' | 'env_select' | 'non_empty';
+type ValidatorKind = 'url' | 'project_key' | 'repo_path' | 'env_select' | 'non_empty' | 'issue_tracker';
 
 interface FlatFieldSpec {
   section: string
@@ -185,7 +186,7 @@ interface EnvScopedFieldSpec {
 }
 
 /** Flat fields, in YAML declaration order. NOTE: default_env is filled AFTER environments. */
-const FLAT_FIELDS: FlatFieldSpec[] = [
+export const FLAT_FIELDS: FlatFieldSpec[] = [
   { section: 'project', key: 'project_name', envVar: 'PROJECT_NAME', validator: 'non_empty' },
   { section: 'project', key: 'project_key', envVar: 'PROJECT_KEY', validator: 'project_key' },
   { section: 'project', key: 'webapp_domain', envVar: 'WEBAPP_DOMAIN', validator: 'non_empty' },
@@ -200,7 +201,10 @@ const FLAT_FIELDS: FlatFieldSpec[] = [
 
   { section: 'database', key: 'db_type', envVar: 'DB_TYPE', validator: 'non_empty' },
 
-  { section: 'issue_tracker', key: 'issue_tracker', envVar: 'ISSUE_TRACKER', validator: 'non_empty' },
+  // The tracker is a SELECTION, never free text (tracker-port S3): `issue_tracker` validates
+  // against the shared enum, so the walk re-asks and the non-interactive seed fails by name
+  // instead of writing a value only the doctor would notice.
+  { section: 'issue_tracker', key: 'issue_tracker', envVar: 'ISSUE_TRACKER', validator: 'issue_tracker' },
 
   // The Jira/Xray provider's host, prompted and NEVER seeded from the environment: it is the
   // source of truth for the Atlassian instance (`cli/lib/atlassian-instance.ts`), so accepting
@@ -330,7 +334,7 @@ ENV-VAR MAPPING (--non-interactive):
     BACKEND_REPO, BACKEND_STACK, BACKEND_ENTRY
     FRONTEND_REPO, FRONTEND_STACK, FRONTEND_ENTRY
     DB_TYPE
-    ISSUE_TRACKER
+    ISSUE_TRACKER          jira | azure-devops | github | none (anything else is refused by name)
     DEFAULT_ENV
 
   ENV-SCOPED — pattern <KEY>_<ENV>:
@@ -597,13 +601,25 @@ function validateNonEmpty(raw: string): ValidationOutcome {
   return { ok: true, value: trimmed };
 }
 
-function validateField(validator: ValidatorKind, raw: string, knownEnvs: string[] = []): ValidationOutcome {
+/**
+ * The tracker is configuration, and its vocabulary is the shared one: `cli/lib/issue-tracker.ts`
+ * owns the ids and the reading the doctor and the preflight use, so the walk, the seed and the
+ * runtime never disagree about what `azure-devops` means. An unknown value is refused BY NAME,
+ * naming every accepted id (tracker-port S3).
+ */
+function validateIssueTrackerField(raw: string): ValidationOutcome {
+  const outcome = validateIssueTrackerAnswer(raw);
+  return outcome.ok ? { ok: true, value: outcome.value } : { ok: false, error: outcome.error };
+}
+
+export function validateField(validator: ValidatorKind, raw: string, knownEnvs: string[] = []): ValidationOutcome {
   switch (validator) {
     case 'url': return validateUrl(raw);
     case 'project_key': return validateProjectKey(raw);
     case 'repo_path': return validateRepoPath(raw);
     case 'env_select': return validateDefaultEnv(raw, knownEnvs);
     case 'non_empty': return validateNonEmpty(raw);
+    case 'issue_tracker': return validateIssueTrackerField(raw);
   }
 }
 
@@ -611,11 +627,20 @@ function validateField(validator: ValidatorKind, raw: string, knownEnvs: string[
 // INTERACTIVE PROMPTS — flat fields
 // ============================================================================
 
-async function promptFlatField(
+/**
+ * One text answer. Injected so the walk's retry loop can be driven without a TTY; the default
+ * is the prompt library's own `input`.
+ */
+type TextPrompt = (message: string, defaultValue: string | undefined) => Promise<string>;
+
+const inquirerTextPrompt: TextPrompt = async (message, defaultValue) => input({ message, default: defaultValue });
+
+export async function promptFlatField(
   field: FlatFieldSpec,
   rawText: string,
   currentValue: string | null,
   knownEnvs: string[],
+  askText: TextPrompt = inquirerTextPrompt,
 ): Promise<string | null> {
   const { description, example } = fieldHelp(rawText, field.key);
   const desc = description ?? `Value for ${field.key}`;
@@ -636,10 +661,7 @@ async function promptFlatField(
   while (true) {
     // The example is shown, never pre-filled: Enter on an empty field must not
     // write a made-up value (analysis §8 #12).
-    const answer = await input({
-      message: `${field.section}.${field.key} — ${desc}${!currentValue && example ? ` (e.g. ${example})` : ''}`,
-      default: currentValue ?? undefined,
-    });
+    const answer = await askText(`${field.section}.${field.key} — ${desc}${!currentValue && example ? ` (e.g. ${example})` : ''}`, currentValue ?? undefined);
     if (!answer.trim()) {
       log.dim('  (skipped — kept as null)');
       return null;
@@ -1529,10 +1551,12 @@ function isAbortError(e: unknown): boolean {
   return name === 'ExitPromptError' || /User force closed|prompt was canceled/i.test(msg);
 }
 
-main().catch((e) => {
-  log.error(`Unexpected error: ${(e as Error).message}`);
-  if (process.env.DEBUG) {
-    err(String((e as Error).stack ?? e));
-  }
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((e) => {
+    log.error(`Unexpected error: ${(e as Error).message}`);
+    if (process.env.DEBUG) {
+      err(String((e as Error).stack ?? e));
+    }
+    process.exit(1);
+  });
+}

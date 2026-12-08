@@ -85,15 +85,18 @@
  *      should not break CI). No-op if `.session/` does not exist.
  *
  *  13. SKILL-HARDCODED-CFID — `customfield_NNNN` literal id inside any skill
- *      markdown outside `HARDCODED_CFID_ALLOWED_SKILLS` (tool-owner allowlist:
- *      acli + xray-cli). Anti-pattern citations exempted. ERROR severity.
+ *      markdown outside the tool owners of the project's SELECTED tracker (base
+ *      allowlist: acli + xray-cli; a Jira/Xray selection adds
+ *      `JIRA_SELECTION_OWNER_SKILLS`, tracker-port S3/S6). Anti-pattern
+ *      citations exempted. ERROR severity.
  *
  *  14. SKILL-LITERAL-TOOL — literal tool commands (`acli <subcommand>`,
  *      `xray <subcommand>`, `mcp__atlassian__`, `curl …/rest/api/3/…`) inside
- *      any skill markdown outside `LITERAL_TOOL_ALLOWED_SKILLS` (tool-owner
- *      allowlist: acli + xray-cli). Anti-pattern citations exempted. Regex
- *      requires command-shape context to avoid false positives on prose
- *      references like `/acli` or "(acli is T1)". ERROR severity.
+ *      any skill markdown outside the tool owners of the SELECTED tracker (same
+ *      base allowlist and the same per-selection extension as check 13).
+ *      Anti-pattern citations exempted. Regex requires command-shape context to
+ *      avoid false positives on prose references like `/acli` or "(acli is T1)".
+ *      ERROR severity.
  *
  *  15. KIND-MISSING — a T1 / vendored T2 SKILL.md must declare the purpose
  *      axis `metadata.kind` (one of `KNOWN_KINDS`). Committed community
@@ -169,11 +172,13 @@
  * Usage: bun run scripts/lint-skills.ts   (or: bun run skills:check)
  */
 
+import type { IssueTracker } from '../cli/lib/issue-tracker.ts';
 import type { VolatileKind } from './lib/volatile-facts';
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 
 import { dirname, join } from 'node:path';
 import { isBoilerplateOnlyPath } from '../cli/lib/boilerplate-only';
+import { issueTrackerOf } from '../cli/lib/issue-tracker.ts';
 import { contractsEnforced } from './lib/doc-contracts';
 import { skillRouterSource } from './lib/instructions';
 import { relativePosix } from './lib/posix-path';
@@ -189,6 +194,7 @@ const REPO_ROOT = process.env.LINT_SKILLS_ROOT ?? join(import.meta.dir, '..');
 const SKILLS_DIR = join(REPO_ROOT, '.agents/skills');
 const INSTALL_TS = join(REPO_ROOT, 'cli/install.ts');
 const AGENTS_MD = join(REPO_ROOT, 'AGENTS.md');
+const PROJECT_YAML = join(REPO_ROOT, '.agents/project.yaml');
 // The skill router table: `.agents/instructions/agent-skills-and-mcps.md`, or
 // `AGENTS.md` in a repo that has not split its instructions yet.
 const SKILL_ROUTER = skillRouterSource(REPO_ROOT);
@@ -297,21 +303,73 @@ const ANTI_LEAK_SKILLS = [
 const ANTI_LEAK_ALLOWED_SECTION = 'Forbidden invocations';
 
 /**
- * Skills exempt from SKILL-LITERAL-TOOL — they legitimately own the HOW for a
- * specific tool surface and MUST quote literal commands. `acli` owns Jira /
- * Confluence CLI syntax; `xray-cli` owns Xray Cloud TMS CLI syntax. One-line
- * to extend.
+ * Skills exempt from SKILL-LITERAL-TOOL and SKILL-HARDCODED-CFID — they legitimately own the HOW
+ * for a specific tool surface and MUST quote literal commands. `acli` owns Jira / Confluence CLI
+ * syntax; `xray-cli` owns Xray Cloud TMS CLI syntax. This is the BASE set, project-wide; the
+ * owners of the SELECTED provider are added by `providerOwnedSkills`. One-line to extend.
  */
 const LITERAL_TOOL_ALLOWED_SKILLS = new Set<string>(['acli', 'xray-cli']);
+const HARDCODED_CFID_ALLOWED_SKILLS = new Set<string>(['acli', 'xray-cli']);
 
 /**
- * Skills exempt from SKILL-HARDCODED-CFID — tool-owner skills that teach users
- * how to interact with Jira customfields and must quote concrete IDs in
- * pedagogical examples (CSV payloads, REST shapes). Workflow skills consume
- * customfields via the slug catalog (`{{jira.<slug>}}`); tool-owner skills
- * document the underlying surface and need literal IDs to remain useful.
+ * Tool-owner skills a Jira/Xray SELECTION legitimises on top of the base allowlists
+ * (tracker-port S3/S6): `jira-administration` teaches Jira administration and quotes the
+ * Atlassian CLI and concrete `customfield_NNNN` ids to do it. Under any other selection the
+ * base set is the whole answer, so an Azure DevOps project keeps exactly the verdicts it had.
  */
-const HARDCODED_CFID_ALLOWED_SKILLS = new Set<string>(['acli', 'xray-cli']);
+const JIRA_SELECTION_OWNER_SKILLS: ReadonlyArray<string> = ['jira-administration'];
+
+/** What `TMS_PROVIDER` can say. An absent value is `none`, the configuration default. */
+type TmsSelection = 'xray' | 'jira' | 'azure-devops' | 'none';
+
+/**
+ * The project's tracker configuration, as the rules below must see it. Configuration, never
+ * code: `issue_tracker` comes from `.agents/project.yaml` through the shared reading the doctor
+ * and the preflight use, and `TMS_PROVIDER` from the same yaml (a `tms_provider:` leaf) or the
+ * environment the manifest's gates read (`.env`, which bun loads). An unknown value resolves to
+ * the unselected state, so a typo can never widen an allowlist.
+ */
+interface TrackerSelection {
+  tracker: IssueTracker
+  tms: TmsSelection
+}
+
+function tmsSelection(raw: string | undefined): TmsSelection {
+  const value = (raw ?? 'none').trim().toLowerCase();
+  return value === 'xray' || value === 'jira' || value === 'azure-devops' ? value : 'none';
+}
+
+/** The `tms_provider:` leaf of project.yaml, wherever under the top level a project put it. */
+function tmsProviderLeaf(yamlText: string): string | undefined {
+  return /^\s*tms_provider:\s*(.*)$/m.exec(yamlText)?.[1]?.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+
+/** Read once per run: every provider-aware check must agree with the others. */
+function trackerSelection(): TrackerSelection {
+  let yamlText = '';
+  try { yamlText = readFileSync(PROJECT_YAML, 'utf8'); }
+  catch { /* no readable yaml: the reading's own default selection answers for it */ }
+  const declared = tmsProviderLeaf(yamlText);
+  return {
+    tracker: issueTrackerOf(yamlText).tracker,
+    tms: tmsSelection(process.env.TMS_PROVIDER ?? declared),
+  };
+}
+
+/**
+ * Whether the project selected a Jira-side provider, by EITHER axis: the issue tracker or the
+ * TMS. A Jira project names Jira tools; so does an Azure DevOps project that keeps its test
+ * cases in Xray, because the TMS is a selection of its own (S3).
+ */
+function jiraSideSelected(selection: TrackerSelection): boolean {
+  return selection.tracker === 'jira' || selection.tms === 'xray' || selection.tms === 'jira';
+}
+
+/** The tool owners of the project as configured: the base set, plus the selected provider's. */
+function providerOwnedSkills(base: ReadonlySet<string>, selection: TrackerSelection): ReadonlySet<string> {
+  if (!jiraSideSelected(selection)) { return base; }
+  return new Set([...base, ...JIRA_SELECTION_OWNER_SKILLS]);
+}
 
 /**
  * Files at the root of `.agents/skills/` (not inside any skill subdirectory)
@@ -1318,16 +1376,17 @@ function relScopeForSkillFile(file: string): string {
 }
 
 /**
- * SKILL-HARDCODED-CFID — flag `customfield_NNNN` literals outside tool-owner
- * skills. Workflow skills consume customfields via `{{jira.<slug>}}` resolved
- * against `.agents/jira-fields.json`; literal IDs are workspace-coupled and
- * break methodology portability.
+ * SKILL-HARDCODED-CFID — flag `customfield_NNNN` literals outside the tool-owner
+ * skills of the SELECTED provider. Workflow skills consume customfields via
+ * `{{jira.<slug>}}` resolved against `.agents/jira-fields.json`; literal IDs are
+ * workspace-coupled and break methodology portability.
  */
-function checkSkillHardcodedCfid(files: string[]): void {
+function checkSkillHardcodedCfid(files: string[], selection: TrackerSelection): void {
   const re = /customfield_\d{4,}/;
+  const allowedSkills = providerOwnedSkills(HARDCODED_CFID_ALLOWED_SKILLS, selection);
   const allowed = (file: string) => {
     const slug = skillSlugForFile(file);
-    return slug !== null && HARDCODED_CFID_ALLOWED_SKILLS.has(slug);
+    return slug !== null && allowedSkills.has(slug);
   };
   const scoped = files.filter(f => !allowed(f));
   const hits = scanSkillLines(scoped, re, line => !isAntiPatternCitation(line));
@@ -1346,6 +1405,11 @@ function checkSkillHardcodedCfid(files: string[]): void {
  * `[TMS_TOOL]` / `[KNOWLEDGE_BASE_TOOL]` pseudo-code and load the owning tool
  * skill (`/acli`, `/xray-cli`) for the HOW.
  *
+ * WHICH skills own a tool follows the project's SELECTION (tracker-port S3/S6):
+ * the base owners are always exempt, and a Jira/Xray selection adds its own
+ * (`JIRA_SELECTION_OWNER_SKILLS`). The Azure DevOps selection keeps exactly the
+ * base set, so its verdicts do not move.
+ *
  * Command-shape regex avoids prose false positives (`/acli`, `(acli is T1)`,
  * "the acli CLI does X"):
  *   - acli must be preceded by line-start / whitespace / `$` / backtick
@@ -1355,11 +1419,12 @@ function checkSkillHardcodedCfid(files: string[]): void {
  *     subcommand (test / plan / execution / run / project / auth / import).
  *   - mcp__atlassian__ + curl/...rest/api/3/... are always command-shape.
  */
-function checkSkillLiteralTools(files: string[]): void {
+function checkSkillLiteralTools(files: string[], selection: TrackerSelection): void {
   const re = /(?:^|[\s$`])(?:acli (?:jira|confluence|admin|rovodev|auth|workitem)|xray (?:test|plan|execution|run|project|auth|import))\b|mcp__atlassian__|curl[^\n]*rest\/api\/3\//;
+  const allowedSkills = providerOwnedSkills(LITERAL_TOOL_ALLOWED_SKILLS, selection);
   const allowed = (file: string) => {
     const slug = skillSlugForFile(file);
-    return slug !== null && LITERAL_TOOL_ALLOWED_SKILLS.has(slug);
+    return slug !== null && allowedSkills.has(slug);
   };
   const scoped = files.filter(f => !allowed(f));
   const hits = scanSkillLines(scoped, re, line => !isAntiPatternCitation(line));
@@ -1626,9 +1691,11 @@ function main(): void {
   violations.push(...checkSessionScopes(REPO_ROOT));
 
   // Checks 13–14: repo-wide skill-content checks (slug + tool-abstraction doctrine).
+  // The tracker selection decides which skills OWN a tracker's literal tools.
+  const selection = trackerSelection();
   const skillFiles = gatherAllSkillMarkdown();
-  checkSkillHardcodedCfid(skillFiles);
-  checkSkillLiteralTools(skillFiles);
+  checkSkillHardcodedCfid(skillFiles, selection);
+  checkSkillLiteralTools(skillFiles, selection);
 
   // Checks 20-21: volatile facts (Critical Rule #17) over .agents/**/*.md + AGENTS.md.
   checkVolatileFacts(gatherVolatileTargets(new Set([...t3Slugs, ...t4Slugs])));
@@ -1638,6 +1705,7 @@ function main(): void {
     ? ` (+ ${committedCommunity.size} community skills committed in the store, tiers from cli/install.ts)`
     : '';
   console.log(`Scanning .agents/skills ... ${t1Skills.length} T1 skills${communityNote}`);
+  console.log(`Tracker selection: ${selection.tracker} (TMS_PROVIDER=${selection.tms}) · tool owners: ${[...providerOwnedSkills(LITERAL_TOOL_ALLOWED_SKILLS, selection)].join(', ')}`);
   const checkNames = [
     'T1 frontmatter parseability',
     'T3 PROJECT_LEVEL_SKILLS shape',
@@ -1651,8 +1719,8 @@ function main(): void {
     'SESSION-BANNER-MISSING (retrofitted SKILL.md missing session-management banner)',
     'SESSION-PHASE-0-MISSING (retrofitted SKILL.md missing Phase 0 with .session/ ref)',
     'SESSION-SCOPE-INVALID (.session/<skill>/<scope>/ shape mismatch)',
-    'SKILL-HARDCODED-CFID (literal customfield_NNNN outside tool-owner allowlist)',
-    'SKILL-LITERAL-TOOL (literal acli / xray / mcp__atlassian__ / curl rest/api/3/ outside tool-owner allowlist)',
+    'SKILL-HARDCODED-CFID (literal customfield_NNNN outside the tool owners of the selected tracker)',
+    'SKILL-LITERAL-TOOL (literal acli / xray / mcp__atlassian__ / curl rest/api/3/ outside the tool owners of the selected tracker)',
     'KIND-MISSING (T1 / vendored T2 SKILL.md without `metadata.kind`)',
     'KIND-VOCAB (`metadata.kind` outside context / workflow / utility / core)',
     'KIND-SUFFIX (slug suffix `-context` / `-cli` / `-tool` / `-app` vs declared kind, both directions)',

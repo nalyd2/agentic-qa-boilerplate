@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { resolveIssueTracker } from './issue-tracker.ts';
-import { missingClisFor, skipTrackerPhase } from './tracker-gating.ts';
+import { missingClisFor, skipTrackerPhase, trackerReadiness } from './tracker-gating.ts';
 
 describe('skipTrackerPhase', () => {
   test.each([null, 'azure-devops', 'Azure DevOps', 'azure_devops', '', 'jira', 'Jira'])('%p keeps the tracker phase on', (raw) => {
@@ -18,6 +18,21 @@ describe('skipTrackerPhase', () => {
   test('a value outside the enum never runs the phase: it resolves to none, so it skips', () => {
     expect(skipTrackerPhase(resolveIssueTracker('Linear'), false)).toBe(true);
     expect(skipTrackerPhase(resolveIssueTracker('Jira Cloud'), false)).toBe(true);
+  });
+});
+
+describe('trackerReadiness', () => {
+  test('each selection names the readiness step it needs, and only that one', () => {
+    expect(trackerReadiness('jira')).toBe('acli');
+    expect(trackerReadiness('azure-devops')).toBe('azure-devops');
+    expect(trackerReadiness('github')).toBe('github');
+    expect(trackerReadiness('none')).toBe('none');
+  });
+
+  test('the step is a property of the selection, never of INSTALL_SKIP_TRACKER', () => {
+    // `skipTrackerPhase` answers whether a step runs; the step it would run never changes.
+    expect(skipTrackerPhase('jira', true)).toBe(true);
+    expect(trackerReadiness('jira')).toBe('acli');
   });
 });
 
