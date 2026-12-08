@@ -15,7 +15,7 @@
  * to, and every comment and every other line stays byte for byte.
  */
 
-import type { AdoState } from './ado.ts';
+import type { AdoState } from '../tracker/azure-devops.ts';
 import type { BugBucket, TicketBucket } from './types.ts';
 
 export type StatusDomain = 'tickets' | 'bugs';

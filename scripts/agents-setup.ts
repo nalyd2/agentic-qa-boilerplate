@@ -91,8 +91,8 @@
  * ============================================================================
  */
 
-import type { AdoState } from '../cli/lib/sprint-source/ado.ts';
 import type { StatusDomain, StatusSuggestion } from '../cli/lib/sprint-source/suggest-statuses.ts';
+import type { AdoState } from '../cli/lib/tracker/azure-devops.ts';
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -102,8 +102,8 @@ import { parse as parseYaml } from 'yaml';
 
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
 import { boardStatusPlan, defaultBoardWiql, fillBoardIfValid, statesByDomain, STATUS_WORK_TYPES } from '../cli/lib/board-setup.ts';
-import { readStates, withAdo } from '../cli/lib/sprint-source/ado.ts';
 import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
+import { readStates, withAdo } from '../cli/lib/tracker/azure-devops.ts';
 import { remoteSlug } from './lib/edd/git.ts';
 import { commitSigners, seedAllowedSigners, seedWarns } from './lib/edd/signers.ts';
 import { untouchedCopy } from './lib/edd/verify.ts';

@@ -1,0 +1,16 @@
+[
+  {
+    "id": 999,
+    "rev": 1,
+    "fields": {
+      "System.WorkItemType": "Test Case",
+      "System.State": "Design",
+      "System.Title": "Not on the board",
+      "System.IterationPath": "Acme Store\\Sprint 7",
+      "System.AreaPath": "Acme Store\\Checkout",
+      "System.ChangedDate": "2026-01-10T08:00:00Z",
+      "System.CreatedDate": "2026-01-05T09:00:00Z"
+    },
+    "relations": []
+  }
+]

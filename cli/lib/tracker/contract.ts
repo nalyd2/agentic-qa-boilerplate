@@ -57,6 +57,10 @@ export interface ContractFixture {
   text: string
   /** The iteration `case` belongs to, in this tracker's own shape (a path, a sprint name). */
   iteration: string
+  /** The tracker's own name for the field the QA owner is stored in (an ADO reference, a Jira field id). */
+  ownerField: string
+  /** How this tracker spells the coverage edge it reports back (`tests`, `tested by`, a link name). */
+  coverageKind: LinkKind
 }
 
 export interface ContractCase {
@@ -198,6 +202,56 @@ export function trackerContractTests(name: string, make: ContractFactory): void 
       expect(item.links).toContain(fixture.item);
     });
 
+    it('types each edge it reports, so a coverage edge is told from a related one', async () => {
+      const { port, fixture } = make();
+      const [item] = await port.readItems([fixture.case]);
+      expect(Array.isArray(item.edges)).toBe(true);
+      expect(item.edges!.map(edge => edge.id)).toEqual(item.links.filter(id => item.edges!.some(edge => edge.id === id)));
+      const coverage = item.edges!.find(edge => edge.id === fixture.item);
+      expect(coverage).toBeDefined();
+      expect(coverage!.kind).toBe(fixture.coverageKind);
+      for (const edge of item.edges!) {
+        expect(['tests', 'tested-by', 'related', 'child', 'parent']).toContain(edge.kind);
+      }
+    });
+
+    it('reads the board\'s own columns: priority, iteration, assignee and the configured owner field', async () => {
+      const { port, fixture } = make();
+      const [item] = await port.readItems([fixture.item]);
+      // Every one of these is answered — a value or an explicit null — never left out.
+      for (const key of ['priority', 'iteration', 'assignedTo', 'component', 'edges', 'extra'] as const) {
+        expect(Object.hasOwn(item, key)).toBe(true);
+      }
+      const [caseItem] = await port.readItems([fixture.case]);
+      expect(caseItem.iteration).toBe(fixture.iteration);
+      expect(typeof item.extra![fixture.ownerField]).toBe('string');
+    });
+
+    it('carries the coverable a suite is built on, when the tracker holds one', async () => {
+      const { port, fixture } = make();
+      const cases = await port.listCases({ planId: fixture.plan });
+      // Every case answers the key; a tracker that links no coverable to a suite answers null
+      // (the adapter's own test pins which one it is).
+      expect(cases.every(one => 'requirement' in one)).toBe(true);
+      expect(cases.map(one => one.requirement).filter(one => one !== null && one !== fixture.item)).toEqual([]);
+    });
+
+    it('reads the last result of each Test Case it is asked for', async () => {
+      const { port, fixture } = make();
+      const outcomes = await port.outcomesOf!([fixture.case]);
+      expect(Object.keys(outcomes)).toEqual([fixture.case]);
+      // The key is always answered; which value it carries is the tracker's (an adapter's own
+      // test pins it), and `null` is the honest answer for a case nobody ran.
+      expect(Object.hasOwn(outcomes[fixture.case], 'status')).toBe(true);
+      expect(Object.hasOwn(outcomes[fixture.case], 'at')).toBe(true);
+    });
+
+    it('answers a Test Case with no result as no status, never as an error', async () => {
+      const { port, fixture } = make();
+      const outcomes = await port.outcomesOf!([fixture.otherCase]);
+      expect(outcomes[fixture.otherCase]).toEqual({ status: null, at: null });
+    });
+
     it('refuses an empty query instead of reading the whole tracker', async () => {
       const { port, calls } = make();
       expectRefusal(await refusal(port.queryItems('   ')), 'refused', 'query');
@@ -332,6 +386,7 @@ export function trackerContractTests(name: string, make: ContractFactory): void 
         ['searchItems', async () => port.searchItems({ type: fixture.caseType })],
         ['statesOf', async () => port.statesOf(fixture.caseType)],
         ['listCases', async () => port.listCases({ planId: fixture.plan })],
+        ['outcomesOf', async () => port.outcomesOf!([fixture.case])],
         ['readCase', async () => port.readCase(fixture.case)],
         ['createCase', async () => port.createCase({ title: 'unconfigured' })],
         ['updateCaseSteps', async () => port.updateCaseSteps(fixture.case, '1. a|b')],

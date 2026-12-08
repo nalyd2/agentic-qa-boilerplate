@@ -1,10 +1,11 @@
 import type { AdoToolCaller } from '../ado-mcp-client.ts';
+import type { TrackerItem, TrackerPort } from '../tracker/port.ts';
 import type { Source } from './types.ts';
 
 import { describe, expect, test } from 'bun:test';
 
-import { createAdoSource, latestOutcome, outcomeOfComment, readStates } from './ado.ts';
-import { configFor, ENV, NOW, recorded, replay, SPRINT_WIQL } from './fixtures/replay.ts';
+import { createAdoSource } from './ado.ts';
+import { configFor, ENV, NOW, replay, SPRINT_WIQL } from './fixtures/replay.ts';
 import { createSource } from './index.ts';
 import { UnknownStatusError } from './status-map.ts';
 
@@ -69,13 +70,77 @@ describe('azure-devops source: the sprint snapshot', () => {
 
   test('uses only real MCP tools, no REST: wit_query, wit_work_item and testplan, with the project on every call', async () => {
     const call = replay();
-    await createAdoSource(configFor(), { call }).snapshot({ now: NOW, keys: ['101', '102'], discover: true, bugKeys: ['302'] });
+    const snapshot = await createAdoSource(configFor(), { call }).snapshot({ now: NOW, keys: ['101', '102'], discover: true, bugKeys: ['302'] });
     const parsed = call.calls.map(c => [c.slice(0, c.indexOf(' ')), JSON.parse(c.slice(c.indexOf(' ') + 1)) as Record<string, unknown>] as const);
     expect(new Set(parsed.map(([tool]) => tool))).toEqual(new Set(['wit_query', 'wit_work_item', 'testplan']));
     expect(parsed.every(([, args]) => args.project === 'Acme Store')).toBe(true);
     expect(parsed[0]).toEqual(['wit_query', { action: 'wiql', project: 'Acme Store', wiql: SPRINT_WIQL, top: 1000 }]);
     expect(call.calls).toContain('testplan {"action":"list_cases","project":"Acme Store","planId":77,"suiteId":5}');
-    expect(call.calls.some(c => c.includes('"suiteId":6'))).toBe(false);
+    // Suite 6 is requirement-based on 999, a work item the board does not track: its case is read
+    // and never counted.
+    expect(call.calls).toContain('testplan {"action":"list_cases","project":"Acme Store","planId":77,"suiteId":6}');
+    expect(JSON.stringify(snapshot.tickets)).not.toContain('"999"');
+  });
+
+  test('links come from an expanded get per item, never from get_batch plus expand (the pinned server drops it)', async () => {
+    const call = replay();
+    const snapshot = await createAdoSource(configFor(), { call }).snapshot({ now: NOW, keys: ['101', '102'] });
+
+    const expanded = call.calls.filter(c => c.includes('"expand"'));
+    expect(expanded.length).toBeGreaterThan(0);
+    expect(expanded.filter(c => c.includes('get_batch'))).toEqual([]);
+    const first = expanded.map(c => JSON.parse(c.slice(c.indexOf(' ') + 1)) as { action: string, id: number });
+    expect(first.every(args => args.action === 'get')).toBe(true);
+    expect(first.map(args => args.id)).toContain(101);
+    expect(first.map(args => args.id)).toContain(102);
+
+    // The links a batch read silently dropped in production are here.
+    expect(snapshot.tickets['101'].tests.map(t => t.id)).toEqual(['201']);
+    expect(snapshot.tickets['101'].bugs).toEqual(['301']);
+  });
+
+  test('reads through the tracker port: a fake port answers the whole snapshot and no caller is opened', async () => {
+    let opened = 0;
+    const item = (id: string, extra: Partial<TrackerItem> = {}): TrackerItem => ({
+      id,
+      type: 'User Story',
+      title: `item ${id}`,
+      state: 'Resolved',
+      tags: [],
+      areaPath: 'Acme Store\\Checkout',
+      description: null,
+      updatedAt: '2026-01-14T10:00:00Z',
+      priority: '1',
+      iteration: 'Acme Store\\Sprint 7',
+      assignedTo: 'Avery Dev',
+      component: null,
+      links: [],
+      edges: [],
+      extra: { 'Custom.QAOwner': 'Rowan QA' },
+      ...extra,
+    });
+    const port: TrackerPort = {
+      name: 'fake',
+      health: async () => ({ ok: true, project: 'Acme Store', detail: 'fake' }),
+      readItems: async ids => ids.map(id => (id === '101' ? item('101', { edges: [{ id: '201', kind: 'tested-by' }], links: ['201'] }) : item(id))),
+      queryItems: async () => [item('101', { type: 'User Story', edges: [{ id: '201', kind: 'tested-by' }], links: ['201'] })],
+      searchItems: async () => [],
+      statesOf: async () => ['New'],
+      listCases: async () => [],
+      readCase: async () => null,
+      createCase: async () => { throw new Error('not used'); },
+      updateCaseSteps: async () => { throw new Error('not used'); },
+      comment: async () => { throw new Error('not used'); },
+      attach: async () => { throw new Error('not used'); },
+      link: async () => { throw new Error('not used'); },
+      writeState: async () => { throw new Error('not used'); },
+      outcomesOf: async tests => Object.fromEntries(tests.map(id => [id, { status: 'PASSED', at: '2026-01-12T10:00:00Z' }])),
+    };
+    const source = createAdoSource(configFor(), { tracker: port, connect: async () => { opened += 1; throw new Error('the port already answered'); } });
+    const snapshot = await source.snapshot({ now: NOW });
+    expect(opened).toBe(0);
+    expect(snapshot.tickets['101']).toMatchObject({ title: 'item 101', priority: '1', sprint: 'Sprint 7', module: 'Checkout', developer: 'Avery Dev', qaOwner: 'Rowan QA' });
+    expect(snapshot.tickets['101'].tests).toEqual([{ id: '201', name: 'item 201', status: 'PASSED', rawStatus: 'PASSED', updatedAt: '2026-01-12T10:00:00Z' }]);
   });
 
   test('without keys the board query decides the tickets; a raw MCP result is accepted', async () => {
@@ -95,7 +160,10 @@ describe('azure-devops source: the sprint snapshot', () => {
 
   test('a bug the board asked for that the tracker does not hold is named missing, still counted', async () => {
     const call = replay();
-    const wrapped: AdoToolCaller = async (tool, args) => (Array.isArray(args.ids) && (args.ids as number[]).join(',') === '301,400,999' ? (recorded('work-items-candidates.json') as unknown[]).slice(0, 2) : call(tool, args));
+    const wrapped: AdoToolCaller = async (tool, args) => {
+      if (tool === 'wit_work_item' && args.action === 'get' && args.id === 999) { throw new Error('TF401232: Work item 999 does not exist.'); }
+      return call(tool, args);
+    };
     const snapshot = await createAdoSource(configFor(), { call: wrapped }).snapshot({ now: NOW, keys: ['101', '102'], bugKeys: ['999'] });
     expect(snapshot.searched.bugs).toBe(2);
     expect(snapshot.missing).toEqual({ bugs: ['999'] });
@@ -153,43 +221,5 @@ describe('azure-devops source: the sprint snapshot', () => {
   test('a session that cannot open stops the read with the reason', async () => {
     const source = createSource(configFor(), { connect: async () => { throw new Error('AZURE_DEVOPS_ORG is not set'); } });
     expect(await rejection(source.snapshot())).toThrow('AZURE_DEVOPS_ORG is not set');
-  });
-});
-
-describe('azure-devops source: the result comment', () => {
-  test('the outcome is the Outcome line of the comment, HTML or Markdown, upper-cased', () => {
-    expect(outcomeOfComment('<div><b>Outcome:</b> PASSED</div><div>Run 4411</div>')).toBe('PASSED');
-    expect(outcomeOfComment('**Outcome:** failed\n\nTimed out')).toBe('FAILED');
-    expect(outcomeOfComment('Outcome: not_run')).toBe('NOT RUN');
-    expect(outcomeOfComment('<p>Outcome:&nbsp;Skipped</p>')).toBe('SKIPPED');
-    expect(outcomeOfComment('no result in this one')).toBeNull();
-  });
-
-  test('the newest comment that states an outcome wins; one that states none is skipped', async () => {
-    const read = async (): Promise<unknown> => recorded('comments-201.json');
-    expect(await latestOutcome(read, 'Acme Store', '201')).toEqual({ raw: 'PASSED', at: '2026-01-12T10:00:00Z' });
-    expect(await latestOutcome(async () => ({ comments: [] }), 'Acme Store', '202')).toBeNull();
-  });
-});
-
-describe('azure-devops source: the states of a work item type', () => {
-  test('get_type is read per type, names and categories only', async () => {
-    const call = replay();
-    expect(await readStates(call, 'Acme Store', ['User Story', 'Bug'])).toEqual({
-      'User Story': [
-        { name: 'New', category: 'Proposed' },
-        { name: 'Active', category: 'InProgress' },
-        { name: 'Resolved', category: 'Resolved' },
-        { name: 'Closed', category: 'Completed' },
-        { name: 'Removed', category: 'Removed' },
-      ],
-      'Bug': [
-        { name: 'New', category: 'Proposed' },
-        { name: 'Active', category: 'InProgress' },
-        { name: 'Resolved', category: 'Resolved' },
-        { name: 'Closed', category: 'Completed' },
-      ],
-    });
-    expect(call.calls[0]).toBe('wit_work_item {"action":"get_type","project":"Acme Store","workItemType":"User Story"}');
   });
 });

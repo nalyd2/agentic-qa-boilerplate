@@ -13,13 +13,13 @@
  * byte stay.
  *
  * The states a suggestion is made from are read LIVE from Azure DevOps
- * (`wit_work_item` action `get_type`, `readStates` in `./sprint-source/ado.ts`):
+ * (`wit_work_item` action `get_type`, `readStates` in `./tracker/azure-devops.ts`):
  * no catalog file is synced any more, so with no Azure DevOps connection there is
  * nothing to suggest and the person fills `board.statuses` by hand.
  */
 
-import type { AdoState } from './sprint-source/ado.ts';
 import type { StatusDomain, StatusSuggestion } from './sprint-source/suggest-statuses.ts';
+import type { AdoState } from './tracker/azure-devops.ts';
 
 import { parse as parseYaml } from 'yaml';
 

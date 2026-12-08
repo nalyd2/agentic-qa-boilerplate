@@ -46,20 +46,180 @@
  * "this tracker does not do that" by `code`, never by reading a message.
  */
 
-import type { Catalogs, WorkflowCatalog } from '../sprint-source/config.ts';
-import type { JiraIssue } from '../sprint-source/jira-common.ts';
+import type { Catalogs, FieldCatalog, WorkflowCatalog } from '../sprint-source/config.ts';
 import type { JiraAuth, Transport } from '../sprint-source/transport.ts';
-import type { CaseInput, ItemTrail, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerAttachment, TrackerCase, TrackerItem, TrackerPort, TrailPort } from './port.ts';
+import type { CaseInput, ItemTrail, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerAttachment, TrackerCase, TrackerEdge, TrackerItem, TrackerOutcome, TrackerPort, TrailPort } from './port.ts';
 
 import { MUTATIONS, QUERIES } from '../../xray/lib/graphql.ts';
 import { buildJiraFields } from '../../xray/lib/jira-fields.ts';
 import { buildIssueLinkPayload } from '../../xray/lib/jira.ts';
 import { issueTypeNames, LINK_TYPES_CATALOG, WORKFLOWS_CATALOG } from '../sprint-source/config.ts';
-import { issuesByKey, linkedOfType, searchAll } from '../sprint-source/jira-common.ts';
-import { TEST_PLAN_TESTS_QUERY } from '../sprint-source/jira-xray.ts';
 import { jiraAuth } from '../sprint-source/transport.ts';
 import { TEST_CASE_TYPE, TrackerError } from './port.ts';
 import { buildResultComment, hasResultMarker } from './results-comment.ts';
+
+// ============================================================================
+// THE JIRA READ LAYER (moved here from `sprint-source/jira-common.ts`)
+// ============================================================================
+//
+// The adapter OWNS its reads: the token-paged JQL search, the chunked key read, the link
+// classification and the Xray GraphQL queries live in this file, so nothing under
+// `cli/lib/sprint-source/` reaches the network and the sprint sources read through the port
+// like every other consumer. `jira-common.ts` keeps the board's mapping (statuses, buckets,
+// rows) and re-exports nothing of this.
+
+/** A Jira issue as an `issuelinks` entry names the other side. */
+export interface JiraLinkedIssue {
+  id: string
+  key: string
+  fields?: { summary?: string, issuetype?: { name?: string }, status?: { name?: string } }
+}
+
+export interface JiraLink {
+  type?: { name?: string }
+  inwardIssue?: JiraLinkedIssue
+  outwardIssue?: JiraLinkedIssue
+}
+
+export interface JiraIssue {
+  id: string
+  key: string
+  fields: Record<string, unknown> & {
+    summary?: string
+    status?: { name?: string }
+    priority?: { name?: string } | null
+    issuetype?: { name?: string }
+    components?: Array<{ name?: string }>
+    assignee?: { displayName?: string } | null
+    updated?: string
+    created?: string
+    issuelinks?: JiraLink[]
+  }
+}
+
+interface SearchPage {
+  issues?: JiraIssue[]
+  nextPageToken?: string
+  isLast?: boolean
+}
+
+/** Rows per Xray page and per JQL page: the chunk both readers take. */
+const PAGE = 100;
+
+/** A JQL search answers this many issues per page. */
+const KEY_CHUNK = 50;
+
+/** Every page of a JQL search (`POST /rest/api/3/search/jql`, token-paged). */
+export async function searchAll(transport: Transport, jql: string, fields: readonly string[]): Promise<JiraIssue[]> {
+  const out: JiraIssue[] = [];
+  let nextPageToken: string | undefined;
+  do {
+    const page = await transport.jira<SearchPage>('/rest/api/3/search/jql', { jql, fields, maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) });
+    out.push(...(page.issues ?? []));
+    nextPageToken = page.isLast === false || (page.isLast === undefined && page.nextPageToken) ? page.nextPageToken : undefined;
+  } while (nextPageToken);
+  return out;
+}
+
+/** Issues by key, in chunks small enough for one JQL clause. */
+export async function issuesByKey(transport: Transport, keys: readonly string[], fields: readonly string[]): Promise<JiraIssue[]> {
+  const out: JiraIssue[] = [];
+  for (let i = 0; i < keys.length; i += KEY_CHUNK) {
+    const chunk = keys.slice(i, i + KEY_CHUNK);
+    out.push(...await searchAll(transport, `key in (${chunk.join(', ')}) ORDER BY key`, fields));
+  }
+  return out;
+}
+
+/**
+ * Linked issues of the given issue types, deduplicated, in link order. With a `linkName`, only
+ * links of that type count (the `test` link for coverage); `null` accepts any link type (an
+ * instance whose link catalog is absent).
+ */
+export function linkedOfType(issue: { fields?: { issuelinks?: JiraLink[] } }, typeNames: ReadonlySet<string>, linkName: string | null = null): JiraLinkedIssue[] {
+  const seen = new Set<string>();
+  const out: JiraLinkedIssue[] = [];
+  for (const link of issue.fields?.issuelinks ?? []) {
+    const other = link.outwardIssue ?? link.inwardIssue;
+    if (!other || seen.has(other.key) || !typeNames.has(other.fields?.issuetype?.name ?? '')) { continue; }
+    if (linkName !== null && link.type?.name !== linkName) { continue; }
+    seen.add(other.key);
+    out.push(other);
+  }
+  return out;
+}
+
+/** The Test Runs of the given tests inside the given Test Executions (Xray Cloud GraphQL). */
+export const TEST_RUNS_QUERY = `
+  query SprintTestRuns($testIssueIds: [String], $testExecIssueIds: [String], $limit: Int!, $start: Int) {
+    getTestRuns(testIssueIds: $testIssueIds, testExecIssueIds: $testExecIssueIds, limit: $limit, start: $start) {
+      total
+      results {
+        id
+        status { name }
+        startedOn
+        finishedOn
+        test { issueId }
+        testExecution { issueId }
+      }
+    }
+  }
+`;
+
+/** The members of one Xray Test Plan. */
+export const TEST_PLAN_TESTS_QUERY = `
+  query SprintTestPlanTests($issueId: String!, $limit: Int!, $start: Int) {
+    getTestPlan(issueId: $issueId) {
+      tests(limit: $limit, start: $start) {
+        total
+        results { issueId jira(fields: ["key", "summary"]) }
+      }
+    }
+  }
+`;
+
+interface TestRun {
+  status?: { name?: string }
+  startedOn?: string | null
+  finishedOn?: string | null
+  test?: { issueId?: string }
+  testExecution?: { issueId?: string }
+}
+
+interface Paged<T> {
+  total?: number
+  results?: T[]
+}
+
+/**
+ * Every page of an Xray list. A page shorter than the limit ends it; `total`, when the API sends
+ * it, ends it too. Without `total` the loop never stops on page one by accident.
+ */
+async function allPages<T>(fetchPage: (start: number) => Promise<Paged<T> | undefined>): Promise<T[]> {
+  const out: T[] = [];
+  for (let start = 0; ; start += PAGE) {
+    const page = await fetchPage(start);
+    const results = page?.results ?? [];
+    out.push(...results);
+    if (results.length < PAGE || out.length >= (page?.total ?? Number.POSITIVE_INFINITY)) { return out; }
+  }
+}
+
+/** A sprint field value (a list of sprints) -> the active one's name, else the last one's. */
+function sprintOf(value: unknown): string | null {
+  if (!Array.isArray(value) || value.length === 0) { return null; }
+  const sprints = value as Array<{ name?: string, state?: string }>;
+  return (sprints.find(sprint => sprint.state === 'active') ?? sprints[sprints.length - 1]).name ?? null;
+}
+
+/** The `test_status` option value -> its catalogued slug; an option the catalog lacks keeps its display value. */
+function testStatusSlug(fields: FieldCatalog | null, value: unknown): string | null {
+  if (value === null || value === undefined) { return null; }
+  const option = value as { id?: string, value?: string };
+  const options = fields?.test_status?.options ?? {};
+  const slug = Object.entries(options).find(([, id]) => id === option.id)?.[0];
+  return slug ?? option.value ?? null;
+}
 
 /** The two Jira modalities the restored stack serves; the port's `name` is one of them. */
 export type JiraModality = 'jira-xray' | 'jira-native';
@@ -82,6 +242,11 @@ export interface JiraTrackerOptions {
   project?: string
   /** Which modality this instance serves; `jira-xray` (a TMS with Test Plans and steps) by default. */
   modality?: JiraModality
+  /**
+   * The tracker's own field references to read besides the port's fields (the board's QA-owner
+   * custom field), each returned in `TrackerItem.extra` under the SAME name.
+   */
+  extraFields?: readonly string[]
   /**
    * Overrides the whole attachment upload: a caller that already owns a multipart uploader (a
    * test, a script) hands it over and `attach` never builds a request of its own.
@@ -108,13 +273,13 @@ export interface JiraUploadSlice {
 const KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
 /** How Jira words a missing issue, so a read can answer `null` instead of an error. */
 const NOT_FOUND = /does not exist|not found|\b404\b/i;
-/** Rows per Xray page and per JQL page: the chunk both readers take. */
-const PAGE = 100;
 /**
  * The fields every item read asks for: `labels` is the one Jira field with a port twin (`tags`),
- * and `issuelinks` is the one the port's `links` come from.
+ * and `issuelinks` is the one the port's `links` and `edges` come from. `priority`, `assignee`
+ * and `components` are the port's own fields; the sprint field id is the project's own and is
+ * resolved per instance from `.agents/jira-fields.json` (`createJiraTracker`).
  */
-const ITEM_FIELDS = ['summary', 'status', 'issuetype', 'labels', 'description', 'updated', 'issuelinks'];
+const ITEM_FIELDS = ['summary', 'status', 'issuetype', 'labels', 'description', 'updated', 'created', 'priority', 'assignee', 'components', 'issuelinks'];
 
 /**
  * The port's edge, as the `.agents/jira-link-types.json` slug it is written with
@@ -269,30 +434,63 @@ function stepsFromXray(steps: readonly XrayStep[]): string | null {
 }
 
 /**
- * The keys one issue links to, in both directions and whatever the link type: Jira answers an
- * issue's links as `issuelinks`, each with the inward and the outward side, and the port's
- * `links` is the neutral list a consumer classifies later.
+ * The item's links and the typed twin of the same ids, in one pass so the two can never drift.
+ *
+ * Everything the instance links through its catalogued `test` link type is the coverage edge
+ * (`tests`): that is exactly what the traceability cascade walks (`jira-common.ts`). Any other
+ * link type is `related` — Jira's link names are project-configured, so no other kind is guessed.
+ * With no link catalog (a degraded instance) every link is a coverage edge, which is the same
+ * "accept any link type" rule `linkedOfType` applies with no link name.
  */
-function linkedKeysOf(fields: Record<string, unknown>): string[] {
-  const links = Array.isArray(fields.issuelinks) ? fields.issuelinks : [];
-  const keys: string[] = [];
-  for (const link of links) {
+function linkedEdgesOf(fields: Record<string, unknown>, testLink: string | null): { links: string[], edges: TrackerEdge[] } {
+  const links: string[] = [];
+  const edges: TrackerEdge[] = [];
+  const issuelinks = Array.isArray(fields.issuelinks) ? fields.issuelinks : [];
+  for (const link of issuelinks) {
     if (!isRecord(link)) { continue; }
-    for (const side of ['inwardIssue', 'outwardIssue']) {
+    const name = isRecord(link.type) ? text(link.type.name) : null;
+    const kind: LinkKind = testLink === null || name === testLink ? 'tests' : 'related';
+    for (const side of ['outwardIssue', 'inwardIssue']) {
       const linked = link[side];
       const key = isRecord(linked) ? text(linked.key) : null;
-      if (key !== null && !keys.includes(key)) { keys.push(key); }
+      if (key === null || links.includes(key)) { continue; }
+      links.push(key);
+      edges.push({ id: key, kind });
     }
   }
-  return keys;
+  return { links, edges };
+}
+
+/** What `toItem` needs beyond the issue itself: where the sprint and the QA owner live. */
+interface ItemContext {
+  /** The sprint field id `.agents/jira-fields.json` names; `null` reads no sprint. */
+  sprintField: string | null
+  /** The catalogued `test` link type name; `null` (no catalog) makes every link a coverage edge. */
+  testLink: string | null
+  /** The extra custom fields the caller configured, read into `TrackerItem.extra` by their id. */
+  extraFields: readonly string[]
+}
+
+/** A custom field as one line: a person picker, an option, a number or plain text. */
+function fieldValue(value: unknown): string | null {
+  if (isRecord(value)) { return text(value.displayName) ?? text(value.value) ?? text(value.name); }
+  if (typeof value === 'number' && Number.isFinite(value)) { return String(value); }
+  return text(value);
 }
 
 /** One Jira issue as the port's item; `areaPath` is Azure DevOps vocabulary, so it is `null`. */
-function toItem(issue: JiraIssue): TrackerItem {
+function toItem(issue: JiraIssue, context: ItemContext): TrackerItem {
   const fields = (issue.fields ?? {}) as Record<string, unknown>;
   const type = isRecord(fields.issuetype) ? text(fields.issuetype.name) : null;
   const state = isRecord(fields.status) ? text(fields.status.name) : null;
   const labels = Array.isArray(fields.labels) ? fields.labels.map(text).filter((label): label is string => label !== null) : [];
+  const { links, edges } = linkedEdgesOf(fields, context.testLink);
+  const components = Array.isArray(fields.components) ? fields.components : [];
+  const extra: Record<string, string> = {};
+  for (const name of context.extraFields) {
+    const value = fieldValue(fields[name]);
+    if (value !== null) { extra[name] = value; }
+  }
   return {
     id: issue.key,
     type: type ?? '',
@@ -302,7 +500,14 @@ function toItem(issue: JiraIssue): TrackerItem {
     areaPath: null,
     description: adfText(fields.description),
     updatedAt: utcIso(text(fields.updated)),
-    links: linkedKeysOf(fields),
+    createdAt: utcIso(text(fields.created)),
+    priority: isRecord(fields.priority) ? text(fields.priority.name) : text(fields.priority),
+    iteration: context.sprintField === null ? null : sprintOf(fields[context.sprintField]),
+    assignedTo: isRecord(fields.assignee) ? text(fields.assignee.displayName) : null,
+    component: components.length > 0 && isRecord(components[0]) ? text(components[0].name) : null,
+    links,
+    edges,
+    extra,
   };
 }
 
@@ -415,6 +620,13 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
   const testTypeLabel = [...testTypeNames].map(name => `"${name}"`).join(' or ');
   /** The link type name a `test` edge is written with, when the catalog declares one. */
   const testLink = catalogs.linkTypes?.test?.name ?? null;
+  /** The sprint field id, when `.agents/jira-fields.json` names one; a project without it reads no sprint. */
+  const sprintField = catalogs.fields?.sprint?.id ?? null;
+  const extraFields = [...(options.extraFields ?? [])];
+  /** Every item read asks for the port's fields plus the sprint and the extra fields configured. */
+  const itemFields = [...ITEM_FIELDS, ...(sprintField === null ? [] : [sprintField]), ...extraFields];
+  const context: ItemContext = { sprintField, testLink, extraFields };
+  const item = (issue: JiraIssue): TrackerItem => toItem(issue, context);
 
   /** The project every call names; a tracker without one refuses rather than querying at random. */
   function requireProject(): string {
@@ -565,10 +777,10 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
 
   /** Membership keys as port cases; a listing carries membership, never the body. */
   async function casesOf(keys: readonly string[], planId: string | null): Promise<TrackerCase[]> {
-    const items = (await readIssues(keys, ITEM_FIELDS)).map(toItem);
-    const byKey = new Map(items.map(item => [item.id, item]));
-    const ordered = keys.map(key => byKey.get(key)).filter((item): item is TrackerItem => item !== undefined);
-    return ordered.map(item => ({ ...item, steps: null, testPlanId: planId }));
+    const found = (await readIssues(keys, itemFields)).map(item);
+    const byKey = new Map(found.map(one => [one.id, one]));
+    const ordered = keys.map(key => byKey.get(key)).filter((one): one is TrackerItem => one !== undefined);
+    return ordered.map(one => ({ ...one, steps: null, testPlanId: planId, requirement: null }));
   }
 
   /** The one comment write, shared by `comment` and `recordResult`. */
@@ -600,7 +812,7 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
       requireProject();
       const keys = ids.map(id => requireKey(id));
       if (keys.length === 0) { return []; }
-      return (await readIssues(keys, ITEM_FIELDS)).map(toItem);
+      return (await readIssues(keys, itemFields)).map(item);
     },
 
     async queryItems(query, fields) {
@@ -608,7 +820,7 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
       if (typeof query !== 'string' || query.trim() === '') {
         throw new TrackerError('refused', 'query is empty: a JQL query is required (e.g. \'project = PROJ AND issuetype = Story\')');
       }
-      return (await search(query, fields === undefined ? ITEM_FIELDS : fields)).map(toItem);
+      return (await search(query, fields === undefined ? itemFields : fields)).map(item);
     },
 
     async searchItems(criteria) {
@@ -620,7 +832,7 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
       if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
         throw new TrackerError('refused', `${JSON.stringify(limit)} is not a row limit: a search limit is a positive integer`);
       }
-      const items = (await search(searchJql(projectName, criteria, testTypeNames), ITEM_FIELDS)).map(toItem);
+      const items = (await search(searchJql(projectName, criteria, testTypeNames), itemFields)).map(item);
       return limit === undefined ? items : items.slice(0, limit);
     },
 
@@ -645,17 +857,80 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
       return casesOf(members, planAsk === '' ? null : planAsk);
     },
 
+    /**
+     * The last result of each Test given, in the modality's own terms.
+     *
+     * `jira-native` reads the `test_status` field and resolves its option through
+     * `.agents/jira-fields.json`, so the raw status is the catalogued slug (`passed`) — the value
+     * `board.statuses.tests` maps. `jira-xray` reads the runs that happened inside `scope.within`
+     * (a ticket's own Test Executions: the ATR and any re-test execution linked to it), never a run
+     * from an unrelated execution such as a regression or an old sprint; when a test ran in several
+     * of them, the run of the most recently CREATED execution wins, even when that run has not
+     * started — a re-planned TODO is newer than the PASSED it replaces, and reading the old PASSED
+     * would be false coverage. A ticket with no linked execution, or a test with no run in one, has
+     * no status: NOT RUN with no raw value.
+     */
+    async outcomesOf(tests, scope) {
+      requireProject();
+      const keys = [...new Set(tests.map(id => requireKey(id)))];
+      const out: Record<string, TrackerOutcome> = {};
+      if (keys.length === 0) { return out; }
+
+      if (modality === 'jira-native') {
+        const field = catalogs.fields?.test_status?.id;
+        if (field === undefined) {
+          throw new TrackerError('unconfigured', 'the test_status field is not in .agents/jira-fields.json: the jira-native outcome is that field (run `bun run jira:sync-fields`)');
+        }
+        for (const issue of await readIssues(keys, [field])) {
+          out[issue.key] = { status: testStatusSlug(catalogs.fields, issue.fields[field]), at: null };
+        }
+        return out;
+      }
+
+      const within = [...new Set((scope?.within ?? []).map(key => requireKey(key, 'Test Execution')))];
+      const createdById = new Map<string, string>();
+      for (const issue of await readIssues(within, ['created'])) {
+        createdById.set(issue.id, issue.fields.created ?? '');
+      }
+      const numeric = new Map<string, string>();
+      for (const issue of await readIssues(keys, ['summary'])) {
+        if (issue.id !== undefined) { numeric.set(issue.key, issue.id); }
+      }
+      const runs = within.length === 0 || numeric.size === 0
+        ? []
+        : await allPages<TestRun>(async start => (await xrayGraphql<{ getTestRuns?: Paged<TestRun> }>(TEST_RUNS_QUERY, {
+            testIssueIds: [...numeric.values()],
+            testExecIssueIds: [...createdById.keys()],
+            limit: PAGE,
+            start,
+          })).getTestRuns);
+      const own = new Set(createdById.keys());
+      for (const [key, issueId] of numeric) {
+        let best: { status: string, created: string, at: string } | null = null;
+        for (const run of runs) {
+          const execution = run.testExecution?.issueId;
+          const status = run.status?.name;
+          if (run.test?.issueId !== issueId || !execution || !own.has(execution) || !status) { continue; }
+          const candidate = { status, created: createdById.get(execution) ?? '', at: run.finishedOn ?? run.startedOn ?? '' };
+          if (!best || candidate.created > best.created || (candidate.created === best.created && candidate.at > best.at)) { best = candidate; }
+        }
+        out[key] = best === null ? { status: null, at: null } : { status: best.status, at: best.at === '' ? null : best.at };
+      }
+      for (const key of keys) { out[key] ??= { status: null, at: null }; }
+      return out;
+    },
+
     async readCase(id) {
       requireProject();
       const key = requireKey(id);
-      const issue = await issueByKey(key, ITEM_FIELDS);
+      const issue = await issueByKey(key, itemFields);
       if (issue === null) { return null; }
-      const item = toItem(issue);
-      if (!testTypeNames.has(item.type)) {
-        throw new TrackerError('refused', `${key} is a "${item.type}", not a ${testTypeLabel}: readCase reads Tests only`);
+      const found = item(issue);
+      if (!testTypeNames.has(found.type)) {
+        throw new TrackerError('refused', `${key} is a "${found.type}", not a ${testTypeLabel}: readCase reads Tests only`);
       }
       const steps = modality === 'jira-xray' ? stepsFromXray((await xrayTest(key)).steps) : null;
-      return { ...item, steps, testPlanId: null };
+      return { ...found, steps, testPlanId: null, requirement: null };
     },
 
     async createCase(input: CaseInput) {
@@ -680,13 +955,13 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
         ? await createNativeTest(projectName, title, testTypeName)
         : await createXrayTest(projectName, title, stepsText);
 
-      const written = await issueByKey(key, ITEM_FIELDS);
+      const written = await issueByKey(key, itemFields);
       if (written === null) {
         throw new TrackerError('unavailable', `${key}: Jira accepted the create and does not read the issue back, so the case is unverified: read ${key} before using it`);
       }
-      const item = toItem(written);
+      const created = item(written);
       const steps = stepsText === null ? null : stepsFromXray((await xrayTest(key)).steps);
-      return { ...item, steps, testPlanId: null };
+      return { ...created, steps, testPlanId: null, requirement: null };
     },
 
     async updateCaseSteps(id, steps) {
@@ -846,9 +1121,9 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
       if (issue === null) {
         throw new TrackerError('not-found', `${detail.caseId} does not exist in project ${project}: a result is recorded on a Test that exists`);
       }
-      const item = toItem(issue);
-      if (!testTypeNames.has(item.type)) {
-        throw new TrackerError('refused', `${detail.caseId} is a "${item.type}", not a ${testTypeLabel}: a result is recorded on an existing Test, never on a ${item.type === '' ? 'issue of unknown type' : item.type}`);
+      const found = item(issue);
+      if (!testTypeNames.has(found.type)) {
+        throw new TrackerError('refused', `${detail.caseId} is a "${found.type}", not a ${testTypeLabel}: a result is recorded on an existing Test, never on a ${found.type === '' ? 'issue of unknown type' : found.type}`);
       }
       const comments = await rest<{ comments?: unknown[] }>(`/rest/api/3/issue/${encodeURIComponent(key)}/comment`);
       if (hasResultMarker(comments, detail.runId)) {

@@ -40,8 +40,9 @@
  */
 
 import type { AdoToolCaller } from '../ado-mcp-client.ts';
-import type { CaseInput, ItemTrail, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerAttachment, TrackerCase, TrackerItem, TrackerPort, TrailPort } from './port.ts';
+import type { CaseInput, ItemTrail, LinkKind, OutcomeScope, ResultDetail, ResultsPort, SearchCriteria, TrackerAttachment, TrackerCase, TrackerEdge, TrackerItem, TrackerOutcome, TrackerPort, TrailPort } from './port.ts';
 
+import { connectAdoMcp, parseToolResult } from '../ado-mcp-client.ts';
 import { TEST_CASE_TYPE, TrackerError } from './port.ts';
 import { buildResultComment, hasResultMarker } from './results-comment.ts';
 
@@ -61,14 +62,33 @@ const FIELD = {
   state: 'System.State',
   tags: 'System.Tags',
   area: 'System.AreaPath',
+  iteration: 'System.IterationPath',
+  assigned: 'System.AssignedTo',
+  priority: 'Microsoft.VSTS.Common.Priority',
   description: 'System.Description',
   changed: 'System.ChangedDate',
+  created: 'System.CreatedDate',
   steps: 'Microsoft.VSTS.TCM.Steps',
 } as const;
 
-const ITEM_FIELDS = [FIELD.id, FIELD.type, FIELD.title, FIELD.state, FIELD.tags, FIELD.area, FIELD.description, FIELD.changed];
+const ITEM_FIELDS = [FIELD.id, FIELD.type, FIELD.title, FIELD.state, FIELD.tags, FIELD.area, FIELD.iteration, FIELD.assigned, FIELD.priority, FIELD.description, FIELD.changed, FIELD.created];
 /** A work item relation URL: the id of the other side is the last path segment. */
 const RELATION_ID = /\/workItems\/(\d+)/i;
+
+/**
+ * The port's edge kind, from the relation a work item carries. A relation this table does not
+ * know keeps its id in `links` and names no kind: the port never guesses an edge it cannot
+ * classify, and a consumer that only needs ids reads `links`.
+ */
+const RELATION_KINDS: Record<string, LinkKind> = {
+  'Microsoft.VSTS.Common.TestedBy-Forward': 'tested-by',
+  'Microsoft.VSTS.Common.TestedBy-Reverse': 'tests',
+  'System.LinkTypes.Related': 'related',
+  'Microsoft.VSTS.Common.Affects-Forward': 'related',
+  'Microsoft.VSTS.Common.Affects-Reverse': 'related',
+  'System.LinkTypes.Hierarchy-Forward': 'child',
+  'System.LinkTypes.Hierarchy-Reverse': 'parent',
+};
 
 /** The port's link kind, as the tool's `type` value (`traceability-linking.md` §2). */
 const LINK_TYPES: Record<LinkKind, string> = {
@@ -86,6 +106,31 @@ export interface AzureDevOpsOptions {
   project: string
   /** `AZURE_DEVOPS_TEST_PLAN_ID`: the default plan `listCases` walks. */
   testPlanId?: string | null
+  /**
+   * The tracker's own field references to read besides the port's fields (the board's
+   * `board.qa_owner_field`), each returned in `TrackerItem.extra` under the SAME name.
+   */
+  extraFields?: readonly string[]
+}
+
+/** A work item state with the process category it belongs to (`get_type`), for `readStates`. */
+export interface AdoState {
+  name: string
+  category: string | null
+}
+
+/** An open MCP session: `connectAdoMcp()` answers one, a test hands in a fake. */
+export interface AdoSession {
+  call: AdoToolCaller
+  close: () => Promise<void>
+}
+
+/** How a caller reaches the server: an injected caller, or a session opened for the read. */
+export interface AdoToolOptions {
+  /** A caller to use as is (tests); it is not closed. */
+  call?: AdoToolCaller
+  /** Opens the MCP session per read; defaults to `connectAdoMcp`. */
+  connect?: () => Promise<AdoSession>
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -133,6 +178,43 @@ function linkedIdsOf(raw: unknown): string[] {
   return ids;
 }
 
+/**
+ * The same relations, plus the port's kind for each one this adapter can classify. An edge whose
+ * relation names no kind stays out of `edges` while its id stays in `links`: a hyperlink or a
+ * dependency is still something the item is linked to, it is just not an edge the port names.
+ */
+function edgesOf(raw: unknown): TrackerEdge[] {
+  const relations = isRecord(raw) && Array.isArray(raw.relations) ? raw.relations : [];
+  const edges: TrackerEdge[] = [];
+  for (const relation of relations) {
+    if (!isRecord(relation)) { continue; }
+    const id = RELATION_ID.exec(text(relation.url) ?? '')?.[1];
+    const kind = relation.rel === undefined ? undefined : RELATION_KINDS[String(relation.rel)];
+    if (id !== undefined && kind !== undefined && !edges.some(edge => edge.id === id)) { edges.push({ id, kind }); }
+  }
+  return edges;
+}
+
+/** A person field as the port reports it: a display name, else the unique name, else the plain text. */
+function personOf(value: unknown): string | null {
+  if (isRecord(value)) { return text(value.displayName) ?? text(value.uniqueName); }
+  if (typeof value === 'number' && Number.isFinite(value)) { return String(value); }
+  return text(value);
+}
+
+/** The priority as text: the fit-out process stores it as a number, some tools answer a string. */
+const priorityOf = (value: unknown): string | null => (typeof value === 'number' && Number.isFinite(value) ? String(value) : text(value));
+
+/** The extra fields the adapter was asked to read, by the names it was asked with; absent where empty. */
+function extraOf(fields: Record<string, unknown>, names: readonly string[]): Record<string, string> {
+  const extra: Record<string, string> = {};
+  for (const name of names) {
+    const value = personOf(fields[name]);
+    if (value !== null) { extra[name] = value; }
+  }
+  return extra;
+}
+
 /** `System.Tags` arrives as `a; b` on a work item and as an array in some tool outputs. */
 function tagsOf(value: unknown): string[] {
   if (Array.isArray(value)) { return value.map(text).filter((tag): tag is string => tag !== null); }
@@ -166,7 +248,7 @@ function commentTexts(data: unknown): string[] {
 }
 
 /** One tool row as the port's item; `null` when it carries no id. */
-function toItem(raw: unknown): TrackerItem | null {
+function toItem(raw: unknown, extraFields: readonly string[]): TrackerItem | null {
   const id = idOf(raw);
   if (id === null) { return null; }
   const fields = fieldsOf(raw);
@@ -179,7 +261,15 @@ function toItem(raw: unknown): TrackerItem | null {
     areaPath: text(fields[FIELD.area]),
     description: text(fields[FIELD.description]),
     updatedAt: text(fields[FIELD.changed]),
+    createdAt: text(fields[FIELD.created]),
+    priority: priorityOf(fields[FIELD.priority]),
+    iteration: text(fields[FIELD.iteration]),
+    assignedTo: personOf(fields[FIELD.assigned]),
+    // Azure DevOps groups by its area path, so the port's component has nothing of its own to add.
+    component: null,
     links: linkedIdsOf(raw),
+    edges: edgesOf(raw),
+    extra: extraOf(fields, extraFields),
   };
 }
 
@@ -256,10 +346,39 @@ function searchWiql(criteria: SearchCriteria): string {
   return `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND ${parts.join(' AND ')} ORDER BY [System.Id]`;
 }
 
+/** The text of a comment as plain lines (an Azure DevOps comment is HTML by default). */
+function commentLines(html: string): string[] {
+  return html
+    .replace(/<\s*(?:br|\/p|\/div|\/li|\/tr)\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/g, '&')
+    .split('\n')
+    .map(line => line.replace(/\*+/g, '').trim())
+    .filter(Boolean);
+}
+
+/** The outcome a result comment states (`Outcome: PASSED`), upper-cased, or `null` when the comment carries none. */
+export function outcomeOfComment(comment: string): string | null {
+  for (const line of commentLines(comment)) {
+    const lead = /^outcome\s*[:=]/i.exec(line);
+    if (lead) { return line.slice(lead[0].length).trim().toUpperCase().replace(/[\s_-]+/g, ' '); }
+  }
+  return null;
+}
+
 export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPort & ResultsPort {
-  const { call } = options;
+  /** `connectAdoMcp().call` answers parsed data; a caller that hands the raw MCP result in is parsed here. */
+  const call: AdoToolCaller = async (tool, args) => {
+    const answered = await options.call(tool, args);
+    return isRecord(answered) && Array.isArray(answered.content) ? parseToolResult(answered) : answered;
+  };
   const project = (options.project ?? '').trim();
   const defaultPlan = (options.testPlanId ?? '').trim();
+  const extraFields = [...(options.extraFields ?? [])];
+  /** Every read asks for the port's fields plus the extra ones the caller configured. */
+  const allFields = [...ITEM_FIELDS, ...extraFields];
+  const item = (raw: unknown): TrackerItem | null => toItem(raw, extraFields);
 
   /** The project every call names; a tracker without one refuses rather than querying at random. */
   function requireProject(): string {
@@ -280,7 +399,7 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
   async function getRaw(projectName: string, id: number, options: { fields?: readonly string[], links?: boolean } = {}): Promise<unknown | null> {
     const args: Record<string, unknown> = { action: 'get', project: projectName, id };
     if (options.links === true) { args.expand = 'Relations'; }
-    else { args.fields = [...(options.fields ?? ITEM_FIELDS)]; }
+    else { args.fields = [...(options.fields ?? allFields)]; }
     try {
       return await call('wit_work_item', args);
     }
@@ -298,20 +417,23 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
   async function readExpanded(projectName: string, ids: readonly number[]): Promise<TrackerItem[]> {
     const out: TrackerItem[] = [];
     for (const id of ids) {
-      const item = toItem(await getRaw(projectName, id, { links: true }));
-      if (item !== null) { out.push(item); }
+      const found = item(await getRaw(projectName, id, { links: true }));
+      if (found !== null) { out.push(found); }
     }
     return out;
   }
 
-  async function readItemsOf(projectName: string, ids: number[], fields: readonly string[] = ITEM_FIELDS): Promise<TrackerItem[]> {
+  async function readItemsOf(projectName: string, ids: number[], fields: readonly string[] = allFields): Promise<TrackerItem[]> {
     const out: TrackerItem[] = [];
     for (let index = 0; index < ids.length; index += BATCH) {
       const data = await call('wit_work_item', { action: 'get_batch', project: projectName, ids: ids.slice(index, index + BATCH), fields: [...fields] });
-      out.push(...rowsOf(data, 'workItems').map(toItem).filter((item): item is TrackerItem => item !== null));
+      out.push(...rowsOf(data, 'workItems').map(raw => item(raw)).filter((found): found is TrackerItem => found !== null));
     }
-    const linked = new Map((await readExpanded(projectName, ids)).map(item => [item.id, item.links]));
-    return out.map(item => ({ ...item, links: linked.get(item.id) ?? item.links }));
+    const expanded = new Map((await readExpanded(projectName, ids)).map(found => [found.id, found]));
+    return out.map((found) => {
+      const links = expanded.get(found.id);
+      return links === undefined ? found : { ...found, links: links.links, edges: links.edges };
+    });
   }
 
   /**
@@ -328,19 +450,31 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
     return fields === undefined ? readExpanded(projectName, ids.map(Number)) : readItemsOf(projectName, ids.map(Number), fields);
   }
 
-  async function suiteIdsOf(projectName: string, planId: number): Promise<number[]> {
+  /**
+   * The suites of a plan, in the order the tool lists them: id plus the coverable its TOP-LEVEL
+   * row names. A requirement-based suite is a top-level suite of a plan, so a nested row names no
+   * requirement (it is a static suite inside another one) — the same rows the sprint board's
+   * coverage cascade reads.
+   */
+  async function suitesOf(projectName: string, planId: number): Promise<Array<{ id: number, requirement: string | null }>> {
     const data = await call('testplan', { action: 'list_suites', project: projectName, planId });
-    const ids: number[] = [];
-    const walk = (rows: unknown[]): void => {
+    const suites: Array<{ id: number, requirement: string | null }> = [];
+    const walk = (rows: unknown[], top: boolean): void => {
       for (const row of rows) {
         if (!isRecord(row)) { continue; }
         const id = idOf(row);
-        if (id !== null) { ids.push(Number(id)); }
-        walk(Array.isArray(row.children) ? row.children : []);
+        if (id !== null) { suites.push({ id: Number(id), requirement: top ? idOf(row.requirementId) : null }); }
+        walk(Array.isArray(row.children) ? row.children : [], false);
       }
     };
-    walk(rowsOf(data, 'testSuites'));
-    return ids;
+    walk(rowsOf(data, 'testSuites'), true);
+    return suites;
+  }
+
+  /** Every plan the project lists, for a board that configured no Test Plan. */
+  async function planIdsOf(projectName: string): Promise<number[]> {
+    const data = await call('testplan', { action: 'list_plans', project: projectName });
+    return rowsOf(data).map(idOf).filter((id): id is string => id !== null).map(Number);
   }
 
   /** One case id per suite row: the tool wraps each case as `{ workItem: { id } }`. */
@@ -353,12 +487,34 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
 
   const casesOf = async (projectName: string, planId: number, ids: string[]): Promise<TrackerCase[]> => {
     const items = await readExpanded(projectName, ids.map(Number));
-    return items.map(item => ({ ...item, steps: null, testPlanId: String(planId) }));
+    return items.map(found => ({ ...found, steps: null, testPlanId: String(planId), requirement: null }));
   };
 
-  /** The one comment write, shared by `comment` and `recordResult`. */
+  /** One comment write, shared by `comment` and `recordResult`. */
   async function addComment(projectName: string, id: number, body: string): Promise<void> {
     await call('wit_work_item_comment_write', { action: 'add', project: projectName, workItemId: id, format: 'Markdown', text: body });
+  }
+
+  /**
+   * The last result recorded on one Test Case: the newest comment that states an `Outcome:`, with
+   * the instant it was created. The MCP server has no tool that reads a Test Result, so the
+   * structured comment `recordResult` writes is the record (`./results-comment.ts`).
+   */
+  async function latestOutcome(projectName: string, id: number): Promise<TrackerOutcome> {
+    const data = await call('wit_work_item', { action: 'list_comments', project: projectName, workItemId: id });
+    let best: TrackerOutcome | null = null;
+    let bestAt = '';
+    for (const row of rowsOf(data, 'comments')) {
+      if (!isRecord(row)) { continue; }
+      const raw = typeof row.text === 'string' ? outcomeOfComment(row.text) : null;
+      if (raw === null) { continue; }
+      const at = text(row.createdDate) ?? text(row.modifiedDate);
+      if (best === null || (at ?? '') >= bestAt) {
+        best = { status: raw, at };
+        bestAt = at ?? '';
+      }
+    }
+    return best ?? { status: null, at: null };
   }
 
   return {
@@ -463,32 +619,60 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
       const projectName = requireProject();
       const asked = (ref.planId ?? '').trim();
       const plan = asked === '' ? defaultPlan : asked;
-      if (plan === '') {
-        throw new TrackerError('unconfigured', 'AZURE_DEVOPS_TEST_PLAN_ID is not set and no planId was given: listCases needs the Test Plan whose suites hold the cases.');
-      }
-      const planId = requireId(plan, 'test plan');
       const wanted = ref.suiteId === undefined || ref.suiteId === '' ? null : requireId(ref.suiteId, 'test suite');
-      const suiteIds = wanted === null ? await suiteIdsOf(projectName, planId) : [wanted];
+      if (plan === '' && wanted !== null) {
+        throw new TrackerError('unconfigured', 'AZURE_DEVOPS_TEST_PLAN_ID is not set and no planId was given: a suite is read inside its plan, so listCases needs the plan.');
+      }
+      // No plan anywhere is the board's "the plan repository is the project" mode: every plan is read.
+      const planIds = plan === '' ? await planIdsOf(projectName) : [requireId(plan, 'test plan')];
 
-      const ids: string[] = [];
-      for (const suiteId of suiteIds) {
-        for (const id of await caseIdsOf(projectName, planId, suiteId)) {
-          if (!ids.includes(id)) { ids.push(id); }
+      const cases: TrackerCase[] = [];
+      const seen = new Set<string>();
+      for (const planId of planIds) {
+        const suites = wanted === null
+          ? await suitesOf(projectName, planId)
+          : [{ id: wanted, requirement: null }];
+        const ids: string[] = [];
+        const requirementOf = new Map<string, string | null>();
+        for (const suite of suites) {
+          for (const id of await caseIdsOf(projectName, planId, suite.id)) {
+            if (seen.has(id)) { continue; }
+            seen.add(id);
+            ids.push(id);
+            requirementOf.set(id, suite.requirement);
+          }
+        }
+        if (ids.length === 0) { continue; }
+        for (const one of await casesOf(projectName, planId, ids)) {
+          cases.push({ ...one, requirement: requirementOf.get(one.id) ?? null });
         }
       }
-      return ids.length === 0 ? [] : casesOf(projectName, planId, ids);
+      return cases;
+    },
+
+    async outcomesOf(tests, scope) {
+      const projectName = requireProject();
+      // An Azure DevOps result is a comment on the Test Case itself, so `scope.within` (a ticket's
+      // executions) names nothing this tracker records apart: every result is read.
+      const _scope: OutcomeScope | undefined = scope;
+      const out: Record<string, TrackerOutcome> = {};
+      for (const id of tests) {
+        const numeric = requireId(id, 'Test Case');
+        out[id] = await latestOutcome(projectName, numeric);
+      }
+      return out;
     },
 
     async readCase(id) {
       const numeric = requireId(id);
       const projectName = requireProject();
       const raw = await getRaw(projectName, numeric, { links: true });
-      const item = toItem(raw);
-      if (item === null) { return null; }
-      if (item.type !== TEST_CASE_TYPE) {
-        throw new TrackerError('refused', `${id} is a "${item.type}", not a "${TEST_CASE_TYPE}": readCase reads Test Cases only`);
+      const found = item(raw);
+      if (found === null) { return null; }
+      if (found.type !== TEST_CASE_TYPE) {
+        throw new TrackerError('refused', `${id} is a "${found.type}", not a "${TEST_CASE_TYPE}": readCase reads Test Cases only`);
       }
-      return { ...item, steps: stepsOf(raw), testPlanId: defaultPlan === '' ? null : defaultPlan };
+      return { ...found, steps: stepsOf(raw), testPlanId: defaultPlan === '' ? null : defaultPlan, requirement: null };
     },
 
     async createCase(input: CaseInput) {
@@ -503,11 +687,11 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
       if (input.iterationPath !== undefined) { args.iterationPath = input.iterationPath; }
 
       const raw = await call('testplan_test_case_write', args);
-      const item = toItem(raw);
-      if (item === null) {
+      const created = item(raw);
+      if (created === null) {
         throw new TrackerError('unavailable', 'testplan_test_case_write create returned no work item id: read the case back to see whether it exists');
       }
-      return { ...item, steps: input.steps ?? stepsOf(raw), testPlanId: defaultPlan === '' ? null : defaultPlan };
+      return { ...created, steps: input.steps ?? stepsOf(raw), testPlanId: defaultPlan === '' ? null : defaultPlan, requirement: null };
     },
 
     async updateCaseSteps(id, steps) {
@@ -577,12 +761,12 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
       }
 
       const raw = await getRaw(projectName, numeric, { fields: [FIELD.type] });
-      const item = toItem(raw);
-      if (item === null) {
+      const found = item(raw);
+      if (found === null) {
         throw new TrackerError('not-found', `work item ${detail.caseId} does not exist in project ${projectName}: a result is recorded on a Test Case that exists`);
       }
-      if (item.type !== TEST_CASE_TYPE) {
-        throw new TrackerError('refused', `${detail.caseId} is a "${item.type}", not a "${TEST_CASE_TYPE}": a result is recorded on an existing Test Case, never on a ${item.type === '' ? 'work item of unknown type' : item.type}`);
+      if (found.type !== TEST_CASE_TYPE) {
+        throw new TrackerError('refused', `${detail.caseId} is a "${found.type}", not a "${TEST_CASE_TYPE}": a result is recorded on an existing Test Case, never on a ${found.type === '' ? 'work item of unknown type' : found.type}`);
       }
 
       const comments = await call('wit_work_item', { action: 'list_comments', project: projectName, workItemId: numeric });
@@ -593,4 +777,36 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
       return { written: true, skipped: false, reason: null };
     },
   } satisfies TrackerPort & ResultsPort;
+}
+
+/**
+ * The states of each work item type, with the process category they belong to (`Proposed`,
+ * `InProgress`, `Resolved`, `Completed`, `Removed`), read with `wit_work_item get_type`.
+ *
+ * It is the ADO read `bun run agents:setup` fills `board.statuses` from (`suggestStatusBuckets`
+ * needs the category, which `statesOf` — names only — does not carry), so it lives here, next to
+ * the one place that owns the caller, and not in the sprint source it fills.
+ */
+export async function readStates(call: AdoToolCaller, project: string, workItemTypes: readonly string[]): Promise<Record<string, AdoState[]>> {
+  const out: Record<string, AdoState[]> = {};
+  for (const workItemType of workItemTypes) {
+    const data = await call('wit_work_item', { action: 'get_type', project, workItemType });
+    const states = isRecord(data) ? rowsOf(data.states) : [];
+    out[workItemType] = states
+      .filter(isRecord)
+      .map(state => ({ name: text(state.name) ?? '', category: text(state.category) }))
+      .filter(state => state.name !== '');
+  }
+  return out;
+}
+
+/**
+ * Open a session, run `use`, and always close what was opened; an injected `call` is used as is
+ * and never closed (a test's fake caller has no session to close).
+ */
+export async function withAdo<T>(options: AdoToolOptions, use: (call: AdoToolCaller) => Promise<T>): Promise<T> {
+  if (options.call) { return use(options.call); }
+  const session = await (options.connect ?? (async () => connectAdoMcp()))();
+  try { return await use(session.call); }
+  finally { await session.close(); }
 }

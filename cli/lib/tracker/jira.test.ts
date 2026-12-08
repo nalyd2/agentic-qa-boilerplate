@@ -1,7 +1,7 @@
 import type { Catalogs } from '../sprint-source/config.ts';
-import type { JiraIssue } from '../sprint-source/jira-common.ts';
 import type { Transport } from '../sprint-source/transport.ts';
 import type { ContractCase, ContractFactory, ContractFixture } from './contract.ts';
+import type { JiraIssue } from './jira.ts';
 
 import { describe, expect, it } from 'bun:test';
 
@@ -40,6 +40,8 @@ const FIXTURE: ContractFixture = {
   tag: 'regression',
   text: 'pays with a saved card',
   iteration: 'Sprint 4',
+  ownerField: 'customfield_10200',
+  coverageKind: 'tests',
 };
 
 /** The three mirrors the restored stack reads names through (`.agents/jira-*.json`). */
@@ -68,6 +70,8 @@ const CATALOGS: Catalogs = {
   },
   fields: {
     test_status: { id: 'customfield_10101', name: 'Test Status', options: { passed: '101', failed: '102' } },
+    sprint: { id: 'customfield_10020', name: 'Sprint' },
+    qa_assignee: { id: 'customfield_10200', name: 'QA Owner' },
   },
   linkTypes: {
     test: { name: 'Test' },
@@ -86,6 +90,14 @@ interface FakeIssue {
   labels: string[]
   description: unknown
   updated: string
+  created?: string
+  priority?: string
+  assignee?: string
+  components?: string[]
+  /** The configured QA-owner field (`customfield_10200`). */
+  owner?: string
+  /** The `test_status` option id (`customfield_10101`), the jira-native outcome. */
+  testStatus?: string
   /** The sprint the issue sits in, as JQL's `sprint = "…"` matches it. */
   sprint?: string
 }
@@ -113,6 +125,33 @@ const SEED: FakeIssue[] = [
     labels: ['checkout'],
     description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pay with the saved card.' }] }] },
     updated: '2024-05-02T09:10:00.000+0000',
+    created: '2024-04-30T08:00:00.000+0000',
+    priority: 'High',
+    assignee: 'Avery Dev',
+    components: ['Checkout'],
+    owner: 'Rowan QA',
+  },
+  {
+    key: 'EXEC-1',
+    id: '1041',
+    type: 'Test Execution',
+    title: 'ATR: checkout',
+    state: 'Open',
+    labels: [],
+    description: null,
+    updated: '2024-05-02T09:55:00.000+0000',
+    created: '2024-05-02T09:00:00.000+0000',
+  },
+  {
+    key: 'EXEC-2',
+    id: '1042',
+    type: 'Test Execution',
+    title: 'Retest: checkout',
+    state: 'Open',
+    labels: [],
+    description: null,
+    updated: '2024-05-03T09:55:00.000+0000',
+    created: '2024-05-03T09:00:00.000+0000',
   },
   {
     key: 'SAMPLE-21',
@@ -124,6 +163,7 @@ const SEED: FakeIssue[] = [
     description: null,
     updated: '2024-05-02T09:20:00.000+0000',
     sprint: 'Sprint 4',
+    testStatus: '101',
   },
   {
     key: 'SAMPLE-22',
@@ -164,7 +204,16 @@ const XRAY_IDS: Record<string, string> = {
   'SAMPLE-22': '2002',
   'PLAN-1': '1001',
   'SUITE-1': '1002',
+  'EXEC-1': '1041',
+  'EXEC-2': '1042',
 };
+
+/** Xray runs: the test's status inside one execution, the pair `getTestRuns` answers. */
+const RUNS = [
+  { status: 'PASSED', startedOn: '2024-05-02T10:00:00Z', finishedOn: '2024-05-02T10:05:00Z', test: '1021', execution: '1041' },
+  // The newer execution re-planned the case: NOT RUN is the honest reading, not the old PASSED.
+  { status: 'TODO', startedOn: null, finishedOn: null, test: '1021', execution: '1042' },
+];
 
 /** Xray plan issueId -> the Test issueIds it holds. */
 const PLAN_MEMBERS: ReadonlyMap<string, string[]> = new Map([['1001', ['2001', '2002']]]);
@@ -265,6 +314,12 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
     issuelinks: linksOf(issue.key),
     attachment: files.get(issue.key) ?? [],
     customfield_10020: issue.sprint === undefined ? [] : [{ name: issue.sprint, state: 'active' }],
+    created: issue.created ?? null,
+    priority: issue.priority === undefined ? null : { name: issue.priority },
+    assignee: issue.assignee === undefined ? null : { displayName: issue.assignee },
+    components: (issue.components ?? []).map(name => ({ name })),
+    customfield_10101: issue.testStatus === undefined ? null : { id: issue.testStatus, value: 'display' },
+    customfield_10200: issue.owner === undefined ? null : { displayName: issue.owner },
   });
 
   const issueJson = (issue: FakeIssue, wanted: unknown): JiraIssue => {
@@ -393,6 +448,26 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
       jira: { key: [...xrayIds.entries()].find(([, id]) => id === issueId)?.[0] ?? '', summary: 'member' },
     }));
 
+    if (query.includes('getTestRuns(')) {
+      const testIds = Array.isArray(variables.testIssueIds) ? (variables.testIssueIds as unknown[]).map(String) : [];
+      const execIds = Array.isArray(variables.testExecIssueIds) ? (variables.testExecIssueIds as unknown[]).map(String) : [];
+      const matched = RUNS.filter(run => testIds.includes(run.test) && execIds.includes(run.execution));
+      const start = Number(variables.start ?? 0);
+      const limit = Number(variables.limit ?? 100);
+      return {
+        getTestRuns: {
+          total: matched.length,
+          results: matched.slice(start, start + limit).map(run => ({
+            status: { name: run.status },
+            startedOn: run.startedOn,
+            finishedOn: run.finishedOn,
+            test: { issueId: run.test },
+            testExecution: { issueId: run.execution },
+          })),
+        },
+      };
+    }
+
     if (query.includes('getTestPlan(')) {
       const members = PLAN_MEMBERS.get(String(variables.issueId)) ?? [];
       return { getTestPlan: { tests: { total: members.length, results: membersOf(members) } } };
@@ -487,6 +562,7 @@ const make: ContractFactory = (options = {}): ContractCase => {
       transport: jira.transport,
       config: { jiraHost: HOST, projectKey: PROJECT, catalogs: CATALOGS },
       project: options.project,
+      extraFields: [FIXTURE.ownerField],
       uploadAttachment: options.project === '' ? undefined : jira.upload,
     }),
     calls: jira.calls,
@@ -574,7 +650,7 @@ describe('createJiraTracker', () => {
       kind: 'rest',
       op: 'POST',
       path: '/rest/api/3/search/jql',
-      body: { jql: 'key in (SAMPLE-21, SAMPLE-13) ORDER BY key', fields: ['summary', 'status', 'issuetype', 'labels', 'description', 'updated', 'issuelinks'], maxResults: 100 },
+      body: { jql: 'key in (SAMPLE-21, SAMPLE-13) ORDER BY key', fields: ['summary', 'status', 'issuetype', 'labels', 'description', 'updated', 'created', 'priority', 'assignee', 'components', 'issuelinks', 'customfield_10020'], maxResults: 100 },
     }]);
     const story = items.find(item => item.id === 'SAMPLE-13');
     expect(story).toEqual({
@@ -586,7 +662,14 @@ describe('createJiraTracker', () => {
       areaPath: null,
       description: 'Pay with the saved card.',
       updatedAt: '2024-05-02T09:10:00.000Z',
+      createdAt: '2024-04-30T08:00:00.000Z',
+      priority: 'High',
+      iteration: null,
+      assignedTo: 'Avery Dev',
+      component: 'Checkout',
       links: ['SAMPLE-21'],
+      edges: [{ id: 'SAMPLE-21', kind: 'tests' }],
+      extra: {},
     });
     expect(items.find(item => item.id === 'SAMPLE-21')!.links).toEqual(['SAMPLE-13']);
   });
@@ -1079,3 +1162,68 @@ function refusalOf(attempt: () => unknown): TrackerError {
   }
   throw new Error('expected a refusal, but the call resolved');
 }
+
+describe('the outcome of a Test, the port\'s way', () => {
+  it('reads a run only inside the executions it is scoped to', async () => {
+    const { port } = tracker();
+    const scoped = await port.outcomesOf!(['SAMPLE-21', 'SAMPLE-22'], { within: ['EXEC-1'] });
+    expect(scoped).toEqual({
+      'SAMPLE-21': { status: 'PASSED', at: '2024-05-02T10:05:00Z' },
+      'SAMPLE-22': { status: null, at: null },
+    });
+    expect(await port.outcomesOf!(['SAMPLE-21'], { within: ['SAMPLE-999'] })).toEqual({ 'SAMPLE-21': { status: null, at: null } });
+  });
+
+  it('lets the newest execution win, even when its run never started', async () => {
+    const { port } = tracker();
+    // EXEC-2 was created after EXEC-1 and re-planned the case: reading the old PASSED would be
+    // false coverage, so the re-planned TODO is the answer.
+    const outcomes = await port.outcomesOf!(['SAMPLE-21'], { within: ['EXEC-1', 'EXEC-2'] });
+    expect(outcomes).toEqual({ 'SAMPLE-21': { status: 'TODO', at: null } });
+  });
+
+  it('returns a run status raw, whatever a project calls it', async () => {
+    const { jira } = tracker();
+    const custom: Transport = {
+      jira: jira.transport.jira,
+      xray: async <T>(query: string, variables: Record<string, unknown>) => (query.includes('getTestRuns(')
+        ? { getTestRuns: { total: 1, results: [{ status: { name: 'RETEST' }, finishedOn: '2024-05-02T10:00:00Z', test: { issueId: '1021' }, testExecution: { issueId: '1041' } }] } } as T
+        : jira.transport.xray<T>(query, variables)),
+    };
+    const port = createJiraTracker({ transport: custom, config: { jiraHost: HOST, projectKey: PROJECT, catalogs: CATALOGS } });
+    expect(await port.outcomesOf!(['SAMPLE-21'], { within: ['EXEC-1'] })).toEqual({ 'SAMPLE-21': { status: 'RETEST', at: '2024-05-02T10:00:00Z' } });
+  });
+
+  it('pages a run read that answers a full page with no total', async () => {
+    const { jira } = tracker();
+    const filler = Array.from({ length: 100 }, (_, i) => ({ status: { name: 'FAILED' }, finishedOn: '2024-05-02T10:00:00Z', test: { issueId: `9${i}` }, testExecution: { issueId: '1041' } }));
+    const pages = [filler, [{ status: { name: 'PASSED' }, finishedOn: '2024-05-02T10:05:00Z', test: { issueId: '1021' }, testExecution: { issueId: '1041' } }]];
+    let runCalls = 0;
+    const paged: Transport = {
+      jira: jira.transport.jira,
+      xray: async <T>(query: string, variables: Record<string, unknown>) => {
+        if (!query.includes('getTestRuns(')) { return jira.transport.xray<T>(query, variables); }
+        runCalls += 1;
+        return { getTestRuns: { results: pages[Number(variables.start ?? 0) / 100] ?? [] } } as T;
+      },
+    };
+    const port = createJiraTracker({ transport: paged, config: { jiraHost: HOST, projectKey: PROJECT, catalogs: CATALOGS } });
+    expect(await port.outcomesOf!(['SAMPLE-21'], { within: ['EXEC-1'] })).toEqual({ 'SAMPLE-21': { status: 'PASSED', at: '2024-05-02T10:05:00Z' } });
+    expect(runCalls).toBe(2);
+  });
+
+  it('reads the jira-native outcome from the test_status field, as its option slug', async () => {
+    const { port } = tracker({ modality: 'jira-native' });
+    expect(await port.outcomesOf!(['SAMPLE-21', 'SAMPLE-22'])).toEqual({
+      'SAMPLE-21': { status: 'passed', at: null },
+      'SAMPLE-22': { status: null, at: null },
+    });
+  });
+
+  it('refuses the jira-native outcome by name when the field is not catalogued', async () => {
+    const { port } = tracker({ modality: 'jira-native', catalogs: { ...CATALOGS, fields: { sprint: { id: 'customfield_10020' } } } });
+    const error = await refusal(port.outcomesOf!(['SAMPLE-21']));
+    expect(error.code).toBe('unconfigured');
+    expect(error.message).toContain('test_status');
+  });
+});

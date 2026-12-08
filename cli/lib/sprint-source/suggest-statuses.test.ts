@@ -1,4 +1,4 @@
-import type { AdoState } from './ado.ts';
+import type { AdoState } from '../tracker/azure-devops.ts';
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,4 +1,4 @@
-import type { AdoState } from './sprint-source/ado.ts';
+import type { AdoState } from './tracker/azure-devops.ts';
 
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';

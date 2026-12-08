@@ -1,68 +1,33 @@
 /**
- * @fileoverview What the two Jira sources share: the search, the status-slug
- * lookup, the coverage cascade, the ticket and bug rows. They differ only in
- * where a test's outcome lives (the `test_status` field vs the latest Xray run)
- * and in whether a Test Plan's membership is readable (Xray only), which each
- * passes in.
+ * @fileoverview What the two Jira sources share: the sprint read, the status-slug lookup, the
+ * coverage cascade, the ticket and bug rows — all of it over the tracker port.
  *
- * Statuses are bucketed by the workflow SLUG of `.agents/jira-workflows.json`,
- * never by the display name: a status the issue's own work type does not
- * declare throws `CatalogStatusError` (the mirror is stale), a slug no bucket
- * lists throws `UnknownStatusError` (the config is incomplete). Neither is ever
- * counted.
+ * NOTHING HERE REACHES THE JIRA SITE. The reads are the port's members (`queryItems` for
+ * `board.jql`, `readItems` for ids, `listCases` for a Test Set or Test Plan membership,
+ * `outcomesOf` for a Test's last run) and `cli/lib/tracker/jira.ts` owns the JQL, the GraphQL and
+ * the transport. The two modalities differ only in one rung of the cascade and in where an
+ * outcome lives, and the adapter answers both — so the difference is a flag (`plans`) this file
+ * receives from its own modality, never a provider branch on a consumer's side.
+ *
+ * Statuses are bucketed by the workflow SLUG of `.agents/jira-workflows.json`, never by the
+ * display name: a status the issue's own work type does not declare throws `CatalogStatusError`
+ * (the mirror is stale), a slug no bucket lists throws `UnknownStatusError` (the config is
+ * incomplete). Neither is ever counted.
  *
  * A ticket's tests follow the resolution cascade of
- * `agentic-qa-core/references/traceability-linking.md` §3, every rung, deduped:
- * the members of each Test Set linked to it by the `test` link (its ATS: the
- * member TC carries a `TC -> ATS` link in both modalities), then the members of
- * each linked Test Plan (Xray membership, jira-xray only), then Tests linked to
- * it directly (the last rung).
+ * `agentic-qa-core/references/traceability-linking.md` §3, every rung, deduped: the members of
+ * each Test Set linked to it by the coverage edge (its ATS: the member TC carries a `TC -> ATS`
+ * link in both modalities), then the members of each linked Test Plan (Xray membership,
+ * jira-xray only), then Tests linked to it directly (the last rung).
  */
 
+import type { TrackerItem, TrackerOutcome, TrackerPort } from '../tracker/port.ts';
 import type { BoardConfig, WorkflowCatalog } from './config.ts';
-import type { Transport } from './transport.ts';
 import type { Bug, SnapshotOptions, Source, SourceKind, SourceSnapshot, TestCase, Ticket, UnclassifiedBugRow, UntrackedRow } from './types.ts';
 
+import { TrackerError } from '../tracker/port.ts';
 import { BUG_WORK_TYPES, issueTypeNames, TICKET_WORK_TYPES, WORKFLOWS_CATALOG } from './config.ts';
-import { classifyBug, classifyTicket } from './status-map.ts';
-
-// ============================================================================
-// JIRA SHAPES (only the fields read)
-// ============================================================================
-
-export interface JiraLinkedIssue {
-  id: string
-  key: string
-  fields?: { summary?: string, issuetype?: { name?: string }, status?: { name?: string } }
-}
-
-export interface JiraLink {
-  type?: { name?: string }
-  inwardIssue?: JiraLinkedIssue
-  outwardIssue?: JiraLinkedIssue
-}
-
-export interface JiraIssue {
-  id: string
-  key: string
-  fields: Record<string, unknown> & {
-    summary?: string
-    status?: { name?: string }
-    priority?: { name?: string } | null
-    issuetype?: { name?: string }
-    components?: Array<{ name?: string }>
-    assignee?: { displayName?: string } | null
-    updated?: string
-    created?: string
-    issuelinks?: JiraLink[]
-  }
-}
-
-interface SearchPage {
-  issues?: JiraIssue[]
-  nextPageToken?: string
-  isLast?: boolean
-}
+import { classifyBug, classifyTest, classifyTicket } from './status-map.ts';
 
 export class CatalogStatusError extends Error {
   constructor(readonly item: string, readonly issueType: string, readonly statusName: string) {
@@ -72,42 +37,6 @@ export class CatalogStatusError extends Error {
     );
     this.name = 'CatalogStatusError';
   }
-}
-
-// ============================================================================
-// HELPERS
-// ============================================================================
-
-const BASE_FIELDS = ['summary', 'status', 'priority', 'issuetype', 'components', 'assignee', 'updated', 'created', 'issuelinks'];
-export const KEY_CHUNK = 50;
-
-/** Every page of a JQL search (`POST /rest/api/3/search/jql`, token-paged). */
-export async function searchAll(transport: Transport, jql: string, fields: readonly string[]): Promise<JiraIssue[]> {
-  const out: JiraIssue[] = [];
-  let nextPageToken: string | undefined;
-  do {
-    const page = await transport.jira<SearchPage>('/rest/api/3/search/jql', { jql, fields, maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) });
-    out.push(...(page.issues ?? []));
-    nextPageToken = page.isLast === false || (page.isLast === undefined && page.nextPageToken) ? page.nextPageToken : undefined;
-  } while (nextPageToken);
-  return out;
-}
-
-/** Issues by key, in chunks small enough for one JQL clause. */
-export async function issuesByKey(transport: Transport, keys: readonly string[], fields: readonly string[]): Promise<JiraIssue[]> {
-  const out: JiraIssue[] = [];
-  for (let i = 0; i < keys.length; i += KEY_CHUNK) {
-    const chunk = keys.slice(i, i + KEY_CHUNK);
-    out.push(...await searchAll(transport, `key in (${chunk.join(', ')}) ORDER BY key`, fields));
-  }
-  return out;
-}
-
-/** A Jira timestamp (`2026-01-15T20:30:00.000-0500`) as UTC ISO; an unparsable one is kept as it came. */
-function utcIso(at: string | null): string | null {
-  if (at === null) { return null; }
-  const ms = Date.parse(at.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
-  return Number.isNaN(ms) ? at : new Date(ms).toISOString();
 }
 
 // Moved to config.ts (the bug query is derived there); re-exported so the import path holds.
@@ -133,61 +62,6 @@ export function fieldId(config: BoardConfig, slug: string): string | null {
   return config.catalogs.fields?.[slug]?.id ?? null;
 }
 
-/** A sprint field value (a list of sprints) -> the active one's name, else the last one's. */
-function sprintName(value: unknown): string | null {
-  if (!Array.isArray(value) || value.length === 0) { return null; }
-  const sprints = value as Array<{ name?: string, state?: string }>;
-  return (sprints.find(s => s.state === 'active') ?? sprints[sprints.length - 1]).name ?? null;
-}
-
-function userName(value: unknown): string | null {
-  return (value as { displayName?: string } | null | undefined)?.displayName ?? null;
-}
-
-/**
- * Linked issues of the given issue types, deduplicated, in link order. With a
- * `linkName`, only links of that type count (the `test` link for coverage);
- * `null` accepts any link type (an instance whose link catalog is absent).
- */
-export function linkedOfType(issue: { fields?: { issuelinks?: JiraLink[] } }, typeNames: ReadonlySet<string>, linkName: string | null = null): JiraLinkedIssue[] {
-  const seen = new Set<string>();
-  const out: JiraLinkedIssue[] = [];
-  for (const link of issue.fields?.issuelinks ?? []) {
-    const other = link.outwardIssue ?? link.inwardIssue;
-    if (!other || seen.has(other.key) || !typeNames.has(other.fields?.issuetype?.name ?? '')) { continue; }
-    if (linkName !== null && link.type?.name !== linkName) { continue; }
-    seen.add(other.key);
-    out.push(other);
-  }
-  return out;
-}
-
-// ============================================================================
-// THE SOURCE
-// ============================================================================
-
-/** What a test reader receives for one ticket: its tests, and the executions linked to it. */
-export interface TicketTests {
-  ticket: string
-  tests: JiraLinkedIssue[]
-  /** Test Execution issues linked to the ticket (its ATR, re-test executions). */
-  executions: JiraLinkedIssue[]
-}
-
-/** Reads every ticket's test outcomes in one pass; ticket key -> its test cases, in input order. */
-export type TestReader = (requests: TicketTests[]) => Promise<Map<string, TestCase[]>>;
-
-/** Members of each Test Plan, keyed by plan key (Xray membership; jira-native has none). */
-export type PlanReader = (plans: JiraLinkedIssue[]) => Promise<Map<string, JiraLinkedIssue[]>>;
-
-export interface JiraSourceParts {
-  kind: Exclude<SourceKind, 'none'>
-  config: BoardConfig
-  transport: Transport
-  readTests: TestReader
-  readPlans?: PlanReader
-}
-
 /** The issue type names the cascade walks, from the catalog with stock fallbacks. */
 export function coverageTypes(config: BoardConfig): { tests: Set<string>, sets: Set<string>, plans: Set<string>, executions: Set<string> } {
   const catalog = config.catalogs.workflows;
@@ -199,128 +73,186 @@ export function coverageTypes(config: BoardConfig): { tests: Set<string>, sets: 
   };
 }
 
+/** The typed edges of one item, refused by name when the tracker reports none. */
+function edgesOf(tracker: TrackerPort, item: TrackerItem): Array<{ id: string, kind: string }> {
+  if (item.edges === undefined) {
+    throw new TrackerError('refused', `${item.id}: the ${tracker.name} tracker reports no typed edges, so the board cannot tell its coverage from its bug links; resolve a tracker that answers TrackerItem.edges`);
+  }
+  return item.edges;
+}
+
+/** The outcome read, refused by name when the tracker has none. */
+function outcomesReader(tracker: TrackerPort): (tests: readonly string[], within: readonly string[]) => Promise<Record<string, TrackerOutcome>> {
+  const read = tracker.outcomesOf;
+  if (read === undefined) {
+    throw new TrackerError('refused', `the ${tracker.name} tracker does not read a Test's outcome, so the board cannot tell a passed test from one nobody ran; resolve a tracker that answers TrackerPort.outcomesOf`);
+  }
+  return async (tests, within) => (tests.length === 0 ? {} : read.call(tracker, tests, within.length === 0 ? undefined : { within }));
+}
+
+export interface JiraSourceParts {
+  kind: Exclude<SourceKind, 'none'>
+  config: BoardConfig
+  /** The adapter this board reads through (`createJiraTracker`), injected so a test needs no site. */
+  tracker: TrackerPort
+  /**
+   * Whether a linked Test Plan is a rung of the cascade. It is on `jira-xray` (Xray holds the
+   * plan's membership) and not on `jira-native`, where a Plan's tests ARE its links — reading the
+   * plan there would count a test the ticket does not cover through its own ATS.
+   */
+  plans: boolean
+}
+
 export function createJiraSource(parts: JiraSourceParts): Source {
-  const { kind, config, transport, readTests, readPlans } = parts;
+  const { kind, config, tracker, plans } = parts;
   const catalog = config.catalogs.workflows;
   const ticketTypeNames = issueTypeNames(catalog, TICKET_WORK_TYPES, ['Story']);
   const bugTypeNames = issueTypeNames(catalog, BUG_WORK_TYPES, ['Bug']);
   const types = coverageTypes(config);
-  const testLink = config.catalogs.linkTypes?.test?.name ?? null;
-  const sprintField = fieldId(config, 'sprint');
   const qaField = fieldId(config, 'qa_assignee');
-  const fields = [...BASE_FIELDS, ...(sprintField ? [sprintField] : []), ...(qaField ? [qaField] : [])];
   const link = (key: string): string | null => (config.jiraHost ? `${config.jiraHost}/browse/${key}` : null);
 
-  const common = (issue: JiraIssue): Omit<Ticket, 'bucket' | 'tests' | 'bugs'> => {
-    const f = issue.fields;
-    return {
-      id: issue.key,
-      title: f.summary ?? issue.key,
-      status: f.status?.name ?? '',
-      statusKey: statusSlug(catalog, issue.key, f.issuetype?.name ?? '', f.status?.name ?? ''),
-      priority: f.priority?.name ?? null,
-      type: f.issuetype?.name ?? null,
-      sprint: sprintField ? sprintName(f[sprintField]) : null,
-      module: f.components?.[0]?.name ?? null,
-      developer: userName(f.assignee),
-      qaOwner: qaField ? userName(f[qaField]) : null,
-      updatedAt: f.updated ?? null,
-      link: link(issue.key),
-    };
-  };
+  const common = (item: TrackerItem): Omit<Ticket, 'bucket' | 'tests' | 'bugs'> => ({
+    id: item.id,
+    title: item.title,
+    status: item.state,
+    statusKey: statusSlug(catalog, item.id, item.type, item.state),
+    priority: item.priority ?? null,
+    type: item.type === '' ? null : item.type,
+    sprint: item.iteration ?? null,
+    module: item.component ?? null,
+    developer: item.assignedTo ?? null,
+    qaOwner: qaField === null ? null : item.extra?.[qaField] ?? null,
+    updatedAt: item.updatedAt,
+    link: link(item.id),
+  });
 
   return {
     kind,
     async snapshot(options: SnapshotOptions = {}): Promise<SourceSnapshot> {
       const now = options.now ?? new Date();
+      const outcomesOf = outcomesReader(tracker);
       const keys = options.keys ? [...options.keys] : null;
-      const issues = keys ? await issuesByKey(transport, keys, fields) : await searchAll(transport, config.jql as string, fields);
+      const issues = keys
+        ? await tracker.readItems(keys)
+        : await tracker.queryItems(config.jql as string);
 
       for (const issue of issues) {
-        if (!config.ticketKeyPattern.test(issue.key)) {
-          throw new Error(`${issue.key}: does not match board.ticket_key_pattern (${config.ticketKeyPattern.source}); narrow board.jql or widen the pattern`);
+        if (!config.ticketKeyPattern.test(issue.id)) {
+          throw new Error(`${issue.id}: does not match board.ticket_key_pattern (${config.ticketKeyPattern.source}); narrow board.jql or widen the pattern`);
         }
-        const type = issue.fields.issuetype?.name ?? '';
-        if (!ticketTypeNames.has(type)) {
-          throw new Error(`${issue.key}: issue type "${type}" is not a ticket work type (${[...ticketTypeNames].join(', ')}); narrow board.jql to tickets`);
+        if (!ticketTypeNames.has(issue.type)) {
+          throw new Error(`${issue.id}: issue type "${issue.type}" is not a ticket work type (${[...ticketTypeNames].join(', ')}); narrow board.jql to tickets`);
         }
       }
+
+      // One read classifies every linked issue: the cascade picks its rungs by ISSUE TYPE, so no
+      // link name and no provider rule reaches the mapping.
+      const linkedIds = [...new Set(issues.flatMap(issue => edgesOf(tracker, issue).map(edge => edge.id)))];
+      const linked = new Map((linkedIds.length === 0 ? [] : await tracker.readItems(linkedIds)).map(item => [item.id, item]));
+      const typeOf = (id: string): string => linked.get(id)?.type ?? '';
+      const coverageOf = (issue: TrackerItem): string[] => edgesOf(tracker, issue)
+        .filter(edge => edge.kind === 'tests' || edge.kind === 'tested-by')
+        .map(edge => edge.id);
 
       // --- the coverage cascade, rung by rung
-      const setsByTicket = new Map(issues.map(i => [i.key, linkedOfType(i, types.sets, testLink)]));
-      const setKeys = [...new Set([...setsByTicket.values()].flat().map(s => s.key))];
-      const setMembers = new Map<string, JiraLinkedIssue[]>();
-      for (const set of await issuesByKey(transport, setKeys, ['issuelinks'])) {
-        setMembers.set(set.key, linkedOfType(set, types.tests, testLink));
+      const setsByTicket = new Map(issues.map(issue => [issue.id, coverageOf(issue).filter(id => types.sets.has(typeOf(id)))]));
+      const plansByTicket = new Map(issues.map(issue => [issue.id, plans ? coverageOf(issue).filter(id => types.plans.has(typeOf(id))) : []]));
+      const setMembers = new Map<string, string[]>();
+      for (const setKey of [...new Set([...setsByTicket.values()].flat())]) {
+        setMembers.set(setKey, (await tracker.listCases({ suiteId: setKey })).map(one => one.id));
       }
-      const plansByTicket = new Map(issues.map(i => [i.key, readPlans ? linkedOfType(i, types.plans, testLink) : []]));
-      const allPlans = [...new Map([...plansByTicket.values()].flat().map(p => [p.key, p])).values()];
-      const planMembers = readPlans && allPlans.length > 0 ? await readPlans(allPlans) : new Map<string, JiraLinkedIssue[]>();
+      const planMembers = new Map<string, string[]>();
+      for (const planKey of [...new Set([...plansByTicket.values()].flat())]) {
+        planMembers.set(planKey, (await tracker.listCases({ planId: planKey })).map(one => one.id));
+      }
 
-      const requests: TicketTests[] = issues.map((issue) => {
-        const tests = new Map<string, JiraLinkedIssue>();
-        for (const set of setsByTicket.get(issue.key) ?? []) { for (const t of setMembers.get(set.key) ?? []) { tests.set(t.key, tests.get(t.key) ?? t); } }
-        for (const plan of plansByTicket.get(issue.key) ?? []) { for (const t of planMembers.get(plan.key) ?? []) { tests.set(t.key, tests.get(t.key) ?? t); } }
-        for (const t of linkedOfType(issue, types.tests, testLink)) { tests.set(t.key, tests.get(t.key) ?? t); }
-        return { ticket: issue.key, tests: [...tests.values()], executions: linkedOfType(issue, types.executions, testLink) };
+      const requests = issues.map((issue) => {
+        const tests = new Map<string, string>();
+        for (const set of setsByTicket.get(issue.id) ?? []) { for (const id of setMembers.get(set) ?? []) { tests.set(id, id); } }
+        for (const plan of plansByTicket.get(issue.id) ?? []) { for (const id of planMembers.get(plan) ?? []) { tests.set(id, id); } }
+        for (const id of coverageOf(issue).filter(test => types.tests.has(typeOf(test)))) { tests.set(id, id); }
+        return {
+          ticket: issue.id,
+          tests: [...tests.values()],
+          executions: coverageOf(issue).filter(id => types.executions.has(typeOf(id))),
+        };
       });
-      const testCases = await readTests(requests);
+
+      const allTests = [...new Set(requests.flatMap(request => request.tests))];
+      const testItems = new Map((allTests.length === 0 ? [] : await tracker.readItems(allTests)).map(item => [item.id, item]));
+      const testCases = new Map<string, TestCase[]>();
+      for (const request of requests) {
+        const outcomes = await outcomesOf(request.tests, request.executions);
+        testCases.set(request.ticket, request.tests.map((id): TestCase | null => {
+          const item = testItems.get(id);
+          if (item === undefined) { return null; }
+          const outcome = outcomes[id] ?? { status: null, at: null };
+          return {
+            id,
+            name: item.title,
+            status: classifyTest(config.statusMap, id, outcome.status),
+            rawStatus: outcome.status,
+            updatedAt: outcome.at ?? item.updatedAt,
+          };
+        }).filter((one): one is TestCase => one !== null));
+      }
 
       const linkedBugs = new Map<string, string[]>();
       for (const issue of issues) {
-        for (const bug of linkedOfType(issue, bugTypeNames)) { linkedBugs.set(bug.key, [...(linkedBugs.get(bug.key) ?? []), issue.key]); }
+        for (const bug of edgesOf(tracker, issue).map(edge => edge.id).filter(id => bugTypeNames.has(typeOf(id)))) {
+          linkedBugs.set(bug, [...(linkedBugs.get(bug) ?? []), issue.id]);
+        }
       }
 
       const tickets: Record<string, Ticket> = {};
       for (const issue of issues) {
         const row = common(issue);
-        tickets[issue.key] = {
+        tickets[issue.id] = {
           ...row,
-          bucket: classifyTicket(config.statusMap, issue.key, row.statusKey),
-          tests: testCases.get(issue.key) ?? [],
-          bugs: linkedOfType(issue, bugTypeNames).map(b => b.key),
+          bucket: classifyTicket(config.statusMap, issue.id, row.statusKey),
+          tests: testCases.get(issue.id) ?? [],
+          bugs: edgesOf(tracker, issue).map(edge => edge.id).filter(id => bugTypeNames.has(typeOf(id))),
         };
       }
 
       // The bugs the tracker links to these tickets, plus the ones the board links (`bugKeys`).
-      const askedBugs = [...new Set((options.bugKeys ?? []).map(k => k.toUpperCase()))];
+      const askedBugs = [...new Set((options.bugKeys ?? []).map(key => key.toUpperCase()))];
       const bugKeys = [...new Set([...linkedBugs.keys(), ...askedBugs])];
       const bugs: Record<string, Bug> = {};
-      for (const issue of await issuesByKey(transport, bugKeys, fields)) {
-        const row = common(issue);
-        bugs[issue.key] = {
+      for (const item of bugKeys.length === 0 ? [] : await tracker.readItems(bugKeys)) {
+        const row = common(item);
+        bugs[item.id] = {
           ...row,
-          bucket: classifyBug(config.statusMap, issue.key, row.statusKey),
-          createdAt: issue.fields.created ?? null,
-          tickets: linkedBugs.get(issue.key) ?? [],
+          bucket: classifyBug(config.statusMap, item.id, row.statusKey),
+          createdAt: item.createdAt ?? null,
+          tickets: linkedBugs.get(item.id) ?? [],
         };
       }
 
-      const distinctTests = new Set(requests.flatMap(r => r.tests.map(t => t.key)));
       const snapshot: SourceSnapshot = {
         source: kind,
         syncedAt: now.toISOString(),
-        searched: { tickets: issues.length, tests: distinctTests.size, bugs: bugKeys.length },
+        searched: { tickets: issues.length, tests: new Set(allTests).size, bugs: bugKeys.length },
         tickets,
         bugs,
       };
-      const missingBugs = bugKeys.filter(k => !(k in bugs));
+      const missingBugs = bugKeys.filter(key => !(key in bugs));
       if (options.bugKeys) { snapshot.missing = { bugs: missingBugs }; }
       if (options.discover) {
-        const rows = keys ? await searchAll(transport, config.jql as string, fields) : issues;
-        const tracked = new Set(issues.map(i => i.key));
+        const rows = keys ? await tracker.queryItems(config.jql as string) : issues;
+        const tracked = new Set(issues.map(issue => issue.id));
         const untracked: UntrackedRow[] = rows
-          .filter(r => !tracked.has(r.key))
-          .map((r) => {
-            const status = r.fields.status?.name ?? '';
-            const qaOwner = qaField ? userName(r.fields[qaField]) : null;
+          .filter(row => !tracked.has(row.id))
+          .map((row) => {
+            const qaOwner = qaField === null ? null : row.extra?.[qaField] ?? null;
             // A row the board does not track never fails the discover read: it is listed unclassified, named.
             try {
-              const row = common(r);
-              return { id: r.key, title: row.title, status: row.status, statusKey: row.statusKey, bucket: classifyTicket(config.statusMap, r.key, row.statusKey), qaOwner };
+              const mapped = common(row);
+              return { id: row.id, title: mapped.title, status: mapped.status, statusKey: mapped.statusKey, bucket: classifyTicket(config.statusMap, row.id, mapped.statusKey), qaOwner };
             }
             catch (err) {
-              return { id: r.key, title: r.fields.summary ?? r.key, status, statusKey: '', bucket: null, unclassified: (err as Error).message, qaOwner };
+              return { id: row.id, title: row.title, status: row.state, statusKey: '', bucket: null, unclassified: (err as Error).message, qaOwner };
             }
           });
         snapshot.discover = { at: now.toISOString(), sprintRows: rows.length, untracked };
@@ -329,21 +261,20 @@ export function createJiraSource(parts: JiraSourceParts): Source {
         if (config.bugJql) {
           const sprintBugs: Bug[] = [];
           const unclassifiedBugs: UnclassifiedBugRow[] = [];
-          for (const r of await searchAll(transport, config.bugJql, fields)) {
-            const type = r.fields.issuetype?.name ?? '';
-            const status = r.fields.status?.name ?? '';
+          for (const row of await tracker.queryItems(config.bugJql)) {
+            const type = row.type;
+            const status = row.state;
             if (!bugTypeNames.has(type)) {
-              unclassifiedBugs.push({ id: r.key, status, reason: `issue type "${type}" is not a bug work type (${[...bugTypeNames].join(', ')}); narrow board.bug_jql` });
+              unclassifiedBugs.push({ id: row.id, status, reason: `issue type "${type}" is not a bug work type (${[...bugTypeNames].join(', ')}); narrow board.bug_jql` });
               continue;
             }
             // A bug row in a status no bucket lists is named, never counted as open.
             try {
-              const row = common(r);
-              // UTC ISO, so the board's sprint window (an ISO string comparison) reads an offset time right
-              sprintBugs.push({ ...row, updatedAt: utcIso(row.updatedAt), bucket: classifyBug(config.statusMap, r.key, row.statusKey), createdAt: utcIso(r.fields.created ?? null), tickets: linkedBugs.get(r.key) ?? [] });
+              const mapped = common(row);
+              sprintBugs.push({ ...mapped, bucket: classifyBug(config.statusMap, row.id, mapped.statusKey), createdAt: row.createdAt ?? null, tickets: linkedBugs.get(row.id) ?? [] });
             }
             catch (err) {
-              unclassifiedBugs.push({ id: r.key, status, reason: (err as Error).message });
+              unclassifiedBugs.push({ id: row.id, status, reason: (err as Error).message });
             }
           }
           snapshot.discover.bugs = sprintBugs;

@@ -37,6 +37,8 @@ const FIXTURE: ContractFixture = {
   tag: 'regression',
   text: 'pays with a saved card',
   iteration: 'sample-project\\Sprint 4',
+  ownerField: 'Custom.QAOwner',
+  coverageKind: 'related',
 };
 
 interface SeedItem {
@@ -49,6 +51,12 @@ interface SeedItem {
   changed: string
   steps?: string
   iteration?: string
+  created?: string
+  priority?: number
+  /** `System.AssignedTo`, as the API answers an identity. */
+  assigned?: { displayName: string }
+  /** The configured extra field the board reads its QA owner from (`ExtraFields`). */
+  owner?: { displayName: string }
   /** The work item ids this item is linked to, the way `relations` reports them. */
   relations?: number[]
 }
@@ -79,6 +87,9 @@ function stepsToXml(steps: string): string {
   return stepsXml(pairs);
 }
 
+/** The result comment the fake already holds on work item 21, so `outcomesOf` has one to read. */
+const SEEDED_RESULT_COMMENT = '**Outcome:** PASSED\n\nRun 4411';
+
 const SEED: Record<string, SeedItem> = {
   12: {
     type: 'Bug',
@@ -96,7 +107,11 @@ const SEED: Record<string, SeedItem> = {
     tags: 'checkout',
     area: 'sample-project\\Checkout',
     changed: '2024-05-02T09:10:00Z',
+    created: '2024-04-30T08:00:00Z',
     iteration: 'sample-project\\Sprint 4',
+    priority: 1,
+    assigned: { displayName: 'Avery Dev' },
+    owner: { displayName: 'Rowan QA' },
   },
   21: {
     type: 'Test Case',
@@ -151,7 +166,9 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
   const calls: string[] = [];
   const sent: SentCall[] = [];
   const items = new Map(Object.entries(SEED).map(([id, seed]) => [id, { ...seed }]));
-  const comments = new Map<string, string[]>();
+  // 21 carries the structured result `test:sync` writes; 22 was never run.
+  const comments = new Map<string, string[]>([['21', [SEEDED_RESULT_COMMENT]]]);
+  const commentDates = new Map<string, string[]>([['21', ['2024-05-02T10:30:00Z']]]);
   const links: Array<{ id: number, linkToId: number, type: string }> = [];
   const uploads: Array<{ fileName: string, bytes: number }> = [];
   /** The `AttachedFile` relations of a work item, newest last: what a trail read reports. */
@@ -176,6 +193,10 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
     'System.IterationPath': item.iteration ?? null,
     'System.Description': item.description ?? null,
     'System.ChangedDate': item.changed,
+    'System.CreatedDate': item.created ?? null,
+    'System.AssignedTo': item.assigned ?? null,
+    'Microsoft.VSTS.Common.Priority': item.priority ?? null,
+    'Custom.QAOwner': item.owner ?? null,
     'Microsoft.VSTS.TCM.Steps': item.steps ?? null,
   });
 
@@ -223,7 +244,8 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
 
   const commentList = (id: string): { count: number, comments: Array<{ id: number, text: string }> } => {
     const texts = comments.get(id) ?? [];
-    return { count: texts.length, comments: texts.map((text, index) => ({ id: index + 1, text })) };
+    const dates = commentDates.get(id) ?? [];
+    return { count: texts.length, comments: texts.map((text, index) => ({ id: index + 1, text, createdDate: dates[index] ?? '2024-05-02T10:30:00Z' })) };
   };
 
   const call: AdoToolCaller = async (tool, args) => {
@@ -275,7 +297,11 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
     if (tool === 'testplan') {
       const action = String(args.action);
       if (action === 'list_suites') {
-        return { testSuites: [{ id: 501, name: 'ATS: 13', children: [{ id: 502, name: 'ATS: 13 nested' }] }] };
+        // 501 is requirement-based on 13 (a top-level suite); 502 is static inside it.
+        return { testSuites: [{ id: 501, name: 'ATS: 13', requirementId: 13, children: [{ id: 502, name: 'ATS: 13 nested' }] }] };
+      }
+      if (action === 'list_plans') {
+        return { value: [{ id: 77, name: 'Regression' }] };
       }
       if (action === 'list_cases') {
         const bySuite: Record<string, number[]> = { 501: [21], 502: [22] };
@@ -368,7 +394,7 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
 const make: ContractFactory = (options = {}): ContractCase => {
   const ado = fakeAdo({ project: options.project ?? PROJECT });
   return {
-    port: createAzureDevOpsTracker({ call: ado.call, project: options.project ?? PROJECT, testPlanId: FIXTURE.plan }),
+    port: createAzureDevOpsTracker({ call: ado.call, project: options.project ?? PROJECT, testPlanId: FIXTURE.plan, extraFields: [FIXTURE.ownerField] }),
     calls: ado.calls,
     fixture: FIXTURE,
   };
@@ -378,7 +404,7 @@ function tracker() {
   const ado = fakeAdo();
   return {
     ado,
-    port: createAzureDevOpsTracker({ call: ado.call, project: PROJECT, testPlanId: FIXTURE.plan }),
+    port: createAzureDevOpsTracker({ call: ado.call, project: PROJECT, testPlanId: FIXTURE.plan, extraFields: [FIXTURE.ownerField] }),
   };
 }
 
@@ -445,9 +471,20 @@ describe('createAzureDevOpsTracker', () => {
       areaPath: 'sample-project\\Checkout',
       description: null,
       updatedAt: '2024-05-02T09:20:00Z',
+      createdAt: null,
+      priority: null,
+      iteration: 'sample-project\\Sprint 4',
+      assignedTo: null,
+      component: null,
       links: ['13'],
+      edges: [{ id: '13', kind: 'related' }],
+      extra: {},
     });
     expect(items[1].links).toEqual([]);
+    expect(items[1].priority).toBe('1');
+    expect(items[1].assignedTo).toBe('Avery Dev');
+    expect(items[1].extra).toEqual({ 'Custom.QAOwner': 'Rowan QA' });
+    expect(items[1].createdAt).toBe('2024-04-30T08:00:00Z');
   });
 
   it('queryItems runs the WIQL, then reads the ids it returned', async () => {
@@ -549,6 +586,8 @@ describe('createAzureDevOpsTracker', () => {
     expect(cases.map(one => one.id)).toEqual(['21', '22']);
     expect(cases[0].testPlanId).toBe(FIXTURE.plan);
     expect(cases[0].steps).toBeNull();
+    // 501 is requirement-based on 13; 502 is static, so its case names no requirement.
+    expect(cases.map(one => one.requirement)).toEqual(['13', null]);
   });
 
   it('listCases narrows to one suite when one is named', async () => {
@@ -567,10 +606,18 @@ describe('createAzureDevOpsTracker', () => {
     expect(ado.sent[0]).toEqual({ tool: 'testplan', args: { action: 'list_suites', project: PROJECT, planId: 77 } });
   });
 
-  it('listCases fails by name when no plan is configured', async () => {
+  it('listCases reads every plan the project holds when none is named or configured', async () => {
     const ado = fakeAdo();
     const port = createAzureDevOpsTracker({ call: ado.call, project: PROJECT });
-    const error = await refusal(port.listCases({}));
+    const cases = await port.listCases({});
+    expect(ado.sent[0]).toEqual({ tool: 'testplan', args: { action: 'list_plans', project: PROJECT } });
+    expect(cases.map(one => one.id)).toEqual(['21', '22']);
+  });
+
+  it('listCases refuses a suite with no plan: a suite lives inside one', async () => {
+    const ado = fakeAdo();
+    const port = createAzureDevOpsTracker({ call: ado.call, project: PROJECT });
+    const error = await refusal(port.listCases({ suiteId: FIXTURE.suite }));
     expect(error.code).toBe('unconfigured');
     expect(error.message).toContain('AZURE_DEVOPS_TEST_PLAN_ID');
     expect(ado.calls).toEqual([]);
@@ -786,7 +833,8 @@ describe('createAzureDevOpsTracker', () => {
       { tool: 'wit_work_item', args: { action: 'list_comments', project: PROJECT, workItemId: 21 } },
       { tool: 'wit_work_item_comment_write', args: { action: 'add', project: PROJECT, workItemId: 21, format: 'Markdown', text: buildResultComment(detail) } },
     ]);
-    expect(ado.commentsOf('21')).toEqual([buildResultComment(detail)]);
+    // 21 carries the result the fake seeded; the run writes the second one.
+    expect(ado.commentsOf('21')).toEqual([SEEDED_RESULT_COMMENT, buildResultComment(detail)]);
   });
 
   it('recordResult skips a run already recorded, without a second comment', async () => {
@@ -811,7 +859,7 @@ describe('createAzureDevOpsTracker', () => {
       'wit_work_item:get',
       'wit_work_item:list_comments',
     ]);
-    expect(ado.commentsOf('21')).toHaveLength(1);
+    expect(ado.commentsOf('21')).toEqual([SEEDED_RESULT_COMMENT, buildResultComment(detail)]);
   });
 
   it('recordResult refuses a work item that is not a Test Case', async () => {

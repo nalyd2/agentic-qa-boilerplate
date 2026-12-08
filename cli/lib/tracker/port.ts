@@ -14,6 +14,21 @@
  * write-back are the same five values.
  */
 
+/**
+ * The edge an item carries, as the port's own vocabulary: the five a QA workflow writes
+ * (`agentic-qa-core/references/traceability-linking.md` §2), never the tracker's relation name.
+ *
+ * `tests` / `tested-by` is the coverage edge (the subject tests, or is tested by, the target);
+ * `related`, `child` and `parent` are the rest of the graph. An adapter maps every relation type
+ * it knows onto one of them, so a consumer classifies an edge by `kind` and by the TARGET's work
+ * item type — never by a provider's link name.
+ */
+export interface TrackerEdge {
+  /** The id of the other side, in the tracker's own shape. */
+  id: string
+  kind: LinkKind
+}
+
 /** A work item as the port sees it, whatever the tracker calls it. */
 export interface TrackerItem {
   /** The tracker's own id as a string: digits on Azure DevOps, `PROJ-123` on Jira. */
@@ -29,13 +44,50 @@ export interface TrackerItem {
   description: string | null
   /** ISO timestamp of the last change; `null` when the tracker reported none. */
   updatedAt: string | null
+  /** ISO timestamp of the creation; `null` when the tracker reported none. */
+  createdAt?: string | null
+  /**
+   * The tracker's priority, as the tracker shows it (`1` on Azure DevOps, `High` on Jira): a
+   * board displays it, never computes with it. `null` when the item holds none; absent only on
+   * an adapter that does not read it.
+   */
+  priority?: string | null
+  /**
+   * The iteration the item sits in, as the tracker names it: the iteration path on Azure DevOps
+   * (`Acme Store\\Sprint 7`), the sprint name on Jira (`Sprint 7`). Absent on an adapter that
+   * reads none.
+   */
+  iteration?: string | null
+  /** The display name of the person the tracker assigns it to; `null` = unassigned. */
+  assignedTo?: string | null
+  /**
+   * The tracker's component when it has one (the first component on Jira): the classification a
+   * board shows as its module. `null` on Azure DevOps, whose leaf area path answers the same
+   * question and is read from `areaPath` instead.
+   */
+  component?: string | null
   /**
    * The ids this item is linked to, whatever the link TYPE is (`tests`, `related`, a parent
-   * edge, an attachment-free work item relation). A consumer that classifies them later — the
-   * coverage inventory does it by work item type — must not care which tracker they came from,
-   * so no link name reaches this field.
+   * edge, an attachment-free work item relation). Every edge id is here; `edges` adds the kind.
+   * A consumer that classifies them later — the coverage inventory does it by work item type —
+   * must not care which tracker they came from, so no link name reaches this field.
    */
   links: string[]
+  /**
+   * The typed twin of `links`: the same ids, in the same order, each with the port's kind. Only
+   * the edges the adapter can name a kind for appear here (a hyperlink or an attachment names no
+   * work item); a consumer that has to tell a coverage edge from a related one reads this.
+   *
+   * Absent on an adapter that reads no kinds, and a consumer that needs to classify an edge must
+   * refuse by name rather than count zero.
+   */
+  edges?: TrackerEdge[]
+  /**
+   * The extra fields the adapter was CONFIGURED to read (`extraFields`), by the exact name it was
+   * asked with (an Azure DevOps field reference, a Jira custom field id). A key the tracker
+   * reported nothing for is absent. The board's QA-owner field is the one reader today.
+   */
+  extra?: Record<string, string>
 }
 
 /**
@@ -73,6 +125,36 @@ export const TEST_CASE_TYPE = 'Test Case';
 export interface TrackerCase extends TrackerItem {
   steps: string | null
   testPlanId: string | null
+  /**
+   * The coverable the suite this case was listed through is built on, in the port's own words
+   * (`requirement`): a membership read names it, a `readCase` does not. `null` when the tracker
+   * links no coverable to the suite (Jira holds none) or when the case came from a plain read.
+   */
+  requirement?: string | null
+}
+
+/**
+ * What a tracker recorded about one Test Case's last execution.
+ *
+ * `status` is the tracker's own raw value (`PASSED`, `TODO`, `passed`), never a bucket: folding it
+ * is the consumer's status map. `at` is the ISO instant the result was recorded (a comment, a run),
+ * `null` when the tracker records none — a board then falls back to the item's own change date.
+ */
+export interface TrackerOutcome {
+  status: string | null
+  at: string | null
+}
+
+/**
+ * Where the results of a read must have been recorded.
+ *
+ * `within` names the containers that scope the answer (a ticket's Test Executions on Jira, where the
+ * same Test can pass in one execution and be re-planned in another). A tracker whose results are
+ * not container-scoped — an Azure DevOps result is a comment on the Test Case itself — records them
+ * all, and this option names nothing it has to narrow.
+ */
+export interface OutcomeScope {
+  within?: readonly string[]
 }
 
 /** What `createCase` writes: a title is required, every other field is the caller's to set. */
@@ -182,6 +264,16 @@ export interface TrackerPort {
   /** The states a work item type can hold, for a board bucket map or a transition. */
   statesOf: (type: string) => Promise<string[]>
   listCases: (ref: { planId?: string, suiteId?: string }) => Promise<TrackerCase[]>
+  /**
+   * The last result recorded for each Test Case given, keyed by the id asked for; a case with no
+   * result at all is present with `{ status: null, at: null }`. `scope` narrows it to the
+   * executions that belong to one ticket on the trackers that record per execution.
+   *
+   * It is a CAPABILITY, like `trail`: both shipped adapters answer it (the contract suite proves
+   * it), and a consumer that needs an outcome — the sprint board's test column — must refuse by
+   * name on a port that does not, never read it as "nothing ran".
+   */
+  outcomesOf?: (tests: readonly string[], scope?: OutcomeScope) => Promise<Record<string, TrackerOutcome>>
   /** `null` when the id names no work item at all. */
   readCase: (id: string) => Promise<TrackerCase | null>
   createCase: (input: CaseInput) => Promise<TrackerCase>
