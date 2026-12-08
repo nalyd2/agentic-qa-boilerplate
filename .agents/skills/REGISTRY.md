@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-08T17:10:45.458Z`
+> Generated: `2026-12-08T17:52:46.256Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -81,9 +81,9 @@ Skills indexed: 30
 - Explain the concept and why it matters before any command, flag or file path.
 - Ask before opening a how-it-works deck, because it launches the user's default browser. Open exactly one, then let them come back with questions before offering the next.
 - Prefer the published GitHub Pages URL over the local file: a project scaffolded from this boilerplate may not carry the HTML. Use the local copy offline or on explicit request.
-- Route a brand-new project through the ordered 4-phase setup path (foundation, Azure DevOps connection, discovery + adapt, git Strategy Setup). The joining-an-adapted-project checklist covers phase 1 only.
-- State a work item state only from the live work item type (`wit_work_item` action `get_type`). A state that type does not list does not exist in the project.
-- Library-docs questions go to Context7, troubleshooting to the `web-search` capability (a harness-level server), ticket WRITES and detailed ticket READS (ACs, ATP/ATR, comments) to the Azure DevOps MCP (`agentic-qa-core/references/azure-devops/integration.md`); there is no local mirror to read.
+- Route a brand-new project through the ordered 4-phase setup path (foundation, tracker connection, discovery + adapt, git Strategy Setup). The joining-an-adapted-project checklist covers phase 1 only.
+- State a work item state only from the live work item type of the tracker. A state that type does not list does not exist in the project.
+- Library-docs questions go to Context7, troubleshooting to the `web-search` capability (a harness-level server), ticket WRITES and detailed ticket READS (ACs, ATP/ATR, comments) to the tracker's tool for the selected provider (`../agentic-qa-core/references/<provider>/integration.md`); there is no local mirror to read.
 - Leave the stack as it is. Playwright + KATA + Allure + TypeScript + bun is locked, and KATA is Playwright-specific: a project that needs another runner should not start from this boilerplate.
 
 **Read full SKILL.md when**: walking the full 4-phase new-project setup, listing env vars or MCPs in detail, or answering which deck covers a given topic.
@@ -124,7 +124,7 @@ Skills indexed: 30
 - A placeholder map means there is no map. Say so and hand the user `project-context` mode `api`, so nobody mistakes an empty map for an empty API.
 - Take field names, types and required flags from the schema (`[API_TOOL]` schema read, `api/schemas/`) and the meaning from the map. When they conflict, the schema wins for shape and the running API wins for behaviour.
 - When a session observes something that contradicts a section (a status, a field, an auth rule), propose the one-section edit with its evidence to the user, or to the conductor when you are a supervised worker, and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`. Azure DevOps, `.context/`, other skills, `api/schemas/` and product code are out of scope, because this skill owns one map and nothing else.
+- Write only inside this skill's own `references/`. The tracker, `.context/`, other skills, `api/schemas/` and product code are out of scope, because this skill owns one map and nothing else.
 - Keep map content out of this SKILL.md. Judgment goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Before a step that uses `api-schema` (verifying a section) or `diagrams` (redrawing a figure), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -143,7 +143,7 @@ Skills indexed: 30
 - A placeholder map means there is no map. Say so and hand the user `project-context` mode `data`, so nobody mistakes an empty map for an empty system.
 - Cite a fact with its section id and `data-updated` date. A section older than the code it describes is a hypothesis to check with `[DB_TOOL]`, not an answer.
 - When a session observes something that contradicts a section, propose the one-section edit with its evidence to the user, or to the conductor when you are a supervised worker, and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`. Azure DevOps, `.context/`, other skills and product code are out of scope, because this skill owns one map and nothing else.
+- Write only inside this skill's own `references/`. The tracker, `.context/`, other skills and product code are out of scope, because this skill owns one map and nothing else.
 - Keep map content out of this SKILL.md. A rule for reading the data goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Before a step that uses `db` (verifying a section) or `diagrams` (redrawing a figure), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -162,7 +162,7 @@ Skills indexed: 30
 - A placeholder map means there is no glossary. Say so and hand the user `project-discovery` Phase 1. Test cases and ACs named in invented vocabulary mislead the whole team.
 - Use the business term the map gives, and quote the UI label when a step talks about the screen. The code identifier belongs in code and selectors, not in a TC title or a bug summary.
 - When a session observes a term the map lacks, or a label or meaning that contradicts a section, propose the one-section edit with its evidence to the user (to the conductor when you are a supervised worker) and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`: no Azure DevOps, no `.context/`, no other skill, no test code, no product code.
+- Write only inside this skill's own `references/`: no tracker, no `.context/`, no other skill, no test code, no product code.
 - Keep map content out of this SKILL.md. Judgment goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Figures are optional here because the glossary is tables. Before a step that draws one, run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -181,7 +181,7 @@ Skills indexed: 30
 - A placeholder map counts as no map. Say so and hand the user `project-context` mode `e2e`; do not plan E2E coverage as if the product had no journeys.
 - Start from the journey, then the feature. A story is tested inside the journey that reaches it; the feature catalog answers "what exists", the journeys answer "what a user does and where it breaks".
 - When a session observes something that contradicts a section (a step, a branch, a state the UI shows), propose the one-section edit with its evidence to the user, or to the conductor when you are a supervised worker, and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`: no Azure DevOps, no `.context/`, no other skill, no test code, no product code.
+- Write only inside this skill's own `references/`: no tracker, no `.context/`, no other skill, no test code, no product code.
 - Keep map content out of this SKILL.md. Judgment goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Before a step that uses `diagrams` (redrawing a figure), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -233,7 +233,7 @@ Skills indexed: 30
 - Publish with the Artifact tool. When the pack already has `artifact.url`, run `Artifact action: "read"` on it first and publish with that `url`; omitting `url` mints a second page and orphans every link.
 - Record the URL with `bun run evidence record --pack <pack> --url <url>` and on the board (`bun run board evidence-artifact <KEY> <url> [--bug <BUG>] --by worker`), add it to the issue with `bun run evidence link --pack <pack>`, then link it from the ATR, the bug description, the QA comment footer and each TC's notes.
 - Embed a bug's ONE thumbnail with `bun run evidence attach --pack <bug pack>` (`--dry-run` first prints every call), after the bug page link is in its Description. Write "(image embedded below)" and pass `bun run board bug ... --evidence-embedded` only once a live run printed `read-back OK`; a dry run never does.
-- `bun run evidence attach --replace` is accepted but removes nothing: the Azure DevOps MCP exposes no attachment-delete tool, so `attach` refuses on its own when an earlier thumbnail (same name, other bytes) is there. Publishing a corrected thumbnail with a new name is the only route; say so instead of promising a delete.
+- `bun run evidence attach --replace` is accepted but removes nothing: no tracker tool exposes an attachment delete, so `attach` refuses on its own when an earlier thumbnail (same name, other bytes) is there. Publishing a corrected thumbnail with a new name is the only route; say so instead of promising a delete (mechanics: `../agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 6, `../agentic-qa-core/references/jira/publishing-gotchas.md` Gotcha 3).
 - On a retest, keep every earlier case and item with its `round`, set `currentRound` and `rounds[]`, append the retest case, and republish to the SAME URL. A bug retest never passes on a DEFERRED case.
 - Report the URLs as published private for the owner to share. When the Artifact tool is unavailable, report the pack path instead and the conductor publishes.
 - Send evidence to no external image service, whatever the chat authorises (`references/privacy.md`).
@@ -251,7 +251,7 @@ Skills indexed: 30
 **Compact Rules**:
 - Entry is by scope, never by ticket: a flow, a module or a sweep. A named ticket key routes to `sprint-testing`. The mode comes from the first `$ARGUMENTS` token (`flow` | `module` | `sweep`), or from a request that clearly names one flow, one module or a sweep (args-as-answers); otherwise ask.
 - Five steps in this order: Charter (main thread), Recon (Parallel), Refute (Parallel), Tie-break (main thread), Handoff (main thread). Planning and tie-breaks stay on the main thread. Present the charter and get it confirmed before any Recon dispatch, unless the request already named the scope and said go.
-- Build the coverage view before Recon: the gap list of `project-context` mode `coverage` when it exists, else `coverage-view.json` from `kata-manifest.json` plus the TMS Tests read by `bun run context:coverage collect` (Test Cases are read from the Azure DevOps test plan through the MCP, never from the synced story cache). A TMS that was not read is stated as `TMS not read`, and no manual cover counts. Mark every candidate NEW, WEAK or COVERED. Only a counted `exercises` cover makes COVERED; a `weak`, stale or unverified cover never dedupes a candidate away.
+- Build the coverage view before Recon: the gap list of `project-context` mode `coverage` when it exists, else `coverage-view.json` from `kata-manifest.json` plus the TMS Tests read by `bun run context:coverage collect` (Test Cases are read from the tracker's test plan through its tool, never from the synced story cache). A TMS that was not read is stated as `TMS not read`, and no manual cover counts. Mark every candidate NEW, WEAK or COVERED. Only a counted `exercises` cover makes COVERED; a `weak`, stale or unverified cover never dedupes a candidate away.
 - Compare at least 2-3 rows plus a control group before calling anything anomalous, and state the detection query verbatim.
 - Refute mandate: every Medium+ anomaly gets a Parallel verifier told to REFUTE it (join fan-out, data quirk, intended behaviour, harness artifact). It survives only if it cannot be explained away. Check a row's own invariant, not just that it differs from another row, and execute competing hypotheses side by side instead of inferring them. Canon: `agentic-qa-core/references/adversarial-verification.md`.
 - Verifier disagreement goes to a main-thread tie-break: a decisive query plus a direct read of the live code path. Never settle it with a third verifier or an average, and never let one agent's verdict stand alone on a data-integrity, money or security finding.
@@ -345,7 +345,7 @@ Skills indexed: 30
 - A placeholder map means there is no infra map. Say so and hand the user `project-discovery` Phases 2-3. A guessed run command, environment URL or auth flow sends the whole session down the wrong path.
 - Take environment URLs from `.agents/project.yaml` and credentials from `.env`. The map says which environments exist and how they differ; it holds no secret and no value that has its own source.
 - When a session observes something that contradicts a section (a command that no longer runs, a changed pipeline step, a changed auth request), propose the one-section edit with its evidence to the user (to the conductor when you are a supervised worker) and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`: no Azure DevOps, no `.context/`, no CI files, no other skill, no product code.
+- Write only inside this skill's own `references/`: no tracker, no `.context/`, no CI files, no other skill, no product code.
 - Keep map content out of this SKILL.md. Judgment goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Before a step that redraws the architecture figure (`diagrams`), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8. A table is fine where it says it better.
 
@@ -365,7 +365,7 @@ Skills indexed: 30
 - Read `qa.methodology` in `.agents/project.yaml` before saying which stages a project runs or how strict its gates are. The shipped values are a default, not a decision.
 - Read `references/project-overrides.md` for the project's own rules and exceptions. They win over this index for that project, and only there.
 - When the website and the repo disagree, do not resolve it on your own. The repo's executable doctrine (`agentic-qa-core/references/*`) is what the skills enforce and the website is the public narrative, so state both readings and cite both.
-- This skill is not SUT knowledge. Entities, endpoints, infra and Azure DevOps content live in `.context/` maps and the project's `<aspect>-context` skills.
+- This skill is not SUT knowledge. Entities, endpoints, infra and tracker content live in `.context/` maps and the project's `<aspect>-context` skills.
 - In a consumer project, do not edit this SKILL.md or its synced references. Propose a refinement per `agentic-qa-core/references/skill-refinement-protocol.md`, and put project-owned prose in `references/project-overrides.md`.
 - A question about one aspect (phases and steps, the agentic contract, the eight approaches, the thirteen invariants) needs only that reference from §"References".
 
@@ -408,7 +408,7 @@ Skills indexed: 30
 - The diff / files / PR / architecture slice under review — the literal target the user named.
 - `AGENTS.md` — repo conventions, Critical Rules, behavioral layer (the judges must score against these, not generic best-practice).
 - `.agents/skills/REGISTRY.md` — skill registry; resolve which project skills apply to the target's file paths + task type, and inject the same `Skills to load before work` block into both judge prompts.
-- The change's spec / PR description / Azure DevOps work item — the stated intent. Judges score against intent, not their imagined intent.
+- The change's spec / PR description / tracker work item — the stated intent. Judges score against intent, not their imagined intent.
 - `references/prompts-and-formats.md` — judge prompts, fix prompts, warning rubric, verdict table format.
 - Prior judge outputs from earlier rounds (Round 2+ only) — to detect regressions or stale findings vs. new ones.
 - Resolve project skills before launching agents: read skill registry, match skill paths by target files/task, and inject the same `Skills to load before work` block into both judge prompts and fix prompts.
@@ -479,7 +479,7 @@ Skills indexed: 30
 - One mode per run: `data`, `e2e` (synonym `features`), `api`, `test-plan`, `refresh-all`, `context-skill` or `coverage`. Load only that mode's reference, and open a second one only when `refresh-all` reaches it.
 - `context-skill` scaffolds a project-owned `<aspect>-context` for an aspect the shipped context map skills (`CONTEXT_MAP_SKILLS`) do not cover (`../agentic-qa-core/references/skill-scaffold.md` §3). It cites its sources and copies nothing from them. `refresh-all` never includes it. Its router row goes in the `## Project context skills` table of `.agents/instructions/agent-project.md` and its trigger phrases in that file's `triggers:`; `agent-skills-and-mcps.md` is the wrong place, because `bun sync` overwrites it.
 - `coverage` reads the maps, the KATA manifest and the TMS, and puts every behaviour in one bucket (`automated`, `manual-only`, `weak`, `uncovered`). `refresh-all` never includes it. It writes only `<<PRIMARY_ROOT>>/.session/project-context/coverage/` (companion files: this skill opts out of the session Phase 0) and edits no test and no map. The `weak` verdict and the risk level are agent judgments with one evidence line per row; the buckets, order and diff come from `bun run context:coverage classify`. Coverage Tech Stories are created only after a person approves the gap list, picked by weight (`mkd` deck for per-item choices, the question tool for one yes/no).
-- A map mode writes only its own skill's `references/<map>.html`. The legacy markdown files a project may hold (the skill's `legacy` list in `CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`) are read as input and are never deleted. Domain vocabulary and architecture come from the maps `project-discovery` generates (`bun run context:map business-domain-context` and `bun run context:map infra-context`), not from a `.context/` file. `test-plan` writes the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in Azure DevOps (read back with `wit_work_item` action `get`, no local copy), never a local file.
+- A map mode writes only its own skill's `references/<map>.html`. The legacy markdown files a project may hold (the skill's `legacy` list in `CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`) are read as input and are never deleted. Domain vocabulary and architecture come from the maps `project-discovery` generates (`bun run context:map business-domain-context` and `bun run context:map infra-context`), not from a `.context/` file. `test-plan` writes the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in the tracker (mechanics: `../agentic-qa-core/references/<provider>/test-management.md`; no local copy), never a local file.
 - When the user did not name a mode, ask. A generic "refresh the context" is not `refresh-all`.
 - `refresh-all` runs `data`, `e2e`, `api`, `test-plan` in that order, one at a time. Each reference's own validation and approval gate closes before the next one loads.
 - A missing artifact (or a placeholder map) is CREATE mode: write once the analysis completes. An existing artifact is UPDATE mode: generate a candidate (for a map, only its stale sections), show the diff summary and wait for explicit approval. Overwriting an existing artifact without that approval, or regenerating a whole generated map, loses work the maps' readers depend on.
@@ -505,7 +505,7 @@ Skills indexed: 30
 - You are the generator of those two maps, per `agentic-qa-core/references/business-context-maps.md` (anatomy §2, reading §3, CREATE/UPDATE §4, staleness §5). Map absent or placeholder: CREATE every section. Map generated: UPDATE only the stale sections (§5 staleness check), show a section-level diff and wait for approval. Never regenerate a whole generated map.
 - Read a project's old `.context/business/`, `.context/SRS/` and `.context/infrastructure/` markdown files (the `legacy` list of `business-domain-context` and `infra-context` in `CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`) as input when present. Cite them in `data-migrated-from` on the sections they seed, and leave them in place untouched.
 - Before drawing a figure, run the point-of-use check for capability `diagrams` (`agentic-qa-core/references/business-context-maps.md` §7). Figures are optional where a table says it better: the glossary is tables, the architecture overview usually earns a figure.
-- Describe what the system does, not what product wants it to do. Discovery is reverse-engineering; a to-be PRD or SRS is out of scope, so point the user at their own product workflow. Do not invent business entities, flows, requirements, or Azure DevOps field names and work item states: anything you cannot verify goes in the map's `discovery-gaps` section (or the `## Discovery Gaps` block of `project-config.md`). Fields and states come from `wit_work_item` action `get_type`, read live at the point of use.
+- Describe what the system does, not what product wants it to do. Discovery is reverse-engineering; a to-be PRD or SRS is out of scope, so point the user at their own product workflow. Do not invent business entities, flows, requirements, or tracker field names and work item states: anything you cannot verify goes in the map's `discovery-gaps` section (or the `## Discovery Gaps` block of `project-config.md`). Fields and states come from the live work item type, read at the point of use (mechanics: `../agentic-qa-core/references/<provider>/lifecycle.md` §2).
 - Lock the target repo path(s) before Phase 1 and stop on ambiguity. A repo that is not cloned locally cannot be discovered from a URL, so ask for the clone first.
 - Split sibling repos: run the Phase 1 sub-steps once per repo and merge into one `project-config.md`, never interleaved. Monorepo: Phase 1 once project-wide, Phases 2-3 per package.
 - Do not fill the `business-data-context`, `business-api-context` or `business-e2e-context` maps, and do not write personas, journeys, the feature catalog or the master test plan here. Those are `project-context` modes, which own their diff and overwrite approval. Exact API types are `bun run api:sync`.
@@ -540,16 +540,16 @@ Skills indexed: 30
 - Do not emit GO while any REGRESSION-class failure stands. Hard vetoes regardless of score: any `@critical` test failing, any HIGH/CRITICAL-severity regression, or a pass rate below 90%.
 - A borderline failure may be diagnosed with `diagnosing-bugs`, never fixed: no product-code instrumentation and no fix.
 - File only CONFIRMED product failures: the REGRESSION class, plus a NEW TEST failure once manually confirmed as a real defect. FLAKY, ENVIRONMENT and KNOWN ISSUE get no issue at all. Triage decides WHETHER to file; the defect-management doctrine decides the type and the fields.
-- Do not open a GitHub issue for a quality failure. File it in Azure DevOps, parented to the QA Defect Management process epic and linked to the source Story, never to a product or dev epic.
-- Write the RTR (Regression Test Results, a comment on the QA Master Test Plan Epic) BEFORE triggering CI, persist its comment id beside `RUN_ID`, and add the run's build link to it once the trigger returns; Phase 1 has its fields. One RTR per verdict. The STR comment is created or completed only when the run is the sprint close.
-- The Azure DevOps MCP cannot create Test Runs or record Test Results: never write "Test Run created" or "results recorded in the Test Plan". Results are comments (the RTR here, one structured comment per Test Case from `bun run test:sync`); the native Test Run comes from the CI pipeline's JUnit publishing and is only read back (`testplan_show_test_results_from_build_id`).
+- Do not open a GitHub issue for a quality failure. File it in the tracker, parented to the QA Defect Management process epic and linked to the source Story, never to a product or dev epic.
+- Write the RTR (Regression Test Results: the run record the provider realizes — a comment on the QA Master Test Plan Epic on Azure DevOps, a `Test Execution` issue on Jira; mechanics: `../agentic-qa-core/references/<provider>/test-management.md`) BEFORE triggering CI, persist its id beside `RUN_ID`, and add the run's build link to it once the trigger returns; Phase 1 has its fields. One RTR per verdict. The STR record is created or completed only when the run is the sprint close.
+- Results are comments or a native run, whichever the selected provider can carry, and a claim beyond that is a lie: on Azure DevOps the server creates no Test Run and records no Test Result, so never write "Test Run created" or "results recorded in the Test Plan" (results are comments: the RTR here, one structured comment per Test Case from `bun run test:sync`; the native run comes from the pipeline's JUnit publishing and is only read back). On Jira the modality decides: an Xray results import does write a run, `jira-native` keeps the `Test Status` field and no history (`../agentic-qa-core/references/jira/test-management.md` §5).
 - Do not import a regular regression run into the sprint STR. Smoke and sanity never write into a regression RTR unless asked explicitly.
 - Finalize the RTR (or the sprint-close STR) only AFTER the verdict is added to it, and leave the RTP suite untouched: a suite run never completes the plan it ran from.
 - Do not invent a sprint number. The RTR needs none (its scope-id is `{env}-{YYYY-MM-DD}` or a release tag); only the sprint-close STR takes `N`, from the user or the STP's own heading. Ask before creating anything at sprint altitude.
 - Download the artifacts even on a red build (evidence vanishes after the retention window), and keep smoke and regression results in separate pass-rates because their SLOs differ.
 - Inspect traces and screenshots with `/playwright-cli` (`[AUTOMATION_TOOL]`). It is the only browser path; no MCP backs it.
 
-**Read full SKILL.md when**: driving the CI commands, applying the GO/CAUTION/NO-GO scoring table, resolving a borderline classification, wiring the Azure DevOps artifacts, or writing the report.
+**Read full SKILL.md when**: driving the CI commands, applying the GO/CAUTION/NO-GO scoring table, resolving a borderline classification, wiring the tracker artifacts, or writing the report.
 
 > Source: `.agents/skills/regression-testing/SKILL.md` · phase: `unknown` · kind: `workflow` · stage owner · extraction strategy: A
 

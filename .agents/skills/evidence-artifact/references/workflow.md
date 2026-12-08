@@ -116,11 +116,13 @@ Order, so every link exists before the text that carries it is written:
    - QA comment: the footer link `Evidence → [evidence page](<url>)`. The comment carries the
      outcome and the page carries the proof.
    - Each TC's notes in the TMS: append a line `Evidence: <url>#<KEY>.<TC>` under the result
-     text, never replacing it. The deep link opens the viewer on that case. On Azure DevOps the TC's
-     result text lives in the structured result comment on the Test Case work item
-     (`wit_work_item_comment_write`, written by `bun run test:sync`): add the line as a new comment on
-     that work item, never an edit of the earlier one. The MCP cannot create Test Runs, so there is no
-     run-level evidence file to swap; a Test Run published by the CI pipeline is out of this tool's reach.
+     text, never replacing it. The deep link opens the viewer on that case. The TC's result text lives
+     in the structured result comment on the Test Case work item (written by `bun run test:sync`): add
+     the line as a new comment on that work item, never an edit of the earlier one. What that comment
+     is, and whether the provider can carry a run-level file at all, is the provider's own mechanic:
+     `../../agentic-qa-core/references/azure-devops/integration.md` §7 (a comment, no Test Run the MCP
+     can create) or `../../agentic-qa-core/references/jira/test-management.md` §5 (an Xray import that
+     does write a run, or the `Test Status` field with no run history).
    - Chat: the board's "Copy for Slack" adds the link; a hand-written message carries it too.
 7. Hand-off to the owner (chat, or the mailbox in worker mode): the URL(s), plus the line:
    "Published private: share it from the page's Share menu so the team can open the links."
@@ -163,13 +165,13 @@ inline; everything else is the link. An API/DB-only bug has no thumbnail: link o
    Deleting a tracker attachment cannot be undone, so `--replace` waits for that OK (a supervised
    worker asks its conductor; a routine with nobody leaves the earlier thumbnail and reports that
    `attach` stopped). An attachment of that name `attach` did not embed is left for the person.
-2. It uploads the PNG (`wit_work_item_attachment_upload`), links it to the bug
-   (`wit_work_item_attachment_link`) unless that copy is already there, and appends ONE image at the END
-   of the Description. The text above it is never
-   rewritten.
+2. It uploads the PNG and links it to the bug unless that copy is already there, then appends ONE image
+   at the END of the Description. The text above it is never
+   rewritten. The calls are the provider's: mechanics:
+   `../../agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 6.
 3. A Description the work item does not accept as a write falls back to a comment headed
-   `Evidence` holding the image (`wit_work_item_comment_write`); the output says so.
-4. It reads the bug back (`wit_work_item` action `get`): the attachment with the file's size, and the
+   `Evidence` holding the image; the output says so.
+4. It reads the bug back: the attachment with the file's size, and the
    image in the Description (or that comment). A mismatch exits 1 and names what is missing.
 
 `--dry-run` prints every call and sends nothing; its result lines say `DRY RUN: read-back not

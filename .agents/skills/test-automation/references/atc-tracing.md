@@ -1,6 +1,6 @@
 # ATC Tracing and TMS Sync
 
-How KATA captures ATC execution results, persists them across worker processes, aggregates them into a final report, and syncs the outcomes back to the TMS (Azure DevOps through its MCP server). Load when debugging why results do not appear, extending the reporter chain, wiring TMS sync in CI, or adding a new TMS provider.
+How KATA captures ATC execution results, persists them across worker processes, aggregates them into a final report, and syncs the outcomes back to the TMS (the tracker of the selected provider, through its own tool). Load when debugging why results do not appear, extending the reporter chain, wiring TMS sync in CI, or adding a new TMS provider.
 
 `@atc` / `@step` purpose, fixture selection and parameter masking are covered in `kata-architecture.md`. This file covers the plumbing: NDJSON schema, reporter lifecycle, manifest output and TMS sync payloads.
 
@@ -53,7 +53,7 @@ One line per ATC execution:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `testId` | `string` | The id passed to `@atc('...')`: the numeric Azure DevOps Test Case work item id, e.g. `12345`. Must match the Test Case id exactly (`^\d+$`). |
+| `testId` | `string` | The id passed to `@atc('...')`: the Test Case work item id, e.g. `12345` (a plain integer on Azure DevOps, and the shape the write-back validates: `^\d+$`). Must match the Test Case id exactly. |
 | `methodName` | `string` | Decorated method name, useful when multiple ATCs share a Test Case. |
 | `className` | `string` | Component class where the ATC lives (e.g. `AuthApi`). Disambiguates duplicates. |
 | `status` | `'PASS' \| 'FAIL' \| 'SKIP'` | Outcome of this invocation. |
@@ -230,44 +230,47 @@ AUTO_SYNC=true bun run test   # writes reports/atc_results.json on exit
 bun run test:sync             # reads it and writes the results back
 ```
 
-The suite workflows under `.github/workflows/` run the second line as a `Sync Results to TMS` step gated on `AUTO_SYNC == 'true'` and `TMS_PROVIDER == 'azure-devops'`, right after the test step, with the MCP server authenticated through `az login` (`AZURE_DEVOPS_AUTH=azcli`). `syncResults()` still honours the `AUTO_SYNC` gate, and in CI it exits non-zero when the report file is missing instead of returning silently.
+The suite workflows under `.github/workflows/` run the second line as a `Sync Results to TMS` step gated on `AUTO_SYNC == 'true'` and a selected `TMS_PROVIDER`; the shipped job is wired for `azure-devops`, right after the test step, with the MCP server authenticated through `az login` (`AZURE_DEVOPS_AUTH=azcli`). `syncResults()` still honours the `AUTO_SYNC` gate, and in CI it exits non-zero when the report file is missing instead of returning silently.
 
 **When to run `bun run test:sync`.** Run it only after a run against the environment the TC's precondition names (the RTR's or the case's Test Environment). The write-back records `PASSED` / `FAILED`, and a case is `PASSED` or `FAILED` only when observed in that environment (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §5.2). A Code-phase run, the local gate, a local stack or any other environment is evidence about the code, not a TMS result, so leave `AUTO_SYNC` off for it. The sync code does not check the environment; this rule is on whoever runs it. A routine or worker with no brief naming the environment skips the sync and reports.
 
 ### 8.2 Provider routing
 
-The Azure DevOps MCP has no tool to create Test Runs or record Test Results (the upstream feature requests were closed without one). The sync therefore writes results as comments on the Test Case work item, through the MCP, and nothing else:
+The rules live once, in `cli/lib/tracker/sync.ts`, and the write goes out through whichever `ResultsPort` the configuration resolves (`cli/lib/tracker/index.ts`). `bun run test:sync` honours `azure-devops`, `jira`, `xray` and `none`; any other value fails by name. What each provider records differs, and the honest claim differs with it (`../../agentic-qa-core/references/<provider>/test-management.md`):
 
 ```
 syncResults()
-├── provider = 'azure-devops' → syncToAzureDevOps()  (tests/utils/adoSync.ts)
+├── the provider comes from TMS_PROVIDER (never from this code)
+├── provider = 'azure-devops' → the structured comment  (entry point: tests/utils/adoSync.ts)
 │   ├── buildAdoResultEntries(report)   (pure: one entry per ATC, id = the @atc id)
 │   ├── spawn scripts/ado-mcp.ts over stdio (the launcher holds no auth logic)
-│   └── per entry: wit_work_item_comment_write {action: add, workItemId: <id>, format: Markdown,
-│        text: "## Test Result: PASSED | FAILED | NOT RUN ..."}
-│        optional evidence: wit_work_item_attachment_upload + wit_work_item_attachment_link
+│   └── per entry: one Markdown comment on the Test Case work item (shape: §8.4),
+│        optional evidence as an attachment
+│
+├── provider = 'jira' | 'xray' → cli/lib/tracker/jira-results.ts
+│   (an Xray results import into a Test Execution, or a test_status field write)
 │
 └── provider = 'none' → skip
 ```
 
-Native Azure DevOps Test Runs (the run history and Test Results tab) come from the CI pipeline's own JUnit publishing (`test-results/junit.xml`, always on), which this sync neither replaces nor feeds. `testplan_show_test_results_from_build_id` reads a build's results back, read only. A report says "result recorded as a comment on Test Case 12345", never "Test Run created".
+On Azure DevOps the server has no tool to create Test Runs or record Test Results (the upstream feature requests were closed without one), so a result there is a comment and nothing else: native Test Runs (the run history and Test Results tab) come from the CI pipeline's own JUnit publishing (`test-results/junit.xml`, always on), which this sync neither replaces nor feeds, and `testplan_show_test_results_from_build_id` reads a build's results back, read only. A Jira project under `jira-xray` does get a native run from the import; under `jira-native` the field write is all there is. A report says "result recorded on Test Case 12345" for what happened, never "Test Run created" where the provider cannot make one.
 
 ### 8.3 Environment variables
 
 ```env
 AUTO_SYNC=true
-TMS_PROVIDER=azure-devops   # 'azure-devops' | 'none'
+TMS_PROVIDER=azure-devops   # 'azure-devops' | 'jira' | 'xray' | 'none'
 AZURE_DEVOPS_ORG=my-org
 AZURE_DEVOPS_PROJECT=My Project
 AZURE_DEVOPS_AUTH=interactive   # 'azcli' in CI (az login); never a PAT
 AZURE_DEVOPS_TEST_PLAN_ID=       # optional
 ```
 
-None of these is a secret and there is no token variable: the MCP server owns authentication (an interactive browser sign-in locally, the `az login` session in CI). A 401 or 403 means the sign-in expired: sign in again (or re-run `az login`) and restart the session.
+The `AZURE_DEVOPS_*` lines above are the `azure-devops` provider's own settings; a Jira-side project sets its variables instead (`../../agentic-qa-core/references/jira/integration.md` §2). None of the Azure DevOps ones is a secret and there is no token variable: the MCP server owns authentication (an interactive browser sign-in locally, the `az login` session in CI). A 401 or 403 means the sign-in expired: sign in again (or re-run `az login`) and restart the session.
 
 ### 8.4 Comment body sent to the TMS
 
-For each ATC, the sync writes a structured comment on the Test Case shaped like (`agentic-qa-core/references/azure-devops/integration.md` §7):
+For each ATC, the Azure DevOps write is a structured comment on the Test Case shaped like (`../../agentic-qa-core/references/azure-devops/integration.md` §7):
 
 ```
 ## Test Result: PASSED | FAILED
@@ -283,12 +286,12 @@ The execution count is the total invocations; the other fields come from the **l
 ### 8.5 Test ID format
 
 ```
-12345      the Azure DevOps Test Case work item id
+12345      the Test Case work item id (a plain integer on Azure DevOps)
 ```
 
 Rules:
 
-- It is a plain integer (`^\d+$`) and matches the Test Case work item id exactly. Letters-and-dash keys are not Azure DevOps ids and are refused before anything is sent.
+- It is a plain integer (`^\d+$`) and matches the Test Case work item id exactly. Letters-and-dash keys are not ids this write-back accepts and are refused before anything is sent.
 - The Test Case exists before sync, because sync does not create work items (`/test-documentation` creates it, behind a signed ROI verdict).
 - The id is the only tracker identity test code carries; the work item type must be `Test Case`.
 
@@ -374,8 +377,8 @@ The manifest says what exists in code; `atc_results.json` says what ran in the l
 | ATC runs but nothing in terminal | Method not wrapped in `test.step()`, or reporter not in the chain | Verify `KataReporter` is listed in `playwright.config.ts` reporters; confirm `decorators.ts` imports `test` from `@playwright/test` |
 | Sensitive value visible in step title | Key not in `SENSITIVE_KEYS` | Add the key to `SENSITIVE_KEYS` in `tests/utils/decorators.ts` |
 | Sync reports "No ATC results to sync" | `atc_results.json` empty | Run tests first; check KataReporter ran `generateAtcReport()`; confirm reporter config |
-| Sync fails with 401 or 403 | The MCP server's sign-in expired or lacks access to the project | Sign in again (browser prompt, or `az login` in CI); check `AZURE_DEVOPS_ORG` / `AZURE_DEVOPS_PROJECT`; restart the session |
-| Sync fails with "Test Case not found" | The id is not a Test Case work item in the project, or it is mistyped | Check the id with `wit_work_item` action `get`; a missing Test goes to `/test-documentation` (signed ROI first, `../SKILL.md` §"TC source gate") and is not created here |
+| Sync fails with 401 or 403 | The MCP server's sign-in expired or lacks access to the project | Sign in again (browser prompt, or `az login` in CI); check the provider's project settings by name (`../../agentic-qa-core/references/azure-devops/integration.md` §2); restart the session |
+| Sync fails with "Test Case not found" | The id is not a Test Case work item in the project, or it is mistyped | Check the id with the TMS read of `[TMS_TOOL]`; a missing Test goes to `/test-documentation` (signed ROI first, `../SKILL.md` §"TC source gate") and is not created here |
 | Sync is slow | One MCP call per ATC | Move sync off the local loop and run it only in CI on `main` |
 ---
 

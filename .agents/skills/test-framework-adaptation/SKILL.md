@@ -10,6 +10,8 @@ metadata:
 
 # Test Framework Adaptation
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 This skill turns the example project the boilerplate ships into the user's project: identity, variables, auth, OpenAPI facades, the first entity, CI and MCP files. It has one mode, `adapt`. Forward `$ARGUMENTS` unchanged and load `references/adaptation-workflow.md`, which owns the whole idempotent Phase 0-9 workflow.
 
 ## Compact Rules

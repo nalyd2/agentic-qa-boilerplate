@@ -11,6 +11,8 @@ metadata:
 
 # Git Flow Master: Branches, Commits, Pushes, PRs and Conflicts
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 This skill is the single entry point for everything on the version-control layer: creating branches, writing commits, pushing safely, opening pull requests, resolving conflicts, and planning chained or stacked PRs when a change outgrows the review budget. It runs the operations; the `edd` doctrine skill (`.agents/skills/edd/SKILL.md`) decides when a change may land, so load it before the first push, PR or merge.
 
 It does not assume one branching model. The project may run on `main` only, on `main + staging`, on a multi-branch enterprise layout, or on a well-known flow (trunk-based, GitFlow, GitHub Flow, GitLab Flow). The skill detects which one is active and adapts every command to it. Detection is sticky: once resolved, the strategy is recorded in the `git_strategy:` block of `.agents/project.yaml`, so later invocations skip the question.
@@ -455,8 +457,8 @@ Walk the chained-PR decision tree inline (`references/branching-strategies.md` �
 
 ## Variables consumed
 
-- The issue key is the Azure DevOps work item id, a plain integer (e.g. `1123`); there is no project prefix.
-- `<WORKITEM_URL>`: `https://dev.azure.com/$AZURE_DEVOPS_ORG/$AZURE_DEVOPS_PROJECT/_workitems/edit/<ISSUE-KEY>`, the link for the Traceability section in PR bodies. Built from the non-secret env vars `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_PROJECT` (`.env.example`).
+- The issue key is the tracker's work item id: a plain integer on Azure DevOps (e.g. `1123`), with no project prefix; a `PROJ-123` key on Jira (`../agentic-qa-core/references/<provider>/integration.md` §4).
+- `<WORKITEM_URL>`: the browser link of the work item in the selected tracker, built from that provider's non-secret settings (`../agentic-qa-core/references/<provider>/integration.md` §2), for the Traceability section in PR bodies. On Azure DevOps it is `https://dev.azure.com/$AZURE_DEVOPS_ORG/$AZURE_DEVOPS_PROJECT/_workitems/edit/<ISSUE-KEY>`, from the non-secret env vars `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_PROJECT` (`.env.example`).
 - A project missing `.agents/project.yaml` or those env vars lacks both. Fall back to a generic `{prefix}/{slug}` and surface a one-line warning: clone the full boilerplate (the foundation files ship with the repo).
 
 ---
@@ -472,7 +474,7 @@ Walk the chained-PR decision tree inline (`references/branching-strategies.md` �
 | KATA-compliant automated test authoring                | `/test-automation`                                   |
 | Regression suite execution + GO/NO-GO                  | `/regression-testing`                                |
 | A promotion PR (integration → production) merged       | `/test-documentation post-promotion`: the `merged` pass for every TC at `pull_request` whose spec is on `origin/<production>` (`agentic-qa-core/references/discovery-driven-doctrine.md` §6) |
-| Azure DevOps operations triggered by a commit / PR | the Azure DevOps MCP (`mcp__azure-devops__wit_*`)    |
+| Tracker operations triggered by a commit / PR | the tracker's tool for the selected provider (`../agentic-qa-core/references/<provider>/integration.md`) |
 | First-time orientation                                 | `/agentic-qa-onboard`                                |
 
 ---

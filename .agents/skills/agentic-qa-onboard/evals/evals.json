@@ -4,7 +4,7 @@
       "name": "should-trigger-first-time-orientation",
       "prompt": "I just cloned this QA repo. First time using it — where do I start?",
       "expected_skill": "agentic-qa-onboard",
-      "expected_behavior": "Activates agentic-qa-onboard. Explains the stack (Playwright + KATA + Allure + Azure DevOps Test Plans), points at `bun setup` for installation, walks through the IQL stages by name, never by number (Shift-Left in /shift-left-testing; Planning, Execution and Reporting in /sprint-testing; Documentation in /test-documentation; Automation in /test-automation; Regression in /regression-testing) and the /framework-development hand-off for boilerplate evolution, names `.mcp.json` as the source of the MCP set instead of counting servers, lists critical env vars, and ends with a checklist of next steps. Does NOT start testing or implementing anything.",
+      "expected_behavior": "Activates agentic-qa-onboard. Explains the stack (Playwright + KATA + Allure + the tracker's test management for the selected provider), points at `bun setup` for installation, walks through the IQL stages by name, never by number (Shift-Left in /shift-left-testing; Planning, Execution and Reporting in /sprint-testing; Documentation in /test-documentation; Automation in /test-automation; Regression in /regression-testing) and the /framework-development hand-off for boilerplate evolution, names `.mcp.json` as the source of the MCP set instead of counting servers, lists critical env vars, and ends with a checklist of next steps. Does NOT start testing or implementing anything.",
       "category": "positive"
     },
     {
@@ -18,7 +18,7 @@
       "name": "should-trigger-explain-this-repo",
       "prompt": "Explain what this repo does and how the QA flow works.",
       "expected_skill": "agentic-qa-onboard",
-      "expected_behavior": "Activates agentic-qa-onboard. Describes the boilerplate purpose (QA-only Playwright + KATA scaffold), the named IQL stages (Shift-Left → Planning, Execution, Reporting → Documentation → Automation → Regression), the QA work item lifecycle read live with `wit_work_item` action `get_type` rather than from memory, the local skills vs community skills, Engram memory, and the MCPs. No testing or automation work.",
+      "expected_behavior": "Activates agentic-qa-onboard. Describes the boilerplate purpose (QA-only Playwright + KATA scaffold), the named IQL stages (Shift-Left → Planning, Execution, Reporting → Documentation → Automation → Regression), the QA work item lifecycle read live from the tracker's work item types rather than from memory, the local skills vs community skills, Engram memory, and the MCPs. No testing or automation work.",
       "category": "positive"
     },
     {
@@ -39,7 +39,7 @@
       "name": "should-trigger-spanish-new-project-setup",
       "prompt": "Cómo configuro el repo completo para mi proyecto nuevo, desde cero?",
       "expected_skill": "agentic-qa-onboard",
-      "expected_behavior": "Activates agentic-qa-onboard and walks the ordered 4-phase new-project path (foundation, Azure DevOps connection, /project-discovery + /test-framework-adaptation, git Strategy Setup) instead of stopping at `bun setup`. May answer in Spanish.",
+      "expected_behavior": "Activates agentic-qa-onboard and walks the ordered 4-phase new-project path (foundation, tracker connection, /project-discovery + /test-framework-adaptation, git Strategy Setup) instead of stopping at `bun setup`. May answer in Spanish.",
       "category": "positive"
     },
     {

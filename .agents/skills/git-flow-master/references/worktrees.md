@@ -137,7 +137,7 @@ Untracked files are half of it. Everything gitignored is missing too, and that h
 
 ```bash
 bun run worktree:provision          # in the new worktree: .env, deps, the skills alias, community skills, .auth/
-a live `wit_work_item` read through the `azure-devops` MCP             # rebuild the work item cache (reads Azure DevOps through the MCP, so run it after the above)
+a live read of the work items through the tracker's tool   # rebuild the work item cache (reads the tracker, so run it after the above)
 ```
 
 Worktrees the harness creates (Claude Code `--worktree`, subagent and desktop worktrees; Codex-managed worktrees in the Codex app) copy the gitignored inputs listed in the committed `.worktreeinclude` by themselves: `.env` and its local overrides, Claude Code's local settings, `.auth/` minus the retired plaintext MCP credential copies, the OpenAPI config and synced spec, local MCP overrides and the installer state. That is the same list `worktree:provision` copies. They do not get dependencies, the `.husky/_` hook shims or the skills alias, and without `.husky/_` every git hook is skipped and commits pass no gate. The Codex app runs `bun run worktree:provision` itself through the committed `.codex/environments/environment.toml`. In a Claude Code worktree, the prompt hook prints one `WORKTREE:` warning line until you run it. A worktree made with plain `git worktree add` or by an orchestration layer reads no `.worktreeinclude`, so `worktree:provision` is the whole story there (Orca runs it from the committed `orca.yaml`).

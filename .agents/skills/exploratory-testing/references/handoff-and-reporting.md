@@ -20,7 +20,7 @@ a worktree's ignored files die with the worktree, `../../agentic-qa-core/referen
   refinements.md           lessons proposed, never applied (skill-refinement-protocol.md)
 ```
 
-The `.session/` tree is gitignored. The round's durable outputs are what a person approved into Azure DevOps: the filed
+The `.session/` tree is gitignored. The round's durable outputs are what a person approved into the tracker: the filed
 bugs, the confirmed oracle answers on the coverage anchor, the module context section and the coverage Tech
 Stories.
 
@@ -210,7 +210,7 @@ The instrument follows the weight of the decision (`AGENTS.md` §2,
 - A single question goes through the question tool, or as a comment on the anchor coverable.
 
 Record each answer on the candidate (`oracle: confirmed` with who, where, when; or `not intended`) and,
-once an anchor exists, on the anchor's description, so `test-documentation` Gate 0 reads it from Azure DevOps on
+once an anchor exists, on the anchor's description, so `test-documentation` Gate 0 reads it from the tracker on
 any machine. A candidate nobody answered stays `oracle: observed` and is handed off unscored.
 
 The same deck carries the round's other decisions, each as its own item: every finding to file or discard,
@@ -258,7 +258,8 @@ an issue:
    ```
 
 4. The human confirmation gate (`reporting-templates.md` §1.12) holds: nothing is created before a person
-   approves the draft. After filing, read it back (`wit_work_item` action `get`, Critical Rule #16)
+   approves the draft. After filing, read it back through the tracker (Critical Rule #16; mechanics:
+   `../../agentic-qa-core/references/<provider>/integration.md` §6)
    and cross-link both ways: the new work item id in the finding file and in `session.md`.
 
 Once filed, the bug re-enters the normal pipeline, and a later `sprint-testing` retest picks it up like any

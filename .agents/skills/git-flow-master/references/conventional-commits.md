@@ -47,7 +47,7 @@ Description rules:
 
 ## Issue keys
 
-When the work is tied to a tracker (Azure DevOps, Linear, GitHub Issues), the key goes in the scope position:
+When the work is tied to the tracker, the key goes in the scope position:
 
 ```
 feat(1123): add bulk-assign action

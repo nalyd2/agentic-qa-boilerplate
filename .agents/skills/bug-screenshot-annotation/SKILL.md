@@ -9,6 +9,8 @@ metadata:
 
 # Bug Screenshot Annotation
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 Some defects are obvious to whoever found them and invisible in a raw screenshot: overlapping elements, a tick on the wrong date, a button a few pixels off. This skill marks the defect on an image you already have, the way a QA engineer would with Snagit or Markup, using HTML and CSS overlays captured by a local browser.
 
 It is a workflow skill (`metadata.kind: workflow`) with no dispatch of its own. It loads inside the subagent already running a testing stage, spawns no agents and owns no stage. The usual caller is `/sprint-testing` Execution, when a bug found during exploration is visual or positional (`../sprint-testing/references/exploration-patterns.md`, section "Bugs found during exploration").
@@ -76,7 +78,7 @@ Input is a raw screenshot already on disk, typically in the ticket's PBI `eviden
 
 8. Report the path, immediately and unprompted. State the final PNG's repo-relative path in chat the same turn it lands (`../agentic-qa-core/references/session-footer-contract.md` Part 1), and lead the "Bug annotations" group with it in the session-close list.
 
-9. Embed into the bug issue (optional, this repo's upgrade over manual attach). Azure DevOps takes the image as a work item attachment through the Azure DevOps MCP. Offer to publish the annotated PNG as an evidence attachment plus comment on the bug, and publish only after the human confirms: `wit_work_item_attachment_upload` (`fileName`, `content`), then `wit_work_item_attachment_link` (`workItemId` = the bug id, `attachmentUrl`, `comment` = "Annotated evidence — <one-line defect summary>"). Read the work item back (`wit_work_item` action `get`, `expand: relations`) to confirm the attachment is there.
+9. Embed into the bug issue (optional, this repo's upgrade over manual attach). The tracker takes the image as an attachment on the work item. Offer to publish the annotated PNG as an evidence attachment plus comment on the bug, and publish only after the human confirms. Read the work item back to confirm the attachment is there. The exact calls are the provider's: mechanics: `../agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 6 (upload, then link, then read back, and no attachment-delete tool) or `../agentic-qa-core/references/jira/publishing-gotchas.md` Gotcha 3 (the image is a media node behind an attachment).
 
    The image leads the bug's Evidence section, ahead of the raw capture. When the bug has an evidence page (the `evidence-artifact` skill), the image goes into the bug's pack as the reproduction's first defect image, so it leads the page and becomes the bug's one tracker thumbnail. The Stage 3 Evidence Handoff (`../sprint-testing/references/reporting-templates.md` §3.5) links that page, not image files.
 
@@ -86,7 +88,7 @@ Decisions follow `../agentic-qa-core/references/decision-protocol.md`. Two point
 
 | Point | Person present | Supervised worker | Routine with nobody |
 |---|---|---|---|
-| Step 9: confirm before publishing the PNG to Azure DevOps | Ask, then publish | The conductor or launcher holds the confirmation | The delegating brief is the approval when it covers publishing evidence to the bug. Without one, stop after step 8 and report the PNG path; no Azure DevOps write |
+| Step 9: confirm before publishing the PNG to the tracker | Ask, then publish | The conductor or launcher holds the confirmation | The delegating brief is the approval when it covers publishing evidence to the bug. Without one, stop after step 8 and report the PNG path; no tracker write |
 | A case local rendering cannot cover (photo of signage, anonymization) | Talk it through with the user | Report to the launcher and wait for its answer | Stop and report the case; send nothing to an external service |
 
 Steps 1 to 8 are reversible local work and need no approval.

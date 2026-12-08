@@ -35,6 +35,15 @@ Jira rich-text fields take ADF, a structured JSON document, and not Markdown. Th
 
 ---
 
+## Gotcha 3: an image is a media node, never a path
+
+- **Symptom**: `![](path/to.png)` published to a description renders as a broken image or as literal text.
+- **Cause**: Jira rich text is ADF. An image is a `mediaSingle > media` node holding the opaque media-services UUID of an ALREADY uploaded attachment, and the public attachments API does not return that UUID directly.
+- **Rule**: upload the file as an attachment first (the CLI does not cover upload: `POST /rest/api/3/issue/{key}/attachments`, `acli/references/gotchas.md`), then let `acli/scripts/jira-attach-media.ts` resolve the UUID and build the node. The recipe is `acli/references/adf-authoring-style.md`; never assemble the node by hand and never write a local path into a body.
+- A thumbnail or screenshot on a bug is an attachment (the `attachments` fallback of the Evidence field, `field-mapping.md` §5) plus a comment that names it when the body cannot carry the node.
+
+---
+
 ## Detection checklist
 
 Quick triage when a publish fails:

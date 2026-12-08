@@ -11,7 +11,7 @@ Every invocation picks exactly one mode, and there is no default. A first `$ARGU
 | Mode | Token | Input | Typical fan-out | Use when |
 |---|---|---|---|---|
 | **Critical-Flow-Targeted** | `flow` | one journey of the `business-e2e-context` map, or one flow of the Master Test Plan | 2-5 agents (one per module the flow touches) | a periodic deep-dive on the highest-risk flow (data integrity and security first) |
-| **Module-Targeted** | `module` | one module: a product Epic, its Azure DevOps area path, its section of the business maps | 1-3 agents (DB + API, + UI if the module has a UI surface) | "explore the orders module for bugs", or seeding `test-documentation` for one area |
+| **Module-Targeted** | `module` | one module: a product Epic, its product area (the tracker's area path or component), its section of the business maps | 1-3 agents (DB + API, + UI if the module has a UI surface) | "explore the orders module for bugs", or seeding `test-documentation` for one area |
 | **Whole-App Sweep** | `sweep` | none: a periodic health-check round over every module | one agent per major module, capped by `orchestration.max_workers` in `.agents/project.yaml` | between sprints, or as a scheduled round |
 
 A request that names a ticket key belongs to `sprint-testing`, which tests one ticket against its ACs. This skill is ticket-free on purpose.
@@ -26,7 +26,7 @@ Read the scope from these sources; do not invent it:
 |---|---|---|
 | The gap list of `project-context` mode `coverage` | the `gap-list.json` file in `<<PRIMARY_ROOT>>/.session/project-context/coverage/` (schema: `../../project-context/references/coverage.md` §"gap-list.json") | behaviour ids, their bucket, MTP risk, and the inverse view `tests[].covers` used for dedupe (§4) |
 | The business maps | `bun run context:map business-e2e-context`, then `business-api-context` and `business-data-context` per touched level (`--section <id>` for one section) | journeys, endpoints, entities, state machines, rule ids (`BR-NNN`, `FEAT-NNN`) |
-| The Master Test Plan | the `## Master Test Plan` section of the QA Master Test Plan Epic description (`wit_work_item` action `get`) | the risk level of each flow, which orders the queue (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §7) |
+| The Master Test Plan | the `## Master Test Plan` section of the QA Master Test Plan Epic description, read through the tracker (mechanics: `../../agentic-qa-core/references/<provider>/test-management.md` §2) | the risk level of each flow, which orders the queue (`../../agentic-qa-core/references/discovery-driven-doctrine.md` §7) |
 | The module's QA knowledge | the synced `module-context.md` of the module's Epic folder under `.context/PBI/epics/` | known fixtures, gotchas, trap instances, prior exploratory rounds |
 | Recent executions | the ATR of the module's recent coverables: the synced `acceptance-test-results.md` of each coverable, and the structured result comments `bun run test:sync` leaves on its Test Cases | what changed lately and is worth re-checking |
 
@@ -89,12 +89,13 @@ Exploration that ignores existing coverage hands documentation scenarios the rep
   --out-dir <session dir>`. Its `collect.json` `tests[]` holds the TMS test repository (key, title,
   components, the coverables each Test reaches, status, regression membership) next to
   the manifest. Keep the Tests whose area paths or coverables are in scope. The story sync is not a way
-  to list Tests: read them from the test plan (`testplan` actions `list_suites` / `list_cases`) or with a
-  `wit_query` WIQL over the `Test Case` work item type.
-- Their assertions: the Test Case's steps and expected results, read through `[TMS_TOOL]` (`wit_work_item`
-  action `get` on the Test Case id returns the steps field; `testplan` action `list_cases` lists a suite).
+  to list Tests: read them from the tracker's test plan through `[TMS_TOOL]` (mechanics:
+  `../../agentic-qa-core/references/azure-devops/test-management.md` §9 on an Azure DevOps project,
+  `../../agentic-qa-core/references/jira/integration.md` §4 on a Jira-side one).
+- Their assertions: the Test Case's steps and expected results, read through `[TMS_TOOL]`: the Test Case
+  read returns the steps field, the suite read lists its members.
 
-**TMS not read (fail-closed).** `collect` reads no TMS when no business map is generated, with `--tms none`, without an Azure DevOps organization or project, or when the MCP is unreachable; `collect.json` `sources.tms.reason` says which. Then the charter's `## Coverage view` line says `TMS not read: <reason>`, and no manual Test covers anything this round: a candidate that claims one is `NEW` with that reason, not `COVERED`. The same holds for any single Test whose assertions could not be read.
+**TMS not read (fail-closed).** `collect` reads no TMS when no business map is generated, with `--tms none`, without a configured tracker project, or when the tracker's tool is unreachable; `collect.json` `sources.tms.reason` says which. Then the charter's `## Coverage view` line says `TMS not read: <reason>`, and no manual Test covers anything this round: a candidate that claims one is `NEW` with that reason, not `COVERED`. The same holds for any single Test whose assertions could not be read.
 
 Each entry is `{ test, kind, behaviour, verdict, evidence }` with the same scale as the gap list: `exercises` when an assertion or expected result fails if the behaviour breaks, `weak` when the test runs through it without checking it. Every entry is `judged_by: agent`. A title match alone is not enough to claim coverage. Recommend `project-context coverage` once in the report so the next round starts from a recomputable list.
 
@@ -105,8 +106,7 @@ Each entry is `{ test, kind, behaviour, verdict, evidence }` with the same scale
 For the chosen mode, write a short plan (a few lines, recorded in the charter's `## Agents`):
 
 1. **Surfaces in scope**: from the flow's modules, the single module, or every major module.
-2. **Prior context per surface**: the module's `module-context.md` (refresh it first with
-   `wit_work_item` action `get` on the Epic: Azure DevOps is the source of truth, the local file a cache) and the
+2. **Prior context per surface**: the module's `module-context.md` (refresh it first from the Epic read through the tracker: the tracker is the source of truth, the local file a cache) and the
    recent ATRs of its coverables.
 3. **Agent assignment**: one Recon agent per surface (`recon-fanout.md` §6). A module with a UI surface
    gets a UI sub-task; a pure-backend concern may not need one.

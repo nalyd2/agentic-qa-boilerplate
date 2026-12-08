@@ -11,6 +11,8 @@ metadata:
 
 # Project Discovery: Onboarding Orchestrator
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 Turn an unknown codebase into a testable project. Four phases, always in order, each gated on the one before. The output is the domain map and the infra map inside their context skills, plus `.context/project-config.md`: the knowledge the rest of the skills (`shift-left-testing`, `sprint-testing`, `test-automation`, `test-documentation`, `regression-testing`) rely on.
 
 The discovery is conversational: you read the code, ask when something is ambiguous, and confirm before writing files. If you cannot verify a claim from the source, mark it as a Discovery Gap and move on.
@@ -26,7 +28,7 @@ The grounding methodology is IQL (Integrated Quality Lifecycle): QA is continuou
 - You are the generator of those two maps, per `agentic-qa-core/references/business-context-maps.md` (anatomy §2, reading §3, CREATE/UPDATE §4, staleness §5). Map absent or placeholder: CREATE every section. Map generated: UPDATE only the stale sections (§5 staleness check), show a section-level diff and wait for approval. Never regenerate a whole generated map.
 - Read a project's old `.context/business/`, `.context/SRS/` and `.context/infrastructure/` markdown files (the `legacy` list of `business-domain-context` and `infra-context` in `CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`) as input when present. Cite them in `data-migrated-from` on the sections they seed, and leave them in place untouched.
 - Before drawing a figure, run the point-of-use check for capability `diagrams` (`agentic-qa-core/references/business-context-maps.md` §7). Figures are optional where a table says it better: the glossary is tables, the architecture overview usually earns a figure.
-- Describe what the system does, not what product wants it to do. Discovery is reverse-engineering; a to-be PRD or SRS is out of scope, so point the user at their own product workflow. Do not invent business entities, flows, requirements, or Azure DevOps field names and work item states: anything you cannot verify goes in the map's `discovery-gaps` section (or the `## Discovery Gaps` block of `project-config.md`). Fields and states come from `wit_work_item` action `get_type`, read live at the point of use.
+- Describe what the system does, not what product wants it to do. Discovery is reverse-engineering; a to-be PRD or SRS is out of scope, so point the user at their own product workflow. Do not invent business entities, flows, requirements, or tracker field names and work item states: anything you cannot verify goes in the map's `discovery-gaps` section (or the `## Discovery Gaps` block of `project-config.md`). Fields and states come from the live work item type, read at the point of use (mechanics: `../agentic-qa-core/references/<provider>/lifecycle.md` §2).
 - Lock the target repo path(s) before Phase 1 and stop on ambiguity. A repo that is not cloned locally cannot be discovered from a URL, so ask for the clone first.
 - Split sibling repos: run the Phase 1 sub-steps once per repo and merge into one `project-config.md`, never interleaved. Monorepo: Phase 1 once project-wide, Phases 2-3 per package.
 - Do not fill the `business-data-context`, `business-api-context` or `business-e2e-context` maps, and do not write personas, journeys, the feature catalog or the master test plan here. Those are `project-context` modes, which own their diff and overwrite approval. Exact API types are `bun run api:sync`.
@@ -134,7 +136,7 @@ Phase 1: Constitution          -> Phase 2: Architecture        -> Phase 3: Infra
 (who/what/why)                    (architecture + NFRs)           (backend/frontend/envs/CI)      (backlog connection check)
         |                                 |                               |                               |
  .context/project-config.md       infra-context map:              infra-context map:              no file written
- AGENTS.md assessment block       overview, architecture,         backend, frontend,              Azure DevOps MCP probe
+ AGENTS.md assessment block       overview, architecture,         backend, frontend,              tracker connection probe
  business-domain-context map:     external-services, nfr-<slug>   environments, ci-cd
  overview, business-model,
  term-<slug>, enumerations
@@ -220,9 +222,9 @@ Read `references/phase-3-infrastructure.md` when running any Phase 3 sub-step. I
 **Goal**: prove the testing framework can reach the team's issue tracker, without duplicating content. Phase 4 writes no file.
 
 One sub-step:
-1. **Backlog connection check**: connect to Azure DevOps via `[ISSUE_TRACKER_TOOL]` (the Azure DevOps MCP, `mcp__azure-devops__*`), confirm `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_PROJECT` match a project `core_list_projects` returns, read one work item, and confirm the hierarchy with `wit_work_item` action `get_type` (Epic, User Story, Bug, Test Case). Do not write `.context/PBI/README.md` or the committed `templates/`: the access recipe lives in `.context/PBI/README.md` and `.agents/instructions/agent-local-context-pbi.md`.
+1. **Backlog connection check**: connect through `[ISSUE_TRACKER_TOOL]` for the provider the project selected, and run that provider's probe: `../agentic-qa-core/references/azure-devops/integration.md` §10 on an Azure DevOps project, `../agentic-qa-core/references/jira/integration.md` §8 on a Jira-side one. It confirms the host and the project, reads one work item, and reads the work item types live (Epic, User Story, Bug, Test Case). Do not write `.context/PBI/README.md` or the committed `templates/`: the access recipe lives in `.context/PBI/README.md` and `.agents/instructions/agent-local-context-pbi.md`.
 
-> Per-ticket PBI is not generated by this skill. `/sprint-testing` reads each work item through the MCP when it needs it, and keeps only hand-authored local notes under `.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-<slug>/` (Module = Epic, 1:1). Azure DevOps stays the source of truth; there is no local mirror.
+> Per-ticket PBI is not generated by this skill. `/sprint-testing` reads each work item through the tracker's tool when it needs it, and keeps only hand-authored local notes under `.context/PBI/epics/EPIC-<id>-<slug>/stories/STORY-<id>-<slug>/` (Module = Epic, 1:1). The tracker stays the source of truth; there is no local mirror.
 
 **Completion gate**: the MCP probe above passes, or a recorded discovery gap (in `project-config.md` `## Discovery Gaps`) when the team has no tracker access yet. `.context/PBI/README.md` and `.context/PBI/templates/` untouched.
 
@@ -259,7 +261,7 @@ Discovery complete. `/project-discovery` has populated:
 - `business-domain-context` map (business model + glossary): `bun run context:map business-domain-context`
 - `infra-context` map (architecture, NFRs, backend, frontend, environments, CI/CD): `bun run context:map infra-context`
 - .context/project-config.md
-- Backlog connection check: Azure DevOps MCP probe <green | discovery gap: why>
+- Backlog connection check: tracker probe <green | discovery gap: why>
 
 **Recommended next skill** (run in a clean session):
 
@@ -325,7 +327,7 @@ Base stack detection (`package.json` means Node, `pyproject.toml` Python, `go.mo
 - Credentials never live in discovery docs. Read them from `.env` (`LOCAL_USER_EMAIL`, `STAGING_USER_EMAIL`, etc.). If missing, ask the user to create `.env.example` or hand over secrets out-of-band, and do not paste them into markdown.
 - Every output carries a discovery-gaps record. If you could not verify something from the code (traffic volume, uptime targets), list it in the map's `discovery-gaps` section (or `project-config.md` `## Discovery Gaps`) instead of inventing a number. It tells future sessions what still needs human input.
 - Hard-to-reverse test decisions become ADRs, not buried prose. A test-runner, isolation, fixture or data, auth-in-tests or selector-contract decision that passes the three-gate test goes to `.context/ADR/ADR-NNNN-<slug>.md` (append-only) rather than staying only in the infra map's `architecture` section. See the ADR seeding note in Phase 2 and `agentic-qa-core/references/adr-doctrine.md`.
-- The backlog is not copied. Azure DevOps (or the team's other tracker) is the source of truth for tickets; `.context/PBI/` never holds the full backlog, and work items are read on demand through the MCP.
+- The backlog is not copied. The tracker (whichever provider the project selected) is the source of truth for tickets; `.context/PBI/` never holds the full backlog, and work items are read on demand through its tool.
 - Refresh only your own maps here. The domain and infra maps are refreshed by re-running their phase in UPDATE mode (stale sections only, approval first). The data, API and E2E maps go to `project-context`.
 - A business map requested on a fresh repo needs at least Phase 1 and Phase 3 complete before the handoff.
 - API requests get redirected: `bun run api:sync` for technical types, `project-context` mode `api` for the business angle.
@@ -376,12 +378,10 @@ LOCAL_USER_PASSWORD=
 STAGING_USER_EMAIL=
 STAGING_USER_PASSWORD=
 
-# Azure DevOps (non-secret; the MCP server owns sign-in, no token goes here)
-AZURE_DEVOPS_ORG=
-AZURE_DEVOPS_PROJECT=
-AZURE_DEVOPS_AUTH=interactive
-AZURE_DEVOPS_TEST_PLAN_ID=
-TMS_PROVIDER=azure-devops
+# Tracker (the selected provider's own non-secret settings; sign-in belongs to its tool)
+# Azure DevOps: AZURE_DEVOPS_ORG, AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_AUTH, AZURE_DEVOPS_TEST_PLAN_ID
+# Jira: the site URL in .agents/project.yaml + the account and token variables of agentic-qa-core/references/jira/integration.md §2
+TMS_PROVIDER=
 ```
 
 The content of each domain and infra map section lives in the phase references; the map anatomy lives in `agentic-qa-core/references/business-context-maps.md` §2; the business map structure lives in `project-context`.
@@ -401,7 +401,7 @@ The content of each domain and infra map section lives in the phase references; 
 - API endpoint sync: `bun run api:sync` for technical types, `project-context` mode `api` for the business narrative.
 - IQL methodology questions: `iql-context`, the methodology index. It cites the official site https://upexgalaxy.com/metodologia for the narrative and `agentic-qa-core/references/stage-gates.md` for the enforced per-stage contract. This skill carries no IQL reference of its own.
 - Code exploration (grep, read files): use the built-in tools. For browser-driven, UI-first exploration, load the `/playwright-cli` skill.
-- Issue-tracker operations (Phase 4): resolve `[ISSUE_TRACKER_TOOL]` via AGENTS.md Tool Resolution. For Azure DevOps (the default), the MCP covers both the tracker and the Test Plans (`agentic-qa-core/references/azure-devops/integration.md`).
+- Issue-tracker operations (Phase 4): resolve `[ISSUE_TRACKER_TOOL]` via AGENTS.md Tool Resolution. The selected provider's tool covers both the tracker and the TMS (`../agentic-qa-core/references/<provider>/integration.md`).
 - Database inspection: resolve `[DB_TOOL]`; read-only queries only during discovery.
 - Session contract (Phase 0 resume, plan.md and progress.md schemas, archive policy, Engram per-phase checkpoint): `../agentic-qa-core/references/session-management.md`. This skill produces `session/project-discovery/...` topic keys.
 
@@ -437,8 +437,8 @@ bun run context:map business-domain-context --list
 bun run context:map infra-context --list
 
 # Issue tracker (Phase 4): connection check, writes no file
-# Prerequisite: the Azure DevOps MCP is connected (sign-in is the server's own).
-[ISSUE_TRACKER_TOOL] core_list_projects
-[ISSUE_TRACKER_TOOL] wit_work_item {action: get, project: $AZURE_DEVOPS_PROJECT, id: <any work item id>}
-[ISSUE_TRACKER_TOOL] wit_work_item {action: get_type, project: $AZURE_DEVOPS_PROJECT, ...}   # Epic, User Story, Bug, Test Case
+# Prerequisite: the selected provider's tool is connected (sign-in is its own).
+# The exact calls are the provider's: agentic-qa-core/references/azure-devops/integration.md §10,
+# or agentic-qa-core/references/jira/integration.md §8.
+[ISSUE_TRACKER_TOOL] the provider's probe: project reachable, one work item read, its work item types read live
 ```

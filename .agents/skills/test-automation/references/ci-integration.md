@@ -157,7 +157,7 @@ Reporters run in order, and the first one can mutate timing metrics for the rest
 1. **`KataReporter`** (custom): colored terminal tree that prints step boundaries and reads the NDJSON written by `@atc` to show per-ATC status. It goes first so its step events are registered before Allure grabs them.
 2. **`html`**: Playwright's built-in HTML report in `playwright-report/`. `open: 'never'` stops it from auto-opening locally.
 3. **`json`**: machine-readable summary for tooling (`test-results/results.json`).
-4. **`junit`**: XML for CI tools (`test-results/junit.xml`), always on. It is the file the CI pipeline publishes as a native Azure DevOps Test Run (the MCP cannot create one), and it is never what `bun run test:sync` reads. The sync reads `reports/atc_results.json` and records one structured comment per ATC on its Test Case work item instead.
+4. **`junit`**: XML for CI tools (`test-results/junit.xml`), always on. On Azure DevOps it is the file the CI pipeline publishes as a native Test Run (the MCP cannot create one), and it is never what `bun run test:sync` reads. The sync reads `reports/atc_results.json` and records one structured result per ATC on its Test Case work item (`../agentic-qa-core/references/<provider>/test-management.md`).
 5. **`allure-playwright`**: writes to `config.reporting.allureResultsDir`. `bun run allure:generate` turns that directory into a static site.
 6. **`github`** (opt-in): annotates PRs with failure locations in GitHub Actions. Not recommended with matrix strategies, where errors multiply in the UI.
 
@@ -240,9 +240,9 @@ The config reads through `config/variables.ts`, the single source of truth, and 
 | `TMS_PROVIDER` | `tests/utils/adoSync.ts` | `azure-devops` / `none` |
 | `AZURE_DEVOPS_ORG` / `AZURE_DEVOPS_PROJECT` | `scripts/ado-mcp.ts` | The organization and project the MCP server connects to. Non-secret |
 | `AZURE_DEVOPS_AUTH` | `scripts/ado-mcp.ts` | `interactive` (local, default) or `azcli` (CI, after `az login`). Never a PAT |
-| `AZURE_DEVOPS_TEST_PLAN_ID` | `tests/utils/adoSync.ts` | Optional: the Test Plan id the sync scopes its Test Case lookups to |
+| `AZURE_DEVOPS_TEST_PLAN_ID` | `tests/utils/adoSync.ts` | On an `azure-devops` project: optional, the Test Plan id the sync scopes its Test Case lookups to |
 
-The Azure DevOps MCP cannot create Test Runs or record Test Results, so `bun run test:sync` writes one structured comment per ATC on the Test Case work item (`@atc('12345')` = its id); native Test Runs come from the CI pipeline's JUnit publishing (`regression-testing/references/ci-cd-integration.md` §4).
+The `AZURE_DEVOPS_*` rows above belong to the `azure-devops` provider; a Jira-side project sets its own variables (`../../agentic-qa-core/references/jira/integration.md` §2). What the write-back records depends on the provider (`bun run test:sync` dispatches through `cli/lib/tracker/sync.ts`, which honours `azure-devops`, `jira`, `xray` and `none`): on Azure DevOps the server cannot create Test Runs or record Test Results, so the sync writes one structured comment per ATC on the Test Case work item (`@atc('12345')` = its id) and native runs come from the CI pipeline's JUnit publishing (`regression-testing/references/ci-cd-integration.md` §4); on Jira it imports into an Xray `Test Execution` or writes the `Test Status` field.
 
 ### 5.1 Rules
 

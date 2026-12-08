@@ -4,7 +4,7 @@ Load this during Phase 1 (Plan) of the Plan, Code, Review pipeline. It says what
 
 SKILL.md §"Pick the planning scope first" decides which scope applies. This file assumes that is settled and documents what to produce.
 
-> **Two plans exist.** This playbook authors the **automation plan** (`automation-plan.md`): a hand-written file in the Epic's `test-specs/<scope>/` tree, committed to git, with no Azure DevOps counterpart. The Story's dev implementation plan is a different thing: it lives on the Story in Azure DevOps (a comment or description section), read as input with `wit_work_item` actions `get` / `list_comments` (`agentic-qa-core/references/azure-devops/integration.md` §5) and never hand-written here. The names differ so the two cannot be mixed up.
+> **Two plans exist.** This playbook authors the **automation plan** (`automation-plan.md`): a hand-written file in the Epic's `test-specs/<scope>/` tree, committed to git, with no tracker counterpart. The Story's dev implementation plan is a different thing: it lives on the Story in the tracker (a comment or description section), read as input through `[ISSUE_TRACKER_TOOL]` (`agentic-qa-core/references/<provider>/integration.md` §5) and never hand-written here. The names differ so the two cannot be mixed up.
 
 > **Path model.** All `test-specs/` artifacts live at the **Epic** level: `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/` (sibling of `stories/`). Module = Epic (1:1). `<scope>` = the ticket or regression slug, or the module slug.
 
@@ -20,8 +20,8 @@ A single subagent runs the Plan phase. The orchestrator does not read the KATA r
 Goal: Produce spec.md + automation-plan.md for scope <SCOPE> (module|ticket|ATC) <SCOPE_KEY>.
 Context docs:
   - kata-manifest.json (root): read it first. It is the registry of every existing Component and ATC, used for reuse detection and ID-collision avoidance before drafting anything.
-  - The Story in Azure DevOps (read-only input, read through the MCP: `wit_work_item` `get` with `expand: relations` for the description and `Microsoft.VSTS.Common.AcceptanceCriteria`, `list_comments` for the ATP and the dev implementation plan)
-  - The Master Test Plan (the `## Master Test Plan` section of the QA Master Test Plan Epic description, read with `wit_work_item` action `get`)
+  - The Story in the tracker (read-only input, read through `[ISSUE_TRACKER_TOOL]`: its description and acceptance-criteria field, plus the comment thread that holds the ATP and the dev implementation plan; the field names are the provider's, `agentic-qa-core/references/<provider>/field-mapping.md`)
+  - The Master Test Plan (the `## Master Test Plan` section of the QA Master Test Plan Epic description, read through the tracker: mechanics `agentic-qa-core/references/<provider>/test-management.md` §2)
   - `bun run context:map business-data-context` and `bun run context:map business-e2e-context` (per touched level; add `business-api-context` for API scope; `--section <id>` for one entity, journey or endpoint group)
   - .agents/skills/test-automation/references/kata-architecture.md
   - .agents/skills/test-automation/references/atc-tracing.md
@@ -32,7 +32,7 @@ Skills to load: (none; the orchestrator already loaded the planning skill)
 Exact instructions:
   1. Load kata-manifest.json first. Cross-check every candidate Component name against components.api[].name + components.ui[].name, and every candidate ATC ID against components.{api,ui}[].atcs[].id. A match is a reuse signal: plan no duplicate.
   2. Read remaining context docs to understand scope, business risks, and any coverage the manifest does not surface.
-  3. Draft spec.md with: scope summary, the TMS-ID table of TCs in scope, and the Automation Plan (order, shared fixtures, blockers). Do not restate TC bodies: they live in Azure DevOps on the Test Case work items.
+  3. Draft spec.md with: scope summary, the TMS-ID table of TCs in scope, and the Automation Plan (order, shared fixtures, blockers). Do not restate TC bodies: they live in the tracker on the Test Case work items.
   4. Draft automation-plan.md with: target file paths, fixture selection (api / ui / test), reused-vs-new components (cite manifest entries), dependency order, estimated complexity per ATC.
   5. Write both files to .context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope-slug>/.
 Report format:
@@ -53,7 +53,7 @@ The orchestrator reads the JSON report, surfaces any open_questions, and dispatc
 
 Every scope produces at least `spec.md`. Ticket and regression scopes add `automation-plan.md`, and complex ATCs add per-ATC specs under `atc/`. All live at the Epic level under `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/`.
 
-`test-specs/` is the one `[COMMIT]` island inside an otherwise gitignored local context tree (`.agents/instructions/agent-local-context-pbi.md`). These files describe the **test code**, so they land in the same commit as the code they produce; otherwise a reviewer cannot compare plan with implementation. The same line decides what belongs here: a Test Case work item in Azure DevOps holds the test case, and an `atc/*.md` holds how to implement it in KATA. Same ID, two documents, two owners.
+`test-specs/` is the one `[COMMIT]` island inside an otherwise gitignored local context tree (`.agents/instructions/agent-local-context-pbi.md`). These files describe the **test code**, so they land in the same commit as the code they produce; otherwise a reviewer cannot compare plan with implementation. The same line decides what belongs here: a Test Case work item in the tracker holds the test case, and an `atc/*.md` holds how to implement it in KATA. Same ID, two documents, two owners.
 
 | Document | Scope that produces it | Location |
 |----------|-----------------------|----------|
@@ -68,7 +68,7 @@ Canonical folder naming:
 - `{PREFIX}`, 2–3 letter module abbreviation (`OD`, `UM`, `AUTH`). Used for the filesystem only, never for TC IDs.
 - `T{NN}`, zero-padded ticket slot (`T01`, `T02`, …).
 - `{name}`, ≤5-word kebab-case title.
-- `{TICKET-ID}`, the Azure DevOps Test Case work item id (e.g., `12345`). TC IDs in spec content are always TMS-generated; local IDs are never invented.
+- `{TICKET-ID}`, the Test Case work item id of the tracker (a plain integer on Azure DevOps, e.g. `12345`). TC IDs in spec content are always TMS-generated; local IDs are never invented.
 
 ---
 
@@ -102,7 +102,7 @@ Scope targets: 3–7 TCs per ticket. A ticket with 10+ TCs is too broad, so spli
 
 Inputs:
 
-- Work item id in Azure DevOps (e.g., `12345`).
+- The Test Case work item id in the tracker (e.g., `12345`).
 - Test type, `integration` or `e2e` (ask if not obvious).
 - Existing module context, if the ticket belongs to a module with prior `test-specs/`.
 
@@ -142,11 +142,11 @@ A Micro plan is the smallest unit of work. It is often just `spec.md` + `atc/*.m
 
 TCs in `spec.md` reference TMS-generated IDs, and every one has passed the TC source gate (SKILL.md §"TC source gate"). Before writing TCs:
 
-> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/azure-devops/integration.md`); a missing server is the point-of-use stop of Critical Rule #10.
+> **Prerequisite**: the selected provider's tool is connected (`agentic-qa-core/references/<provider>/integration.md`); a missing tool is the point-of-use stop of Critical Rule #10.
 
-1. Query the TMS for tests already linked to the ticket (`[TMS_TOOL]` `testplan` action `list_cases` on the Story's `ATS:` suite, or `[ISSUE_TRACKER_TOOL]` `wit_query` action `wiql` over the `tests` / `tested by` links).
+1. Query the TMS for tests already linked to the ticket (`[TMS_TOOL]`: the Story's `ATS:` suite, or the coverage links; mechanics `agentic-qa-core/references/<provider>/test-management.md`).
 2. **Every TC exists with a signed `Candidate` verdict**: consume them as the base for `spec.md` and do not duplicate.
-3. **TCs are missing, unsigned, or not `Candidate`**: stop. Route the scope (Story id, coverage Tech Story id, or gap ids) to `/test-documentation`, which runs Analyze, Prioritize (ROI) and Document and collects the person's signature. This skill does not create a Test (`testplan_test_case_write` is not one of its calls) and does not score one.
+3. **TCs are missing, unsigned, or not `Candidate`**: stop. Route the scope (Story id, coverage Tech Story id, or gap ids) to `/test-documentation`, which runs Analyze, Prioritize (ROI) and Document and collects the person's signature. This skill does not create a Test (creating a TMS artefact is not one of its calls) and does not score one.
 4. **Partial**: the person decides whether to route the rest and wait, or to narrow the work package to the signed TCs now. The gap is never filled here. In a supervised worker the launcher holds this decision; in a routine, narrow to the signed TCs, list the rest as routed, and report.
 
 > A Test that enters the regression repository without a signed ROI verdict is the back door this rule closes: it skips the >50% Candidate/Manual alarm and the person's signature (`../../agentic-qa-core/references/stage-gates.md` §Automation).
@@ -159,9 +159,9 @@ Local `{PREFIX}-T{NN}` naming is filesystem scaffolding. All TC headings inside 
 
 The spec is the **automation batch plan**: which TCs this scope automates, in what order, and what they share. It does NOT restate the test cases.
 
-> **Why it carries no Gherkin.** The TC body (preconditions, action, expected output, Gherkin) lives in the Azure DevOps Test Case work item. A copy here puts the same text on disk twice, and the copy nobody re-read is the one people read. Reference the TMS ID; the body is one `wit_work_item` `get` away.
+> **Why it carries no Gherkin.** The TC body (preconditions, action, expected output, Gherkin) lives in the tracker's Test Case work item. A copy here puts the same text on disk twice, and the copy nobody re-read is the one people read. Reference the TMS ID; the body is one `[TMS_TOOL]` read away.
 
-> **Reference TCs by work item id, not by path.** Folder slugs come from work item titles, so a Story retitled in Azure DevOps renames its folder and breaks every hardcoded link, relative or aliased. The id is the only stable identifier.
+> **Reference TCs by work item id, not by path.** Folder slugs come from work item titles, so a Story retitled in the tracker renames its folder and breaks every hardcoded link, relative or aliased. The id is the only stable identifier.
 
 ```markdown
 # {PREFIX}-T{NN}: {Title}
@@ -180,8 +180,8 @@ The spec is the **automation batch plan**: which TCs this scope automates, in wh
 
 ## Test Cases
 
-> Bodies live in Azure DevOps on the Test Case work items; read them with
-> `wit_work_item` action `get` (or `get_batch` for the whole table).
+> Bodies live in the tracker on the Test Case work items; read them through
+> `[TMS_TOOL]` (one read, or a batch read for the whole table).
 
 | TMS ID | Title | Type | Priority |
 |--------|-------|------|----------|
@@ -197,7 +197,7 @@ the rest reuse"}
 **Blocked by**: {missing mock, unavailable env, unbuilt helper — or "Nothing"}
 
 **Preconditions for the whole scope**: {entities, states, accounts required before
-any of these run — distinct from a single TC's own preconditions, which live in Azure DevOps}
+any of these run — distinct from a single TC's own preconditions, which live in the tracker}
 
 ## Merged TCs (if any)
 | Removed ID | Merged Into | Reason |
@@ -213,7 +213,7 @@ any of these run — distinct from a single TC's own preconditions, which live i
 Rules for `spec.md`:
 
 - Every row in the Test Cases table carries a **TMS-generated ID** with a signed `Candidate` verdict. A local-only ID means the TC was never documented: route it to `/test-documentation` (§3) and do not create it here.
-- Leave out the Gherkin, the steps and the expected output. Explaining what a TC verifies belongs in the Azure DevOps work item.
+- Leave out the Gherkin, the steps and the expected output. Explaining what a TC verifies belongs in the tracker's work item.
 - Flag multi-step flows (2+ actions with intermediate verifications) as multi-ATC tests, not a single TC.
 - Priority levels: P0 (release-blocker), P1 (high value), P2 (edge cases).
 - The Automation Plan section is the part only this file can hold: order, shared fixtures and blockers belong to the batch, not to any one test case.
@@ -241,7 +241,7 @@ Write it for a reader with zero context: calculation formulas spelled out, stake
 
 ## 6. `automation-plan.md` structure
 
-The automation plan is the technical contract: what code to write, which components already exist, which ATCs to reuse or create, and the implementation order. It is hand-written in `test-specs/`, separate from the dev implementation plan on the Story in Azure DevOps.
+The automation plan is the technical contract: what code to write, which components already exist, which ATCs to reuse or create, and the implementation order. It is hand-written in `test-specs/`, separate from the dev implementation plan on the Story in the tracker.
 
 ```markdown
 # Test Automation Plan: {TICKET-ID}
@@ -520,7 +520,7 @@ Who approves depends on the session (canon: `agentic-qa-core/references/decision
 
 ### Ticket-driven
 
-- [ ] Story read through the MCP (`wit_work_item` `get` with `expand: relations`, plus `list_comments`): ACs, dev implementation plan and ATP read from the work item itself, not from a local copy.
+- [ ] Story read through the tracker (the item itself plus its comment thread): ACs, dev implementation plan and ATP read from the work item itself, not from a local copy.
 - [ ] TMS queried; every TC in scope passed the TC source gate (missing or unsigned ones routed to `/test-documentation`, never created here).
 - [ ] `spec.md` written with 1–7 TCs.
 - [ ] `automation-plan.md` §3 ATC Registry populated against `kata:manifest` output.
@@ -570,16 +570,16 @@ Named phase-transition checkpoints. Each blocks progression until its criteria a
 
 If G2 fails because a test uncovers a real product bug (not flaky, not a coding error), run this sub-protocol before using the soft override:
 
-> **Prerequisite**: the Azure DevOps MCP is connected (`agentic-qa-core/references/azure-devops/integration.md`).
+> **Prerequisite**: the selected provider's tool is connected (`agentic-qa-core/references/<provider>/integration.md`).
 
-1. **Search the issue tracker** for an existing bug that matches the observed vs expected behaviour (`[ISSUE_TRACKER_TOOL]` `wit_query` action `wiql` over `Bug` work items).
+1. **Search the issue tracker** for an existing bug that matches the observed vs expected behaviour (`[ISSUE_TRACKER_TOOL]`, a query over the Bug work item type).
 2. **If the bug is already reported**:
    - Add a test annotation tying the failure to the bug key, e.g. `test.fail('Blocked by {BUG-KEY}')` or a `@blocked:{BUG-KEY}` tag.
    - Keep the test in the suite during automation runs; the failure is informative, so it is not skipped silently.
    - The `@blocked:{BUG-KEY}` tag lets `/regression-testing` filter the test out of GO/NO-GO decisions until the bug is fixed.
 3. **If the bug is not reported**:
-   - Present the observed vs expected diff and wait for explicit confirmation that it is a real defect. A supervised worker sends it to its launcher. A routine with nobody records the failure in `PROGRESS.md`, files nothing (an Azure DevOps write is outward) and reports.
-   - Classify it first: Bug, Defect or Improvement by the feature's lifecycle stage, not by where the failing test ran (feature live above Staging is a Bug; still pre-release is a Defect; an under-specified or absent AC surfaced by a test-beyond-AC is an Improvement), per `agentic-qa-core/references/defect-management-doctrine.md` (Part 1). Also identify the affected product component. This is the Azure DevOps classification, independent of the `@atc(...)` Allure severity, which is reporting metadata and not the work item's `Microsoft.VSTS.Common.Severity` field.
+   - Present the observed vs expected diff and wait for explicit confirmation that it is a real defect. A supervised worker sends it to its launcher. A routine with nobody records the failure in `PROGRESS.md`, files nothing (a tracker write is outward) and reports.
+   - Classify it first: Bug, Defect or Improvement by the feature's lifecycle stage, not by where the failing test ran (feature live above Staging is a Bug; still pre-release is a Defect; an under-specified or absent AC surfaced by a test-beyond-AC is an Improvement), per `agentic-qa-core/references/defect-management-doctrine.md` (Part 1). Also identify the affected product component. This is the tracker's classification, independent of the `@atc(...)` Allure severity, which is reporting metadata and not the work item's severity field (`agentic-qa-core/references/<provider>/field-mapping.md`).
    - On approval, delegate report creation to `/sprint-testing` (Stage 3 Reporting; see `sprint-testing/references/reporting-templates.md` §1), passing the classification and affected component in the handoff so it files the correct issue type. `/sprint-testing` does the filing (QA Assignee, components, QA process epic).
    - Once the work item id is issued, apply step 2 above.
 4. **Document in `PROGRESS.md`**: record each blocked test and bug id in the Session Log and the Blocked tests table (§13.2), so the next session does not re-investigate the same failure.

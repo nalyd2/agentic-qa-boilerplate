@@ -74,7 +74,7 @@ Two workers on one module collide in exactly the files with the least merge tole
 
 This skill writes code, so each worker gets its own worktree. Two sessions in one checkout contend on the single git index even when their files are disjoint, and the loser sees `index.lock` or a partially staged commit.
 
-- The conductor creates the worktree and provisions it before launching the worker: a fresh worktree has the tracked files of its base and nothing else. `bun run worktree:provision` covers the gap (`.env`, dependencies, the harness skill alias, community skills, `.auth/`); the local work item context is rebuilt separately with a live `wit_work_item` read through the `azure-devops` MCP. Full gap table: `agentic-qa-core/references/fleet-provisioning.md`.
+- The conductor creates the worktree and provisions it before launching the worker: a fresh worktree has the tracked files of its base and nothing else. `bun run worktree:provision` covers the gap (`.env`, dependencies, the harness skill alias, community skills, `.auth/`); the local work item context is rebuilt separately by reading the items through the tracker's tool for the selected provider. Full gap table: `agentic-qa-core/references/fleet-provisioning.md`.
 - Check the new worktree's HEAD against the remote base before handing it over. A worktree cut from a stale local ref is born behind, and the worker's first push becomes a surprise merge.
 - `.session/` is not in a worktree. Briefs, the roster and the launch file live in the primary checkout and are cited to the worker by absolute path.
 - Creating, provisioning, launching and delivering the brief are one operation. A launched worker with no brief idles, and idle looks identical to working.

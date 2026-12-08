@@ -9,6 +9,8 @@ metadata:
 
 # Evidence Artifact
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 While a testing session tests, it records what it proved in a JSON **evidence pack**. One command
 renders the pack into a self-contained HTML page, and the Artifact tool publishes that page. The link
 then goes to every place a reader looks, so a developer or PM can open one page and see the verdict,
@@ -41,7 +43,7 @@ stage owner: it loads inside the session or subagent already running a testing s
 - Publish with the Artifact tool. When the pack already has `artifact.url`, run `Artifact action: "read"` on it first and publish with that `url`; omitting `url` mints a second page and orphans every link.
 - Record the URL with `bun run evidence record --pack <pack> --url <url>` and on the board (`bun run board evidence-artifact <KEY> <url> [--bug <BUG>] --by worker`), add it to the issue with `bun run evidence link --pack <pack>`, then link it from the ATR, the bug description, the QA comment footer and each TC's notes.
 - Embed a bug's ONE thumbnail with `bun run evidence attach --pack <bug pack>` (`--dry-run` first prints every call), after the bug page link is in its Description. Write "(image embedded below)" and pass `bun run board bug ... --evidence-embedded` only once a live run printed `read-back OK`; a dry run never does.
-- `bun run evidence attach --replace` is accepted but removes nothing: the Azure DevOps MCP exposes no attachment-delete tool, so `attach` refuses on its own when an earlier thumbnail (same name, other bytes) is there. Publishing a corrected thumbnail with a new name is the only route; say so instead of promising a delete.
+- `bun run evidence attach --replace` is accepted but removes nothing: no tracker tool exposes an attachment delete, so `attach` refuses on its own when an earlier thumbnail (same name, other bytes) is there. Publishing a corrected thumbnail with a new name is the only route; say so instead of promising a delete (mechanics: `../agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 6, `../agentic-qa-core/references/jira/publishing-gotchas.md` Gotcha 3).
 - On a retest, keep every earlier case and item with its `round`, set `currentRound` and `rounds[]`, append the retest case, and republish to the SAME URL. A bug retest never passes on a DEFERRED case.
 - Report the URLs as published private for the owner to share. When the Artifact tool is unavailable, report the pack path instead and the conductor publishes.
 - Send evidence to no external image service, whatever the chat authorises (`references/privacy.md`).
@@ -71,7 +73,7 @@ bun run evidence build --pack <PBI>/evidence/evidence-pack-<BUG>.json \
   --thumb <PBI>/evidence/evidence-artifact/<BUG>/<BUG>-thumbnail.png       # the bug's tracker image
 bun run evidence extract --page <saved page.html> --out <pack.json>         # recover a pack from a published page
 bun run evidence record --pack <pack.json> --url <url>                      # store the published URL
-bun run evidence link --pack <pack.json>                                     # page -> link on the work item (Azure DevOps)
+bun run evidence link --pack <pack.json>                                     # page -> link on the work item (the tracker)
 bun run evidence attach --pack <bug pack.json>     # thumbnail -> end of the bug's Description, read back
 bun run evidence demo                                                       # synthetic story, bug and review pages
 ```
@@ -90,7 +92,7 @@ the bug's own pack (`--bug-pack <BUG>=<pack.json>` when it is neither beside the
 bug's PBI folder).
 
 `attach` and `link` are the only commands that reach the tracker (the tracker comes from
-`board.source`; `--source` overrides; on Azure DevOps both go through the Azure DevOps MCP). They read back every write before they
+`board.source`; `--source` overrides; every write goes through that provider's own tool). They read back every write before they
 say done. `--dry-run` prints the calls and sends nothing. With no tracker (`none`) they write nothing
 and say where the thumbnail and the link live.
 

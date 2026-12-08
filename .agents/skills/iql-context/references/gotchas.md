@@ -25,4 +25,4 @@
 
 | # | Gotcha | Symptom | Fix | Measured | Verified against |
 |---|---|---|---|---|---|
-| G8 | Subtask state names. The site says ACTIVE → Close; `.agents/instructions/agent-skills-and-mcps.md` said In Progress → Done | a state written by the prose name is not in the process template | no longer true since 2026-10-05: the shift-left row cites the live states read with `get_type` | 2026-09-24 | `wit_work_item` action `get_type` on the Task type |
+| G8 | Subtask state names. The site says ACTIVE → Close; `.agents/instructions/agent-skills-and-mcps.md` said In Progress → Done | a state written by the prose name is not in the process template | no longer true since 2026-10-05: the shift-left row cites the live states read from the work item type | 2026-09-24 | the Task work item type read live (mechanics: `../../agentic-qa-core/references/<provider>/lifecycle.md` §2) |

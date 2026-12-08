@@ -110,7 +110,7 @@ These improve adaptation accuracy a lot, and the commands that produce them are 
 
 - [ ] the `business-e2e-context` map: journeys + feature catalog (`project-context` mode `e2e`)
 - [ ] the `business-api-context` map (`project-context` mode `api`)
-- [ ] Master Test Plan: the `## Master Test Plan` section of the QA Master Test Plan Epic description reads back with `wit_work_item` action `get` (`project-context` mode `test-plan` writes it to the MTP Epic)
+- [ ] Master Test Plan: the `## Master Test Plan` section of the QA Master Test Plan Epic description reads back through the tracker (`project-context` mode `test-plan` writes it to the MTP Epic; mechanics: `../../agentic-qa-core/references/<provider>/test-management.md`)
 
 If any is missing or a placeholder, say so before continuing:
 
@@ -150,7 +150,7 @@ config/variables.ts · config/validateTestEnv.ts · playwright.config.ts
 .github/workflows/*.yml · kata-manifest.json
 ```
 
-> `AuthApi.ts` and `LoginPage.ts` are kept but still carry placeholder decorators: the shipped example ids (read them from `kata-manifest.json`), which Phase 5 rewrites to the real Azure DevOps Test Case work item ids. Every id is distinct on purpose: `kata:manifest:check` fails on a duplicate, because an id is the key the TMS and the teardown coverage report both group by. The boilerplate also ships instructional `12345` examples inside comments and JSDoc (the JSDoc example in `AuthApi.ts`, `tests/utils/decorators.ts`). Those are documentation; leave them.
+> `AuthApi.ts` and `LoginPage.ts` are kept but still carry placeholder decorators: the shipped example ids (read them from `kata-manifest.json`), which Phase 5 rewrites to the real Test Case work item ids of the tracker. Every id is distinct on purpose: `kata:manifest:check` fails on a duplicate, because an id is the key the TMS and the teardown coverage report both group by. The boilerplate also ships instructional `12345` examples inside comments and JSDoc (the JSDoc example in `AuthApi.ts`, `tests/utils/decorators.ts`). Those are documentation; leave them.
 
 ### 1.4 Decide auth strategy (decision tree)
 
@@ -205,7 +205,7 @@ Ask only what the context cannot reveal, as short specific questions in one batc
 - Test users + roles in staging (admin / member / guest) and credentials for the primary role.
 
 **Identity + environments**
-- `.agents/project.yaml`: `project_name`, `project_key` (the Azure DevOps project name), `webapp_domain`, backend/frontend stacks + repo paths, `db_type`, `issue_tracker` (`azure-devops`).
+- `.agents/project.yaml`: `project_name`, `project_key` (the tracker's project name), `webapp_domain`, backend/frontend stacks + repo paths, `db_type`, and the tracker selection (`issue_tracker` and `TMS_PROVIDER`).
 - Environment list (local / staging / production / qa / uat?) and per env the real `web_url` + `api_url`. These must match `config/variables.ts` `envDataMap` exactly (Phase 3 drift note).
 
 **OpenAPI + entity**
@@ -219,7 +219,7 @@ Ask only what the context cannot reveal, as short specific questions in one batc
 - Which of Claude Code, OpenCode, Codex and Pi will this project use (`harnesses:` in `.agents/project.yaml`)? Every MCP edit preserves semantic parity across `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` for the harnesses in use, in each harness's native environment syntax. Missing values stay a hard stop under `AGENTS.md` Rule #10.
 
 **CI + reporting + docs**
-- TMS provider + `AUTO_SYNC`: `azure-devops` / `none`, the Azure DevOps organization and project (`AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`), and which GitHub Variables you can set (these live outside the repo).
+- TMS provider + `AUTO_SYNC`: the selection in `.agents/project.yaml`, the selected provider's own settings (mechanics: `../../agentic-qa-core/references/<provider>/integration.md` §2), and which GitHub Variables you can set (these live outside the repo).
 - Allure report name (`allurerc.mjs`, shipped as `Agentic QA Boilerplate`).
 - Is the `gh-pages` branch created and GitHub Pages enabled? (Workflows publish to `{owner}.github.io/{repo}/{env}/{type}/`, which is external repo config.) If not enabled and the user wants browsable reports, run the maneuver in `.agents/skills/regression-testing/references/github-pages-setup.md` (enable via `gh api`, first-build gotcha, history-squash job) during Phase 7.
 - Scrub the example identity (`upexgalaxy` / `dojo`) from the project-owned docs in Phase 9.3 of this run, or leave it for a separate pass?
@@ -230,13 +230,13 @@ Fold the answers into plan sections 2, 6 and 9. Unanswered items go to Discovery
 
 ## Phase 2: Write the plan (no writes to code)
 
-Write `.context/reports/test-framework-adaptation-plan.md`. It is a skill-owned report path; `.context/PBI/` is the read-only Azure DevOps sync cache and does not hold it. Sections:
+Write `.context/reports/test-framework-adaptation-plan.md`. It is a skill-owned report path; `.context/PBI/` is the read-only tracker sync cache and does not hold it. Sections:
 
 1. **Project Summary**: stack, auth system, main entities, OpenAPI source, environments.
 2. **Auth Strategy**: branch from §1.4, endpoints, token shape, the refresh rule (per-run mint vs staleness check), success indicator.
 3. **OpenAPI Strategy**: source, sync command, facades to create (one row per domain), MCP `openapi` enable/disable decision.
 4. **Identity + Variables**: `project.yaml` fields to fill (all env leaves), `.env` keys, `config/variables.ts` `envDataMap` + auth endpoints, env-enum reconciliation (the 5 sources in §3.4).
-5. **Components to Create / Modify**: API table, UI table, Steps (if any), files deleted (Example*, module-example, example.json), ATC-id rewrite (example ids → real Azure DevOps Test Case ids).
+5. **Components to Create / Modify**: API table, UI table, Steps (if any), files deleted (Example*, module-example, example.json), ATC-id rewrite (example ids → the real Test Case ids of the tracker).
 6. **Env Vars + Secrets**: `.env` keys to populate + GitHub repo Secrets the user must set externally.
 7. **CI + MCP + Reporting**: workflow reconciliation (env options, secrets, smoke tag), MCP parity across harnesses, `dbhub.toml`, `allurerc.mjs` name.
 8. **Implementation Phases**: maps to Phases 3-8 below.
@@ -277,7 +277,7 @@ Copy `.env.example` to `.env` if absent and populate the real key scheme (no inv
 - `TEST_ENV` (the active env)
 - `<ENV>_USER_EMAIL` / `<ENV>_USER_PASSWORD` per environment (`LOCAL_USER_*`, `STAGING_USER_*`, …), not `TEST_USER_EMAIL`
 - `API_BASE_URL` (base URL the agent uses for curl execution + the OpenAPI MCP request base), `OPENAPI_SPEC_PATH` (where the schema-read-only OpenAPI MCP reads the spec: the full spec URL, or a file path relative to the repo root; never the endpoint route alone). The agentic API token is minted by `bun run api:login` into `.auth/tokens.env` (not `.env`, not the MCP)
-- `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` (`interactive` locally, `azcli` in CI), optional `AZURE_DEVOPS_TEST_PLAN_ID`, `AUTO_SYNC`, `TMS_PROVIDER` (`azure-devops` | `none`). None is a secret: authentication belongs to the Azure DevOps MCP server (interactive sign-in, or `az login` in CI), never a PAT
+- The selected provider's tracker settings (on `azure-devops`: `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` — `interactive` locally, `azcli` in CI — and optional `AZURE_DEVOPS_TEST_PLAN_ID`; on a Jira-side selection, its own variables: `../../agentic-qa-core/references/jira/integration.md` §2), plus `AUTO_SYNC` and `TMS_PROVIDER` (`jira` | `xray` | `azure-devops` | `none`). Where the provider's tool owns sign-in none of its settings is a secret: authenticate through that tool (an interactive sign-in, or `az login` in CI), never a PAT
 - `DBHUB_*` if the target has a database. Web search and Postman are harness-level MCP servers (not `.env` keys); `resend` logs in on its own. The test-user pair is a project-scope EXAMPLE: rename it to the project's own names in `config/variables.ts` too, or delete it when the app has no login (nothing requires it; `config.testUser` fails by name at the point of use)
 
 > There is no `BASE_URL` / `API_URL` env var. Per-environment web/api URLs are hardcoded in `config/variables.ts` `envDataMap`, not in `.env`.
@@ -438,7 +438,7 @@ Create `tests/e2e/{feature}/smoke.test.ts` (or `tests/integration/{feature}/` fo
 
 ### 6.5 Reconsider existing reference specs
 
-For every shipped reference spec still carrying a shipped example id: replace it with a real Azure DevOps Test Case id and keep the spec if its endpoints resolve to the real API, else delete it.
+For every shipped reference spec still carrying a shipped example id: replace it with a real Test Case id of the tracker and keep the spec if its endpoints resolve to the real API, else delete it.
 
 ---
 
@@ -460,11 +460,11 @@ Cover every suite workflow under `.github/workflows/`: the ones with a `workflow
 - `workflow_dispatch.inputs.environment.options` equals the env list (§3.4).
 - Secret names (`secrets.<ENV>_USER_EMAIL` / `_PASSWORD`) match the env-prefixed credential scheme.
 - The smoke filter selects `@critical` (matches the config grep).
-- `AUTO_SYNC` appears only if `TMS_PROVIDER` is `azure-devops`; no Azure DevOps credential is ever a secret (authentication is the MCP server's: `az login` in CI).
+- `AUTO_SYNC` appears only when a TMS is selected. Where the provider's tool owns sign-in, no tracker credential is ever a secret (authentication is the tool's: `az login` in CI); where it does not, the credentials are that provider's own variables.
 - gh-pages `subfolder` / `destination_dir` / report URL paths track the env names.
 - Reporting is dual-mode: GitHub Pages by default, or the private report portal when the `PORTAL_URL` secret is set. The private mode reads `PORTAL_*` and `R2_*` secrets; the protocol that creates them is `.agents/skills/regression-testing/references/private-hosting-setup.md`. Ask which mode the project wants before emitting the secrets block.
 
-Emit a copy-paste "GitHub repo Secrets to set" block (these live outside the repo): `<ENV>_USER_EMAIL/_PASSWORD`, `AUTO_SYNC` (master switch: `'true'` turns the TMS write-back on), optional `SLACK_WEBHOOK_URL`, and the `PORTAL_*` + `R2_*` set only in private-portal mode. Emit `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH=azcli`, optional `AZURE_DEVOPS_TEST_PLAN_ID` and `TMS_PROVIDER` (`azure-devops` / `none`) in a separate "repo Variables to set" line: they are non-secret config, and a workflow job-level `if:` can read `vars` but never `secrets`. The CI job signs in with `az login` (federated, no stored token) so the MCP server authenticates as `azcli`. Note the manual external steps: create the `gh-pages` branch, enable GitHub Pages, and set the Azure DevOps variables under Settings → Secrets and variables → Actions → Variables.
+Emit a copy-paste "GitHub repo Secrets to set" block (these live outside the repo): `<ENV>_USER_EMAIL/_PASSWORD`, `AUTO_SYNC` (master switch: `'true'` turns the TMS write-back on), optional `SLACK_WEBHOOK_URL`, and the `PORTAL_*` + `R2_*` set only in private-portal mode. Emit the selected provider's own settings and `TMS_PROVIDER` (`jira` / `xray` / `azure-devops` / `none`) in a separate "repo Variables to set" line: they are non-secret config, and a workflow job-level `if:` can read `vars` but never `secrets`. On an `azure-devops` project those variables are `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH=azcli` and optional `AZURE_DEVOPS_TEST_PLAN_ID`, and the CI job signs in with `az login` (federated, no stored token) so the server authenticates as `azcli`; a Jira-side project sets its own (`../../agentic-qa-core/references/jira/integration.md` §2). Note the manual external steps: create the `gh-pages` branch, enable GitHub Pages, and set those variables under Settings → Secrets and variables → Actions → Variables.
 
 Offer to push the CI secrets from `.env` automatically. This is opt-in: ask first, and never push silently. When `gh auth status` is authenticated, the values already exist in `.env`, and the user approves, set each by NAME so the value travels on a pipe and never through the transcript: `bunx varlock run -- sh -c 'printf %s "$NAME" | gh secret set NAME'` (add `--env <env>` for environment-scoped secrets; `gh variable set <NAME>` for non-secret config). Never pass a secret as `--body` (argv is visible), and never `grep` or `source` `.env` to get it. This is the low-friction alternative to the manual block above, and the regression-testing readiness gate probes these same secrets via `gh secret list`, so setting them here means the first CI run does not 401. Skip any value not present in `.env` (surface it instead), and never echo a secret's value back to the user.
 
@@ -526,7 +526,7 @@ Run every detection signal and print a per-subsystem GENERIC / ADAPTED table. On
 | Subsystem | ADAPTED signal (else GENERIC) |
 |-----------|-------------------------------|
 | project.yaml | `bun run vars:check` exits 0 **AND** every leaf `.agents/project.schema.yaml` marks `null # TODO:` holds a value in `.agents/project.yaml` (the yaml is values only, ADR-0025, so the TODO markers are read in the schema; the placeholders with no TODO are legitimate: `qa.qa_epics.*.key` is cached at runtime, `git_strategy.branches` stays `null` under a strategy that has no such branch; env blocks the project does not run are deleted in §3.4, not left `null`) |
-| ATC ids | every `@atc('<id>')` decorator line in `tests/components/` carries a real Test Case id of the project (`wit_work_item` action `get_batch` returns type `Test Case` for each id listed by `kata-manifest.json`); the JSDoc example in `AuthApi.ts` + `decorators.ts` is excluded |
+| ATC ids | every `@atc('<id>')` decorator line in `tests/components/` carries a real Test Case id of the project (a batch read through the tracker returns type `Test Case` for each id listed by `kata-manifest.json`); the JSDoc example in `AuthApi.ts` + `decorators.ts` is excluded |
 | Example components | none of `ExampleApi.ts` / `ExamplePage.ts` / `ExampleSteps.ts` / `api/schemas/example.types.ts` exist |
 | Example specs | `tests/e2e/module-example/` + `tests/integration/module-example/` do not exist; no `testIgnore` `module-example` line in `playwright.config.ts` |
 | Example domain data | `grep -riE 'hotel\|booking' tests/data/` returns nothing **AND** `tests/data/fixtures/example.json` gone |
@@ -539,7 +539,7 @@ Run every detection signal and print a per-subsystem GENERIC / ADAPTED table. On
 | Auth setups | `.auth/api-state.json` + `.auth/user.json` exist non-empty |
 | Agentic curl auth | `bun run api:login <env>` populates `.auth/tokens.env` with an `API_TOKEN_<ROLE>_<ENV>` line (proves `scripts/api-login.project.ts` adapted for the curl maneuver) |
 | Session reuse | second `test:smoke` does not execute api-setup/ui-setup (and ≥1 test actually ran) |
-| Business context | `bun run context:map <slug>` prints no placeholder notice for any shipped context map skill (`CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`), and `.context/PBI/qa-artifacts/master-test-plan.md` exists after a live `wit_work_item` read through the `azure-devops` MCP |
+| Business context | `bun run context:map <slug>` prints no placeholder notice for any shipped context map skill (`CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`), and `.context/PBI/qa-artifacts/master-test-plan.md` exists after a live read of the MTP Epic through the tracker |
 | CI workflows | workflow `options:` == env union; secret names match scheme; smoke filter == config grep tag |
 | MCP parity | `db_mcp`/`api_mcp` resolve to server names present in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`; `bun run agents:compat:check` exits 0; `API_BASE_URL`/`OPENAPI_SPEC_PATH` set in `.env` (or `openapi` disabled in every harness file); `bun run harness:env:check` exits 0 |
 | Env schema | `bun run vars:schema:check` exits 0 **AND** every variable the project added or renamed is declared in `.env.schema` |
@@ -605,7 +605,7 @@ Done when every box is true (each maps to a Phase 9 signal):
 | Success URL | `/dashboard/` | Project's post-login route |
 | API base prefix | `/api` | `/api/v1`, `/v2`, subdomain, or none |
 | Env URLs | `localhost:3000`, `dojo.upexgalaxy.com` | Real per-env URLs in `config/variables.ts` `envDataMap` + `project.yaml` |
-| ATC ids | `@atc('101')` | `@atc('12345')` (real Azure DevOps Test Case id) |
+| ATC ids | `@atc('101')` | `@atc('12345')` (a real Test Case id of the tracker) |
 | Domain data | hotel / booking | Target entities in `DataFactory` + `types.ts` |
 | Smoke tag | `@critical` (keep) | `@critical` (do not invent `@smoke`) |
 | Allure name | `Agentic QA Boilerplate` | Project report name |
@@ -634,7 +634,7 @@ Done when every box is true (each maps to a Phase 9 signal):
 - MCP edits preserve parity across every harness file in use (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`). Miss one and that harness loses the server or receives empty env, which is the Rule #10 hard stop.
 - Smoke tag is `@critical`, not `@smoke`. The config grep and the workflows agree on `@critical`; a `@smoke` test selects zero.
 - `CLAUDE.md` is a regular one-line import shim, not a symlink or instruction body.
-- The plan lives in `.context/reports/`, not `.context/PBI/` (Azure DevOps-owned cache).
+- The plan lives in `.context/reports/`, not `.context/PBI/` (tracker-owned cache).
 - Session reuse: the second smoke run should be noticeably faster. If not, `auth.setup` is re-running.
 - No OpenAPI spec: hand-write facades AND disable the `openapi` MCP server in every harness file in use.
 - A value written to `.env` does not reach a running MCP server: restart the session.

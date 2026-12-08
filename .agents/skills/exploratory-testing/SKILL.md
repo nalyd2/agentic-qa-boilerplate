@@ -13,7 +13,7 @@ metadata:
 compact_rules: |
   - Entry is by scope, never by ticket: a flow, a module or a sweep. A named ticket key routes to `sprint-testing`. The mode comes from the first `$ARGUMENTS` token (`flow` | `module` | `sweep`), or from a request that clearly names one flow, one module or a sweep (args-as-answers); otherwise ask.
   - Five steps in this order: Charter (main thread), Recon (Parallel), Refute (Parallel), Tie-break (main thread), Handoff (main thread). Planning and tie-breaks stay on the main thread. Present the charter and get it confirmed before any Recon dispatch, unless the request already named the scope and said go.
-  - Build the coverage view before Recon: the gap list of `project-context` mode `coverage` when it exists, else `coverage-view.json` from `kata-manifest.json` plus the TMS Tests read by `bun run context:coverage collect` (Test Cases are read from the Azure DevOps test plan through the MCP, never from the synced story cache). A TMS that was not read is stated as `TMS not read`, and no manual cover counts. Mark every candidate NEW, WEAK or COVERED. Only a counted `exercises` cover makes COVERED; a `weak`, stale or unverified cover never dedupes a candidate away.
+  - Build the coverage view before Recon: the gap list of `project-context` mode `coverage` when it exists, else `coverage-view.json` from `kata-manifest.json` plus the TMS Tests read by `bun run context:coverage collect` (Test Cases are read from the tracker's test plan through its tool, never from the synced story cache). A TMS that was not read is stated as `TMS not read`, and no manual cover counts. Mark every candidate NEW, WEAK or COVERED. Only a counted `exercises` cover makes COVERED; a `weak`, stale or unverified cover never dedupes a candidate away.
   - Compare at least 2-3 rows plus a control group before calling anything anomalous, and state the detection query verbatim.
   - Refute mandate: every Medium+ anomaly gets a Parallel verifier told to REFUTE it (join fan-out, data quirk, intended behaviour, harness artifact). It survives only if it cannot be explained away. Check a row's own invariant, not just that it differs from another row, and execute competing hypotheses side by side instead of inferring them. Canon: `agentic-qa-core/references/adversarial-verification.md`.
   - Verifier disagreement goes to a main-thread tie-break: a decisive query plus a direct read of the live code path. Never settle it with a third verifier or an average, and never let one agent's verdict stand alone on a data-integrity, money or security finding.
@@ -36,6 +36,8 @@ self-contained and does not chain into it. To refactor KATA, fixtures, `cli/`, `
 (`.agents/skills/agentic-qa-core/references/skill-composition-strategy.md` §4 covers users who install SDD).
 
 # Exploratory Testing
+
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
 
 Freestyle but precise testing across a critical flow, a module or the whole product, with UI, API and DB
 together and no ticket. The goal is real bugs in the highest-risk surfaces (data integrity and security
@@ -92,7 +94,7 @@ Read these first, in this order:
 1. `.agents/project.yaml`: environments, `testing.default_env`, `testing.tc_creation_stage`, the backend and frontend repositories, `orchestration.max_workers`, `qa.qa_epics`.
 2. The gap list of `project-context` mode `coverage` (`<<PRIMARY_ROOT>>/.session/project-context/coverage/gap-list.json`; schema: `project-context/references/coverage.md` §"gap-list.json"). Optional: without it, the Charter step builds the coverage view itself.
 3. `kata-manifest.json`: the ATCs already automated (Critical Rule #12).
-4. The Master Test Plan (the `## Master Test Plan` section of the QA Master Test Plan Epic description, read with `wit_work_item` action `get`): the risk level of each flow, which orders the queue.
+4. The Master Test Plan (the `## Master Test Plan` section of the QA Master Test Plan Epic description, read through the tracker: mechanics `../agentic-qa-core/references/<provider>/test-management.md` §2): the risk level of each flow, which orders the queue.
 5. The business maps, read with `bun run context:map <slug>`: `business-e2e-context` first, then `business-api-context` and `business-data-context` per touched level; `business-domain-context` for the vocabulary of every scenario title.
 6. The module's synced `module-context.md` under `.context/PBI/epics/` (fixtures, gotchas, trap instances, prior rounds).
 7. `agent-project.md` `## Never-call endpoints`, when the project has written one.
@@ -141,7 +143,7 @@ Full doctrine: `agentic-qa-core/references/preflight-gate.md`. Two laws apply: a
 | Browser (`/playwright-cli`) | SCOPE: surfaces with UI | The UI leg of the Trifuerza. |
 | Business maps + MTP | REQUIRED for a sweep, SOFT for a module | `bun run context:map <slug> --list` shows sections, no placeholder notice. A module round narrows to what code and environment show and says so. |
 | Coverage view source | SOFT | The gap list, or `kata-manifest.json` + TMS read access to build `coverage-view.json`. Without the TMS, manual covers are unknown: every candidate claiming one is `NEW` and the charter says why. |
-| Issue tracker (`[ISSUE_TRACKER_TOOL]`) | SCOPE: Handoff writes | Only when a person approves a bug, a Tech Story or a module-context write. Written through the Azure DevOps MCP (`wit_work_item_write`, `wit_work_item_comment_write`). |
+| Issue tracker (`[ISSUE_TRACKER_TOOL]`) | SCOPE: Handoff writes | Only when a person approves a bug, a Tech Story or a module-context write. Written through the tracker's tool for the selected provider (mechanics: `../agentic-qa-core/references/<provider>/integration.md` §6). |
 
 ---
 
@@ -194,7 +196,7 @@ The waits in this skill are the mode question, the preflight checklist, the char
 | Subagent failure | the conductor chooses | skip the surface and record "not covered this round" |
 | Handoff deck | the conductor holds it | leave the deck unanswered: the session stays open, nothing is filed, no Tech Story or module-context write is made |
 
-Everything reversible still runs: Recon, Refute, Tie-break, the findings files, `candidate-scenarios.md` and cleanup. Every Azure DevOps write, and every oracle answer, waits for a person.
+Everything reversible still runs: Recon, Refute, Tie-break, the findings files, `candidate-scenarios.md` and cleanup. Every tracker write, and every oracle answer, waits for a person.
 
 ---
 
@@ -244,8 +246,8 @@ This skill produces no ATP, ATR or TC, scores no ROI and writes no test code. A 
 | `[DB_TOOL]` | the DB MCP of the active environment (`db_mcp`) | `AGENTS.md` Tool Resolution |
 | `[API_TOOL]` | the OpenAPI MCP (schema only) + curl | `AGENTS.md` Tool Resolution |
 | `[AUTOMATION_TOOL]` | `/playwright-cli` | `AGENTS.md` Tool Resolution |
-| `[ISSUE_TRACKER_TOOL]` | the Azure DevOps MCP (`mcp__azure-devops__wit_*`) | `AGENTS.md` Tool Resolution |
-| `[TMS_TOOL]` | the Azure DevOps MCP (`mcp__azure-devops__testplan*`) | `AGENTS.md` Tool Resolution |
+| `[ISSUE_TRACKER_TOOL]` | the tracker's tool for the selected provider | `AGENTS.md` Tool Resolution; mechanics `../agentic-qa-core/references/<provider>/integration.md` |
+| `[TMS_TOOL]` | the tracker's TMS tool for the selected provider | `AGENTS.md` Tool Resolution; mechanics `../agentic-qa-core/references/<provider>/integration.md` |
 | `[ORCHESTRATION_TOOL]` | the multi-session orchestration CLI (fleet seam only) | `/agent-orchestration` |
 
 ---

@@ -33,9 +33,19 @@
 - A rejected update changes nothing, but a half-finished sequence does: record which ids were written in `progress.md` so a resume does not duplicate comments.
 - Do not retry a rejected write silently. Surface the raw error; a retry without a fix fails identically. With nobody present, report it to the launcher or in the run report.
 
+## Gotcha 6: an image is an attachment, and nothing deletes it
+
+- **Symptom**: an annotated screenshot is promised as "replaced" on the bug and the old one stays, or the image sits in the discussion instead of the report.
+- **Cause**: an image is never inline Markdown here. It is an attachment (`wit_work_item_attachment_upload` with `fileName` and `content`, then `wit_work_item_attachment_link` with `workItemId`, `attachmentUrl` and a `comment`), and the MCP exposes **no attachment-delete tool**, so an earlier copy cannot be removed by a workflow.
+- **Rule**: upload once, link once, and place the image where the reader looks. The bug's ONE thumbnail is appended at the END of its `System.Description` (never rewriting the text above it) once the evidence-page link is already in that description; a description that refuses the write falls back to a comment headed `Evidence` holding the image, and the output says so. Then read the bug back (`wit_work_item` action `get`) and confirm the attachment and its size plus the image in the description (or that comment): a mismatch is a failure, not a warning.
+- **A corrected thumbnail takes a new file name.** Say so instead of promising a delete, and leave the earlier attachment for the person.
+
+---
+
 ## Detection checklist
 
 - Literal Markdown symbols in a description: Gotcha 1.
 - Steps missing from the run UI: Gotcha 2.
 - A comment that links to the wrong item: Gotcha 4.
 - Two identical comments after a resume: Gotcha 5.
+- A "replaced" image that is still there, or two thumbnails on one bug: Gotcha 6.

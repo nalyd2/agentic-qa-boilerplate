@@ -47,12 +47,13 @@ proposals/        dry-run Tech Story payloads, one .json + .md each
 1. Maps: `bun run context:map <slug> --list` for `business-e2e-context`, `business-api-context`,
    `business-data-context`. All placeholders: `collect` exits 2 with the stated note; stop and name
    `project-context e2e` (then `data`, `api`). An empty gap list reads as "no gaps", so none is written.
-2. TMS: the project has one when `TMS_PROVIDER` is `azure-devops` and `AZURE_DEVOPS_ORG` /
-   `AZURE_DEVOPS_PROJECT` are set. Check the variables by name with the repo's redacted presence check
-   (Critical Rule #1); there is no token to check, because the MCP server owns sign-in. If they are missing, or `collect` reports `TMS not read: <reason>` on a project that
+2. TMS: the project has one when `TMS_PROVIDER` is not `none` and the selected provider's own settings are present
+   (mechanics: `../../agentic-qa-core/references/<provider>/integration.md` §2). Check them by name with the repo's redacted presence check
+   (Critical Rule #1); sign-in belongs to the provider's own tool. If they are missing, or `collect` reports `TMS not read: <reason>` on a project that
    has a TMS, stop and ask before continuing manifest-only (Critical Rule #10 posture): a manifest-only run
    reports `manual-only` as `unknown` and is not comparable with a TMS run.
-3. MTP: the `## Master Test Plan` section of the QA Master Test Plan Epic description (`wit_work_item` action `get`). Missing is soft: every gap is `unranked` and
+3. MTP: the `## Master Test Plan` section of the QA Master Test Plan Epic description, read through the tracker
+   (mechanics `../../agentic-qa-core/references/<provider>/test-management.md` §2). Missing is soft: every gap is `unranked` and
    the report says "run `project-context test-plan`".
 
 ## Step 2: judging (the agent's part)
@@ -146,8 +147,10 @@ yes/no on one proposal goes through the question tool. With nobody at the keyboa
    without regression coverage", and the description lists each gap), components = the module. Its description carries the
    gap ids (one `coverage-gap-id:` line each, the dedupe key), source, bucket, risk, the weak rows with
    their evidence, and the `oracle: observed` line (doctrine §4).
-3. On approval, create each Tech Story through `[ISSUE_TRACKER_TOOL]`: `wit_work_item_write` action `add_child` (`parentId` = the QA Test Repository Epic id, `workItemType` = the project's tech work item type, `fields`: `System.Title`, `System.AreaPath` = the module, `System.Tags` = `coverage-gap; tech-story`, `System.Description` as HTML, `agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 1).
-4. Read each one back with `wit_work_item` action `get` (Critical Rule #16). Then write the work item id into that behaviour's `tech_story` in
+3. On approval, create each Tech Story through `[ISSUE_TRACKER_TOOL]` under the QA Test Repository Epic, one child per gap (the create shape and its fields are the provider's: mechanics `../../agentic-qa-core/references/azure-devops/test-management.md` §10 on an Azure DevOps project). Its description carries the
+   gap ids (one `coverage-gap-id:` line each, the dedupe key), source, bucket, risk, the weak rows with
+   their evidence, and the `oracle: observed` line (doctrine §4).
+4. Read each one back through the tracker (Critical Rule #16). Then write the work item id into that behaviour's `tech_story` in
    `judgments.json` and classify again.
 
 ## Degradation (always a stated note)

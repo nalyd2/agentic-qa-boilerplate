@@ -72,3 +72,23 @@ A slug that does not resolve is a stop, never a literal fallback: report the mis
 - A Test Type cannot be changed after creation (Manual ↔ Cucumber means delete and recreate).
 - A Test Execution does not auto-close; an open one skews metrics until it is transitioned.
 - Rate limits are real (Jira Cloud, roughly ten requests per second per user): bulk creation is throttled, and bulk endpoints are preferred where the tool exposes them.
+
+---
+
+## 8. The connection probe (a project's first read)
+
+What proves the wiring of a Jira-side project, in one short sequence, before any workflow relies on it:
+
+```
+bun run --silent jira:url                 # the site host from .agents/project.yaml, not an environment variable
+/acli <one trivial read, e.g. a JQL search or a view>   # sign-in works; a 401 is Critical Rule #10
+bun run jira:sync-fields                  # .agents/jira-fields.json regenerated from the instance
+bun run jira:sync-workflows               # .agents/jira-workflows.json regenerated (statuses and transitions)
+bun run jira:sync-link-types              # .agents/jira-link-types.json regenerated
+bun run jira:check                        # every required slug of .agents/jira-required.yaml exists in the instance
+```
+
+- The work types the QA skills use resolve through `{{jira.work_type.<slug>}}` (`.agents/jira-required.yaml`); an unresolved slug is a stop, never a literal fallback (§6).
+- Under `jira-xray`, the TMS half is `/xray-cli` authenticated once, then one project read; under `jira-native` it is a `Test` issue read through `/acli`.
+- A field, status or link type the instance lacks is a real gap for the owning skill (`test-documentation/references/jira-setup.md`), never invented here.
+- The probe writes no file of its own and copies no backlog content; the sync scripts are read-only against the tracker.

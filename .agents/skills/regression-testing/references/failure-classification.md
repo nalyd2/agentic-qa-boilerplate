@@ -10,7 +10,7 @@ Classification dictates release-blocking behavior. A wrong class either blocks a
 
 | Category | Definition | Release impact | Typical action |
 |----------|------------|----------------|----------------|
-| **KNOWN-BLOCKED** | Test tagged `@blocked:{BUG-KEY}` with `test.fail('Blocked by {BUG-KEY}')`, deliberately parked behind an already-filed bug | LOW: excluded from the gating pass-rate | List in the report with the blocking `{BUG-KEY}`; no new Azure DevOps bug (the marker already names the open one) |
+| **KNOWN-BLOCKED** | Test tagged `@blocked:{BUG-KEY}` with `test.fail('Blocked by {BUG-KEY}')`, deliberately parked behind an already-filed bug | LOW: excluded from the gating pass-rate | List in the report with the blocking `{BUG-KEY}`; no new tracker bug (the marker already names the open one) |
 | **REGRESSION** | Test passed recently, now fails consistently due to a code or data change | HIGH: blocks release | Open issue, assign, fix, verify, re-run |
 | **FLAKY** | Test fails intermittently (> 20% failure rate over last 10 runs) on an unchanged build | MEDIUM: does not block | Quarantine or stabilize next sprint |
 | **KNOWN ISSUE** | Failure is tracked by an existing backlog ticket | LOW: documented, does not block | Reference the ticket in the report |

@@ -17,6 +17,8 @@ Do not invoke `/sdd-*` skills from this workflow. SDD is an optional ceremony th
 
 # Test Automation: Plan, Code, Review
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 This skill produces KATA-compliant automated tests for an existing Playwright + TypeScript project in three phases, always in this order: **Plan, Code, Review**. A test written without a plan duplicates components and misses risk the acceptance criteria never mention.
 
 KATA (Komponent Action Test Architecture) rewires the usual Page Object pattern, and tests written the "standard" way are rejected at review. Load the reference for the area you are about to write in first.
@@ -58,7 +60,7 @@ Requires `agentic-qa-core`. Loads on demand:
 
 Resolve the mode before any readiness preflight or session workflow. When the first token of `$ARGUMENTS` matches a mode below, that token is the mode and the rest is forwarded to it unchanged (`/test-automation explain tests/e2e/login.spec.ts`). Otherwise `automate` is the default for plain automation work, and an ambiguous request gets a question.
 
-- `explain`: selected by a first token `explain`, by the `break-down-tests` trigger phrase, or by an explicit request to explain existing automated tests. Forward the remaining `$ARGUMENTS` unchanged, load only `references/explain-tests.md`, produce its HTML breakdown, then stop. The mode is sealed and read-only: its only writes are the two report files `.context/reports/test-breakdown/<scope>.json` and `<scope>.html` (gitignored, rendered by `bun run tests:explain:render`). It creates no session state, runs no Plan -> Code -> Review, edits no tests or product code, does not regenerate `kata-manifest.json`, and makes no Azure DevOps call.
+- `explain`: selected by a first token `explain`, by the `break-down-tests` trigger phrase, or by an explicit request to explain existing automated tests. Forward the remaining `$ARGUMENTS` unchanged, load only `references/explain-tests.md`, produce its HTML breakdown, then stop. The mode is sealed and read-only: its only writes are the two report files `.context/reports/test-breakdown/<scope>.json` and `<scope>.html` (gitignored, rendered by `bun run tests:explain:render`). It creates no session state, runs no Plan -> Code -> Review, edits no tests or product code, does not regenerate `kata-manifest.json`, and makes no tracker call.
 - `automate` (default): all normal KATA planning, coding and review triggers. Continue with the workflow below.
 
 When the invocation could mean either explanation or implementation, ask which outcome is wanted. A read-only explanation request never becomes implementation on inference.
@@ -94,13 +96,13 @@ Every dispatch follows the 7-component briefing in `.agents/skills/agentic-qa-co
 
 The reading order for an agent starting cold. Stop earlier when later inputs add nothing for the scope.
 
-1. `kata-manifest.json` (root): the registry of every Component (`api[]`, `ui[]`) and every `@atc('12345')` ID (the numeric Azure DevOps Test Case work item id), and the anti-duplication gate (Critical Rule #12 in `AGENTS.md`). Load it before proposing any new `Page`, `Api`, `Steps` module or `@atc` ID.
+1. `kata-manifest.json` (root): the registry of every Component (`api[]`, `ui[]`) and every `@atc('12345')` ID (the Test Case work item id of the tracker; a plain integer on Azure DevOps, the shape the decorator takes), and the anti-duplication gate (Critical Rule #12 in `AGENTS.md`). Load it before proposing any new `Page`, `Api`, `Steps` module or `@atc` ID.
 2. `.agents/skills/test-automation/references/kata-architecture.md` + `.agents/skills/test-automation/references/typescript-patterns.md`: the doctrine for the KATA layers (TestContext / Base / Domain / Fixture), ATC identity, fixture selection, import-alias rules and params contracts.
 3. `tests/components/`: the Api, Page and Steps shape on disk. It sets naming, the helper-versus-ATC split and fixture registration patterns to follow.
-4. The Story and its ATP, read through the Azure DevOps MCP (`agentic-qa-core/references/azure-devops/integration.md` §5): `wit_work_item` action `get` (`id` = the Story id, `expand: relations`, `fields` naming `System.Title`, `System.Description`, `Microsoft.VSTS.Common.AcceptanceCriteria`, `System.Tags`) plus `list_comments`. Azure DevOps is the source of truth and there is no local mirror of it, so never hand-write a copy. The ATP is the comment headed `ATP: {id}: {story title}` on the Story; the dev `implementation-plan` is the comment or description section the dev team wrote, when one exists. Read every comment: skipping any of them produces incomplete ATCs. The per-TC steps and the Test Cases of the Story come from its `ATS:` suite (`testplan` actions `list_suites` / `list_cases`) and `wit_work_item` action `get` on each Test Case id.
+4. The Story and its ATP, read through the tracker (`../agentic-qa-core/references/<provider>/integration.md` §5): the item itself, its description and acceptance criteria, plus every comment (the ATP is the comment headed `ATP: {id}: {story title}`; the dev `implementation-plan` is the comment or description section the dev team wrote, when one exists). The tracker is the source of truth and there is no local mirror of it, so never hand-write a copy. Read every comment: skipping any of them produces incomplete ATCs. The per-TC steps and the Test Cases of the Story come from its `ATS:` suite and the Test Case reads (mechanics: `../agentic-qa-core/references/<provider>/test-management.md`).
 
    The dev implementation plan carries the implementation approach and, when `/test-documentation` produced it, the per-TC candidate verdict and component mapping. Cite it from the session `plan.md`; it is not the automation plan (`test-specs/<scope>/automation-plan.md`) you write in Phase 1.
-5. The Story's AC, the source of truth for the scenarios that become ATCs, read from `Microsoft.VSTS.Common.AcceptanceCriteria` (and the description when the process template has no such field: `get_type` lists the fields). A TC body is the Test Case work item (title, steps from `Microsoft.VSTS.TCM.Steps`, tags); read it with `wit_work_item` action `get`.
+5. The Story's AC, the source of truth for the scenarios that become ATCs, read from the acceptance-criteria field of the item (and the description when the process template has no such field: read the type's fields live first). A TC body is the Test Case work item (title, steps, tags); read it through `[TMS_TOOL]`. The field reference names are the provider's: `../agentic-qa-core/references/<provider>/field-mapping.md`.
 6. `api/schemas/`: the OpenAPI-derived TypeScript types. Refresh with `bun run api:sync` when stale. Required for any Api component that touches a new endpoint.
 7. `.env`: credentials (`LOCAL_USER_EMAIL`, `STAGING_USER_PASSWORD` and the like), read through `config.testUser` from `@variables`. Never hardcode or guess one.
 8. `agentic-qa-core/references/artifact-lifecycle.md`: the TC status ladder this skill owns (`candidate`, `in_automation`, `pull_request`, `automated`), the unmapped-status fallback (§4) and the light stage verifier that closes Review (§5). Read it before firing any transition.
@@ -121,7 +123,7 @@ The reading order for an agent starting cold. Stop earlier when later inputs add
 | OpenAPI MCP (schema read-only) + `api/schemas/` synced | SCOPE: API/integration tests; needed at **Phase 1 Plan** too | Phase 1 explores endpoints (via the `openapi` MCP, schema-read-only) to design ATCs and classify test data. Api components consume OpenAPI-derived types (`api/schemas/`; refresh `bun run api:sync`); authenticated test-code calls use the Playwright API fixture (`.auth/api-state.json` from `bun run api:login`), with no token or MCP injection and no restart. |
 | DBHub MCP | SCOPE: data setup/validation; needed at **Phase 1 Plan** too | Phase 1 explores the schema (via the `dbhub` MCP) to design data fixtures (Discover / Modify / Generate). `dbhub` answers a schema probe; `DBHUB_*` in `.env`. Unset means fill `.env` and RESTART. |
 | Business context map per touched level | REQUIRED, per level in scope, needed at **Phase 1 Plan** | E2E/UI uses `business-e2e-context`, API uses `business-api-context`, DB/data setup uses `business-data-context`: the skill exists AND `bun run context:map <slug> --list` prints sections, not the placeholder notice. RED means stop and hand the user `project-context` mode `e2e` / `api` / `data`; a missing skill means `bun sync`. |
-| Issue-tracker (`[ISSUE_TRACKER_TOOL]`) | SCOPE: ticket/bug/discovery-driven | ATP + AC reads via the Azure DevOps MCP (`wit_work_item`, `testplan`). Pure module-driven from an existing spec may not need it. |
+| Issue-tracker (`[ISSUE_TRACKER_TOOL]`) | SCOPE: ticket/bug/discovery-driven | ATP + AC reads through the tracker's tool for the selected provider. Pure module-driven from an existing spec may not need it. |
 
 Surfaces (UI, API or both) follow the planning scope and the ATCs Phase 1 designs; they are never a user question (reference §5). When the baseline and the surface tools the scope needs are GREEN, continue to Phase 0.
 
@@ -162,20 +164,20 @@ When in doubt, ask which scope; several TC IDs in a briefing do not by themselve
 
 ## TC source gate (Phase 0 by TC source, before Plan)
 
-The gate runs after the scope is picked and before the first planning read, and again first on every resume, whatever phase the resume lands on. The TCs come from the TMS, never from this skill. Before reading Azure DevOps, append `## Phase 0 — TC source gate — <ts>` to `.session/test-automation/<scope>/progress.md`: that timestamp is this run's start.
+The gate runs after the scope is picked and before the first planning read, and again first on every resume, whatever phase the resume lands on. The TCs come from the TMS, never from this skill. Before reading the tracker, append `## Phase 0 — TC source gate — <ts>` to `.session/test-automation/<scope>/progress.md`: that timestamp is this run's start.
 
 | Scope | Tests looked at |
 |---|---|
 | ticket-driven | the Story's Tests (its `ATS:` Test Set membership, or its direct TC→Story links where no ATS can exist) |
 | bug-driven | the Test linked to the bug (`tests / is tested by`) |
-| module-driven | the module's Tests at the Candidate stage (`wit_query` WIQL by area path + `System.State` + the `automation-candidate` tag; stage mapping: `test-documentation/references/tms-conventions.md` §5) |
+| module-driven | the module's Tests at the Candidate stage (a TMS query by area or component + the lifecycle state + the `automation-candidate` tag; on Azure DevOps the WIQL shape is `../agentic-qa-core/references/azure-devops/test-management.md` §9; stage mapping: `test-documentation/references/tms-conventions.md` §5) |
 | discovery-driven | the Tests of the coverage Tech Story's `ATS:` Test Set |
 
-In scope are the Tests at the Candidate stage (or In Automation / Pull Request on a resume) whose ROI comment carries a `Verdict signed:` line (format and the sign-only pass: `test-documentation/references/tms-conventions.md` §9) and whose creation AND last-modified timestamps both predate this run's start. Read state, tags and comments this run through `[ISSUE_TRACKER_TOOL]` (`wit_work_item` actions `get` and `list_comments`, which return each comment's id and its created and modified dates). A signature written or edited during this run keeps the gate closed, and a local file, plan, tag or value this session wrote is not evidence (fail-closed, `agentic-qa-core/references/orchestration-doctrine.md`). The server's own timestamps are the strongest evidence available; a code check is the follow-up (`agentic-qa-core/references/discovery-driven-doctrine.md` §8).
+In scope are the Tests at the Candidate stage (or In Automation / Pull Request on a resume) whose ROI comment carries a `Verdict signed:` line (format and the sign-only pass: `test-documentation/references/tms-conventions.md` §9) and whose creation AND last-modified timestamps both predate this run's start. Read state, tags and comments this run through `[ISSUE_TRACKER_TOOL]`: the item read and the comment-thread read return each comment's id and its created and modified dates (mechanics: `../agentic-qa-core/references/<provider>/integration.md` §3). A signature written or edited during this run keeps the gate closed, and a local file, plan, tag or value this session wrote is not evidence (fail-closed, `agentic-qa-core/references/orchestration-doctrine.md`). The server's own timestamps are the strongest evidence available; a code check is the follow-up (`agentic-qa-core/references/discovery-driven-doctrine.md` §8).
 
 Out of scope, listed in the plan and never a stop: Tests at the Manual stage (`manual-only` tag); Tests at the Ready stage with a recorded Deferred verdict (their ROI comment, or the mirrored Deferred list on the coverable); Candidates without a valid signature, listed for the sign-only pass.
 
-Stop and report, routing the scope (Story id, coverage Tech Story id or gap ids) to `/test-documentation`, only when a TC the request names is not a signed Candidate, a Test in the list has no verdict at all (no ROI record: undocumented or still in design), or the scope yields zero signed Candidates. This skill never creates a Test to fill a gap, never runs the sign-only pass and never waits for it inside the run it gates: a later run re-reads Azure DevOps. Signed ROI is a hard gate with no collapse path (`agentic-qa-core/references/stage-gates.md` §Automation).
+Stop and report, routing the scope (Story id, coverage Tech Story id or gap ids) to `/test-documentation`, only when a TC the request names is not a signed Candidate, a Test in the list has no verdict at all (no ROI record: undocumented or still in design), or the scope yields zero signed Candidates. This skill never creates a Test to fill a gap, never runs the sign-only pass and never waits for it inside the run it gates: a later run re-reads the tracker. Signed ROI is a hard gate with no collapse path (`agentic-qa-core/references/stage-gates.md` §Automation).
 
 ## Batch mode (fleet), an optional second executor
 
@@ -217,7 +219,7 @@ Load `kata-manifest.json` (root) before any planning: it shows what to reuse and
 - Cross-check every proposed Component name against `components.api[].name` and `components.ui[].name`; a match means extend that class.
 - When a Steps method or an ATC already covers the flow, extend it rather than rebuild.
 
-Write the canonical domain plan files for the chosen scope under the Epic's `test-specs/` tree, `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/` (`spec.md`, `automation-plan.md`, `atc/*.md`). They are hand-authored files committed to git, never an Azure DevOps mirror. The automation `automation-plan.md` is distinct from the dev implementation plan on the Story (read from Azure DevOps, never written here). The plan answers:
+Write the canonical domain plan files for the chosen scope under the Epic's `test-specs/` tree, `.context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/` (`spec.md`, `automation-plan.md`, `atc/*.md`). They are hand-authored files committed to git, never a tracker mirror. The automation `automation-plan.md` is distinct from the dev implementation plan on the Story (read from the tracker, never written here). The plan answers:
 
 - Which scenarios become tests, which become ATCs, and which are shared preconditions (Steps)?
 - Which components exist already (`tests/components/api/*Api.ts`, `tests/components/ui/*Page.ts`) and which need creating?
@@ -237,7 +239,7 @@ Dispatch is **Sequential**, one subagent per scope unit, which loads `references
 
 Every Code subagent loads `/playwright-best-practices` (community, project-installed) for generic Playwright and TypeScript craft (flaky-test fixes, POM versus fixtures, axe-core, auth, fixture lifecycle, perf budgets, i18n, component testing), alongside `/test-automation` for the KATA-specific rules (ATC identity, inline locators, fixture selection). Add `/playwright-cli` only when the subagent must drive a real browser session while exploring.
 
-**Open the TC lifecycle first.** Before the first line of code, move every in-scope TC out of the Candidate stage: `[ISSUE_TRACKER_TOOL] wit_work_item_write` action `update` on the Test Case id, adding the `in-automation` tag to `System.Tags` (read the field first, change only your tag, write the whole value back; the stage-to-field mapping is `test-documentation/references/tms-conventions.md` §5). A TC left at Candidate while its code is being written tells the team nobody picked it up. Read the work item back after the write. An unmapped slug takes the `agentic-qa-core/references/artifact-lifecycle.md` §4 fallback (ask, never skip silently).
+**Open the TC lifecycle first.** Before the first line of code, move every in-scope TC out of the Candidate stage: a tag or state write on the Test Case id, adding the `in-automation` tag (read the field first, change only your tag, write the whole value back; the stage-to-field mapping is `test-documentation/references/tms-conventions.md` §5, the field names and the write are `../agentic-qa-core/references/<provider>/lifecycle.md` §3). A TC left at Candidate while its code is being written tells the team nobody picked it up. Read the work item back after the write. An unmapped slug takes the `agentic-qa-core/references/artifact-lifecycle.md` §4 fallback (ask, never skip silently).
 
 Implement in this order:
 
@@ -256,8 +258,8 @@ bun run lint:check                         # ESLint, no errors
 Any failing step gets fixed before Review.
 
 6. Signal it in the TMS, per TC:
-   - There is no separate automated Test Case. The `@atc('<TC_ID>')` id is the Test Case work item id (`@atc('12345')`), so the TC itself is the automated test: each run result is recorded on the TC as a structured comment (`bun run test:sync`, one per ATC by its id; the sync never creates a Test Case, `regression-testing/references/ci-cd-integration.md` §4). The Azure DevOps MCP cannot create Test Runs or record Test Results, so say "result recorded as a comment", never "Test Run created". Do not create a second "automated" Test Case and do not link one to the TC.
-   - Tags are not optional: add `automated` on the Test Case and remove `automation-candidate`, `in-automation` and `pr-open`; set `Microsoft.VSTS.TCM.AutomationStatus` to Automated and `Microsoft.VSTS.TCM.AutomatedTestName` to the spec file and test title (`test-documentation/references/tms-conventions.md` §5). Flip them when the TC reaches AUTOMATED (see §Git & TMS handoff: the `merged` transition once the code is on the production branch with CI green), not on a merge into an integration branch or a suite trunk.
+   - There is no separate automated Test Case. The `@atc('<TC_ID>')` id is the Test Case work item id (`@atc('12345')`), so the TC itself is the automated test: each run result is recorded on the TC by `bun run test:sync`, one record per ATC by its id (the sync never creates a Test Case, `regression-testing/references/ci-cd-integration.md` §4). What that record is depends on the provider (a structured comment on Azure DevOps, which cannot create Test Runs; an Xray import or a `Test Status` write on Jira: `../agentic-qa-core/references/<provider>/test-management.md`), so say "result recorded" only for what actually happened, never "Test Run created" where the provider cannot make one. Do not create a second "automated" Test Case and do not link one to the TC.
+   - Tags are not optional: add `automated` on the Test Case and remove `automation-candidate`, `in-automation` and `pr-open`; set the provider's automation-status field to Automated and its automated-test-name field to the spec file and test title (the field names and values are `../agentic-qa-core/references/<provider>/field-mapping.md`; the stage mapping is `test-documentation/references/tms-conventions.md` §5). Flip them when the TC reaches AUTOMATED (see §Git & TMS handoff: the `merged` transition once the code is on the production branch with CI green), not on a merge into an integration branch or a suite trunk.
 
 ```
 [ISSUE_TRACKER_TOOL] Update work item: {TC_KEY}  labels: + automated  - automation-candidate
@@ -322,7 +324,7 @@ This skill stops at a clean local review. It does not create branches, push or o
   | ticket PR opens into the trunk | `pr-open` tag added | Pull Request |
   | the code reaches the production branch (`git_strategy.branches.production`; the final suite PR under `sdet`), CI green there | `automated` tag; `automation-candidate`, `in-automation`, `pr-open` removed; automation status Automated; `AutomatedTestName` set | Automated |
 
-  Merging into the trunk is not `automated`, and the same holds for any strategy with an integration branch (`main-integration` and the like): `automated` means the code is on the production branch (`agentic-qa-core/references/discovery-driven-doctrine.md` §6). Execute the writes through `/test-documentation` and `[ISSUE_TRACKER_TOOL]` (`wit_work_item_write` action `update`; `merged` through its mode `post-promotion`, once the spec is on the production branch). Read the live states with `wit_work_item` action `get_type`, and on an unmapped state run the `artifact-lifecycle.md` §4 fallback instead of skipping.
+  Merging into the trunk is not `automated`, and the same holds for any strategy with an integration branch (`main-integration` and the like): `automated` means the code is on the production branch (`agentic-qa-core/references/discovery-driven-doctrine.md` §6). Execute the writes through `/test-documentation` and `[ISSUE_TRACKER_TOOL]` (the tag, state and field writes of `../agentic-qa-core/references/<provider>/lifecycle.md` §3; `merged` through its mode `post-promotion`, once the spec is on the production branch). Read the live states from the tracker, and on an unmapped state run the `artifact-lifecycle.md` §4 fallback instead of skipping.
 
 ---
 
@@ -338,7 +340,7 @@ This skill stops at a clean local review. It does not create branches, push or o
 | Plan approval | present the plan and wait | the conductor approves | a brief that approves the plan counts; otherwise write the plan (local, reversible), stop and report |
 | Verifier or reviewer failure | return the report verbatim | return it to the conductor | same, no auto-fix |
 | ADR candidate (gotcha 17) | ask one question | `ask` the conductor | record it `Proposed` and report |
-| Azure DevOps writes: lifecycle writes and tag flips | after plan approval, as the steps say | same | only when the brief covers them; otherwise stop before the write and report |
+| Tracker writes: lifecycle writes and tag flips | after plan approval, as the steps say | same | only when the brief covers them; otherwise stop before the write and report |
 | Git handoff | surface the handoff line | tell the conductor | surface it in the report; no branch, push or PR |
 
 ---
@@ -377,9 +379,9 @@ The fixture decides whether a browser opens. A wrong fixture gives slow API test
 15. **One component per file, one file per feature.** Components follow `{Resource}Api.ts` or `{Page}Page.ts`. Test files follow `{verb}{Feature}.test.ts` (`applyDiscount.test.ts`, never `discount.test.ts`).
 16. **Consult the manifest before proposing components or ATCs.** Skipping it produces duplicate Pages (`LoginPage` when `LoginPage.ts` exists), duplicate ATC IDs (`@atc('12345')` minted twice) and missed reuse (`getBookingById` when `BookingsApi.getById` exists). Start the Plan phase by loading it; the husky gate enforces freshness.
 17. **Cross-cutting test-architecture decisions become ADRs, not plan-buried prose.** When Plan or Code reveals a decision that passes all three gates of `agentic-qa-core/references/adr-doctrine.md` (hard to reverse, surprising without context, a real trade-off), promote it from `planning-playbook.md` §2 "Architecture Decisions" to a standalone `.context/ADR/ADR-NNNN-<slug>.md` and leave a `See ADR-NNNN` backlink in the plan. Examples: a fixture lifecycle reused across tickets, a test-data-isolation contract, an auth-in-tests change, a flake-retry-policy shift, a Page-Object-versus-Screenplay move. A decision that fails a gate, ticket-local choices included, stays in the plan. ADRs are append-only: supersede, never rewrite.
-18. **Session-footer contract (at close).** The final phase is not done until the two chat-facing blocks from `../agentic-qa-core/references/session-footer-contract.md` are printed: (1) a consolidated screenshot list (repo-relative paths, verified on disk, bug annotations first) plus each capture's path the moment it lands; (2) the Session Footer listing the skills, MCPs and CLIs actually used and the testing levels touched, with explicit "none" entries for expected-but-untouched levels. Framing for this skill: authoring. With several subagents, each stage report carries the five footer fields (`skills_loaded`, `mcps_used`, `clis_used`, `testing_levels_touched`, `screenshots_captured`) and the orchestrator compiles the footer once. Chat only, never an Azure DevOps comment or an ATR body. Lessons are proposed to `.session/<skill-slug>/<scope>/refinements.md` and never applied to a live skill (`../agentic-qa-core/references/skill-refinement-protocol.md`); the footer's `Refinements proposed:` line counts them.
+18. **Session-footer contract (at close).** The final phase is not done until the two chat-facing blocks from `../agentic-qa-core/references/session-footer-contract.md` are printed: (1) a consolidated screenshot list (repo-relative paths, verified on disk, bug annotations first) plus each capture's path the moment it lands; (2) the Session Footer listing the skills, MCPs and CLIs actually used and the testing levels touched, with explicit "none" entries for expected-but-untouched levels. Framing for this skill: authoring. With several subagents, each stage report carries the five footer fields (`skills_loaded`, `mcps_used`, `clis_used`, `testing_levels_touched`, `screenshots_captured`) and the orchestrator compiles the footer once. It goes in chat only, never in a tracker comment or an ATR body. Lessons are proposed to `.session/<skill-slug>/<scope>/refinements.md` and never applied to a live skill (`../agentic-qa-core/references/skill-refinement-protocol.md`); the footer's `Refinements proposed:` line counts them.
 19. **The KATA layers never collapse.** TestContext, ApiBase + UiBase, Domain (Api, Page, Steps) and Fixture stay separate (`references/kata-architecture.md`). Tests that flatten layers are rejected at Review.
-20. **No Azure DevOps field reference names, area paths or iteration paths hardcoded in spec files, test data or test config.** The ATC id is the only tracker identity test code carries (`@atc('12345')`); everything else is read through the MCP at the point of use, so test code survives a project rename.
+20. **No tracker field reference names, area paths or iteration paths hardcoded in spec files, test data or test config.** The ATC id is the only tracker identity test code carries (`@atc('12345')`); everything else is read through the tracker's tool at the point of use, so test code survives a project rename.
 21. **Test code and product code never share a PR.** Test PRs follow the `test/*` branch convention with the title `{type}({ISSUE-KEY}): {description}` (`.agents/skills/git-flow-master/references/pr-test-automation.md`). Under `sdet`, adjacent non-test work does not ride a `test/*` ticket branch either: it goes on a Plus Branch (`docs/*`, `chore/*` or `fix/*` into the integration trunk), per `.agents/skills/git-flow-master/references/sdet-integration-trunk.md`.
 
 ---
@@ -470,7 +472,7 @@ export class UiFixture extends TestContext {
 | ATC IDs linked | visual | Every `@atc('X')` matches a real TMS test case ID |
 | Naming | visual | Files PascalCase for components, camelCase verb for test files |
 | Spec and standards reviewers | review | Both reports carry no blocker, and no assertion is tautological, unable to fail or structure-sensitive |
-| Session footer | chat | Session footer + consolidated screenshot list printed in chat per session-footer-contract (never in an Azure DevOps comment) |
+| Session footer | chat | Session footer + consolidated screenshot list printed in chat per session-footer-contract (never in a tracker comment) |
 
 ---
 
@@ -491,18 +493,18 @@ Not every invocation needs every reference. Load the one that matches the task.
 - Configuring Playwright, CI integration, projects, sharding: `references/ci-integration.md`
 - Session resume contract, plan.md and progress.md schemas, archive policy, Engram per-phase checkpoint: `../agentic-qa-core/references/session-management.md` (Phase 0, Phase 1 and Archive of this skill)
 
-Tool resolution: use `[AUTOMATION_TOOL]` for browser work (`/playwright-cli`, the only browser path), `[API_TOOL]` for OpenAPI exploration, `[DB_TOOL]` for verifying test data, `[TMS_TOOL]` for the Test Plan / Suite / Test Case model and `[ISSUE_TRACKER_TOOL]` for ticket work, both the Azure DevOps MCP. Detailed Story reads (ACs, ATP, dev implementation plan) go through `wit_work_item` actions `get` / `list_comments` (or a `wit_query` WIQL for a set of ids) with no local mirror. Writes (commenting automated-test status back to the Story, tag and state updates) go through `wit_work_item_comment_write` and `wit_work_item_write`. See `agentic-qa-core/references/azure-devops/integration.md` §3 and §6. Resolve tags through the project's AGENTS.md Tool Resolution table.
+Tool resolution: use `[AUTOMATION_TOOL]` for browser work (`/playwright-cli`, the only browser path), `[API_TOOL]` for OpenAPI exploration, `[DB_TOOL]` for verifying test data, and `[TMS_TOOL]` / `[ISSUE_TRACKER_TOOL]` for ticket and TMS work through the selected provider's tool. Detailed Story reads (ACs, ATP, dev implementation plan) go through that tool's item read plus its comment-thread read (or a query for a set of ids), with no local mirror. Writes (commenting automated-test status back to the Story, tag and state updates) go through its comment and update calls. The tool names, the actions and the exact shapes are in `agentic-qa-core/references/<provider>/integration.md` §3 and §6. Resolve tags through the project's AGENTS.md Tool Resolution table.
 
 ---
 
 ## Quick reference
 
 ```bash
-# Planning outputs (hand-authored, never an Azure DevOps mirror; Epic-level test-specs/)
+# Planning outputs (hand-authored, never a tracker mirror; Epic-level test-specs/)
 # .context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/spec.md
 # .context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/automation-plan.md
 # .context/PBI/epics/EPIC-<id>-<slug>/test-specs/<scope>/atc/*.md
-# (the dev implementation plan lives on the Story in Azure DevOps — read-only input, not written here)
+# (the dev implementation plan lives on the Story in the tracker — read-only input, not written here)
 
 # Code locations
 # tests/components/api/{Resource}Api.ts

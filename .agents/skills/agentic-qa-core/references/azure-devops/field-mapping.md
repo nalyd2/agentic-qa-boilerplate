@@ -58,6 +58,18 @@ wit_work_item_write action=create workItemType=Epic
 
 Every QA process Epic carries the `QA-Artifact` tag, applied at creation time. Adding it to an existing Epic is a one-field edit (read the tags, merge, write back).
 
+### Bug / Defect / Improvement: the create call
+
+```
+wit_work_item_write action=create (or add_child under the QA Defect Management Epic)
+  workItemType: Bug
+  fields: System.Title, System.AreaPath, System.AssignedTo,
+          Microsoft.VSTS.TCM.ReproSteps, Microsoft.VSTS.Common.Severity, Microsoft.VSTS.Common.Priority,
+          System.Tags = <defect|improvement>; <root-cause-<slug>>; <error-<kind>>   (as §2 defines them)
+```
+
+Then the source Story edge with `wit_work_item_link_write` (`related`, or `predecessor` when the Bug blocks) and the evidence files with `wit_work_item_attachment_upload` then `wit_work_item_attachment_link` (`publishing-gotchas.md` Gotcha 6). Run the filing gate of `../../defect-management-doctrine.md` Part 9 before submitting each one, and read every created work item back before quoting its id.
+
 ## 2. Tags this provider carries
 
 | Tag | Lives on | Meaning |

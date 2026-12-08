@@ -2,7 +2,7 @@
 
 This mode generates or updates the Master Test Plan: a business-derived test roadmap that answers one question, what to test in this application and why it matters.
 
-**Where it lives**: the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in Azure DevOps (`qa.qa_epics.master_test_plan_epic` in `.agents/project.yaml`). Azure DevOps is the source of truth: the section is read with `wit_work_item` action `get`, there is no local copy. This mode writes the Epic and no local file. The decision record for keeping the MTP in the tracker lives under `.context/ADR/`.
+**Where it lives**: the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in the tracker (`qa.qa_epics.master_test_plan_epic` in `.agents/project.yaml`). The tracker is the source of truth: the section is read through `[ISSUE_TRACKER_TOOL]` (mechanics: `../agentic-qa-core/references/<provider>/test-management.md`), there is no local copy. This mode writes the Epic and no local file. The decision record for keeping the MTP in the tracker lives under `.context/ADR/`.
 
 **Target**: $ARGUMENTS (project path, module filter, or leave blank for full system)
 
@@ -29,7 +29,7 @@ It is the test-strategy layer above the maps. Flow descriptions live in `busines
 | Domain vocabulary | If available | Business terms, so flows and risks are named the way the business names them | `bun run context:map business-domain-context` |
 | Legacy `.context/risk-assessment.md` (input only) | Only when a project still holds one | Earlier risk findings, merged into the discovery seed | Read file; leave it untouched |
 | Git history | If signals needed | Recently changed modules (breakage-likelihood indicator) | `git log --oneline -90 --stat` |
-| Incident / bug tracker | If helpful | Historical pain points that feed "why it matters" per flow | `[ISSUE_TRACKER_TOOL]` (`wit_query` WIQL over `Bug` work items) |
+| Incident / bug tracker | If helpful | Historical pain points that feed "why it matters" per flow | `[ISSUE_TRACKER_TOOL]` (a query over the Bug work item type) |
 | Legacy local MTP `.context/master-test-plan.md` | Only when it exists and is not a placeholder | Seed for the Epic on CREATE (see "Seeding from a legacy local MTP") | Read file |
 
 Ground every priority claim in evidence from the maps. "This flow is high-risk because..." must cite a data-map flow, an E2E-map journey or QA-relevance row, a discovery HIGH risk, an infra-map NFR section, or a named external dependency.
@@ -38,10 +38,10 @@ Ground every priority claim in evidence from the maps. "This flow is high-risk b
 
 ## Mode detection
 
-Resolve the MTP Epic (Step 1 of "Write to Azure DevOps" below), then read it:
+Resolve the MTP Epic (Step 1 of "Write to the tracker" below), then read it:
 
 ```
-wit_work_item {action: get, project: $AZURE_DEVOPS_PROJECT, id: <MTP-ID>, fields: [System.Description]}
+[ISSUE_TRACKER_TOOL] read the Epic {@MTP-ID}: its description, nothing else
 Does the description carry a `## Master Test Plan` section?
   → NO:  CREATE mode: the Epic has no `## Master Test Plan` section yet.
          A non-placeholder legacy `.context/master-test-plan.md` exists?
@@ -52,7 +52,7 @@ Does the description carry a `## Master Test Plan` section?
          writing the Epic. Never overwrite automatically.
 ```
 
-Every approval wait in this mode (the UPDATE diff, the seed offer, the over-budget FTP proposal) follows one path: a person present decides; a supervised worker reports to its launcher, which holds the gate; a routine with nobody needs a delegating brief that covers the decision. Without one it composes the section, runs the size check, stops before the Azure DevOps write, and reports. General rule: `../../agentic-qa-core/references/decision-protocol.md`.
+Every approval wait in this mode (the UPDATE diff, the seed offer, the over-budget FTP proposal) follows one path: a person present decides; a supervised worker reports to its launcher, which holds the gate; a routine with nobody needs a delegating brief that covers the decision. Without one it composes the section, runs the size check, stops before the tracker write, and reports. General rule: `../../agentic-qa-core/references/decision-protocol.md`.
 
 ---
 
@@ -216,61 +216,29 @@ Always present, kept short (one line per gap). List anything you could not groun
 
 ---
 
-## Write to Azure DevOps: the MTP Epic
+## Write to the tracker: the MTP Epic
 
-This runs after the section body is composed (in UPDATE mode, after the diff is approved). The description is an HTML field, so the section is converted to HTML before the write (`agentic-qa-core/references/azure-devops/publishing-gotchas.md` Gotcha 1); every call is a `[ISSUE_TRACKER_TOOL]` call of the Azure DevOps MCP (`agentic-qa-core/references/azure-devops/integration.md`).
+This runs after the section body is composed (in UPDATE mode, after the diff is approved). Every call is a `[ISSUE_TRACKER_TOOL]` call, and the mechanics are the selected provider's: `../agentic-qa-core/references/azure-devops/test-management.md` §7 (find the Epic by a query, create it, read-modify-write one section of an HTML description, `related` sibling links, read back) or `../agentic-qa-core/references/jira/test-management.md` §1 (the same Epic, an ADF description). The description is a rich-text field, so the body is converted before the write (`../agentic-qa-core/references/<provider>/publishing-gotchas.md`).
 
 ### Step 1: find or create the Epic
 
-Cached id in `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`: use it. Otherwise search by name:
-
-```
-[ISSUE_TRACKER_TOOL] wit_query:
-  action: wiql
-  project: $AZURE_DEVOPS_PROJECT
-  wiql: SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'Epic' AND [System.Title] = '{qa.qa_epics.master_test_plan_epic.name}'
-```
-
-Not found, so create it:
-
-```
-[ISSUE_TRACKER_TOOL] wit_work_item_write:
-  action: create
-  project: $AZURE_DEVOPS_PROJECT
-  workItemType: Epic
-  fields:
-    System.Title: {qa.qa_epics.master_test_plan_epic.name}     # "QA Master Test Plan"
-    System.Tags: {qa.qa_artifact_label}                        # QA-Artifact: mandatory identity tag
-    System.AssignedTo: self                                    # artifact-lifecycle §2
-```
+Cached id in `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`: use it. Otherwise search by name through `[ISSUE_TRACKER_TOOL]`. Not found, so create it: the name `{qa.qa_epics.master_test_plan_epic.name}` ("QA Master Test Plan"), the `{qa.qa_artifact_label}` label of the provider (`QA-Artifact`: the mandatory identity tag), and self as assignee (`artifact-lifecycle` §2).
 
 Cache the discovered or created id into `.agents/project.yaml` → `qa.qa_epics.master_test_plan_epic.key`.
 
 ### Step 2: write the section (read first, keep the rest)
 
-Read the Epic `System.Description` first (`wit_work_item` action `get`, `fields: [System.Description]`). QA owns only the `## Master Test Plan` section: replace its content (append the heading when absent) and keep every other section, PO or human text included, verbatim. An old `## Master Test Plan (mirror)` section from the previous file-first model is replaced by this one, not kept beside it.
+Read the Epic's description first. QA owns only the `## Master Test Plan` section: replace its content (append the heading when absent) and keep every other section, PO or human text included, verbatim. An old `## Master Test Plan (mirror)` section from the previous file-first model is replaced by this one, not kept beside it.
 
-Assemble the full description, run the size check from "Altitude and budget", and only then write:
-
-```
-[ISSUE_TRACKER_TOOL] wit_work_item_write:
-  action: update
-  project: $AZURE_DEVOPS_PROJECT
-  id: <MTP-ID>
-  fields: {System.Description: <the full description, as HTML>}
-```
+Assemble the full description, run the size check from "Altitude and budget", and only then write the whole description back.
 
 ### Step 3: cross-link the 3 sibling QA epics
 
-Ensure a `related` link (`wit_work_item_link_write` action `link`, `type: related`) from the MTP Epic to each sibling (resolve by name from `qa.qa_epics.*`): QA Test Repository, QA Test Artifacts, QA Defect Management. Skip links that already exist. A sibling that does not exist yet is not created here (its owning skill creates it); note it in the report.
+Ensure a `related` link from the MTP Epic to each sibling (resolve by name from `qa.qa_epics.*`): QA Test Repository, QA Test Artifacts, QA Defect Management. Skip links that already exist. A sibling that does not exist yet is not created here (its owning skill creates it); note it in the report.
 
 ### Step 4: read it back (Critical Rule #16)
 
-```
-wit_work_item {action: get, project: $AZURE_DEVOPS_PROJECT, id: <MTP-ID>, fields: [System.Description]}
-```
-
-Confirm the description carries the new plan and renders as HTML, not as literal Markdown symbols. The write's success code is not the proof; the read-back is.
+Read the Epic's description back through `[ISSUE_TRACKER_TOOL]`. Confirm it carries the new plan and renders as rich text, not as literal Markdown symbols. The write's success code is not the proof; the read-back is.
 
 ---
 
@@ -281,7 +249,7 @@ Projects that ran this mode before the MTP moved to the tracker have a committed
 1. Offer to seed the Epic from it. Nothing is written without approval.
 2. On approval, take its content as the section body and run the size check. On overflow, present the FTP move proposal before anything is written (a plan generated under the file-first model is usually over budget, because its per-flow sections are feature altitude).
 3. Write through Steps 2-4 above.
-4. Leave the local file in place. Tell the user it is now superseded by the Azure DevOps Epic, and that removing it from git is their call.
+4. Leave the local file in place. Tell the user it is now superseded by the tracker's Epic, and that removing it from git is their call.
 
 ---
 

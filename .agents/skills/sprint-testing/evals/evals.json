@@ -3,7 +3,7 @@
     {
       "name": "should-trigger-single-user-story",
       "prompt": "Test the user story 12345. It's a story about empty states in the dashboard.",
-      "expected_behavior": "Activates sprint-testing in single-issue / user-story mode. Runs session-start (read the work item through the Azure DevOps MCP, load context, create the local folder, write Story Explanation, wait for user OK), then Stage 1 Planning (triage + ATP + ATR + TCs with traceability), Stage 2 Execution (smoke first, then UI/API/DB exploration), Stage 3 Reporting (ATR + QA comment + Story state change; each executed Test Case gets a Test Result comment, with no Test Run claimed).",
+      "expected_behavior": "Activates sprint-testing in single-issue / user-story mode. Runs session-start (read the work item through the tracker's tool for the selected provider, load context, create the local folder, write Story Explanation, wait for user OK), then Stage 1 Planning (triage + ATP + ATR + TCs with traceability), Stage 2 Execution (smoke first, then UI/API/DB exploration), Stage 3 Reporting (ATR + QA comment + Story state change; each executed Test Case gets a result record, with no Test Run claimed where the provider cannot create one).",
       "category": "positive"
     },
     {

@@ -13,13 +13,15 @@ metadata:
 
 > Kind `context` with a declared write scope (`agentic-qa-core/references/skill-composition-strategy.md` §2b). Upstream delivers it once as a placeholder, then the project owns it: the map inside is this project's synthesis. Procedure: `agentic-qa-core/references/business-context-maps.md`.
 
+> **The tracker is a selection, never a name.** This skill writes no tracker content: the tickets, states, fields and plans belong to the provider the project selected in `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`), whose mechanics live in `../agentic-qa-core/references/<provider>/`. A backlog artefact is read from the synced cache, never copied into this map.
+
 ## Compact Rules
 
 - Read the map through `bun run context:map business-domain-context`, or add `--section term-<slug>` for one term. The raw `references/business-domain-map.html` is generated markup, so the reader is the only way in.
 - A placeholder map means there is no glossary. Say so and hand the user `project-discovery` Phase 1. Test cases and ACs named in invented vocabulary mislead the whole team.
 - Use the business term the map gives, and quote the UI label when a step talks about the screen. The code identifier belongs in code and selectors, not in a TC title or a bug summary.
 - When a session observes a term the map lacks, or a label or meaning that contradicts a section, propose the one-section edit with its evidence to the user (to the conductor when you are a supervised worker) and apply it only on approval. Procedure: `references/refresh.md`.
-- Write only inside this skill's own `references/`: no Azure DevOps, no `.context/`, no other skill, no test code, no product code.
+- Write only inside this skill's own `references/`: no tracker, no `.context/`, no other skill, no test code, no product code.
 - Keep map content out of this SKILL.md. Judgment goes in `## Rules` or `references/gotchas.md`, dated and measured.
 - Figures are optional here because the glossary is tables. Before a step that draws one, run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8.
 
@@ -35,7 +37,7 @@ One aspect of the system under test: its business and its words. It covers the p
 |---|---|---|
 | `references/business-domain-map.html` | the synthesis: `overview`, `business-model`, a `term-<slug>` section per core term, `enumerations`, `discovery-gaps` | this skill's map (read via `bun run context:map`) |
 | the product repos (`{{FRONTEND_REPO}}`, `{{BACKEND_REPO}}`) | UI copy, i18n files, model and enum names | wins over the map on any conflict |
-| the backlog (`.context/PBI/`, synced from Azure DevOps) | the words the team writes in stories and ACs | evidence for a term, not a copy |
+| the backlog (`.context/PBI/`, synced from the tracker) | the words the team writes in stories and ACs | evidence for a term, not a copy |
 | `business-data-context` | the structure and lifecycle behind each term | cited per term |
 | `project-discovery` Phase 1 | the generator that creates the map and updates its stale sections | owns regeneration |
 
@@ -49,7 +51,7 @@ _(none yet: each rule carries `YYYY-MM-DD · rule · measured: how`)_
 - Endpoint groups, auth and error semantics: `business-api-context`.
 - Personas, journeys and the feature catalog: `business-e2e-context`.
 - Stack, environments and deploy: `infra-context`.
-- Azure DevOps work items (stories) and their ACs: `.context/PBI/` (synced cache).
+- Tracker work items (stories) and their ACs: `.context/PBI/` (synced cache).
 
 ## References
 

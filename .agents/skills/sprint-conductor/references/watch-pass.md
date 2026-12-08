@@ -48,14 +48,14 @@ that is not on the board):
 - `UNCLASSIFIED <KEY> <status>`: a status no bucket lists; tell the owner in one line to add it to
   `board.statuses` (`bun run board:check` names it), and leave it out of every count.
 - `untracked: not checked`: the untracked search did not run, so its silence proves nothing. Query the
-  tracker for the sprint's tickets in the test environment (`[ISSUE_TRACKER_TOOL]`, the `board.wiql`
-  scope, run with `wit_query` action `wiql`) before concluding nothing arrived.
+  tracker for the sprint's tickets in the test environment (`[ISSUE_TRACKER_TOOL]`, the board's configured
+  scope: `board.wiql` on an Azure DevOps source) before concluding nothing arrived.
 
 Nothing NEW or RECHECK: go straight to §5.
 
 ## 3. Triage each NEW and RECHECK ticket
 
-1. Scope: read the ticket (`wit_work_item` action `get` on its id). Is it in the
+1. Scope: read the ticket (`[ISSUE_TRACKER_TOOL]`, its id). Is it in the
    sprint test plan? A ticket that is not goes on the sprint-record update list (§4 step 7).
 2. The deploy check always runs. A tracker status is a hint, the deployed build is the truth. The
    mechanics are `sprint-testing/references/session-entry-points.md` Step 1c: the change's merge commit

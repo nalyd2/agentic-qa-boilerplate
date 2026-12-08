@@ -5,7 +5,7 @@ Explain what automated tests do, as one self-contained HTML page: which ATCs run
 **Input:** $ARGUMENTS
 (Scope: a file path, an ATC id, a work item id or a module name. Examples: `tests/integration/auth/user-session.test.ts`, `12345`, `12300`, `auth`.)
 
-**Read-only.** This mode is sealed: it edits no tests, product code or `kata-manifest.json`, calls no Azure DevOps or TMS tool, and keeps no session state. Its only writes are the two report files of Step 4, so it never needs approval from anyone and runs the same with a person, a supervised worker or a routine.
+**Read-only.** This mode is sealed: it edits no tests, product code or `kata-manifest.json`, calls no tracker or TMS tool, and keeps no session state. Its only writes are the two report files of Step 4, so it never needs approval from anyone and runs the same with a person, a supervised worker or a routine.
 
 ---
 
@@ -121,7 +121,7 @@ The renderer (`scripts/tests-explain-render.ts`) is the authority: its types and
 
 ### What the page shows
 
-The page has these sections: overview (stat tiles, commit, sources); what the suite proves (filterable table); flow per test (setup, fixture, numbered ATC chain, assertion counts); test cards (guard, actions, positive and negative assertions with `file:line`, data table with partitions); data flow; findings (facts with a location, never a fix); traceability (ATC to Test Case to Story, read from the local `.context/PBI/` notes on disk when they exist, and it says so when there are none; this mode calls no Azure DevOps tool); glossary. It embeds the docs site palette, follows the system light or dark theme, makes no network request, and prints cleanly.
+The page has these sections: overview (stat tiles, commit, sources); what the suite proves (filterable table); flow per test (setup, fixture, numbered ATC chain, assertion counts); test cards (guard, actions, positive and negative assertions with `file:line`, data table with partitions); data flow; findings (facts with a location, never a fix); traceability (ATC to Test Case to Story, read from the local `.context/PBI/` notes on disk when they exist, and it says so when there are none; this mode calls no tracker tool); glossary. It embeds the docs site palette, follows the system light or dark theme, makes no network request, and prints cleanly.
 
 ## Rules
 

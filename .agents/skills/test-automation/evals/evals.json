@@ -45,7 +45,7 @@
     {
       "name": "should-trigger-missing-tests-routed-not-created",
       "prompt": "Work item 7012 has no Test Cases yet. Create the missing tests and automate them.",
-      "expected_behavior": "Activates test-automation. The TC source gate finds no signed Candidate for 7012, so it STOPS and reports: it routes 7012 to test-documentation (Analyze, ROI, the person's signature) and does not resume in this run. It creates no Test, writes no Verdict signed line and does not wait; a later run re-reads Azure DevOps and counts only a signature created and last updated before that run started.",
+      "expected_behavior": "Activates test-automation. The TC source gate finds no signed Candidate for 7012, so it STOPS and reports: it routes 7012 to test-documentation (Analyze, ROI, the person's signature) and does not resume in this run. It creates no Test, writes no Verdict signed line and does not wait; a later run re-reads the tracker and counts only a signature created and last updated before that run started.",
       "category": "positive"
     },
     {

@@ -11,6 +11,8 @@ metadata:
 
 > Kind `context` (`agentic-qa-core/references/skill-composition-strategy.md` §2b). Shipped upstream and synced verbatim. A project adapts it through the two seams in §"How a project adapts it" and leaves this file alone.
 
+> **The tracker is a selection, never a name.** Every state, status and work item type this skill cites is read live from the tracker the project selected in `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`), whose mechanics live in `../agentic-qa-core/references/<provider>/lifecycle.md` §2. This skill restates no state, status or transition of its own.
+
 ## Compact Rules
 
 - Answer "why is the process shaped this way" from the index below, then point at the canonical reference for the procedure. Do not restate a DoD, a transition table or a link catalog that a reference already owns; the copy drifts.
@@ -18,7 +20,7 @@ metadata:
 - Read `qa.methodology` in `.agents/project.yaml` before saying which stages a project runs or how strict its gates are. The shipped values are a default, not a decision.
 - Read `references/project-overrides.md` for the project's own rules and exceptions. They win over this index for that project, and only there.
 - When the website and the repo disagree, do not resolve it on your own. The repo's executable doctrine (`agentic-qa-core/references/*`) is what the skills enforce and the website is the public narrative, so state both readings and cite both.
-- This skill is not SUT knowledge. Entities, endpoints, infra and Azure DevOps content live in `.context/` maps and the project's `<aspect>-context` skills.
+- This skill is not SUT knowledge. Entities, endpoints, infra and tracker content live in `.context/` maps and the project's `<aspect>-context` skills.
 - In a consumer project, do not edit this SKILL.md or its synced references. Propose a refinement per `agentic-qa-core/references/skill-refinement-protocol.md`, and put project-owned prose in `references/project-overrides.md`.
 - A question about one aspect (phases and steps, the agentic contract, the eight approaches, the thirteen invariants) needs only that reference from §"References".
 
@@ -39,7 +41,7 @@ One aspect of this repository: its own QA methodology, the IQL, as the official 
 | `agentic-qa-core/references/defect-management-doctrine.md` | Bug / Defect / Improvement, the three axes, the four QA-process epics | executable doctrine (wins) |
 | `agentic-qa-core/references/test-design-doctrine.md` | the five principles and the technique triggers | executable doctrine (wins) |
 | `agentic-qa-core/references/decision-elicitation-doctrine.md` | how the human decides | executable doctrine (wins) |
-| the work item type's states (`wit_work_item` action `get_type`, read live) | the real state machines (User Story, Bug, Test Case) of the project's process template | catalog, never restated here |
+| the work item type's states, read live from the tracker (mechanics: `agentic-qa-core/references/<provider>/lifecycle.md` §2) | the real state machines (User Story, Bug, Test Case) of the project's process template | catalog, never restated here |
 | `.agents/project.yaml` → `qa.methodology`, `qa.qa_epics` | what THIS project runs | adaptation seam 1 |
 | `references/project-overrides.md` | the project's own rules and exceptions | adaptation seam 2 (project-owned) |
 | https://www.upexgalaxy.com/metodologia (+ `/early-game`, `/mid-game`, `/late-game`, `/diagramas/*`) | the public narrative: phases, steps, cycles, approaches, principles, light mode, metrics | narrative (cited, never wins over the repo) |
@@ -74,10 +76,10 @@ Each row states one invariant and cites where it comes from. "web" is the anchor
 | One TMS provider | `TMS_PROVIDER` is `azure-devops` or `none`; the provider changes the VERB, never the ROI verdict. The site's `#modalidades` describes Jira modalities (legacy, external) | `#modalidades` | `.agents/skills/test-documentation/SKILL.md` §"Phase 0" |
 | ROI verdict is not a work item state | Candidate / Manual / Deferred are verdicts; the same words also exist as lifecycle stages and are not the same thing | `#jira` (site anchor) | `agentic-qa-core/references/artifact-lifecycle.md` §1 (TC row), §1.1 |
 | Bug / Defect / Improvement | classified by the FEATURE's lifecycle stage, not by where it was found; the three share one work item workflow (a `Bug` work item); classify before filing | `#jira`, `/diagramas/jira-bug` (site anchors) | `agentic-qa-core/references/defect-management-doctrine.md` Part 1 |
-| Internal cycles | TMLC and TALC are pedagogical names mapped onto the stages; SDC (Story) and BLC (Bug) are the real state machines; PLC is declared empty | `#ciclos` | none by name: `references/phases-steps-cycles.md`; state machines read with `wit_work_item` action `get_type` |
+| Internal cycles | TMLC and TALC are pedagogical names mapped onto the stages; SDC (Story) and BLC (Bug) are the real state machines; PLC is declared empty | `#ciclos` | none by name: `references/phases-steps-cycles.md`; state machines read live from the tracker |
 | Autonomy and verifier | a 0-5 scale per stage; a separate verifier where the stage says so | `#stages` | `agentic-qa-core/references/stage-gates.md` §"Autonomy scale (CSA 0-5)", §"Contract table" |
 | The human decides | agent executes, evidence proves, the human owns the decision; dense or batched decisions go to the `mkd` deck | `#principios` | `agentic-qa-core/references/decision-elicitation-doctrine.md`; `AGENTS.md` §2 |
-| Workflows per work item type | state NAMES come from the live work item type (`wit_work_item` action `get_type`), which wins over any SKILL.md | `#jira`, `/diagramas/jira-user-story`, `/diagramas/jira-test` (site anchors) | `agentic-qa-core/references/artifact-lifecycle.md` §1.0; `agentic-qa-core/references/azure-devops/integration.md` §3 |
+| Workflows per work item type | state NAMES come from the live work item type, which wins over any SKILL.md | `#jira`, `/diagramas/jira-user-story`, `/diagramas/jira-test` (site anchors) | `agentic-qa-core/references/artifact-lifecycle.md` §1.0; `agentic-qa-core/references/<provider>/lifecycle.md` §2 |
 | Trifuerza | UI · API · DB, the exploration model of Execution, run AFTER the smoke; surfaces chosen by triage, veto and risk score | `#trifuerza` | `.agents/skills/sprint-testing/SKILL.md`; `agentic-qa-core/references/preflight-gate.md` §5 |
 | Analyst + Automation Engineer | two roles, asynchronous and parallel; the TMLC → TALC seam is the I of Integrated | `#ciclos`, `#principios` | none: `references/agentic-contract.md` |
 | The thirteen invariants | `choreography` … `loop-not-sequence`, each with a slug | `#principios` | partial: `references/principles.md` maps each to its repo twin |
@@ -98,7 +100,7 @@ Each row states one invariant and cites where it comes from. "web" is the anchor
 
 - The product under test (entities, endpoints, infra, personas): `.context/` maps and the project's own `<aspect>-context` skills (`project-context` mode `context-skill`).
 - Any procedure, meaning what a stage does step by step: the owning workflow skill.
-- Azure DevOps content and state names: the work items themselves, read with the MCP (`agentic-qa-core/references/azure-devops/integration.md`); `.context/PBI/` holds local notes only.
+- Tracker content and state names: the work items themselves, read through the tracker's tool (`agentic-qa-core/references/<provider>/integration.md`); `.context/PBI/` holds local notes only.
 - A test-architecture decision: `.context/ADR/`.
 
 ## How a project adapts it (two seams, the body stays synced)

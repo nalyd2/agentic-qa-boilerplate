@@ -108,3 +108,23 @@ The server is committed in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.c
 - Linking the same pair twice fails; to fix a wrong direction unlink first, then link the right way round (`traceability.md` §4).
 - A comment is append-only history for the team: edit one (`update`) only to correct your own latest comment, never to rewrite someone else's.
 - An empty read is not proof of absence: an unauthorised or wrong `project` also returns nothing. Confirm the project with `core_list_projects` before concluding a story does not exist.
+
+---
+
+## 10. The connection probe (a project's first read)
+
+What proves the wiring of an `azure-devops` project, in one short sequence, before any workflow relies on it:
+
+```
+[ISSUE_TRACKER_TOOL] core_list_projects                                  # sign-in works, the project is reachable
+[ISSUE_TRACKER_TOOL] wit_work_item {action: get, project: $AZURE_DEVOPS_PROJECT, id: <any id>}
+[ISSUE_TRACKER_TOOL] wit_work_item {action: get_type, project: $AZURE_DEVOPS_PROJECT, ...}   # Epic, User Story, Bug, Test Case
+[ISSUE_TRACKER_TOOL] wit_query    {action: wiql, project: $AZURE_DEVOPS_PROJECT, wiql: <the work item types this project really has>}
+[TMS_TOOL]           testplan     {action: list_plans}
+```
+
+- A 401 or 403 on the first call is the credential case (§2): sign in again and restart the session, never ask for a token.
+- `AZURE_DEVOPS_PROJECT` must be one of the names `core_list_projects` returns; a mismatch is fixed in `.env`, never in a skill.
+- Read the types live and write no state from memory: a project may have no `Task`, or a `Spike` instead of it.
+- No plan from `list_plans` is a real gap for `/test-documentation`, not a failure of the probe.
+- The probe writes no file and copies no backlog content.

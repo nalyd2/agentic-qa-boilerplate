@@ -10,9 +10,11 @@ metadata:
   vendored_from: "https://github.com/Gentleman-Programming/gentle-ai"
 ---
 
-<!-- Local edits to the vendored file, keep them on a re-vendor: the frontmatter description (trigger wording and the test-automation verifier clause) and the activation line (language-neutral trigger). -->
+<!-- Local edits to the vendored file, keep them on a re-vendor: the frontmatter description (trigger wording and the test-automation verifier clause), the activation line (language-neutral trigger) and the tracker note below the activation contract. -->
 
 ## Activation Contract
+
+> **The tracker is a selection, never a name.** The one tracker artefact this skill reads, the change's work item, is read through the tracker the project selected in `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`). Its mechanics live in `../agentic-qa-core/references/<provider>/`; this skill writes nothing to the tracker.
 
 Load this skill only when the user explicitly asks for Judgment Day, dual/adversarial review, or the same request in any language. Review a specific target: files, feature, PR, or architecture slice.
 
@@ -29,7 +31,7 @@ Canonical reading order for any AI starting cold on a Judgment Day review. Read 
 1. The diff / files / PR / architecture slice under review — the literal target the user named.
 2. `AGENTS.md` — repo conventions, Critical Rules, behavioral layer (the judges must score against these, not generic best-practice).
 3. `.agents/skills/REGISTRY.md` — skill registry; resolve which project skills apply to the target's file paths + task type, and inject the same `Skills to load before work` block into both judge prompts.
-4. The change's spec / PR description / Azure DevOps work item — the stated intent. Judges score against intent, not their imagined intent.
+4. The change's spec / PR description / tracker work item — the stated intent. Judges score against intent, not their imagined intent.
 5. `references/prompts-and-formats.md` — judge prompts, fix prompts, warning rubric, verdict table format.
 6. Prior judge outputs from earlier rounds (Round 2+ only) — to detect regressions or stale findings vs. new ones.
 

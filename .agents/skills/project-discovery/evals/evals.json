@@ -28,7 +28,7 @@
     {
       "name": "should-trigger-prd-from-code-es",
       "prompt": "Generá el PRD y el SRS de este proyecto a partir del código existente, y conectá el backlog de Azure DevOps.",
-      "expected_behavior": "Activates project-discovery. Explains that discovery reverse-engineers what the system does into the domain and infra maps (no to-be PRD/SRS markdown), then runs the four phases in order, ending with the Phase 4 backlog connection check (an Azure DevOps MCP probe) that writes no file.",
+      "expected_behavior": "Activates project-discovery. Explains that discovery reverse-engineers what the system does into the domain and infra maps (no to-be PRD/SRS markdown), then runs the four phases in order, ending with the Phase 4 backlog connection check (a tracker connection probe for the provider selected in `.agents/project.yaml`) that writes no file.",
       "category": "positive",
       "should_trigger": true
     },

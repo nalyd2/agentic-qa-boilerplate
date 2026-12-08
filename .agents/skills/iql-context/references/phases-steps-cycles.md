@@ -15,7 +15,7 @@ Source: `https://www.upexgalaxy.com/metodologia#fases` ("Navegar el IQL completo
 | Phase | Posture (web) | Steps | Protagonist role | Guiding question (translated) | Approaches the phase page lists | Tools the phase page lists |
 |---|---|---|---|---|---|---|
 | Early-Game | Prevention (Prevención) | 1-4 | QA Analyst | "Let's build it right from the start" | Shift-Left, BDD, Risk-Based | Azure DevOps (or equivalent tracker), a team wiki, API client (Postman, Bruno, curl), agentic harness (Claude Code, OpenCode, Codex, Pi) |
-| Mid-Game | Detection (Detección) | 5-9 | QA Automation Engineer | "Does the software meet the requirements?" | Continuous Testing, Agile Testing, AI-Driven | Playwright, GitHub Actions (or equivalent CI), Docker, Azure DevOps Test Plans |
+| Mid-Game | Detection (Detección) | 5-9 | QA Automation Engineer | "Does the software meet the requirements?" | Continuous Testing, Agile Testing, AI-Driven | Playwright, GitHub Actions (or equivalent CI), Docker, the tracker's TMS (Test Plans or equivalent) |
 | Late-Game | Observation (Observación) | 10-15 | QA + DevOps | "How does it behave in the real world?" | Shift-Right, Chaos Engineering, Production Monitoring, AI Ops | Sentry / Grafana / Datadog, progressive delivery / feature flags, k6, UptimeRobot (or availability monitor) |
 
 The phase badges on the stage cards (`#stages`) make three readings explicit:
@@ -86,21 +86,21 @@ Tools the web names per step, with the web's own classification (RECOMMENDED = i
 |---|---|
 | 1 | Agentic harness (ADAPTABLE), Azure DevOps or equivalent tracker (CLIENT-CONTROLLED), a team wiki (CLIENT-CONTROLLED) |
 | 2 | GitHub / GitLab repository and pull requests (CLIENT-CONTROLLED); the standard requires one branch per story and a reviewed PR |
-| 3 | Agentic harness (ADAPTABLE), MCPs for OpenAPI, database, tracker, browser (ADAPTABLE; the MCP reads, never executes: the API is exercised with curl and the CLI token), API client (ADAPTABLE), Azure DevOps (CLIENT-CONTROLLED) |
-| 4 | Azure DevOps (CLIENT-CONTROLLED); criteria named: potential impact, defect probability, value-cost-risk |
-| 5, 6 | Azure DevOps Test Plans (ADAPTABLE; the boilerplate runs `TMS_PROVIDER=azure-devops`), Azure DevOps (CLIENT-CONTROLLED) |
-| 7 | KATA (RECOMMENDED), Playwright (RECOMMENDED), agentic harness (ADAPTABLE), Azure DevOps (CLIENT-CONTROLLED) |
+| 3 | Agentic harness (ADAPTABLE), MCPs for OpenAPI, database, tracker, browser (ADAPTABLE; the MCP reads, never executes: the API is exercised with curl and the CLI token), API client (ADAPTABLE), the tracker (CLIENT-CONTROLLED) |
+| 4 | the tracker (CLIENT-CONTROLLED); criteria named: potential impact, defect probability, value-cost-risk |
+| 5, 6 | the tracker's TMS (ADAPTABLE; the boilerplate runs whichever `TMS_PROVIDER` the project selects), the tracker (CLIENT-CONTROLLED) |
+| 7 | KATA (RECOMMENDED), Playwright (RECOMMENDED), agentic harness (ADAPTABLE), the tracker (CLIENT-CONTROLLED) |
 | 8 | Playwright (RECOMMENDED), Docker (RECOMMENDED), GitHub / GitLab (CLIENT-CONTROLLED), GitHub Actions or equivalent CI (CLIENT-CONTROLLED), Slack / Teams (CLIENT-CONTROLLED) |
 | 9 | Playwright (RECOMMENDED), agentic harness (ADAPTABLE), GitHub / GitLab (CLIENT-CONTROLLED) |
-| 10 | Playwright (RECOMMENDED), Azure DevOps Test Plans (ADAPTABLE), GitHub Actions or equivalent CI (CLIENT-CONTROLLED) |
-| 11-15 | Sentry / Grafana / Datadog, progressive delivery / feature flags, k6 (only when performance enters by risk in step 1), UptimeRobot, chaos tooling (Gremlin, Litmus, own scripts), Azure DevOps, Slack / Teams: all CLIENT-CONTROLLED except k6 (ADAPTABLE) |
+| 10 | Playwright (RECOMMENDED), the tracker's TMS (ADAPTABLE), GitHub Actions or equivalent CI (CLIENT-CONTROLLED) |
+| 11-15 | Sentry / Grafana / Datadog, progressive delivery / feature flags, k6 (only when performance enters by risk in step 1), UptimeRobot, chaos tooling (Gremlin, Litmus, own scripts), the tracker, Slack / Teams: all CLIENT-CONTROLLED except k6 (ADAPTABLE) |
 
 Two notes the web attaches to the steps that the repo encodes elsewhere:
 
 | Web note | Repo file to read instead of this note |
 |---|---|
 | Candidate, MANUAL and Deferred are ROI verdicts decided at step 4; the three also exist as lifecycle stages or tags (Candidate and MANUAL on the TC, Deferred on the Bug) and the verdict and the status are not the same thing | `agentic-qa-core/references/artifact-lifecycle.md` §1 (TC row) and §1.1 |
-| Each step lists its work item transitions by name (US, TC, Bug / Defect / Improvement). The web lists `Draft -> In Design -> READY` under step 5 (Documentation); the repo has the `tc_creation_stage`-conditional owner of those transitions | `wit_work_item` action `get_type` for the names; `agentic-qa-core/references/artifact-lifecycle.md` §1 and `agentic-qa-core/references/stage-gates.md` §"Lifecycle expectations per stage" for who fires them (repo: see both; not resolved here) |
+| Each step lists its work item transitions by name (US, TC, Bug / Defect / Improvement). The web lists `Draft -> In Design -> READY` under step 5 (Documentation); the repo has the `tc_creation_stage`-conditional owner of those transitions | the live work item types, read through the tracker, for the names (`agentic-qa-core/references/<provider>/lifecycle.md` §2); `agentic-qa-core/references/artifact-lifecycle.md` §1 and `agentic-qa-core/references/stage-gates.md` §"Lifecycle expectations per stage" for who fires them (repo: see both; not resolved here) |
 
 ## SDLC events around the loop
 
@@ -117,7 +117,7 @@ The loop (`#bucle`) draws three return arrows a linear model cannot: the defect,
 
 ## Internal cycles
 
-Source: `https://www.upexgalaxy.com/metodologia#ciclos` ("Los ciclos que corren adentro"). Repo twin: none by name. The web itself states that TMLC and TALC are UPEX pedagogical names, not the boilerplate's live pipeline, where work is organized by stage with one owning skill each; and that SDC and BLC are the real state machines of the instance, read live with `wit_work_item` action `get_type`.
+Source: `https://www.upexgalaxy.com/metodologia#ciclos` ("Los ciclos que corren adentro"). Repo twin: none by name. The web itself states that TMLC and TALC are UPEX pedagogical names, not the boilerplate's live pipeline, where work is organized by stage with one owning skill each; and that SDC and BLC are the real state machines of the instance, read live from the tracker.
 
 **TMLC, Test Manual Life Cycle** (four stages; the web maps TMLC 1st to Shift-Left and Planning, TMLC 2nd to Execution and Reporting, TMLC 3rd and 4th to Documentation):
 
@@ -143,11 +143,11 @@ The web names Documentation's sub-phases Prioritize and Document only; the repo 
 
 | Cycle | Full name (web) | Applies to | What the web says (translated) | Where the names live |
 |---|---|---|---|---|
-| SDC | Story Development Cycle, "UPEX Feature (US) Workflow" | `story` | The story's end-to-end path. The IQL does not invent it, it accompanies it: Shift-Left lives between Backlog and Ready For Dev, Execution and Reporting between In Test and QA Approved, and the BLOCKED branch is the return a linear model cannot express | the `User Story` work item type (`wit_work_item` action `get_type`); state names come from there, never from prose |
-| BLC | Bug Life Cycle, "UPEX BUG/DEFECT LIFE CYCLE" | `bug`, `defect`, `improvement` | The finding's path, shared by the three work types: Bug if the feature is already live above Staging, Defect if still pre-release, Improvement if no acceptance criterion is violated. Classifying before filing is mandatory | the `Bug` work item type (`wit_work_item` action `get_type`); classification rule in `agentic-qa-core/references/defect-management-doctrine.md` |
+| SDC | Story Development Cycle, "UPEX Feature (US) Workflow" | `story` | The story's end-to-end path. The IQL does not invent it, it accompanies it: Shift-Left lives between Backlog and Ready For Dev, Execution and Reporting between In Test and QA Approved, and the BLOCKED branch is the return a linear model cannot express | the `User Story` work item type, read live through the tracker (`agentic-qa-core/references/<provider>/lifecycle.md` §2); state names come from there, never from prose |
+| BLC | Bug Life Cycle, "UPEX BUG/DEFECT LIFE CYCLE" | `bug`, `defect`, `improvement` | The finding's path, shared by the three work types: Bug if the feature is already live above Staging, Defect if still pre-release, Improvement if no acceptance criterion is violated. Classifying before filing is mandatory | the `Bug` work item type, read live through the tracker; classification rule in `agentic-qa-core/references/defect-management-doctrine.md` |
 | PLC | Production Lifecycle | (none yet) | What happens after release: signal, item, decision, return to analysis. Declared so the model does not pretend it does not exist, and declared empty so nobody sells it before the skill that runs it exists. Its stage is Observation | nowhere: declared empty on the web; the repo's Observation stage has no skill and no DoD (repo: see `agentic-qa-core/references/stage-gates.md` §"Observation") |
 
-The web prints state and transition counts for SDC and BLC. They are instance data of the project's process template, so this file does not repeat them: read them live with `wit_work_item` action `get_type`.
+The web prints state and transition counts for SDC and BLC. They are instance data of the project's process template, so this file does not repeat them: read them live from the tracker.
 
 ## Where the boilerplate stages map
 

@@ -39,6 +39,8 @@ install SDD themselves).
 
 # Sprint Conductor: one session, a fleet of testers, one screen for the owner
 
+> **The tracker is a selection, never a name.** This skill reads `.agents/project.yaml` (`issue_tracker: jira | azure-devops | none`, `TMS_PROVIDER: xray | jira | azure-devops | none`) and loads the reference folder of the provider it selected: `../agentic-qa-core/references/<provider>/` for the tool surface, the traceability edges, the lifecycle and the fields, and `../test-documentation/references/<provider>/` for the artifact-authoring view. Every step below that needs a concrete API says "mechanics: `references/<provider>/…`": that is where the provider's tool name, field name, state name and link type live, and nowhere else. The doctrine in this file is provider-neutral, and the same words are true on both providers.
+
 The conductor turns a sprint into a fleet: one `sprint-testing` worker per ticket, launched the moment a
 ticket really reaches the test environment, watched from the Sprint Board instead of from N terminals. It
 does not test. It boots the run, keeps the shared state that has exactly one correct value (tokens,
@@ -229,7 +231,7 @@ sessions launched through `agent-orchestration` (`fleet-conductor.md` §2), not 
 |---|---|
 | `sprint-testing` (+ `references/fleet-conductor.md`, `references/sprint-board.md`) | boot Step 1, always |
 | `agent-orchestration` + `agentic-qa-core/references/fleet-project-profile.md` | boot Step 1, always (the gate passed) |
-| Azure DevOps MCP (`wit_work_item`, `wit_work_item_write`, `wit_work_item_comment_write`) | reading or writing the sprint record and reading back a ticket's status (`[ISSUE_TRACKER_TOOL]`, `[TMS_TOOL]`) |
+| The tracker's tool for the selected provider | reading or writing the sprint record and reading back a ticket's status (`[ISSUE_TRACKER_TOOL]`, `[TMS_TOOL]`; mechanics: `../agentic-qa-core/references/<provider>/integration.md`) |
 | `evidence-artifact` | the round close finds a ticket or bug without its evidence page and the conductor builds it from the worker's pack (`sprint-board.md` §6) |
 | `git-flow-master` | before reading a merge or Merge Line state for the deploy check (`git-flow-master/references/observer.md`) |
 
@@ -238,8 +240,8 @@ sessions launched through `agent-orchestration` (`fleet-conductor.md` §2), not 
 | Tag | Resolves to | Defined in |
 |---|---|---|
 | `[ORCHESTRATION_TOOL]` | the orchestration CLI: Run, launch, mailbox, terminal read and close | `/agent-orchestration` |
-| `[ISSUE_TRACKER_TOOL]` | the Azure DevOps MCP (`mcp__azure-devops__wit_*`) | `AGENTS.md` Tool Resolution |
-| `[TMS_TOOL]` | the Azure DevOps MCP (`mcp__azure-devops__testplan*`) | `AGENTS.md` Tool Resolution |
+| `[ISSUE_TRACKER_TOOL]` | the tracker's tool for the selected provider | `AGENTS.md` Tool Resolution; mechanics `../agentic-qa-core/references/<provider>/integration.md` |
+| `[TMS_TOOL]` | the tracker's TMS tool for the selected provider | `AGENTS.md` Tool Resolution; mechanics `../agentic-qa-core/references/<provider>/integration.md` |
 
 ---
 

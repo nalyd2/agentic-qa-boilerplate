@@ -40,7 +40,7 @@ What it seeds, and where it goes:
 | OpenAPI spec URL and the docs UI route | the API contract source Phase 2 recorded; confirm it or flag the mismatch |
 | Environment URLs | `environments` matrix |
 | Demo users and their roles | the role count the preflight "User roles" row asks for (`agentic-qa-core/references/preflight-gate.md` §4) |
-| The credentials button | `environments` Secrets Management: the LOCATION of the credentials artifact (an Azure DevOps Epic by default), never its content |
+| The credentials button | `environments` Secrets Management: the LOCATION of the credentials artifact (a tracker Epic by default), never its content |
 
 Treat it as a hint, not truth. The page is written by the people who built the app, and it is only as fresh as its last regeneration. Every value it gives is cross-checked against the code and config this phase reads anyway. They agree: cite both. They disagree: the code wins, and the disagreement goes to `discovery-gaps` as a finding (a stale `/qa` page misleads every tester who reads it, so it is worth reporting to the dev team). A section of the page that is missing or reshaped yields "not found" for that row of the table, never a value guessed from the surrounding text.
 

@@ -74,7 +74,7 @@ This section decides what counts as an ATC, when two scenarios collapse into one
 
 ### What is an ATC (and what is not)
 
-An ATC is a complete action that changes or validates system state. It maps 1:1 to a Test Case work item in Azure DevOps through `@atc('12345')`, the numeric work item id.
+An ATC is a complete action that changes or validates system state. It maps 1:1 to a Test Case work item in the tracker through `@atc('12345')`, the work item id (a plain integer on Azure DevOps).
 
 | Type | What it does | Example | Has `@atc`? |
 |------|-------------|---------|-------------|
@@ -288,14 +288,14 @@ export default defineConfig({
 
 ### Test module folders (`{module}`)
 
-The `{module}` segment under `tests/integration/` and `tests/e2e/` is the business domain, in kebab-case and plural where natural. It maps 1:1 to the Azure DevOps area path (or product area), so the folder name and the area path stay aligned.
+The `{module}` segment under `tests/integration/` and `tests/e2e/` is the business domain, in kebab-case and plural where natural. It maps 1:1 to the tracker's product area (`System.AreaPath` on Azure DevOps, `components` on Jira: `../../agentic-qa-core/references/<provider>/field-mapping.md`), so the folder name and the area stay aligned.
 
 | Good | Why |
 |------|-----|
 | `orders/`, `users/`, `payments/` | Business domain, plural where natural |
 | `user-management/`, `checkout-flows/` | Multi-word domain, kebab-case |
 
-Do not name a module folder after a UI section, a page or a sprint (`tab-2/`, `Q3/`, `LoginScreen/`). The same `{module}` value is reused by the spec scaffolding (the `{PREFIX}` abbreviation in `planning-playbook.md`) and by the Azure DevOps area path, so it has to read as a product area.
+Do not name a module folder after a UI section, a page or a sprint (`tab-2/`, `Q3/`, `LoginScreen/`). The same `{module}` value is reused by the spec scaffolding (the `{PREFIX}` abbreviation in `planning-playbook.md`) and by the tracker's product area, so it has to read as a product area.
 
 ---
 
@@ -659,7 +659,7 @@ Every component and every test file passes a checklist before merge. Paste these
 - [ ] No ATC calls another ATC. Chains live in `tests/components/steps/`.
 - [ ] Max 2 positional parameters; 3+ use an object parameter.
 - [ ] Return type annotated explicitly.
-- [ ] `@atc('12345')` references a real Azure DevOps Test Case work item id (numeric).
+- [ ] `@atc('12345')` references a real Test Case work item id of the tracker (a plain integer on Azure DevOps).
 - [ ] No hardcoded waits (`waitForTimeout`).
 - [ ] Sensitive parameters (password, token) named correctly so decorators mask them.
 
