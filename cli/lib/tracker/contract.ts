@@ -51,6 +51,12 @@ export interface ContractFixture {
   stepText: string
   /** A query in this tracker's own syntax that returns `item`. */
   query: string
+  /** A tag `case` carries, whatever the tracker calls a tag (`labels`, `System.Tags`). */
+  tag: string
+  /** Text `case`'s title carries, for the free-text criterion. */
+  text: string
+  /** The iteration `case` belongs to, in this tracker's own shape (a path, a sprint name). */
+  iteration: string
 }
 
 export interface ContractCase {
@@ -152,6 +158,44 @@ export function trackerContractTests(name: string, make: ContractFactory): void 
       for (const item of items) {
         expect(item.type.length).toBeGreaterThan(0);
       }
+    });
+
+    it('searches by each criterion the port names, folding the rows like a read', async () => {
+      const { port, fixture } = make();
+      const searches: Array<[string, { type?: string, tag?: string, iteration?: string, text?: string }]> = [
+        ['type', { type: fixture.caseType }],
+        ['tag', { tag: fixture.tag }],
+        ['iteration', { iteration: fixture.iteration }],
+        ['text', { text: fixture.text }],
+      ];
+      for (const [label, criteria] of searches) {
+        const items = await port.searchItems(criteria);
+        const ids = items.map(item => item.id);
+        if (!ids.includes(fixture.case)) {
+          throw new Error(`the ${label} search did not return ${fixture.case}, it returned ${ids.length === 0 ? 'nothing' : ids.join(', ')}`);
+        }
+        for (const item of items) {
+          expect(item.type.length).toBeGreaterThan(0);
+          expect(Array.isArray(item.links)).toBe(true);
+        }
+      }
+    });
+
+    it('caps a search at the row limit the caller sets', async () => {
+      const { port, fixture } = make();
+      expect(await port.searchItems({ type: fixture.caseType, limit: 1 })).toHaveLength(1);
+    });
+
+    it('refuses an empty search instead of reading the whole tracker', async () => {
+      const { port, calls } = make();
+      expectRefusal(await refusal(port.searchItems({})), 'refused', 'criterion');
+      expect(calls).toEqual([]);
+    });
+
+    it('exposes the ids an item is linked to, whatever the link type', async () => {
+      const { port, fixture } = make();
+      const [item] = await port.readItems([fixture.case]);
+      expect(item.links).toContain(fixture.item);
     });
 
     it('refuses an empty query instead of reading the whole tracker', async () => {
@@ -285,6 +329,7 @@ export function trackerContractTests(name: string, make: ContractFactory): void 
       const attempts: Array<[string, () => Promise<unknown>]> = [
         ['readItems', async () => port.readItems([fixture.case])],
         ['queryItems', async () => port.queryItems(fixture.query)],
+        ['searchItems', async () => port.searchItems({ type: fixture.caseType })],
         ['statesOf', async () => port.statesOf(fixture.caseType)],
         ['listCases', async () => port.listCases({ planId: fixture.plan })],
         ['readCase', async () => port.readCase(fixture.case)],

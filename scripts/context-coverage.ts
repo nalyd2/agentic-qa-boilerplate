@@ -24,8 +24,11 @@
  *   2  no behaviour source: every business map is a placeholder (a stated note, never an empty list)
  */
 
-import type { AdoToolCaller } from '../cli/lib/ado-mcp-client.ts';
+import type { AdoMcpSession, AdoToolCaller } from '../cli/lib/ado-mcp-client.ts';
 import type { CollectResult, GapList, InventoryTest, Judgments, ManifestSource, MapKey, MapSource, SeedBehaviour, TmsSource } from '../cli/lib/behaviour-coverage/types.ts';
+import type { BoardConfig } from '../cli/lib/sprint-source/config.ts';
+import type { JiraBoardSlice } from '../cli/lib/tracker/jira.ts';
+import type { TrackerPort } from '../cli/lib/tracker/port.ts';
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -40,6 +43,9 @@ import { gapsCell, pendingNote, renderGapList } from '../cli/lib/behaviour-cover
 import { DEPRECATED_SLUG, designStatusSlugs, readTmsInventory } from '../cli/lib/behaviour-coverage/tms.ts';
 import { BEHAVIOUR_MAPS, compareIds, SCHEMA_VERSION } from '../cli/lib/behaviour-coverage/types.ts';
 import { contextMapStatuses } from '../cli/lib/context-maps.ts';
+import { loadBoardConfig, sourceFromIssueTracker } from '../cli/lib/sprint-source/config.ts';
+import { liveTransport } from '../cli/lib/sprint-source/transport.ts';
+import { resolveTracker } from '../cli/lib/tracker/index.ts';
 import { checkoutRoots } from '../cli/lib/worktree.ts';
 import { parseMap } from './context-map.ts';
 
@@ -54,8 +60,8 @@ const STDIO: Io = { out: (s) => { process.stdout.write(s); }, err: (s) => { proc
 
 export interface Deps {
   now?: () => Date
-  /** Azure DevOps only; defaults to a live MCP session. */
-  call?: AdoToolCaller
+  /** The tracker the inventory reads through, whatever provider it is; defaults to the configured one (a live session). */
+  tracker?: TrackerPort
   /** `git` in the repo root; tests replace it. Returns null when the command fails. */
   git?: (root: string, args: string[]) => string | null
 }
@@ -184,7 +190,9 @@ export function readManifest(root: string, production: string | null, git: NonNu
 
 interface ProjectYaml {
   project?: { project_key?: string | null }
+  issue_tracker?: { issue_tracker?: string | null }
   testing?: { tms_cli?: string | null }
+  board?: { source?: string | null }
   git_strategy?: { branches?: { production?: string | null } }
   qa?: { qa_epics?: { test_repository_epic?: { key?: string | null } } }
 }
@@ -192,6 +200,37 @@ interface ProjectYaml {
 function readProjectYaml(root: string): ProjectYaml {
   const path = join(root, '.agents', 'project.yaml');
   return existsSync(path) ? (parseYaml(readFileSync(path, 'utf8')) as ProjectYaml) ?? {} : {};
+}
+
+/**
+ * The Azure DevOps MCP session, opened on the FIRST tool call and not before: a Jira project, or
+ * one with no tracker, resolves to an adapter (or a refusal) that never calls it, so it costs no
+ * server, no sign-in and no timeout. `close` is safe on a session that never opened.
+ */
+function lazyAdoSession(): { call: AdoToolCaller, close: () => Promise<void> } {
+  let opening: Promise<AdoMcpSession> | null = null;
+  let session: AdoMcpSession | null = null;
+  const call: AdoToolCaller = async (tool, args) => {
+    opening ??= connectAdoMcp();
+    session = await opening;
+    return session.call(tool, args);
+  };
+  return { call, close: async () => { await session?.close(); } };
+}
+
+/**
+ * The Jira side of the tracker resolution: the resolved board block when the project has one
+ * (its host, project key and the three `.agents/jira-*.json` mirrors), else the plain project
+ * key and no catalogs — a project without a `board:` block still reads, with the adapters' own
+ * fallbacks, instead of failing before it reaches the tracker.
+ */
+function jiraSlice(project: ProjectYaml, board: BoardConfig | null): JiraBoardSlice {
+  if (board !== null) { return board; }
+  return {
+    jiraHost: null,
+    projectKey: project.project?.project_key ?? null,
+    catalogs: { workflows: null, fields: null, linkTypes: null },
+  };
 }
 
 /**
@@ -227,26 +266,34 @@ export async function collect(root: string, opts: { tms: string | null }, deps: 
 
   // --- tests: the manifest at production, then the TMS (skipped when there is nothing to cross it with)
   const manifest = readManifest(root, project.git_strategy?.branches?.production ?? null, git);
-  // Azure DevOps names the project in the environment (AZURE_DEVOPS_PROJECT); project_key stays the
-  // fallback for a copy that reuses it as the project name.
-  const projectName = process.env.AZURE_DEVOPS_PROJECT?.trim() || project.project?.project_key || null;
-  const modality = opts.tms === 'none' ? 'none' : 'azure-devops';
+  // The tracker is a SELECTION, never a branch in this script: the resolved board's own source
+  // when the project has a board block, else the project's `issue_tracker` (and the TMS modality
+  // it declares, which is what decides Jira's Xray or native reading).
+  const loaded = loadBoardConfig(root);
+  const board: BoardConfig | null = loaded.state === 'ok' ? loaded.config : null;
+  const source = board?.source ?? sourceFromIssueTracker(project.issue_tracker?.issue_tracker ?? null, project.testing?.tms_cli ?? null);
   const design = designStatusSlugs();
-  let tms: TmsSource = { modality, state: 'unavailable', reason: null };
+  let tms: TmsSource = { modality: opts.tms === 'none' ? 'none' : source, state: 'unavailable', reason: null };
   let tmsTests: Awaited<ReturnType<typeof readTmsInventory>> | null = null;
-  if (modality === 'none') { tms.reason = '--tms none: manifest only'; }
+  if (opts.tms === 'none') { tms.reason = '--tms none: manifest only'; }
   else if (!maps.some(m => m.state === 'generated')) { tms.reason = 'not read: no business map is generated, so there is nothing to cross the tests with'; }
-  else if (!projectName) { tms.reason = 'AZURE_DEVOPS_PROJECT is not set (for https://dev.azure.com/<org>/<project> it is <project>)'; }
+  else if (source === 'none') { tms.reason = 'not read: issue_tracker is none, so this project has no test repository to read'; }
   else {
-    let session: Awaited<ReturnType<typeof connectAdoMcp>> | null = null;
+    // Both provider blocks are wired; the one the selection does not name is never touched, so
+    // no MCP server is spawned for a Jira project and no token is read for an Azure DevOps one.
+    const ado = lazyAdoSession();
     try {
-      const call = deps.call ?? (session = await connectAdoMcp()).call;
-      tmsTests = await readTmsInventory({ call, project: projectName, designStates: design });
-      tms = { modality, state: 'read', reason: null };
+      const tracker = deps.tracker ?? resolveTracker(source, {
+        call: ado.call,
+        project: process.env.AZURE_DEVOPS_PROJECT?.trim() || project.project?.project_key || '',
+        jira: { transport: liveTransport(), config: jiraSlice(project, board) },
+      });
+      tmsTests = await readTmsInventory({ tracker, designStates: design });
+      tms = { modality: source, state: 'read', reason: null };
       warnings.push(...tmsTests.warnings);
     }
     catch (err) { tms.reason = (err as Error).message; }
-    finally { await session?.close(); }
+    finally { await ado.close(); }
   }
 
   const byKey = new Map<string, InventoryTest>();

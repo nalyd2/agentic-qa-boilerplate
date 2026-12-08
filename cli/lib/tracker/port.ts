@@ -29,7 +29,38 @@ export interface TrackerItem {
   description: string | null
   /** ISO timestamp of the last change; `null` when the tracker reported none. */
   updatedAt: string | null
+  /**
+   * The ids this item is linked to, whatever the link TYPE is (`tests`, `related`, a parent
+   * edge, an attachment-free work item relation). A consumer that classifies them later — the
+   * coverage inventory does it by work item type — must not care which tracker they came from,
+   * so no link name reaches this field.
+   */
+  links: string[]
 }
+
+/**
+ * What to search for, in the port's own words: a semantic criterion set, NEVER a query string.
+ * Each adapter assembles its own WIQL or JQL from it, so a consumer never learns a query syntax.
+ *
+ * `type` is a work item type as the tracker spells it, plus the one canonical name the port
+ * owns: `TEST_CASE_TYPE` (`Test Case`) names the Test Case type on every tracker — a Jira
+ * project calls it `Test` and resolves the canonical name through its own catalog. `tag` is a
+ * label (`labels` on Jira, `System.Tags` on Azure DevOps). `iteration` is the iteration path on
+ * Azure DevOps and the sprint name on Jira (the only iteration a Jira issue holds). `text` is a
+ * full-text-ish match: the title on Azure DevOps, Jira's own `text` search. `limit` is the most
+ * rows the caller will take — a caller that sets it accepts a partial answer; without it the
+ * adapter refuses rather than truncating at its own ceiling.
+ */
+export interface SearchCriteria {
+  type?: string
+  tag?: string
+  iteration?: string
+  text?: string
+  limit?: number
+}
+
+/** The port's canonical name for the Test Case type; every adapter resolves it to its own. */
+export const TEST_CASE_TYPE = 'Test Case';
 
 /**
  * A Test Case, plus the two fields only a TMS has.
@@ -100,6 +131,8 @@ export interface TrackerPort {
   health: () => Promise<{ ok: boolean, project: string, detail: string }>
   readItems: (ids: string[]) => Promise<TrackerItem[]>
   queryItems: (query: string, fields?: string[]) => Promise<TrackerItem[]>
+  /** The items that match every criterion given; an empty search is refused, never widened. */
+  searchItems: (criteria: SearchCriteria) => Promise<TrackerItem[]>
   /** The states a work item type can hold, for a board bucket map or a transition. */
   statesOf: (type: string) => Promise<string[]>
   listCases: (ref: { planId?: string, suiteId?: string }) => Promise<TrackerCase[]>

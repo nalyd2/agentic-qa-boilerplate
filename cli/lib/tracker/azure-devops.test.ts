@@ -22,18 +22,6 @@ const PROJECT = 'sample-project';
 /** A key of the other tracker's shape: not an Azure DevOps id, so every method must refuse it. */
 const MALFORMED_ID = 'ABC-21';
 
-const ITEM_FIELDS = [
-  'System.Id',
-  'System.WorkItemType',
-  'System.Title',
-  'System.State',
-  'System.Tags',
-  'System.AreaPath',
-  'System.Description',
-  'System.ChangedDate',
-];
-const CASE_FIELDS = [...ITEM_FIELDS, 'Microsoft.VSTS.TCM.Steps'];
-
 const FIXTURE: ContractFixture = {
   case: '21',
   otherCase: '22',
@@ -46,6 +34,9 @@ const FIXTURE: ContractFixture = {
   caseType: 'Test Case',
   stepText: 'Open checkout',
   query: 'SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = \'User Story\'',
+  tag: 'regression',
+  text: 'pays with a saved card',
+  iteration: 'sample-project\\Sprint 4',
 };
 
 interface SeedItem {
@@ -57,6 +48,9 @@ interface SeedItem {
   description?: string
   changed: string
   steps?: string
+  iteration?: string
+  /** The work item ids this item is linked to, the way `relations` reports them. */
+  relations?: number[]
 }
 
 function escapeXml(value: string): string {
@@ -102,6 +96,7 @@ const SEED: Record<string, SeedItem> = {
     tags: 'checkout',
     area: 'sample-project\\Checkout',
     changed: '2024-05-02T09:10:00Z',
+    iteration: 'sample-project\\Sprint 4',
   },
   21: {
     type: 'Test Case',
@@ -111,6 +106,8 @@ const SEED: Record<string, SeedItem> = {
     area: 'sample-project\\Checkout',
     changed: '2024-05-02T09:20:00Z',
     steps: stepsXml([['Open checkout', 'The saved card is offered'], ['Pay', 'The order is confirmed']]),
+    iteration: 'sample-project\\Sprint 4',
+    relations: [13],
   },
   22: {
     type: 'Test Case',
@@ -119,6 +116,7 @@ const SEED: Record<string, SeedItem> = {
     tags: 'candidate',
     area: 'sample-project\\Checkout',
     changed: '2024-05-02T09:30:00Z',
+    iteration: 'sample-project\\Sprint 4',
   },
 };
 
@@ -171,20 +169,48 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
     'System.State': item.state,
     'System.Tags': item.tags,
     'System.AreaPath': item.area,
+    'System.IterationPath': item.iteration ?? null,
     'System.Description': item.description ?? null,
     'System.ChangedDate': item.changed,
     'Microsoft.VSTS.TCM.Steps': item.steps ?? null,
   });
 
-  const workItemOf = (id: string, wanted: unknown): { id: number, fields: Record<string, unknown> } => {
+  /**
+   * One work item as the tool answers it: `expand` carries every field plus `relations` (the only
+   * way the pinned server reports links), `fields` narrows the answer to the names asked for.
+   */
+  const workItemOf = (id: string, args: Record<string, unknown>): { id: number, fields: Record<string, unknown>, relations?: Array<{ rel: string, url: string }> } => {
     const item = itemOrThrow(id);
     const all = fieldsOf(id, item);
+    if (args.expand !== undefined && args.expand !== null) {
+      return {
+        id: Number(id),
+        fields: all,
+        relations: (item.relations ?? []).map(linked => ({ rel: 'System.LinkTypes.Related', url: `https://dev.azure.com/sample/_apis/wit/workItems/${linked}` })),
+      };
+    }
+    const wanted = args.fields;
     if (!Array.isArray(wanted)) { return { id: Number(id), fields: all }; }
     const picked: Record<string, unknown> = {};
     for (const name of wanted) {
       if (typeof name === 'string' && name in all) { picked[name] = all[name]; }
     }
     return { id: Number(id), fields: picked };
+  };
+
+  /** The seed rows a WIQL answers: one filter per criterion clause, then `top` rows. */
+  const wiqlIds = (wiql: string, top: unknown): number[] => {
+    const filters: Array<(item: SeedItem) => boolean> = [];
+    const type = /\[System\.WorkItemType\] = '([^']*)'/.exec(wiql);
+    if (type !== null) { filters.push(item => item.type === type[1]); }
+    const tag = /\[System\.Tags\] CONTAINS '([^']*)'/.exec(wiql);
+    if (tag !== null) { filters.push(item => (item.tags ?? '').split(';').map(one => one.trim()).includes(tag[1])); }
+    const iteration = /\[System\.IterationPath\] UNDER '([^']*)'/.exec(wiql);
+    if (iteration !== null) { filters.push(item => (item.iteration ?? '').toLowerCase().startsWith(iteration[1].toLowerCase())); }
+    const title = /\[System\.Title\] CONTAINS '([^']*)'/.exec(wiql);
+    if (title !== null) { filters.push(item => item.title.toLowerCase().includes(title[1].toLowerCase())); }
+    const ids = Object.entries(SEED).filter(([, item]) => filters.every(matches => matches(item))).map(([id]) => Number(id));
+    return typeof top === 'number' ? ids.slice(0, top) : ids;
   };
 
   const commentList = (id: string): { count: number, comments: Array<{ id: number, text: string }> } => {
@@ -203,10 +229,10 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
 
     if (tool === 'wit_work_item') {
       const action = String(args.action);
-      if (action === 'get') { return workItemOf(String(args.id), args.fields); }
+      if (action === 'get') { return workItemOf(String(args.id), args); }
       if (action === 'get_batch') {
         const ids = Array.isArray(args.ids) ? args.ids.map(String) : [];
-        return ids.filter(id => items.has(id)).map(id => workItemOf(id, args.fields));
+        return ids.filter(id => items.has(id)).map(id => workItemOf(id, args));
       }
       if (action === 'get_type') {
         return {
@@ -228,16 +254,13 @@ function fakeAdo(options: FakeOptions = {}): FakeAdo {
     }
 
     if (tool === 'wit_query') {
-      const wiql = String(args.wiql);
-      const ids = /'Test Case'/.test(wiql)
-        ? ['21', '22']
-        : /'User Story'/.test(wiql) ? ['13'] : [];
+      const ids = wiqlIds(String(args.wiql), args.top);
       return {
         queryType: 'flat',
         queryResultType: 'workItem',
         asOf: '2024-05-02T10:00:00Z',
         columns: [{ referenceName: 'System.Id', name: 'ID' }],
-        workItems: ids.map(id => ({ id: Number(id), url: `https://dev.azure.com/sample/_apis/wit/workItems/${id}` })),
+        workItems: ids.map(id => ({ id, url: `https://dev.azure.com/sample/_apis/wit/workItems/${id}` })),
       };
     }
 
@@ -388,13 +411,13 @@ describe('createAzureDevOpsTracker', () => {
     expect(ado.calls).toEqual([]);
   });
 
-  it('readItems reads one get_batch with the documented fields', async () => {
+  it('readItems reads each item expanded, so its links come with it', async () => {
     const { ado, port } = tracker();
     const items = await port.readItems(['21', '13']);
-    expect(ado.sent).toEqual([{
-      tool: 'wit_work_item',
-      args: { action: 'get_batch', project: PROJECT, ids: [21, 13], fields: ITEM_FIELDS },
-    }]);
+    expect(ado.sent).toEqual([
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 21, expand: 'Relations' } },
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 13, expand: 'Relations' } },
+    ]);
     expect(items.map(item => item.id)).toEqual(['21', '13']);
     expect(items[0]).toEqual({
       id: '21',
@@ -405,7 +428,9 @@ describe('createAzureDevOpsTracker', () => {
       areaPath: 'sample-project\\Checkout',
       description: null,
       updatedAt: '2024-05-02T09:20:00Z',
+      links: ['13'],
     });
+    expect(items[1].links).toEqual([]);
   });
 
   it('queryItems runs the WIQL, then reads the ids it returned', async () => {
@@ -413,15 +438,76 @@ describe('createAzureDevOpsTracker', () => {
     const items = await port.queryItems(FIXTURE.query);
     expect(ado.sent).toEqual([
       { tool: 'wit_query', args: { action: 'wiql', project: PROJECT, wiql: FIXTURE.query, top: 1000 } },
-      { tool: 'wit_work_item', args: { action: 'get_batch', project: PROJECT, ids: [13], fields: ITEM_FIELDS } },
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 13, expand: 'Relations' } },
     ]);
     expect(items.map(item => item.id)).toEqual(['13']);
   });
 
-  it('queryItems reads the fields a caller names', async () => {
+  it('queryItems reads the fields a caller names, and their links alongside', async () => {
     const { ado, port } = tracker();
-    await port.queryItems(FIXTURE.query, ['System.Id', 'System.Title']);
-    expect(lastCall(ado).args.fields).toEqual(['System.Id', 'System.Title']);
+    const items = await port.queryItems(FIXTURE.query, ['System.Id', 'System.Title']);
+    expect(ado.sent.slice(1)).toEqual([
+      { tool: 'wit_work_item', args: { action: 'get_batch', project: PROJECT, ids: [13], fields: ['System.Id', 'System.Title'] } },
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 13, expand: 'Relations' } },
+    ]);
+    expect(items[0].links).toEqual([]);
+  });
+
+  it('searchItems assembles the WIQL of each criterion and folds the rows it returns', async () => {
+    const { ado, port } = tracker();
+    /** The WIQL the adapter sent from `from` onwards: a read follows it with its `get` calls. */
+    const wiqlSince = (from: number): string | undefined => ado.sent.slice(from).find(call => call.tool === 'wit_query')?.args.wiql as string | undefined;
+
+    const byType = await port.searchItems({ type: 'Test Case' });
+    expect(ado.sent[0]).toEqual({
+      tool: 'wit_query',
+      args: {
+        action: 'wiql',
+        project: PROJECT,
+        wiql: 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = \'Test Case\' ORDER BY [System.Id]',
+        top: 1000,
+      },
+    });
+    expect(byType.map(item => item.id)).toEqual(['21', '22']);
+
+    const beforeTag = ado.sent.length;
+    const byTag = await port.searchItems({ tag: FIXTURE.tag });
+    expect(wiqlSince(beforeTag)).toBe('SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS \'regression\' ORDER BY [System.Id]');
+    expect(byTag.map(item => item.id)).toContain(FIXTURE.case);
+
+    const beforeIteration = ado.sent.length;
+    const byIteration = await port.searchItems({ iteration: FIXTURE.iteration });
+    expect(wiqlSince(beforeIteration)).toBe('SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.IterationPath] UNDER \'sample-project\\Sprint 4\' ORDER BY [System.Id]');
+    expect(byIteration.map(item => item.id)).toContain(FIXTURE.case);
+
+    const beforeText = ado.sent.length;
+    const byText = await port.searchItems({ text: FIXTURE.text });
+    expect(wiqlSince(beforeText)).toBe('SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Title] CONTAINS \'pays with a saved card\' ORDER BY [System.Id]');
+    expect(byText.map(item => item.id)).toEqual([FIXTURE.case]);
+  });
+
+  it('searchItems joins every criterion it is given, and caps at the limit it is given', async () => {
+    const { ado, port } = tracker();
+    const items = await port.searchItems({ type: 'Test Case', tag: FIXTURE.tag, limit: 1 });
+    expect(ado.sent[0].args).toEqual({
+      action: 'wiql',
+      project: PROJECT,
+      wiql: 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = \'Test Case\' AND [System.Tags] CONTAINS \'regression\' ORDER BY [System.Id]',
+      top: 1,
+    });
+    expect(items.map(item => item.id)).toEqual([FIXTURE.case]);
+  });
+
+  it('searchItems refuses an empty search and a limit that is not a row count, before any call', async () => {
+    const { ado, port } = tracker();
+    const empty = await refusal(port.searchItems({}));
+    expect(empty.code).toBe('refused');
+    expect(empty.message).toContain('criterion');
+
+    const limit = await refusal(port.searchItems({ type: 'Test Case', limit: 0 }));
+    expect(limit.code).toBe('refused');
+    expect(limit.message).toContain('limit');
+    expect(ado.calls).toEqual([]);
   });
 
   it('statesOf reads the work item type definition', async () => {
@@ -440,7 +526,8 @@ describe('createAzureDevOpsTracker', () => {
       { tool: 'testplan', args: { action: 'list_suites', project: PROJECT, planId: 77 } },
       { tool: 'testplan', args: { action: 'list_cases', project: PROJECT, planId: 77, suiteId: 501 } },
       { tool: 'testplan', args: { action: 'list_cases', project: PROJECT, planId: 77, suiteId: 502 } },
-      { tool: 'wit_work_item', args: { action: 'get_batch', project: PROJECT, ids: [21, 22], fields: ITEM_FIELDS } },
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 21, expand: 'Relations' } },
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 22, expand: 'Relations' } },
     ]);
     expect(cases.map(one => one.id)).toEqual(['21', '22']);
     expect(cases[0].testPlanId).toBe(FIXTURE.plan);
@@ -452,7 +539,7 @@ describe('createAzureDevOpsTracker', () => {
     const cases = await port.listCases({ planId: FIXTURE.plan, suiteId: FIXTURE.suite });
     expect(ado.sent).toEqual([
       { tool: 'testplan', args: { action: 'list_cases', project: PROJECT, planId: 77, suiteId: 501 } },
-      { tool: 'wit_work_item', args: { action: 'get_batch', project: PROJECT, ids: [21], fields: ITEM_FIELDS } },
+      { tool: 'wit_work_item', args: { action: 'get', project: PROJECT, id: 21, expand: 'Relations' } },
     ]);
     expect(cases.map(one => one.id)).toEqual(['21']);
   });
@@ -477,10 +564,11 @@ describe('createAzureDevOpsTracker', () => {
     const found = await port.readCase('21');
     expect(ado.sent).toEqual([{
       tool: 'wit_work_item',
-      args: { action: 'get', project: PROJECT, id: 21, fields: CASE_FIELDS },
+      args: { action: 'get', project: PROJECT, id: 21, expand: 'Relations' },
     }]);
     expect(found?.steps).toBe('1. Open checkout|The saved card is offered\n2. Pay|The order is confirmed');
     expect(found?.testPlanId).toBe(FIXTURE.plan);
+    expect(found?.links).toEqual(['13']);
   });
 
   it('readCase refuses an id that names another work item type', async () => {

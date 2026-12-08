@@ -1,23 +1,27 @@
 /**
- * @fileoverview The TMS half of the coverage test inventory, read from Azure DevOps through
- * the official MCP server: every Test Case of the project, what it covers, whether it is in
+ * @fileoverview The TMS half of the coverage test inventory, read THROUGH THE TRACKER PORT
+ * (`cli/lib/tracker/port.ts`): every Test Case of the project, what it covers, whether it is in
  * the regression repository, and the coverage Tech Stories that already exist.
  *
- * One source, two layers: a Test Case is a work item, the coverables it covers are its
- * `tests` / `tested by` relations, the ATS is a Test Suite and the regression repository is
- * the `RTP:` plan's membership (or, when the plan cannot be read, the `regression` tags).
- * It reuses no sprint `Source`: a snapshot is sprint tickets, this is the whole repository,
- * and it must work on a project with no `board:` block.
+ * No provider is named here: the port's `searchItems` finds the cases, `readItems` reads the
+ * items they link to, `listCases` reads the regression plan's membership, and the same
+ * `searchItems` finds the anchors by tag. Which tracker answers is the adapter's business, so
+ * this file works on Azure DevOps and on Jira without a single `if` on the provider.
  *
- * Response shapes come from the documented toolset, not from a live read in this repo: the
- * parsers below accept both the `fields`-map and the flattened shapes and say so in
- * `warnings` when a work item cannot be read. First live run: check the warnings.
+ * One source, two layers: a Test Case is a work item, the coverables it covers are the ids it is
+ * linked to (`TrackerItem.links`), the ATS is a Test Suite and the regression repository is the
+ * `RTP:` plan's membership (or, when the plan cannot be read, the `regression` tags). A linked
+ * item is classified by WORK ITEM TYPE, never by link type name, so the same inventory reads
+ * both trackers.
+ *
+ * It reuses no sprint `Source`: a snapshot is sprint tickets, this is the whole repository, and
+ * it must work on a project with no `board:` block.
  */
 
-import type { AdoToolCaller } from '../ado-mcp-client.ts';
+import type { TrackerPort } from '../tracker/port.ts';
 import type { Anchor } from './types.ts';
 
-import { parseToolResult } from '../ado-mcp-client.ts';
+import { TEST_CASE_TYPE } from '../tracker/port.ts';
 import { COVERAGE_LABEL, gapIdsIn } from './propose.ts';
 import { compareIds } from './types.ts';
 
@@ -33,22 +37,10 @@ export const DEPRECATED_SLUG = 'deprecated';
 /** Test Case states that are not an approved Test yet (a project overrides them). */
 export const DEFAULT_DESIGN_STATES: ReadonlySet<string> = new Set(['new', 'design']);
 
-const TEST_FIELDS = [
-  'System.Id',
-  'System.Title',
-  'System.State',
-  'System.Tags',
-  'System.AreaPath',
-  'System.WorkItemType',
-  'System.ChangedDate',
-];
-const LINK_FIELDS = ['System.Id', 'System.Title', 'System.WorkItemType'];
-const PAGE = 100;
-
 export interface TmsTest {
   key: string
   title: string
-  /** Lower-cased `System.State`; null when the state could not be read. */
+  /** Lower-cased tracker state; null when the state could not be read. */
   status: string | null
   labels: string[]
   components: string[]
@@ -65,9 +57,8 @@ export interface TmsInventory {
 }
 
 export interface TmsReadOptions {
-  call: AdoToolCaller
-  /** Azure DevOps project name (`AZURE_DEVOPS_PROJECT`). */
-  project: string
+  /** The tracker the inventory reads through; the resolve seam picks the adapter. */
+  tracker: TrackerPort
   /** Test Plan other writers treat as the regression repository; null reads tags only. */
   testPlanId?: string | null
   /** The work types a Test may cover; defaults to `COVERABLE_WORK_TYPES`. */
@@ -88,122 +79,26 @@ export function htmlText(node: unknown): string {
 /** Kept for callers that still import the ADF reader name; ADO's rich text is HTML. */
 export const adfText = htmlText;
 
-interface WorkItem {
-  id: string
-  title: string
-  type: string
-  state: string
-  tags: string[]
-  areaPath: string
-  updated: string | null
-  description: string | null
-  relations: string[]
-}
-
-const text = (value: unknown): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '');
-
-/** One work item from either documented server shape (`{id, fields:{...}}` or flattened). */
-function readWorkItem(raw: unknown): WorkItem | null {
-  if (!raw || typeof raw !== 'object') { return null; }
-  const item = raw as Record<string, unknown>;
-  const fields = (item.fields && typeof item.fields === 'object' ? item.fields : item) as Record<string, unknown>;
-  const id = text(item.id ?? fields['System.Id']);
-  if (id === '') { return null; }
-  const tagsRaw = fields['System.Tags'];
-  const tags = Array.isArray(tagsRaw)
-    ? tagsRaw.map(t => text(t)).filter(Boolean)
-    : text(tagsRaw).split(';').map(t => t.trim()).filter(Boolean);
-  const relations = (Array.isArray(item.relations) ? item.relations : []).flatMap((rel) => {
-    if (!rel || typeof rel !== 'object') { return []; }
-    const url = text((rel as Record<string, unknown>).url);
-    const linkedId = text((rel as Record<string, unknown>).id) || /\/workItems\/(\d+)/i.exec(url)?.[1] || '';
-    return linkedId === '' ? [] : [linkedId];
-  });
-  return {
-    id,
-    title: text(fields['System.Title']),
-    type: text(fields['System.WorkItemType']),
-    state: text(fields['System.State']),
-    tags,
-    areaPath: text(fields['System.AreaPath']),
-    updated: text(fields['System.ChangedDate']) || null,
-    description: fields['System.Description'] === undefined ? null : text(fields['System.Description']),
-    relations,
-  };
-}
-
-/** A JSON object as a keyed record; anything else reads as empty. */
-const asRecord = (value: unknown): Record<string, unknown> => (value !== null && typeof value === 'object' ? value as Record<string, unknown> : {});
-
-const listOf = (payload: unknown): unknown[] => {
-  if (Array.isArray(payload)) { return payload; }
-  const value = asRecord(payload);
-  for (const key of ['results', 'workItems', 'items', 'value', 'tests', 'cases']) {
-    const candidate = value[key];
-    if (Array.isArray(candidate)) { return candidate; }
-  }
-  return [];
-};
-
-async function wiqlIds(call: AdoToolCaller, project: string, wiql: string): Promise<string[]> {
-  const payload = parseToolResult(await call('wit_query', { action: 'wiql', project, wiql, top: PAGE }));
-  return listOf(payload).flatMap((raw) => {
-    const row = asRecord(raw);
-    const id = text(row.id ?? row.Id);
-    return id === '' ? [] : [id];
-  });
-}
-
-async function readWorkItems(call: AdoToolCaller, project: string, ids: string[], fields: string[], expand?: 'Relations'): Promise<WorkItem[]> {
-  if (ids.length === 0) { return []; }
-  const out: WorkItem[] = [];
-  for (let i = 0; i < ids.length; i += PAGE) {
-    const payload = parseToolResult(await call('wit_work_item', { action: 'get_batch', project, ids: ids.slice(i, i + PAGE), fields, ...(expand ? { expand } : {}) }));
-    for (const raw of listOf(payload)) {
-      const item = readWorkItem(raw);
-      if (item) { out.push(item); }
-    }
-  }
-  return out;
-}
-
-/** Test Case ids that belong to the regression Test Plan (its suites are walked one level). */
-async function planMembers(call: AdoToolCaller, project: string, planId: string): Promise<Set<string>> {
-  const members = new Set<string>();
-  const suites = listOf(parseToolResult(await call('testplan', { action: 'list_suites', project, planId: Number(planId) })));
-  for (const suite of suites) {
-    const suiteId = text(asRecord(suite).id);
-    if (suiteId === '') { continue; }
-    const cases = listOf(parseToolResult(await call('testplan', { action: 'list_cases', project, planId: Number(planId), suiteId: Number(suiteId) })));
-    for (const one of cases) {
-      const row = asRecord(one);
-      const id = text(row.id ?? asRecord(row.workItem).id);
-      if (id !== '') { members.add(id); }
-    }
-  }
-  return members;
-}
-
 export async function readTmsInventory(options: TmsReadOptions): Promise<TmsInventory> {
-  const { call, project } = options;
+  const { tracker } = options;
   const coverableTypes = new Set(options.coverableTypes ?? COVERABLE_WORK_TYPES);
   // Accepted for API compatibility with the Jira inventory and the `context-coverage` caller, which
-  // passes its design set; the Azure DevOps inventory does not model an `in_design` field yet, so it is
-  // deliberately unused here instead of pretending to classify states.
+  // passes its design set; no adapter models an `in_design` field yet, so it is deliberately unused
+  // here instead of pretending to classify states.
   const _designStates = options.designStates ?? DEFAULT_DESIGN_STATES;
   const warnings: string[] = [];
 
-  const testIds = await wiqlIds(call, project, 'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = \'Test Case\' ORDER BY [System.Id]');
-  const issues = await readWorkItems(call, project, testIds, TEST_FIELDS, 'Relations');
+  const issues = await tracker.searchItems({ type: TEST_CASE_TYPE });
+  const testIds = new Set(issues.map(issue => issue.id));
 
   // One extra read classifies every linked work item, so a Test Suite leg and a coverable leg
   // are told apart by work item type instead of by link type name.
-  const linkedIds = [...new Set(issues.flatMap(issue => issue.relations))].filter(id => !testIds.includes(id));
-  const linked = new Map((await readWorkItems(call, project, linkedIds, LINK_FIELDS)).map(item => [item.id, item]));
+  const linkedIds = [...new Set(issues.flatMap(issue => issue.links))].filter(id => !testIds.has(id));
+  const linked = new Map((await tracker.readItems(linkedIds)).map(item => [item.id, item]));
 
   let regression: Set<string> | null = new Set<string>();
   if (options.testPlanId) {
-    try { regression = await planMembers(call, project, options.testPlanId); }
+    try { regression = new Set((await tracker.listCases({ planId: options.testPlanId })).map(one => one.id)); }
     catch (err) {
       regression = null;
       warnings.push(`Test Plan ${options.testPlanId} membership not read (${(err as Error).message}): a Test without a regression tag reads as unknown, not outside regression`);
@@ -212,7 +107,7 @@ export async function readTmsInventory(options: TmsReadOptions): Promise<TmsInve
 
   const tests = issues.map((issue): TmsTest => {
     const coverables = new Set<string>();
-    for (const linkedId of issue.relations) {
+    for (const linkedId of issue.links) {
       const target = linked.get(linkedId);
       if (target && coverableTypes.has(target.type)) { coverables.add(linkedId); }
     }
@@ -222,16 +117,15 @@ export async function readTmsInventory(options: TmsReadOptions): Promise<TmsInve
       title: issue.title || issue.id,
       status: issue.state === '' ? null : slug(issue.state),
       labels: [...issue.tags].sort(compareIds),
-      components: issue.areaPath.split('\\').filter(Boolean).slice(-1),
+      components: (issue.areaPath ?? '').split('\\').filter(Boolean).slice(-1),
       coverables: [...coverables].sort(compareIds),
       in_regression: issue.tags.some(tag => REGRESSION_LABELS.has(slug(tag))) || (regression === null ? null : regression.has(issue.id)),
-      updated: issue.updated,
+      updated: issue.updatedAt,
     };
   });
 
-  const anchorIds = await wiqlIds(call, project, `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Tags] CONTAINS '${COVERAGE_LABEL}' ORDER BY [System.Id]`);
-  const anchors = (await readWorkItems(call, project, anchorIds, ['System.Id', 'System.Title', 'System.Description']))
-    .map((a): Anchor => ({ key: a.id, title: a.title || a.id, gap_ids: gapIdsIn(htmlText(a.description)).sort(compareIds) }));
+  const anchors = (await tracker.searchItems({ tag: COVERAGE_LABEL }))
+    .map((anchor): Anchor => ({ key: anchor.id, title: anchor.title || anchor.id, gap_ids: gapIdsIn(htmlText(anchor.description)).sort(compareIds) }));
 
   return { tests, anchors, warnings };
 }

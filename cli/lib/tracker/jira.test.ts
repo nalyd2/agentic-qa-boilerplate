@@ -37,6 +37,9 @@ const FIXTURE: ContractFixture = {
   caseType: 'Test',
   stepText: 'Open checkout',
   query: 'project = SAMPLE AND issuetype = Story',
+  tag: 'regression',
+  text: 'pays with a saved card',
+  iteration: 'Sprint 4',
 };
 
 /** The three mirrors the restored stack reads names through (`.agents/jira-*.json`). */
@@ -83,7 +86,12 @@ interface FakeIssue {
   labels: string[]
   description: unknown
   updated: string
+  /** The sprint the issue sits in, as JQL's `sprint = "…"` matches it. */
+  sprint?: string
 }
+
+/** The issues a `test` link joins: the source issue carries the link outward to each target. */
+const TEST_LINKS: Record<string, string[]> = { 'SAMPLE-21': ['SAMPLE-13'] };
 
 const SEED: FakeIssue[] = [
   {
@@ -115,6 +123,7 @@ const SEED: FakeIssue[] = [
     labels: ['regression'],
     description: null,
     updated: '2024-05-02T09:20:00.000+0000',
+    sprint: 'Sprint 4',
   },
   {
     key: 'SAMPLE-22',
@@ -125,6 +134,7 @@ const SEED: FakeIssue[] = [
     labels: [],
     description: null,
     updated: '2024-05-02T09:30:00.000+0000',
+    sprint: 'Sprint 4',
   },
   {
     key: 'PLAN-1',
@@ -225,12 +235,18 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
     return issue;
   };
 
-  const linksOf = (key: string): unknown[] => (MEMBERSHIPS[key] ?? [])
-    .flatMap((memberKey) => {
-      const member = issues.get(memberKey);
-      if (member === undefined) { return []; }
-      return [{ type: { name: 'Test' }, inwardIssue: { id: member.id, key: member.key, fields: { issuetype: { name: member.type }, summary: member.title } } }];
-    });
+  /** Every `issuelinks` row of an issue: the container membership and the `test` links, both ways. */
+  const linksOf = (key: string): unknown[] => {
+    const member = (targets: string[], from: 'inwardIssue' | 'outwardIssue', issueKey: string): unknown[] => {
+      const linked = issues.get(issueKey);
+      return linked === undefined
+        ? []
+        : [{ type: { name: 'Test' }, [from]: { id: linked.id, key: linked.key, fields: { issuetype: { name: linked.type }, summary: linked.title } } }];
+    };
+    const outward = [...(MEMBERSHIPS[key] ?? []), ...(TEST_LINKS[key] ?? [])].flatMap(target => member([target], 'inwardIssue', target));
+    const inward = Object.keys(TEST_LINKS).filter(source => (TEST_LINKS[source] ?? []).includes(key)).flatMap(source => member([source], 'outwardIssue', source));
+    return [...outward, ...inward];
+  };
 
   const allFields = (issue: FakeIssue): Record<string, unknown> => ({
     summary: issue.title,
@@ -240,6 +256,7 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
     description: issue.description,
     updated: issue.updated,
     issuelinks: linksOf(issue.key),
+    customfield_10020: issue.sprint === undefined ? [] : [{ name: issue.sprint, state: 'active' }],
   });
 
   const issueJson = (issue: FakeIssue, wanted: unknown): JiraIssue => {
@@ -259,12 +276,24 @@ function fakeJira(options: FakeOptions = {}): FakeJira {
     }
     const single = /key\s*=\s*"?(\w+-\d+)"?/i.exec(jql);
     if (single !== null) { return issues.has(single[1]) ? [single[1]] : []; }
+    let candidates = [...issues.values()];
+    const listedTypes = /issuetype\s+in\s+\(([^)]*)\)/i.exec(jql);
+    if (listedTypes !== null) {
+      const wanted = listedTypes[1].split(',').map(part => part.trim().replaceAll('"', '').toLowerCase());
+      candidates = candidates.filter(issue => wanted.includes(issue.type.toLowerCase()));
+    }
     const type = /issuetype\s*=\s*("[^"]*"|\S+)/i.exec(jql);
     if (type !== null) {
       const wanted = type[1].replaceAll('"', '').trim().toLowerCase();
-      return [...issues.values()].filter(issue => issue.type.toLowerCase() === wanted).map(issue => issue.key);
+      candidates = candidates.filter(issue => issue.type.toLowerCase() === wanted);
     }
-    return [];
+    const label = /labels\s*=\s*"([^"]*)"/i.exec(jql);
+    if (label !== null) { candidates = candidates.filter(issue => issue.labels.includes(label[1])); }
+    const sprint = /sprint\s*=\s*"([^"]*)"/i.exec(jql);
+    if (sprint !== null) { candidates = candidates.filter(issue => issue.sprint === sprint[1]); }
+    const free = /text\s*~\s*"([^"]*)"/i.exec(jql);
+    if (free !== null) { candidates = candidates.filter(issue => issue.title.toLowerCase().includes(free[1].toLowerCase())); }
+    return candidates.map(issue => issue.key);
   };
 
   const fieldNamesOf = (path: string): string[] => {
@@ -522,7 +551,7 @@ describe('createJiraTracker', () => {
       kind: 'rest',
       op: 'POST',
       path: '/rest/api/3/search/jql',
-      body: { jql: 'key in (SAMPLE-21, SAMPLE-13) ORDER BY key', fields: ['summary', 'status', 'issuetype', 'labels', 'description', 'updated'], maxResults: 100 },
+      body: { jql: 'key in (SAMPLE-21, SAMPLE-13) ORDER BY key', fields: ['summary', 'status', 'issuetype', 'labels', 'description', 'updated', 'issuelinks'], maxResults: 100 },
     }]);
     const story = items.find(item => item.id === 'SAMPLE-13');
     expect(story).toEqual({
@@ -534,7 +563,9 @@ describe('createJiraTracker', () => {
       areaPath: null,
       description: 'Pay with the saved card.',
       updatedAt: '2024-05-02T09:10:00.000Z',
+      links: ['SAMPLE-21'],
     });
+    expect(items.find(item => item.id === 'SAMPLE-21')!.links).toEqual(['SAMPLE-13']);
   });
 
   it('queryItems sends the JQL it was given, and the fields a caller names', async () => {
@@ -543,6 +574,40 @@ describe('createJiraTracker', () => {
     expect((jira.sent[0].body as { jql: string }).jql).toBe(FIXTURE.query);
     expect((jira.sent[0].body as { fields: string[] }).fields).toEqual(['summary']);
     expect(items.map(item => item.id)).toEqual(['SAMPLE-13']);
+  });
+
+  it('searchItems assembles the JQL of each criterion, resolving the port\'s canonical Test Case', async () => {
+    const { jira, port } = tracker();
+    const byType = await port.searchItems({ type: 'Test Case' });
+    expect((jira.sent[0].body as { jql: string }).jql).toBe('project = "SAMPLE" AND issuetype in ("Test") ORDER BY key');
+    expect(byType.map(item => item.id)).toEqual(['SAMPLE-21', 'SAMPLE-22']);
+
+    const byTag = await port.searchItems({ tag: FIXTURE.tag });
+    expect((jira.sent.at(-1)!.body as { jql: string }).jql).toBe('project = "SAMPLE" AND labels = "regression" ORDER BY key');
+    expect(byTag.map(item => item.id)).toContain(FIXTURE.case);
+    expect(byTag.map(item => item.id)).not.toContain(FIXTURE.otherCase);
+
+    const byIteration = await port.searchItems({ iteration: FIXTURE.iteration });
+    expect((jira.sent.at(-1)!.body as { jql: string }).jql).toBe('project = "SAMPLE" AND sprint = "Sprint 4" ORDER BY key');
+    expect(byIteration.map(item => item.id)).toEqual(['SAMPLE-21', 'SAMPLE-22']);
+
+    const byText = await port.searchItems({ text: FIXTURE.text });
+    expect((jira.sent.at(-1)!.body as { jql: string }).jql).toBe('project = "SAMPLE" AND text ~ "pays with a saved card" ORDER BY key');
+    expect(byText.map(item => item.id)).toEqual(['SAMPLE-21']);
+  });
+
+  it('searchItems caps at the limit it is given, and refuses an empty search before any call', async () => {
+    const { jira, port } = tracker();
+    expect((await port.searchItems({ type: 'Test', limit: 1 })).map(item => item.id)).toEqual(['SAMPLE-21']);
+    const before = jira.calls.length;
+    const empty = await refusal(port.searchItems({}));
+    expect(empty.code).toBe('refused');
+    expect(empty.message).toContain('criterion');
+    expect(jira.calls.slice(before)).toEqual([]);
+
+    const limit = await refusal(port.searchItems({ type: 'Test', limit: 0 }));
+    expect(limit.code).toBe('refused');
+    expect(limit.message).toContain('limit');
   });
 
   it('refuses an empty query before any call, naming what a query is on this tracker', async () => {

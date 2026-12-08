@@ -11,9 +11,10 @@
  *
  *   core_list_projects                     health: is the configured project one this org lists
  *   wit_work_item   get | get_batch        readItems / queryItems / readCase / recordResult
+ *   wit_work_item   get (expand Relations) the links of one item (`TrackerItem.links`)
  *   wit_work_item   get_type               statesOf
  *   wit_work_item   list_comments          recordResult's idempotency read
- *   wit_query       wiql                   queryItems
+ *   wit_query       wiql                   queryItems / searchItems
  *   testplan        list_suites|list_cases listCases
  *   testplan_test_case_write  create       createCase
  *   testplan_test_case_write  update_steps updateCaseSteps
@@ -21,6 +22,12 @@
  *   wit_work_item_attachment_upload + _link  attach
  *   wit_work_item_link_write  link         link (`tests`, `tested by`, `related`, `child`, `parent`)
  *   wit_work_item_write  update            writeState (`/fields/System.State`)
+ *
+ * LINKS COST ONE `get` PER ITEM. The pinned server (`@azure-devops/mcp@2.11.1`) applies `expand`
+ * to `get` and `list_revisions` only: `get_batch` drops it, and `get` refuses to combine it with
+ * a field list. So a read that must carry relations is one expanded `get` per item (all fields
+ * plus `relations`), and a read that names its fields is a `get_batch` followed by one expanded
+ * `get` per item for the links.
  *
  * RESULTS ARE A COMMENT. The server has no tool that creates a Test Run or records a Test
  * Result (integration reference §7), so `recordResult` writes the structured comment of
@@ -31,12 +38,11 @@
  */
 
 import type { AdoToolCaller } from '../ado-mcp-client.ts';
-import type { CaseInput, LinkKind, ResultDetail, ResultsPort, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
+import type { CaseInput, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
 
-import { TrackerError } from './port.ts';
+import { TEST_CASE_TYPE, TrackerError } from './port.ts';
 import { buildResultComment, hasResultMarker } from './results-comment.ts';
 
-const TEST_CASE_TYPE = 'Test Case';
 /** An Azure DevOps id: digits only, the same shape `@atc('<id>')` takes. */
 const WORK_ITEM_ID = /^\d+$/;
 /** How the server words a missing work item, so `readCase` can answer `null` instead of an error. */
@@ -59,7 +65,8 @@ const FIELD = {
 } as const;
 
 const ITEM_FIELDS = [FIELD.id, FIELD.type, FIELD.title, FIELD.state, FIELD.tags, FIELD.area, FIELD.description, FIELD.changed];
-const CASE_FIELDS = [...ITEM_FIELDS, FIELD.steps];
+/** A work item relation URL: the id of the other side is the last path segment. */
+const RELATION_ID = /\/workItems\/(\d+)/i;
 
 /** The port's link kind, as the tool's `type` value (`traceability-linking.md` §2). */
 const LINK_TYPES: Record<LinkKind, string> = {
@@ -109,6 +116,21 @@ function idOf(value: unknown): string | null {
 
 const fieldsOf = (raw: unknown): Record<string, unknown> => (isRecord(raw) && isRecord(raw.fields) ? raw.fields : isRecord(raw) ? raw : {});
 
+/**
+ * The ids one work item is linked to: every relation URL that names another work item, whatever
+ * the relation type. A hyperlink, an attachment and an artifact URL name no work item, so they
+ * are dropped here instead of being guessed at.
+ */
+function linkedIdsOf(raw: unknown): string[] {
+  const relations = isRecord(raw) && Array.isArray(raw.relations) ? raw.relations : [];
+  const ids: string[] = [];
+  for (const relation of relations) {
+    const id = isRecord(relation) ? RELATION_ID.exec(text(relation.url) ?? '')?.[1] : undefined;
+    if (id !== undefined && !ids.includes(id)) { ids.push(id); }
+  }
+  return ids;
+}
+
 /** `System.Tags` arrives as `a; b` on a work item and as an array in some tool outputs. */
 function tagsOf(value: unknown): string[] {
   if (Array.isArray(value)) { return value.map(text).filter((tag): tag is string => tag !== null); }
@@ -130,6 +152,7 @@ function toItem(raw: unknown): TrackerItem | null {
     areaPath: text(fields[FIELD.area]),
     description: text(fields[FIELD.description]),
     updatedAt: text(fields[FIELD.changed]),
+    links: linkedIdsOf(raw),
   };
 }
 
@@ -182,6 +205,30 @@ function stepsOf(raw: unknown): string | null {
   return stepsFromXml(fieldsOf(raw)[FIELD.steps]);
 }
 
+/**
+ * The caller's criteria as WIQL: one clause per criterion, the project scope every read carries,
+ * and a stable order. An empty criterion set is refused here — a search with no clause would
+ * read the whole project (and a value reaches WIQL as a literal, so its own quotes double).
+ */
+function searchWiql(criteria: SearchCriteria): string {
+  const asked = [
+    [criteria.type, (value: string) => `[System.WorkItemType] = '${value}'`],
+    [criteria.tag, (value: string) => `[System.Tags] CONTAINS '${value}'`],
+    [criteria.iteration, (value: string) => `[System.IterationPath] UNDER '${value}'`],
+    [criteria.text, (value: string) => `[System.Title] CONTAINS '${value}'`],
+  ] as const;
+  const parts = asked
+    .map(([value, build]) => {
+      const given = text(value);
+      return given === null ? null : build(given.replace(/'/g, '\'\''));
+    })
+    .filter((part): part is string => part !== null);
+  if (parts.length === 0) {
+    throw new TrackerError('refused', 'searchItems needs at least one criterion (type, tag, iteration or text): an empty search would read the whole project');
+  }
+  return `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND ${parts.join(' AND ')} ORDER BY [System.Id]`;
+}
+
 export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPort & ResultsPort {
   const { call } = options;
   const project = (options.project ?? '').trim();
@@ -203,14 +250,31 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
   }
 
   /** One `wit_work_item get`; `null` when the tracker says the id names nothing. */
-  async function getRaw(projectName: string, id: number, fields: readonly string[]): Promise<unknown | null> {
+  async function getRaw(projectName: string, id: number, options: { fields?: readonly string[], links?: boolean } = {}): Promise<unknown | null> {
+    const args: Record<string, unknown> = { action: 'get', project: projectName, id };
+    if (options.links === true) { args.expand = 'Relations'; }
+    else { args.fields = [...(options.fields ?? ITEM_FIELDS)]; }
     try {
-      return await call('wit_work_item', { action: 'get', project: projectName, id, fields: [...fields] });
+      return await call('wit_work_item', args);
     }
     catch (error) {
       if (NOT_FOUND.test(reasonOf(error))) { return null; }
       throw new TrackerError('unavailable', reasonOf(error));
     }
+  }
+
+  /**
+   * Items with every field and their links, one expanded `get` each: the only read that carries
+   * `relations` (see the tool map note above). An id the tracker does not hold is skipped, the
+   * same way a batch read answers only the ids it finds.
+   */
+  async function readExpanded(projectName: string, ids: readonly number[]): Promise<TrackerItem[]> {
+    const out: TrackerItem[] = [];
+    for (const id of ids) {
+      const item = toItem(await getRaw(projectName, id, { links: true }));
+      if (item !== null) { out.push(item); }
+    }
+    return out;
   }
 
   async function readItemsOf(projectName: string, ids: number[], fields: readonly string[] = ITEM_FIELDS): Promise<TrackerItem[]> {
@@ -219,7 +283,22 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
       const data = await call('wit_work_item', { action: 'get_batch', project: projectName, ids: ids.slice(index, index + BATCH), fields: [...fields] });
       out.push(...rowsOf(data, 'workItems').map(toItem).filter((item): item is TrackerItem => item !== null));
     }
-    return out;
+    const linked = new Map((await readExpanded(projectName, ids)).map(item => [item.id, item.links]));
+    return out.map(item => ({ ...item, links: linked.get(item.id) ?? item.links }));
+  }
+
+  /**
+   * The items a WIQL query names, in query order, capped by `top` (an answer as long as the port's
+   * own ceiling is refused instead of read partially).
+   */
+  async function wiqlItems(projectName: string, wiql: string, top: number, fields?: readonly string[]): Promise<TrackerItem[]> {
+    const data = await call('wit_query', { action: 'wiql', project: projectName, wiql, top });
+    const ids = [...new Set(rowsOf(data, 'workItems').map(idOf).filter((id): id is string => id !== null))];
+    if (top === WIQL_TOP && ids.length >= WIQL_TOP) {
+      throw new TrackerError('refused', `the WIQL query returned ${WIQL_TOP} rows, the most one read takes: narrow it (iteration, area, dates) instead of reading a partial result`);
+    }
+    if (ids.length === 0) { return []; }
+    return fields === undefined ? readExpanded(projectName, ids.map(Number)) : readItemsOf(projectName, ids.map(Number), fields);
   }
 
   async function suiteIdsOf(projectName: string, planId: number): Promise<number[]> {
@@ -246,7 +325,7 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
   }
 
   const casesOf = async (projectName: string, planId: number, ids: string[]): Promise<TrackerCase[]> => {
-    const items = await readItemsOf(projectName, ids.map(Number));
+    const items = await readExpanded(projectName, ids.map(Number));
     return items.map(item => ({ ...item, steps: null, testPlanId: String(planId) }));
   };
 
@@ -281,7 +360,7 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
     async readItems(ids) {
       const numeric = ids.map(id => requireId(id));
       if (numeric.length === 0) { return []; }
-      return readItemsOf(requireProject(), numeric);
+      return readExpanded(requireProject(), numeric);
     },
 
     async queryItems(query, fields) {
@@ -289,13 +368,20 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
       if (typeof query !== 'string' || query.trim() === '') {
         throw new TrackerError('refused', 'query is empty: a WIQL query is required (e.g. "SELECT [System.Id] FROM WorkItems WHERE …")');
       }
-      const data = await call('wit_query', { action: 'wiql', project: projectName, wiql: query, top: WIQL_TOP });
-      const ids = [...new Set(rowsOf(data, 'workItems').map(idOf).filter((id): id is string => id !== null))];
-      if (ids.length >= WIQL_TOP) {
-        throw new TrackerError('refused', `the WIQL query returned ${WIQL_TOP} rows, the most one read takes: narrow it (iteration, area, dates) instead of reading a partial result`);
+      return wiqlItems(projectName, query, WIQL_TOP, fields);
+    },
+
+    async searchItems(criteria) {
+      const projectName = requireProject();
+      if (criteria === null || typeof criteria !== 'object') {
+        throw new TrackerError('refused', 'searchItems needs a criteria object: type, tag, iteration or text');
       }
-      if (ids.length === 0) { return []; }
-      return readItemsOf(projectName, ids.map(Number), fields === undefined ? ITEM_FIELDS : fields);
+      const asked = searchWiql(criteria);
+      const limit = criteria.limit;
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+        throw new TrackerError('refused', `${JSON.stringify(limit)} is not a row limit: a search limit is a positive integer`);
+      }
+      return wiqlItems(projectName, asked, limit ?? WIQL_TOP);
     },
 
     async statesOf(type) {
@@ -331,7 +417,7 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
     async readCase(id) {
       const numeric = requireId(id);
       const projectName = requireProject();
-      const raw = await getRaw(projectName, numeric, CASE_FIELDS);
+      const raw = await getRaw(projectName, numeric, { links: true });
       const item = toItem(raw);
       if (item === null) { return null; }
       if (item.type !== TEST_CASE_TYPE) {
@@ -425,7 +511,7 @@ export function createAzureDevOpsTracker(options: AzureDevOpsOptions): TrackerPo
         throw new TrackerError('refused', `${detail.caseId}: a result needs a runId, it is what makes the write idempotent`);
       }
 
-      const raw = await getRaw(projectName, numeric, [FIELD.type]);
+      const raw = await getRaw(projectName, numeric, { fields: [FIELD.type] });
       const item = toItem(raw);
       if (item === null) {
         throw new TrackerError('not-found', `work item ${detail.caseId} does not exist in project ${projectName}: a result is recorded on a Test Case that exists`);

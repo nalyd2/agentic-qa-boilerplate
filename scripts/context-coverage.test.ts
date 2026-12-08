@@ -1,5 +1,5 @@
-import type { AdoToolCaller } from '../cli/lib/ado-mcp-client.ts';
 import type { CollectResult, GapList } from '../cli/lib/behaviour-coverage/types.ts';
+import type { TrackerCase, TrackerItem, TrackerPort } from '../cli/lib/tracker/port.ts';
 import type { Deps } from './context-coverage.ts';
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,16 +22,11 @@ const NOW = new Date('2026-01-14T16:00:00Z');
 const ENV_PROJECT = process.env.AZURE_DEVOPS_PROJECT;
 
 /**
- * The synthetic test repository, in the shapes the Azure DevOps MCP server
- * returns: work item ids are plain integers, the state is `System.State`, the
- * regression tag is `System.Tags`, and an anchor is a work item tagged
- * `coverage-gap` whose description carries the `coverage-gap-id:` lines.
- *
- * `11` is an ATC in the manifest and tagged regression; `12` is a manual Test
- * whose only relation is the Test Suite `31` (a suite is not a coverable);
- * `13` reaches Story `2` through its own relation; `14` is Deprecated; `16`
- * says Automated with no ATC; `17` is still in Design; ATC `15` has no Test.
- * Tech Story `51` anchors the gap `e2e#feature-catalog/BR-003`.
+ * The synthetic test repository, in the tracker PORT's terms: `11` is an ATC in the manifest and
+ * tagged regression; `12` is a manual Test whose only link is the Test Suite `31` (a suite is
+ * not a coverable); `13` reaches Story `2` through its own link; `14` is Deprecated; `16` says
+ * Automated with no ATC; `17` is still in Design; ATC `15` has no Test. Tech Story `51` anchors
+ * the gap `e2e#feature-catalog/BR-003`.
  */
 interface WorkItem {
   id: number
@@ -42,13 +37,13 @@ interface WorkItem {
   area?: string
   changed?: string
   description?: string
-  relations?: number[]
+  links?: number[]
 }
 
 const WORK_ITEMS: WorkItem[] = [
-  { id: 11, type: 'Test Case', title: 'Order total subtracts the discount', state: 'Automated', tags: 'regression', area: 'Demo\\Billing', changed: '2026-01-12T10:00:00.000+0000', relations: [1] },
-  { id: 12, type: 'Test Case', title: 'Checkout confirms the paid total', state: 'Manual', area: 'Demo\\Billing', changed: '2026-01-12T11:00:00.000+0000', relations: [31] },
-  { id: 13, type: 'Test Case', title: 'Apply a coupon at checkout', state: 'Ready', area: 'Demo\\Billing', changed: '2026-01-12T12:00:00.000+0000', relations: [2] },
+  { id: 11, type: 'Test Case', title: 'Order total subtracts the discount', state: 'Automated', tags: 'regression', area: 'Demo\\Billing', changed: '2026-01-12T10:00:00.000+0000', links: [1] },
+  { id: 12, type: 'Test Case', title: 'Checkout confirms the paid total', state: 'Manual', area: 'Demo\\Billing', changed: '2026-01-12T11:00:00.000+0000', links: [31] },
+  { id: 13, type: 'Test Case', title: 'Apply a coupon at checkout', state: 'Ready', area: 'Demo\\Billing', changed: '2026-01-12T12:00:00.000+0000', links: [2] },
   { id: 14, type: 'Test Case', title: 'Out-of-stock products are hidden', state: 'Deprecated', tags: 'regression', area: 'Demo\\Catalog', changed: '2026-01-11T09:00:00.000+0000' },
   { id: 16, type: 'Test Case', title: 'Saved search survives a sign-out', state: 'Automated', area: 'Demo\\Catalog', changed: '2026-01-11T10:00:00.000+0000' },
   { id: 17, type: 'Test Case', title: 'Saving a search needs a signed-in buyer', state: 'Design', area: 'Demo\\Catalog', changed: '2026-01-13T08:00:00.000+0000' },
@@ -65,48 +60,62 @@ const WORK_ITEMS: WorkItem[] = [
 ];
 
 const TEST_CASES = WORK_ITEMS.filter(w => w.type === 'Test Case');
-const tagged = (tag: string) => WORK_ITEMS.filter(w => (w.tags ?? '').split(';').map(t => t.trim()).includes(tag));
 
-function payload(value: unknown): unknown {
-  return { content: [{ type: 'text', text: JSON.stringify(value) }] };
-}
-
-function workItemRow(item: WorkItem): unknown {
-  const fields: Record<string, unknown> = { 'System.WorkItemType': item.type, 'System.Title': item.title };
-  if (item.state !== undefined) { fields['System.State'] = item.state; }
-  if (item.tags !== undefined) { fields['System.Tags'] = item.tags; }
-  if (item.area !== undefined) { fields['System.AreaPath'] = item.area; }
-  if (item.changed !== undefined) { fields['System.ChangedDate'] = item.changed; }
-  if (item.description !== undefined) { fields['System.Description'] = item.description; }
-  return { id: item.id, fields, relations: (item.relations ?? []).map(id => ({ url: `https://dev.azure.com/demo/_apis/wit/workItems/${id}` })) };
-}
-
-/** A fake Azure DevOps MCP caller: answers the two reads `collect` makes and fails loud on anything else. */
-function fakeAdo(): { calls: string[], call: AdoToolCaller } {
-  const calls: string[] = [];
-  const call: AdoToolCaller = async (tool, args) => {
-    calls.push(`${tool} ${String(args.action ?? '')}`.trim());
-    if (tool === 'wit_query') {
-      const ids = String(args.wiql ?? '').includes(COVERAGE_LABEL) ? tagged(COVERAGE_LABEL).map(w => w.id) : TEST_CASES.map(w => w.id);
-      return payload({ results: ids.map(id => ({ id })) });
-    }
-    if (tool === 'wit_work_item' && args.action === 'get_batch') {
-      // `wiql` returns the ids as text: read them back as the work item numbers they are.
-      const ids = ((args.ids as unknown[]) ?? []).map(Number);
-      return payload({ results: ids.flatMap((id) => { const item = WORK_ITEMS.find(w => w.id === id); return item ? [workItemRow(item)] : []; }) });
-    }
-    throw new Error(`unexpected Azure DevOps MCP call: ${tool} ${JSON.stringify(args)}`);
+function asItem(one: WorkItem): TrackerItem {
+  return {
+    id: String(one.id),
+    type: one.type,
+    title: one.title,
+    state: one.state ?? '',
+    tags: (one.tags ?? '').split(';').map(tag => tag.trim()).filter(Boolean),
+    areaPath: one.area ?? null,
+    description: one.description ?? null,
+    updatedAt: one.changed ?? null,
+    links: (one.links ?? []).map(String),
   };
-  return { calls, call };
 }
 
-let ado: { calls: string[], call: AdoToolCaller };
-const deps = (now = NOW): Deps => ({ call: ado.call, git: noGit, now: () => now });
+/**
+ * A fake tracker port over the fixture repository: the two searches `collect` makes, the read of
+ * the ids they link to, and nothing else. `calls` records `search:<criteria>` and `read:<ids>`.
+ */
+function fakeTracker(overrides: Partial<TrackerPort> = {}): { calls: string[], port: TrackerPort } {
+  const calls: string[] = [];
+  const port: TrackerPort = {
+    name: 'fake',
+    health: async () => ({ ok: true, project: 'DEMO', detail: 'the fake tracker answers' }),
+    readItems: async (ids) => {
+      calls.push(`read:${ids.join(',')}`);
+      return WORK_ITEMS.filter(one => ids.includes(String(one.id))).map(asItem);
+    },
+    queryItems: async () => { throw new Error('the coverage inventory does not run a raw query'); },
+    searchItems: async (criteria) => {
+      calls.push(`search:${Object.entries(criteria).map(([key, value]) => `${key}=${String(value)}`).join('&')}`);
+      if (criteria.tag === COVERAGE_LABEL) { return WORK_ITEMS.filter(one => (one.tags ?? '').split(';').map(tag => tag.trim()).includes(COVERAGE_LABEL)).map(asItem); }
+      if (criteria.type === 'Test Case') { return TEST_CASES.map(asItem); }
+      return [];
+    },
+    statesOf: async () => [],
+    listCases: async (ref): Promise<TrackerCase[]> => { calls.push(`listCases:${ref.planId ?? ''}`); return []; },
+    readCase: async () => null,
+    createCase: async () => { throw new Error('the coverage inventory never creates a case'); },
+    updateCaseSteps: async () => { throw new Error('the coverage inventory never writes steps'); },
+    comment: async () => { throw new Error('the coverage inventory never comments'); },
+    attach: async () => { throw new Error('the coverage inventory never attaches'); },
+    link: async () => { throw new Error('the coverage inventory never links'); },
+    writeState: async () => { throw new Error('the coverage inventory never writes a state'); },
+    ...overrides,
+  };
+  return { calls, port };
+}
+
+let tracker: { calls: string[], port: TrackerPort };
+const deps = (now = NOW): Deps => ({ tracker: tracker.port, git: noGit, now: () => now });
 const read = <T>(name: string): T => JSON.parse(readFileSync(join(outDir, name), 'utf8')) as T;
 const cli = async (argv: string[], d: Deps = deps()) => run([...argv, '--root', repo, '--out-dir', outDir], repo, io, d);
 
 beforeEach(() => {
-  ado = fakeAdo();
+  tracker = fakeTracker();
   delete process.env.AZURE_DEVOPS_PROJECT;
   repo = realpathSync(mkdtempSync(join(tmpdir(), 'coverage-')));
   outDir = join(repo, 'out');
@@ -264,9 +273,9 @@ describe('collect -> classify -> propose on the fixture project', () => {
   });
 
   test('a TMS failure is stated as the reason, never an empty inventory', async () => {
-    const failing: Deps = { ...deps(), call: async () => { throw new Error('AZURE_DEVOPS_ORG is not set: sign in is the MCP server\'s own'); } };
-    expect(await cli(['collect'], failing)).toBe(0);
-    expect(read<CollectResult>('collect.json').sources.tms).toEqual({ modality: 'azure-devops', state: 'unavailable', reason: 'AZURE_DEVOPS_ORG is not set: sign in is the MCP server\'s own' });
+    const failing = fakeTracker({ searchItems: async () => { throw new Error('AZURE_DEVOPS_ORG is not set: sign in is the server\'s own'); } });
+    expect(await cli(['collect'], { ...deps(), tracker: failing.port })).toBe(0);
+    expect(read<CollectResult>('collect.json').sources.tms).toEqual({ modality: 'azure-devops', state: 'unavailable', reason: 'AZURE_DEVOPS_ORG is not set: sign in is the server\'s own' });
   });
 
   test('an invalid judgment is rejected with every error, and nothing is written', async () => {
@@ -284,7 +293,7 @@ describe('degradation', () => {
     buildMiniRepo(repo, { e2eMap: false });
     expect(await cli(['collect'])).toBe(2);
     expect(err).toContain(NO_BEHAVIOUR_SOURCE);
-    expect(ado.calls).toEqual([]);
+    expect(tracker.calls).toEqual([]);
     expect(read<CollectResult>('collect.json').sources.tms.reason).toBe('not read: no business map is generated, so there is nothing to cross the tests with');
     err = '';
     expect(await cli(['classify'])).toBe(2);
@@ -294,9 +303,17 @@ describe('degradation', () => {
   test('no Azure DevOps project: the TMS is not read and the header says why', async () => {
     buildMiniRepo(repo);
     writeFileSync(join(repo, '.agents', 'project.yaml'), 'project:\n  project_key:\n');
+    // No tracker injected: the configured tracker resolves live and refuses by name, before any call.
+    await cli(['collect'], { git: noGit, now: () => NOW });
+    expect(read<CollectResult>('collect.json').sources.tms.reason).toBe('AZURE_DEVOPS_PROJECT is not set: the azure-devops tracker needs the project name (see .env.example), then restart the agent session.');
+  });
+
+  test('issue_tracker: none states that there is no test repository to read', async () => {
+    buildMiniRepo(repo);
+    writeFileSync(join(repo, '.agents', 'project.yaml'), 'project:\n  project_key: DEMO\nissue_tracker:\n  issue_tracker: none\n');
     await cli(['collect']);
-    expect(read<CollectResult>('collect.json').sources.tms.reason).toBe('AZURE_DEVOPS_PROJECT is not set (for https://dev.azure.com/<org>/<project> it is <project>)');
-    expect(ado.calls).toEqual([]);
+    expect(read<CollectResult>('collect.json').sources.tms).toEqual({ modality: 'none', state: 'unavailable', reason: 'not read: issue_tracker is none, so this project has no test repository to read' });
+    expect(tracker.calls).toEqual([]);
   });
 
   test('no manifest, no MTP cache: automated is unknown and every row is unranked', async () => {

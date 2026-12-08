@@ -7,6 +7,7 @@
  *   health                 `GET /rest/api/3/project/{key}` through the injected `Transport`
  *   readItems              `issuesByKey` (jira-common: one chunked JQL search)
  *   queryItems             `searchAll` (jira-common: the token-paged JQL search)
+ *   searchItems            the same paged search, over the JQL this file assembles from the criteria
  *   statesOf               `.agents/jira-workflows.json`, the mirror `statusSlug` reads
  *   listCases (jira-xray)  `TEST_PLAN_TESTS_QUERY` (jira-xray) and `QUERIES.getTestSet`
  *   listCases (jira-native) `linkedOfType` on the container: that modality's only membership
@@ -41,7 +42,7 @@
 import type { Catalogs, WorkflowCatalog } from '../sprint-source/config.ts';
 import type { JiraIssue } from '../sprint-source/jira-common.ts';
 import type { Transport } from '../sprint-source/transport.ts';
-import type { CaseInput, LinkKind, ResultDetail, ResultsPort, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
+import type { CaseInput, LinkKind, ResultDetail, ResultsPort, SearchCriteria, TrackerCase, TrackerItem, TrackerPort } from './port.ts';
 
 import { MUTATIONS, QUERIES } from '../../xray/lib/graphql.ts';
 import { buildJiraFields } from '../../xray/lib/jira-fields.ts';
@@ -49,7 +50,7 @@ import { buildIssueLinkPayload } from '../../xray/lib/jira.ts';
 import { issueTypeNames, LINK_TYPES_CATALOG, WORKFLOWS_CATALOG } from '../sprint-source/config.ts';
 import { issuesByKey, linkedOfType, searchAll } from '../sprint-source/jira-common.ts';
 import { TEST_PLAN_TESTS_QUERY } from '../sprint-source/jira-xray.ts';
-import { TrackerError } from './port.ts';
+import { TEST_CASE_TYPE, TrackerError } from './port.ts';
 import { buildResultComment, hasResultMarker } from './results-comment.ts';
 
 /** The two Jira modalities the restored stack serves; the port's `name` is one of them. */
@@ -87,8 +88,11 @@ const KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
 const NOT_FOUND = /does not exist|not found|\b404\b/i;
 /** Rows per Xray page and per JQL page: the chunk both readers take. */
 const PAGE = 100;
-/** The fields every item read asks for; `labels` is the one Jira field with a port twin (`tags`). */
-const ITEM_FIELDS = ['summary', 'status', 'issuetype', 'labels', 'description', 'updated'];
+/**
+ * The fields every item read asks for: `labels` is the one Jira field with a port twin (`tags`),
+ * and `issuelinks` is the one the port's `links` come from.
+ */
+const ITEM_FIELDS = ['summary', 'status', 'issuetype', 'labels', 'description', 'updated', 'issuelinks'];
 
 /**
  * The port's edge, as the `.agents/jira-link-types.json` slug it is written with
@@ -201,6 +205,25 @@ function stepsFromXray(steps: readonly XrayStep[]): string | null {
   return lines.length === 0 ? null : lines.join('\n');
 }
 
+/**
+ * The keys one issue links to, in both directions and whatever the link type: Jira answers an
+ * issue's links as `issuelinks`, each with the inward and the outward side, and the port's
+ * `links` is the neutral list a consumer classifies later.
+ */
+function linkedKeysOf(fields: Record<string, unknown>): string[] {
+  const links = Array.isArray(fields.issuelinks) ? fields.issuelinks : [];
+  const keys: string[] = [];
+  for (const link of links) {
+    if (!isRecord(link)) { continue; }
+    for (const side of ['inwardIssue', 'outwardIssue']) {
+      const linked = link[side];
+      const key = isRecord(linked) ? text(linked.key) : null;
+      if (key !== null && !keys.includes(key)) { keys.push(key); }
+    }
+  }
+  return keys;
+}
+
 /** One Jira issue as the port's item; `areaPath` is Azure DevOps vocabulary, so it is `null`. */
 function toItem(issue: JiraIssue): TrackerItem {
   const fields = (issue.fields ?? {}) as Record<string, unknown>;
@@ -216,7 +239,35 @@ function toItem(issue: JiraIssue): TrackerItem {
     areaPath: null,
     description: adfText(fields.description),
     updatedAt: utcIso(text(fields.updated)),
+    links: linkedKeysOf(fields),
   };
+}
+
+/**
+ * The caller's criteria as JQL: the project every read is scoped to, one clause per criterion,
+ * and a stable order. `type` resolves the port's canonical `Test Case` to the issue types this
+ * project calls a Test (its catalog first, `Test` otherwise); any other value is the tracker's
+ * own type name. An empty criterion set is refused: a search with no clause would read the
+ * whole project.
+ */
+function searchJql(project: string, criteria: SearchCriteria, testTypeNames: ReadonlySet<string>): string {
+  const quote = (value: string): string => `"${value.replace(/"/g, '\\"')}"`;
+  const parts: string[] = [`project = ${quote(project)}`];
+  const type = text(criteria.type);
+  const tag = text(criteria.tag);
+  const iteration = text(criteria.iteration);
+  const free = text(criteria.text);
+  if (type !== null) {
+    const names = type.toLowerCase() === TEST_CASE_TYPE.toLowerCase() ? [...testTypeNames] : [type];
+    parts.push(`issuetype in (${names.map(quote).join(', ')})`);
+  }
+  if (tag !== null) { parts.push(`labels = ${quote(tag)}`); }
+  if (iteration !== null) { parts.push(`sprint = ${quote(iteration)}`); }
+  if (free !== null) { parts.push(`text ~ ${quote(free)}`); }
+  if (parts.length === 1) {
+    throw new TrackerError('refused', 'searchItems needs at least one criterion (type, tag, iteration or text): an empty search would read the whole project');
+  }
+  return `${parts.join(' AND ')} ORDER BY key`;
 }
 
 /** The statuses a work type declares in the workflow mirror, deduplicated, in catalog order. */
@@ -459,6 +510,19 @@ export function createJiraTracker(options: JiraTrackerOptions): TrackerPort & Re
         throw new TrackerError('refused', 'query is empty: a JQL query is required (e.g. \'project = PROJ AND issuetype = Story\')');
       }
       return (await search(query, fields === undefined ? ITEM_FIELDS : fields)).map(toItem);
+    },
+
+    async searchItems(criteria) {
+      const projectName = requireProject();
+      if (criteria === null || typeof criteria !== 'object') {
+        throw new TrackerError('refused', 'searchItems needs a criteria object: type, tag, iteration or text');
+      }
+      const limit = criteria.limit;
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+        throw new TrackerError('refused', `${JSON.stringify(limit)} is not a row limit: a search limit is a positive integer`);
+      }
+      const items = (await search(searchJql(projectName, criteria, testTypeNames), ITEM_FIELDS)).map(toItem);
+      return limit === undefined ? items : items.slice(0, limit);
     },
 
     async statesOf(type) {
