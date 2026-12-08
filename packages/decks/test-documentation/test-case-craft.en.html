@@ -570,9 +570,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide" data-title="Cover">
   <p class="kicker run">how-it-works · agentic-qa · test-documentation</p>
   <h1 class="h1 anim-fade-up" data-anim="fade-up">The Art of Documenting <span class="grad">Test Cases</span></h1>
-  <p class="lede mt-m">Scopes, perfect naming, design techniques, parameterization and the art of prioritizing with ROI. The bridge between manual QA and automation, with or without Azure DevOps Test Plans.</p>
+  <p class="lede mt-m">Scopes, perfect naming, design techniques, parameterization and the art of prioritizing with ROI. The bridge between manual QA and automation, with whichever TMS the project selects: Jira/Xray or Azure DevOps Test Plans.</p>
   <div class="speaker"><div class="av"></div><div><b>Analyze → Prioritize → Document</b><span>the discipline that turns validated behavior into reliable regression</span></div></div>
-  <div class="deck-footer"><span class="mono">Azure DevOps · Azure DevOps Test Plans · UPEX standard · /test-documentation</span><span class="slide-number" data-current="1" data-total="49"></span></div>
+  <div class="deck-footer"><span class="mono">Jira/Xray · Azure DevOps · UPEX standard · /test-documentation</span><span class="slide-number" data-current="1" data-total="49"></span></div>
   <div class="notes">Framing: this skill takes behavior that is ALREADY validated (approved US, closed bug, finished exploratory session) and formalizes it in the TMS with traceability, priority and an automation verdict. It is NOT an exploration tool.</div>
 </section>
 
@@ -595,7 +595,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="agenda-row"><span class="anum">02</span><span class="at">Naming: the perfect title and the TC identity</span><span class="ad">how to name</span></div>
     <div class="agenda-row"><span class="anum">03</span><span class="at">Body: Gherkin vs Traditional, design techniques, parameterization</span><span class="ad">how to write</span></div>
     <div class="agenda-row"><span class="anum">04</span><span class="at">Prioritization: ROI and the art of Value/Cost/Risk</span><span class="ad">what to automate</span></div>
-    <div class="agenda-row"><span class="anum">05</span><span class="at">TMS: Azure DevOps, statuses and traceability</span><span class="ad">where it lives</span></div>
+    <div class="agenda-row"><span class="anum">05</span><span class="at">TMS: statuses and traceability per provider</span><span class="ad">where it lives</span></div>
   </div>
   <p class="qhint mt-l">4 interactive quizzes along the way. Click the answers.</p>
   <div class="notes">The five parts map to the skill's real pipeline: Analyze (scopes) → naming/writing (documenting well) → Prioritize (ROI) → Document (TMS).</div>
@@ -608,7 +608,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <div class="flow mt-m">
     <div class="stage"><div class="sx">1</div><div><h4>Analyze</h4><p>Identifies real scenarios (user flows) and separates what is cross-cutting (XSS, perf, a11y are validated INSIDE other TCs, they are not TCs).</p></div></div>
     <div class="stage"><div class="sx">2</div><div><h4>Prioritize (ROI)</h4><p>Every scenario passes 3 filters plus the ROI formula, which gives one verdict: Candidate, Manual or Deferred. It is never skipped.</p></div></div>
-    <div class="stage"><div class="sx">3</div><div><h4>Document</h4><p>Creates the TC/ATP/ATR in the TMS with full traceability, in Azure DevOps.</p></div></div>
+    <div class="stage"><div class="sx">3</div><div><h4>Document</h4><p>Creates the TC/ATP/ATR in the TMS with full traceability, in the selected tracker.</p></div></div>
   </div>
   <div class="callout warn mt-m"><h4>Hard prerequisite</h4><p>Only <b>already validated</b> behavior is documented (US <span class="mono">QA Approved</span>, closed bug, finished exploratory session). The TMS is a tool for documentation and regression protection, <b>not</b> for exploration.</p></div>
   <div class="notes">The Analyze→Prioritize→Document order is inviolable. If you cannot describe the expected behavior with confidence, the feature is not ready to be documented.</div>
@@ -735,7 +735,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-soft"><h4><span class="mono">BEHAVIOR</span>: the behavior</h4><p class="dim">what the system does: <span class="mono">log in successfully</span>, <span class="mono">show an authentication error</span>, <span class="mono">create the order</span>.</p></div>
     <div class="card card-soft"><h4><span class="mono">CONDITION</span>: the distinguishing condition</h4><p class="dim"><span class="mono">when credentials are valid</span>, <span class="mono">when password is incorrect</span>, <span class="mono">when exceeding 5 failed attempts</span>.</p></div>
   </div>
-  <div class="callout mt-m"><h4>Structural rules</h4><p>Literal separator <span class="mono">: </span> (colon + space). The verb <span class="mono">should</span> opens the behavior; the connector <span class="mono">when</span> (or <span class="mono">if</span>) introduces the condition (optional, like a trailing <span class="mono">given &lt;precondition&gt;</span>). <span class="mono">TC#</span> = <span class="mono">TC</span> + number, no hyphen and no leading zeros (<span class="mono">TC1</span>, not <span class="mono">TC-01</span>). The prefix is <b>ALWAYS the US_ID</b> of the Story; Test Set membership never goes in the prefix: it is a <span class="mono">TC→ATS</span> issue link, and Azure DevOps keeps the <b>Test Suite</b> membership.</p></div>
+  <div class="callout mt-m"><h4>Structural rules</h4><p>Literal separator <span class="mono">: </span> (colon + space). The verb <span class="mono">should</span> opens the behavior; the connector <span class="mono">when</span> (or <span class="mono">if</span>) introduces the condition (optional, like a trailing <span class="mono">given &lt;precondition&gt;</span>). <span class="mono">TC#</span> = <span class="mono">TC</span> + number, no hyphen and no leading zeros (<span class="mono">TC1</span>, not <span class="mono">TC-01</span>). The prefix is <b>ALWAYS the US_ID</b> of the Story; Test Set membership never goes in the prefix: it is a <span class="mono">TC→ATS</span> issue link, and Azure DevOps also writes it as the <b>Test Suite</b> membership (on Jira/Xray, as the Test Set membership).</p></div>
   <div class="notes">Format: {US_ID}: TC#: should <BEHAVIOR> [when/if <CONDITION>] [given <PRECONDITION>]. The prefix is ALWAYS the Story's US_ID in every TMS; Test Set membership never goes in the prefix (TC→ATS link). The TC verb is should (BDD); Validate is reserved for the Set/Suite (next slide). The vocabulary comes from the domain map (business-domain-context): canonical terms.</div>
 </section>
 
@@ -1197,7 +1197,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <span class="cmt"># {mentor_id} → SELECT id FROM profiles WHERE role='mentor' AND is_verified=true LIMIT 1</span></pre>
   </div>
   <div class="callout mt-m"><h4>The only case where the literal DOES go</h4><p>When the AC itself defines the value: <span class="mono">Then the field must accept maximum 500 characters</span> or <span class="mono">Then the rating is displayed in "X.X/5.0" format</span>. Benefits: durability, portability, clarity, automation.</p></div>
-  <div class="notes">Key distinction: Examples (what varies, one per partition) vs Variables (how it is obtained, query). A parameterized TC typically has BOTH. Without Azure DevOps Test Plans it is the same Gherkin text in the Description of the Test issue.</div>
+  <div class="notes">Key distinction: Examples (what varies, one per partition) vs Variables (how it is obtained, query). A parameterized TC typically has BOTH. Without Test Plans (on Jira, with or without Xray) it is the same Gherkin text in the Description of the Test.</div>
 </section>
 
 <!-- 22. QUIZ 3 -->
@@ -1370,18 +1370,18 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide divider" data-title="Part 5">
   <div>
     <p class="part-no">PART 05</p>
-    <h1 class="h1">The TMS<br><span class="grad">Azure DevOps</span></h1>
+    <h1 class="h1">The TMS<br><span class="grad">per provider</span></h1>
     <p class="lede">The same concepts (ATP, ATR, TC) live in different containers depending on the TMS. Resolve it in Phase 0, before documenting.</p>
   </div>
-  <div class="notes">The user asked for "with Azure DevOps Test Plans or without Azure DevOps Test Plans, whichever". Here: the entity mapping, the two status fields, the state machine and traceability by TMS.</div>
+  <div class="notes">The TMS is a selection, not an assumption: the project picks Jira/Xray or Azure DevOps (`TMS_PROVIDER`). Here: the entity mapping with Azure DevOps as the reference and its Jira counterpart, the two status fields, the state machine and traceability by TMS.</div>
 </section>
 
 <!-- 32. MODALITY ENTITY MAP -->
 <section class="slide dense" data-title="Modalities">
   <p class="kicker">same concepts, different container</p>
-  <h2 class="h2" data-anim="fade-up">Azure DevOps: the Mapping</h2>
+  <h2 class="h2" data-anim="fade-up">The Mapping, per provider</h2>
   <table class="dtable mt-s" style="font-size:13.5px">
-    <thead><tr><th>Artifact</th><th>Azure DevOps TMS</th></tr></thead>
+    <thead><tr><th>Artifact</th><th>Realization (a TMS item)</th></tr></thead>
     <tbody>
       <tr><td><b>ATP</b></td><td><span class="mono">Test Plan</span> issue, linked to the Story (administrative link)</td></tr>
       <tr><td><b>ATR</b></td><td><span class="mono">Test Execution</span> issue with Test Runs per TC, Environment, dates</td></tr>
@@ -1390,8 +1390,8 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><td><b>Results sync</b></td><td>CI imports JUnit/Cucumber → Test Runs update automatically</td></tr>
     </tbody>
   </table>
-  <div class="callout mt-m"><h4>Resolve it first (Phase 0)</h4><p>Does the <span class="mono">azure-devops</span> MCP answer for the project? It resolves by <span class="mono">TMS_PROVIDER</span> (candidate) and then by evidence: <span class="mono">core_list_projects</span> has to list the project. Sticky: do not re-resolve it mid-session.</p></div>
-  <div class="notes">One decision per project, never mixed (anti-pattern D5). Items-first: work type present → item; the Story field is a degraded fallback only when the work type does not exist in the instance. In azure-devops the issues are also queryable by WIQL and are the CI import target.</div>
+  <div class="callout mt-m"><h4>Resolve it first (Phase 0)</h4><p>It resolves by <span class="mono">TMS_PROVIDER</span> and then by evidence: on Azure DevOps the <span class="mono">azure-devops</span> MCP answers and <span class="mono">core_list_projects</span> has to list the project; on Jira, <span class="mono">acli</span> and <span class="mono">bun run jira:check</span>. Sticky: do not re-resolve it mid-session.</p></div>
+  <div class="notes">One decision per project, never mixed (anti-pattern D5). Items-first: work type present → item; the Story field is a degraded fallback only when the work type does not exist in the instance. On Azure DevOps the ladder lives in its Test Plans (Test Plan, Test Suite, Test Case) and the ATR is a structured comment on the Test Case, because the MCP creates no Test Runs and records no Test Results; on Jira/Xray they are issues (Test Plan, Test Set, Test, Test Execution) and the result is imported into a Test Execution; on Jira without Xray, the test issue's test_status field.</div>
 </section>
 
 <!-- 33. TWO STATUS FIELDS -->
@@ -1459,7 +1459,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   </div>
   <div class="grid g2 mt-m">
     <div class="card card-soft"><h4>Azure DevOps · Set-first</h4><p class="dim">The <b>ATS</b> groups the TCs (membership: <span class="mono">TC→ATS</span> link via the azure-devops MCP) and its link to the Story is what fills the coverage panel. ATP and ATR link to the Story only as an administrative trace. Create the ATS <b>before</b> the first TC.</p></div>
-    
+    <div class="card card-soft"><h4>Jira · Set-first</h4><p class="dim">The same rule, with Jira's objects: the <b>ATS</b> is a <span class="mono">Test Set</span> issue (or Xray's Test Set membership) and its link to the Story is what fills the coverage; <span class="mono">ATP</span> and <span class="mono">ATR</span> are <span class="mono">Test Plan</span> and <span class="mono">Test Execution</span> issues. Create the ATS <b>before</b> the first TC.</p></div>
   </div>
   <div class="notes">Set-first order: ATS→Story (coverage), ATP→Story and ATR→Story (administrative), ATP↔ATR 1:1, and the TCs come in through the ATS membership. Direct TC→Story is no longer an anti-pattern: it is the last step of the cascade. The defect is a TC with NO path to the Story (orphan). Every TC hangs from the «QA Test Repository» epic; the ATS, from the «QA Test Artifacts» epic.</div>
 </section>
@@ -1468,7 +1468,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide center tc" data-title="Closing">
   <div>
     <h1 class="h1"><span class="grad">Derive Broadly. Document the Repeatable. Automate the Few.</span></h1>
-    <p class="lede" style="margin:14px auto">Scope by the input → 4-segment title + one (precond, action) per TC → Gherkin with techniques and variables → ROI = Value/Cost skewed by Risk → the right TMS, with or without Azure DevOps Test Plans.</p>
+    <p class="lede" style="margin:14px auto">Scope by the input → 4-segment title + one (precond, action) per TC → Gherkin with techniques and variables → ROI = Value/Cost skewed by Risk → the right TMS, whichever the project selects.</p>
     <p class="lede" style="margin:14px auto">← → navigate · S speaker notes · O overview · T theme</p>
   </div>
   <div class="notes">It closes by tying together the 5 disciplines. The TMS is regression protection, not a count store: every TC exists because it will be re-run.</div>

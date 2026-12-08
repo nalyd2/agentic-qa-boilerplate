@@ -454,7 +454,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <rect class="bx-acc" x="10" y="10" width="300" height="70" rx="10"/>
         <text class="t-l" x="26" y="32">QUESTION 1</text>
         <text class="t-s" x="26" y="54">Does a script fetch it from an</text>
-        <text class="t-s" x="26" y="71">external source (Azure DevOps, OpenAPI, CI)?</text>
+        <text class="t-s" x="26" y="71">external source (the tracker, OpenAPI, CI)?</text>
         <path class="ln" d="M310 45H360" marker-end="url(#cs-a2)"/>
         <text class="yes" x="320" y="38">yes</text>
         <rect class="bx" x="362" y="10" width="268" height="70" rx="10"/>
@@ -493,7 +493,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <div class="card"><p class="lbl">Why a skill</p><p class="small mt-s">That knowledge is authored (an AI writes it, but it is still written) and has to arrive without anyone asking. A skill loads itself through its <span class="mono">description</span>; a loose file in <span class="mono">.context/</span> waits for someone to open it.</p></div>
       </div>
     </div>
-    <div class="notes">This is the three-question test from skill-scaffold.md §3. The Azure DevOps cache (.context/PBI/) is rebuilt with context:hydrate and is not versioned; an ADR belongs to the repo and is versioned. What falls outside both, the synthesis of the system under test and the judgment to read it, is the territory of the context skills.</div>
+    <div class="notes">This is the three-question test from skill-scaffold.md §3. The tracker cache (.context/PBI/) is rebuilt with context:hydrate and is not versioned; an ADR belongs to the repo and is versioned. What falls outside both, the synthesis of the system under test and the judgment to read it, is the territory of the context skills.</div>
   </section>
 
   <!-- 3. HECHO VS JUICIO -->
@@ -547,7 +547,7 @@ metadata:
           <tr><td class="mono">Rules</td><td class="small">judgment, every rule dated</td></tr>
           <tr><td class="mono">Not here</td><td class="small">what belongs elsewhere</td></tr>
         </table>
-        <div class="card card-accent"><p class="lbl">Write scope</p><p class="small mt-s"><span class="mono">metadata.writes</span> exists only in a context skill and can only name its own <span class="mono">references/</span>. <span class="mono">CONTEXT-WRITES</span> controls it, and also requires <span class="mono">refresh.md</span> and forbids any Azure DevOps write tag.</p></div>
+        <div class="card card-accent"><p class="lbl">Write scope</p><p class="small mt-s"><span class="mono">metadata.writes</span> exists only in a context skill and can only name its own <span class="mono">references/</span>. <span class="mono">CONTEXT-WRITES</span> controls it, and also requires <span class="mono">refresh.md</span> and forbids any tracker write tag.</p></div>
       </div>
     </div>
     <div class="notes">gotchas.md follows the measured genre: columns # · Gotcha · Symptom · Fix · Measured · Verified against, and a "No longer true" section where rows that stop holding are moved, without deleting them. requires_capabilities declares what the skill needs when used: diagrams to redraw a figure, db or api-schema depending on the aspect.</div>
@@ -712,7 +712,7 @@ apply? (yes / no)</div>
       </div>
       <div class="stack" style="gap:14px">
         <div class="card card-accent"><p class="lbl">Silence is not approval</p><p class="small mt-s">Only a <b>yes</b> applies the edit. No evidence, no proposal. A single-turn subagent puts it in its report. A supervised worker sends it to the conductor, which holds the gate. A routine with nobody present puts the proposal in its report and applies nothing, unless the brief approves that exact edit.</p></div>
-        <div class="card"><p class="lbl">Where it writes</p><p class="small mt-s">Only under its own <span class="mono">references/</span>. Never Azure DevOps, never <span class="mono">.context/</span>, never another skill, never product code. And it never runs a stage of the process.</p></div>
+        <div class="card"><p class="lbl">Where it writes</p><p class="small mt-s">Only under its own <span class="mono">references/</span>. Never the tracker, never <span class="mono">.context/</span>, never another skill, never product code. And it never runs a stage of the process.</p></div>
       </div>
     </div>
     <div class="notes">Step 4 in detail: re-read the section because another session may have edited it, edit that single section block, set data-updated to the date of the edit, add any new signal to data-sources and redraw the figure only if its facts changed. A judgment rule (not a fact) follows the same approval path into gotchas.md or Rules.</div>
@@ -850,7 +850,7 @@ apply? (yes / no)</div>
       <tr><td style="padding:8px 16px"><b class="mono">C3</b></td><td style="padding:8px 16px" class="small">Regenerate a whole map, or rewrite a section nobody contradicted.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C4</b></td><td style="padding:8px 16px" class="small">Change a section id: a renamed entity is a new section plus a line in <span class="mono">discovery-gaps</span>.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C5</b></td><td style="padding:8px 16px" class="small">Copy content from the map or from <span class="mono">.context/</span> into its <span class="mono">SKILL.md</span>.</td></tr>
-      <tr><td style="padding:8px 16px"><b class="mono">C6</b></td><td style="padding:8px 16px" class="small">Write outside its own <span class="mono">references/</span>: no Azure DevOps, no <span class="mono">.context/</span>, no other skill, no product code.</td></tr>
+      <tr><td style="padding:8px 16px"><b class="mono">C6</b></td><td style="padding:8px 16px" class="small">Write outside its own <span class="mono">references/</span>: no tracker, no <span class="mono">.context/</span>, no other skill, no product code.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C7</b></td><td style="padding:8px 16px" class="small">Apply an edit without an explicit yes, or propose it without measured evidence.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C8</b></td><td style="padding:8px 16px" class="small">Take a section older than the code as an answer: it is a hypothesis to verify.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">C9</b></td><td style="padding:8px 16px" class="small">Publish a context skill of the system under test upstream.</td></tr>

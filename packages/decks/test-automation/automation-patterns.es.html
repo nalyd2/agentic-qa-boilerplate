@@ -889,11 +889,11 @@ npx playwright test --shard=<span class="tk-n">3</span>/<span class="tk-n">3</sp
     </div>
     <div data-stagger>
       <div class="card"><h3>🎯 ATC = un caso de prueba completo</h3><p><b>A</b>cceptance <b>T</b>est <b>C</b>ase: no un clic suelto, sino un <b>mini-flujo</b> entero (precondición → acción → aserción fija).</p></div>
-      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12111")</code></h3><p>El decorador ata la ATC a su <b>ticket</b> de Azure DevOps 1:1. Da trazabilidad y tracing automático. Es un método con etiqueta.</p></div>
+      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12111")</code></h3><p>El decorador ata la ATC a su <b>ticket</b> del tracker 1:1. Da trazabilidad y tracing automático. Es un método con etiqueta.</p></div>
       <div class="card" style="margin-top:.7rem"><h3>🧱 Atómica</h3><p>Una ATC <b>nunca</b> llama a otra ATC. Cadenas reutilizables? Eso es un <b>Step</b> (capa 3.5).</p></div>
     </div>
   </div>
-  <div class="notes"><p>La ÚNICA pieza realmente nueva de KATA respecto a lo que ya saben: la ATC y el decorador @atc. Código adaptado de tests/components/ui/LoginPage.ts (ATC de login; los ids de ATC viven en kata-manifest.json). Define ATC: caso de prueba completo (mini-flujo), no una interacción. El decorador @atc('TICKET') la liga a Azure DevOps 1:1 — trazabilidad. Reglas duras a mencionar sin agobiar: ATC atómica (no llama a otra ATC), aserciones fijas dentro / de negocio fuera (la regla del acto 1, ahora con nombre KATA). Un decorador es solo "un método con una etiqueta que añade comportamiento" — no te metas en la mecánica de decorators aquí.</p></div>
+  <div class="notes"><p>La ÚNICA pieza realmente nueva de KATA respecto a lo que ya saben: la ATC y el decorador @atc. Código adaptado de tests/components/ui/LoginPage.ts (ATC de login; los ids de ATC viven en kata-manifest.json). Define ATC: caso de prueba completo (mini-flujo), no una interacción. El decorador @atc('TICKET') la liga al tracker 1:1 — trazabilidad. Reglas duras a mencionar sin agobiar: ATC atómica (no llama a otra ATC), aserciones fijas dentro / de negocio fuera (la regla del acto 1, ahora con nombre KATA). Un decorador es solo "un método con una etiqueta que añade comportamiento" — no te metas en la mecánica de decorators aquí.</p></div>
 </section>
 
 <!-- 23 · STEPPER: trazar una ATC por las capas -->

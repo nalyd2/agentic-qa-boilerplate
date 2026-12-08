@@ -40,25 +40,30 @@ There are no questions inside this phase. The output of each program streams int
 
 ### Project
 
-Fills `.agents/project.yaml`: project identity, the Azure DevOps organization and project, the environments and the default one. This is `agents:setup` absorbed into the run: the page (or the terminal) asks, and `agents-setup --non-interactive` writes. The example of each field is shown as a hint, never written as a value.
+Fills `.agents/project.yaml`: project identity, the environments and the default one. This is `agents:setup` absorbed into the run: the page (or the terminal) asks, and `agents-setup --non-interactive` writes. The example of each field is shown as a hint, never written as a value. The tracker selection (`issue_tracker.issue_tracker`) is the one leaf this step leaves alone: `bun run agents:setup` asks for it, and the values it accepts are `jira`, `azure-devops`, `github` and `none`.
 
 ### Credentials
 
 - Where secret values live: `.env` is the default and comes first. The step also offers a secret manager as the ADVANCED option (adapters live in `cli/lib/secret-providers.ts`). Choosing it records `secrets:` in `.agents/project.yaml` and writes `.env.provider.schema` once (references only, committed; never overwritten), then shows the one-time setup. See "Secret manager (advanced)" below.
 - `.env` population: discovers the variables each MCP server needs from the MCP config of every selected harness (the `.env` loader's `--filter` list, the same in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`; a legacy `${VAR}` / `{file:}` / `env_vars` / `bearer_token_env_var` reference is still read), then asks for the values not already set. A value already set in the shell that runs `bun setup` is never copied into `.env` by itself: an interactive run asks per variable, naming where it comes from, and an unattended one copies nothing and lists the names. A secret is a masked field; its value goes to `.env` (created with mode 600) and never into the page, the log or the saved summary. "Later" is a valid answer for every one of them.
-- The Azure DevOps variables (`AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH`, optional `AZURE_DEVOPS_TEST_PLAN_ID`). None is a secret and no token is asked for: the `azure-devops` MCP server signs in by itself (interactive browser, or `az login` with `AZURE_DEVOPS_AUTH=azcli`). The API login runs only when its credentials exist and the API answers.
+- The tracker's variables, and only the selected provider's set: on Azure DevOps `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` and the optional `AZURE_DEVOPS_TEST_PLAN_ID` (none of them a secret and no token asked for: the `azure-devops` MCP server signs in by itself, interactive browser or `az login` with `AZURE_DEVOPS_AUTH=azcli`); on Jira `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN` (a secret), plus `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` (secrets) when `TMS_PROVIDER=xray`. The day-0 list offers the Azure DevOps names only when `issue_tracker` selects it, and the Atlassian and Xray keys are gated by `TMS_PROVIDER`; the API login runs only when its credentials exist and the API answers.
 
 After filling `.env`, restart the agent session (MCP servers read `.env` through the `.env` loader when the harness spawns them).
 
-### Azure DevOps
+### Tracker
 
-- The MCP server `azure-devops` (`@azure-devops/mcp@2.11.1`) is declared in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.codex/config.toml` and started through `scripts/ado-mcp.ts`, behind the `.env` loader. The installer asks only for the non-secret values (organization, project, sign-in method); it stores no token and performs no login.
-- The first sign-in happens in the browser the first time the agent uses the MCP (`AZURE_DEVOPS_AUTH=interactive`, the default). On a headless machine or in CI, run `az login` and set `AZURE_DEVOPS_AUTH=azcli`.
-- To verify the connection after the restart, ask the agent to run the `core_list_projects` tool: it lists the projects of your organization.
+The phase reads the selection (the phase id `jira` is a historical UI key) and runs the readiness step of the provider that was chosen, through the one table in `cli/lib/tracker-gating.ts`; the copy names the selected tracker. `INSTALL_SKIP_TRACKER=1` skips the whole phase. The selection is two keys and nothing else: `issue_tracker.issue_tracker` in `.agents/project.yaml` (`jira` · `azure-devops` · `github` · `none`, which decides what the skills and the board read) and `TMS_PROVIDER` in the environment file (`xray` · `jira` · `azure-devops` · `none`, which decides where test cases live and where `bun run test:sync` writes). A value outside those lists fails by name; only the selected provider's variables are validated.
+
+- **Jira.** Probes the Atlassian CLI (`acli`) on the PATH: it is what the skills use to read and write. Missing is a warning with the install line (`brew tap atlassian/homebrew-acli && brew install acli`), and `bun setup` re-checks it on the next run.
+- **Azure DevOps.** The MCP server `azure-devops` (`@azure-devops/mcp@2.11.1`) is declared in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.codex/config.toml` and started through `scripts/ado-mcp.ts`, behind the `.env` loader. The installer asks only for the non-secret values (organization, project, sign-in method); it stores no token and performs no login. The first sign-in happens in the browser the first time the agent uses the MCP (`AZURE_DEVOPS_AUTH=interactive`, the default). On a headless machine or in CI, run `az login` and set `AZURE_DEVOPS_AUTH=azcli`. To verify the connection after the restart, ask the agent to run the `core_list_projects` tool: it lists the projects of your organization.
+- **GitHub.** Probes `gh` and the `project` scope of its session: a missing scope is the warning `gh auth refresh -h github.com -s project`.
+- **None.** A project with `issue_tracker: none` has nothing to connect, and the step says so instead of naming a provider.
+
+Choosing the provider, what each one needs and how to switch: `docs/core/setup/tracker.html`.
 
 ### Sprint Board (optional)
 
-The Sprint Board (`bun run board:up`) reads the `board:` block of `.agents/project.yaml`. Untouched (every status bucket `null`), `bun run board:check` prints one INFO line and passes. Once a bucket is filled it validates the whole block and names each key still to fill: the query that selects the sprint's work items, a ticket id (`project.project_key`, or `board.ticket_key_pattern`), the tracker source (`issue_tracker: azure-devops`), and every workflow state in exactly one bucket. `people`, `timezone` and `brand` are optional. `bun run agents:setup` fills the buckets and the query for you; the comments beside each key in the yaml say the rest.
+The Sprint Board (`bun run board:up`) reads the `board:` block of `.agents/project.yaml`. Untouched (every status bucket `null`), `bun run board:check` prints one INFO line and passes. Once a bucket is filled it validates the whole block and names each key still to fill: the query that selects the sprint's work items, a ticket id (`project.project_key`, or `board.ticket_key_pattern`), the tracker source (`issue_tracker.issue_tracker`: `jira`, `azure-devops`, `github` or `none`), and every workflow state in exactly one bucket. `people`, `timezone` and `brand` are optional. `bun run agents:setup` fills the buckets and the query for you; the comments beside each key in the yaml say the rest.
 
 ### GitHub
 
@@ -202,8 +207,12 @@ Missing per-skill CLIs do not exit the installer. Install them lazily when the o
 `cli/lib/variables-manifest.ts` declares the `VAR_MANIFEST` that the installer, `cli/doctor.ts` and the updater read. Every entry carries a `scope` (ADR-0005), and the scope decides how its absence is reported: never as a blocker.
 
 ```
-core      TEST_ENV, TMS_PROVIDER, AUTO_SYNC, AZURE_DEVOPS_ORG, AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_AUTH, AZURE_DEVOPS_TEST_PLAN_ID
-          (none is a secret; Azure DevOps sign-in is done by the MCP server, never stored)
+core      TEST_ENV, TMS_PROVIDER, AUTO_SYNC
+          (the selection itself: which tracker and which TMS, and whether results are written)
+core      AZURE_DEVOPS_ORG, AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_AUTH, AZURE_DEVOPS_TEST_PLAN_ID
+          (offered only when issue_tracker: azure-devops; none is a secret, the MCP server signs in and stores nothing)
+core      ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN, XRAY_CLIENT_ID, XRAY_CLIENT_SECRET, XRAY_PROJECT_KEY, STP_EXECUTION_KEY
+          (gated by TMS_PROVIDER=jira or xray; the API token and the Xray client id/secret are secrets, typed by you)
 project   API_BASE_URL, OPENAPI_SPEC_PATH, DBHUB_*, <ENV>_USER_* → your backend / database / test accounts
           (examples: rename or delete when you adapt the framework)
 tooling   CI-only secrets (Slack, private report portal) → GitHub Actions, pushed by `setup --variables --remote`
@@ -211,7 +220,7 @@ tooling   CI-only secrets (Slack, private report portal) → GitHub Actions, pus
 
 A value with a `#` must be quoted in `.env` (`PASSWORD="pass#word"`): varlock cuts an unquoted value at the first `#`.
 
-Not in `.env` at all: MCP servers that run at harness level (web search, Postman; connect them once per machine, see the installer's closing guidance) and the Azure DevOps sign-in (browser, or `az login`) and CLI logins (`resend login`).
+Not in `.env` at all: MCP servers that run at harness level (web search, Postman; connect them once per machine, see the installer's closing guidance), the Azure DevOps sign-in (browser, or `az login`), `acli`'s own Jira session and CLI logins (`resend login`). `ATLASSIAN_URL` is the one declared variable that is not a `.env` entry: it is project identity, so it lives in `.agents/project.yaml` (`issue_tracker.atlassian_url`) where a stale process value cannot shadow it, and `bun run --silent jira:url` reads it.
 
 ### Secret manager (advanced)
 
@@ -333,7 +342,7 @@ The command carries no secret: the human fills the credentials afterwards in `.e
 
 ## Launching the agent after setup
 
-`.env` is the default source of credentials (a secret manager can hold them instead, see "Secret manager (advanced)"), and no harness gets a copy of it. Every MCP server that needs `.env` values starts through the same `.env` loader in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` (`varlock run`, run through `bunx -p` from the project devDep), so each server reads `.env` itself, and only its own variables, even on a bare or Dock launch. `bun run setup:doctor` reports any plaintext copy an older `bun run harness:env` left behind, and `bun run harness:env` retires it. After filling `.env`, restart the agent session (MCP servers read `.env` when the harness spawns them). `bun setup` closes with the commands below in its report. Nothing needs `.env` exported into your shell: the Bun scripts (`bun run test:sync`, `bun run api:login`) read it through Bun's own autoload, the `azure-devops` MCP server keeps its own sign-in and `gh` its keyring.
+`.env` is the default source of credentials (a secret manager can hold them instead, see "Secret manager (advanced)"), and no harness gets a copy of it. Every MCP server that needs `.env` values starts through the same `.env` loader in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` (`varlock run`, run through `bunx -p` from the project devDep), so each server reads `.env` itself, and only its own variables, even on a bare or Dock launch. `bun run setup:doctor` reports any plaintext copy an older `bun run harness:env` left behind, and `bun run harness:env` retires it. After filling `.env`, restart the agent session (MCP servers read `.env` when the harness spawns them). `bun setup` closes with the commands below in its report. Nothing needs `.env` exported into your shell: the Bun scripts (`bun run test:sync`, `bun run api:login`) read it through Bun's own autoload, the `azure-devops` MCP server keeps its own sign-in, `acli` its Jira session and `gh` its keyring.
 
 Open the harness from the repo root, on Windows, macOS or Linux alike: `claude`, `opencode`, `codex` or `pi`, or the desktop app (Claude Desktop, Codex Desktop, OpenCode desktop) on the project folder. Pi is opened bare, `pi`, never inside a loader. No wrapper and no one-time setup beyond `bun install` (the `.env` loader is the `varlock` devDependency).
 
@@ -613,19 +622,19 @@ This is the most common point of confusion.
 | When                                                                    | Skill                                     |
 | ----------------------------------------------------------------------- | ----------------------------------------- |
 | Pre-sprint AC refinement on a batch of backlog Stories (Shift-Left)    | `/shift-left-testing` (batch-grooming)    |
-| Routine in-sprint QA on an Azure DevOps work item (most cases)                      | `/sprint-testing` (ticket-driven)         |
+| Routine in-sprint QA on a work item in the selected tracker (most cases)  | `/sprint-testing` (ticket-driven)         |
 | Authoring an automated test for a Candidate TC                          | `/test-automation` (Plan → Code → Review) |
 | Refactor of the boilerplate itself — KATA bases, fixtures, cli, scripts | `/framework-development`                  |
 
 ### When to reach for `/shift-left-testing`
 
-Pre-sprint, BEFORE the Story enters a sprint. The team grooms a batch of N backlog Stories (`Backlog` / `Shift-Left QA` / `Ready For Dev` status) and wants QA to refine ACs, surface gaps + ambiguities + edge cases, and draft an ATP outline so PO + Dev lead can judge each Story before the sprint. No execution — feature does not exist yet. Output: refined ACs in Azure DevOps, pre-sprint ATP (outline maturity) authored into the story's `Acceptance Test Plan` field (the Test Plan item is created later by `/sprint-testing` Planning), batch report to PO/Dev lead, the `AI Effort` field (Low / Medium / High: the effort of implementing AND verifying the whole Story in an agentic workflow, never a time or a token forecast; High only warns that the Story may need splitting, never blocks, and a PO may split it optionally), transition `backlog → shift_left_qa → ready_for_dev` (`refined`). Once each Story later reaches `Ready For QA`, `/sprint-testing` Planning short-circuits its Phases 1-3 (label `shift-left-reviewed` detected within the freshness window the skill declares).
+Pre-sprint, BEFORE the Story enters a sprint. The team grooms a batch of N backlog Stories (`Backlog` / `Shift-Left QA` / `Ready For Dev` status) and wants QA to refine ACs, surface gaps + ambiguities + edge cases, and draft an ATP outline so PO + Dev lead can judge each Story before the sprint. No execution — feature does not exist yet. Output: refined ACs in the tracker, pre-sprint ATP (outline maturity) authored into the story's `Acceptance Test Plan` field (the Test Plan item is created later by `/sprint-testing` Planning), batch report to PO/Dev lead, the `AI Effort` field (Low / Medium / High: the effort of implementing AND verifying the whole Story in an agentic workflow, never a time or a token forecast; High only warns that the Story may need splitting, never blocks, and a PO may split it optionally), transition `backlog → shift_left_qa → ready_for_dev` (`refined`). Once each Story later reaches `Ready For QA`, `/sprint-testing` Planning short-circuits its Phases 1-3 (label `shift-left-reviewed` detected within the freshness window the skill declares).
 
 Example: "groom work items 100, 101, 102, 103 before next sprint planning." Stories are in `Backlog`, ACs are sparse, you want a single batch session that produces refined ACs + PO/Dev question set + ATP outlines per Story.
 
 ### When to reach for `/sprint-testing`
 
-The default choice for normal sprint QA. You have a ready-for-QA Azure DevOps work item, AC is reasonably clear, the change is bounded (one feature, one bug fix, one regression). You want the standard cycle: plan, execute trifuerza (UI/API/DB) exploration, run smoke + regression, file ATP/ATR + bug reports, transition the ticket. Nothing about the QA work requires multi-phase architectural design — a clear test plan is enough.
+The default choice for normal sprint QA. You have a ready-for-QA work item in the selected tracker, AC is reasonably clear, the change is bounded (one feature, one bug fix, one regression). You want the standard cycle: plan, execute trifuerza (UI/API/DB) exploration, run smoke + regression, file ATP/ATR + bug reports, transition the ticket. Nothing about the QA work requires multi-phase architectural design — a clear test plan is enough.
 
 Example: "Test 277 — empty states on the user-list filter." Ticket is `Ready For QA`, AC is 3 bullets, scope is one component plus one API. `/sprint-testing` drives the whole thing.
 
@@ -662,7 +671,7 @@ What you lose:
 
 - **Persistent memory (Engram)** — no cross-session recall, no `mem_save` / `mem_search`. Each session starts blind.
 
-What you keep: every skill committed in this repo and every MCP server `.mcp.json` declares. The `azure-devops` MCP is declared in every host config and needs no secret. The repo is fully usable without Engram — the integration is additive.
+What you keep: every skill committed in this repo and every MCP server `.mcp.json` declares. The `azure-devops` MCP is declared in every host config and needs no secret; a Jira project reaches its tracker through `acli` and the secrets you typed in `.env`. The repo is fully usable without Engram — the integration is additive.
 
 ---
 
@@ -671,7 +680,7 @@ What you keep: every skill committed in this repo and every MCP server `.mcp.jso
 - [AGENTS.md](./AGENTS.md) — the always-on instruction layer every harness loads; its ROUTER names the sections under `.agents/instructions/`, and `agent-harnesses.md` (§4.5) covers the multi-harness contract
 - [CONTEXT.md](./CONTEXT.md) — context-engineering strategy and the surface-by-harness map
 - [.agents/skills/agentic-qa-onboard/SKILL.md](./.agents/skills/agentic-qa-onboard/SKILL.md) — the orientation skill itself, entry point for `/agentic-qa-onboard`
-- `bun run docs` — the human documentation site (`docs/`); its Setup section covers [Azure DevOps](./docs/core/setup/azure-devops.html), [DBHub](./docs/core/setup/dbhub.html) and [OpenAPI](./docs/core/setup/openapi.html)
+- `bun run docs` — the human documentation site (`docs/`); its Setup section covers [Tracker and TMS](./docs/core/setup/tracker.html), [Jira and Xray](./docs/core/setup/jira-xray.html), [Azure DevOps](./docs/core/setup/azure-devops.html), [DBHub](./docs/core/setup/dbhub.html) and [OpenAPI](./docs/core/setup/openapi.html)
 - `docs/` ownership — `docs/README.md` says which paths `bun sync` syncs; any other folder under `docs/` is yours and the updater never writes it
 
 ---

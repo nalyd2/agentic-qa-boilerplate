@@ -6,7 +6,7 @@
     <title>Arquitectura Agentic QA — el refactor PBI + escalera de artefactos</title>
     <meta
       name="description"
-      content="Presentación del refactor de arquitectura del boilerplate Agentic QA: PBI como caché de Azure DevOps, la escalera de artefactos con el ATS, la evidencia de coverage verificada en vivo y la cascade de trazabilidad."
+      content="Presentación del refactor de arquitectura del boilerplate Agentic QA: PBI como caché del tracker, la escalera de artefactos con el ATS, la evidencia de coverage verificada en vivo y la cascade de trazabilidad."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -311,7 +311,7 @@
           <em>evidencia</em>
         </h1>
         <p>
-          Este release resuelve el problema de raíz del árbol PBI (un espejo de Azure DevOps
+          Este release resuelve el problema de raíz del árbol PBI (un espejo del tracker
           commiteado en git), ratifica la escalera completa de artefactos de testing con un
           integrante nuevo, y corrige el modelo de coverage con verificación en vivo contra Azure
           DevOps Test Plans.
@@ -323,7 +323,7 @@
           <div class="kicker">01 · El problema de raíz</div>
           <h2>El PBI era una base de datos duplicada dentro de git</h2>
           <p>
-            <code>.context/PBI/</code> espejaba las Stories, Bugs y Tests de Azure DevOps y se
+            <code>.context/PBI/</code> espejaba las Stories, Bugs y Tests del tracker y se
             commiteaba. Dos sesiones que re-sincronizaban en momentos distintos producían commits en
             conflicto del mismo texto generado, y un merge de 3 vías sobre un archivo regenerado no
             significa nada. El tracker ya ES la copia versionada y compartida.
@@ -338,9 +338,9 @@
               </tr>
               <tr>
                 <td><b>[SYNC]</b> — espejo del tracker</td>
-                <td>Azure DevOps</td>
+                <td>el tracker (en Azure DevOps, sus work items)</td>
                 <td class="no">No (gitignorado)</td>
-                <td><code>wit_work_item</code> (MCP <code>azure-devops</code>)</td>
+                <td><code>wit_work_item</code> (MCP <code>azure-devops</code>) o la API REST de Jira</td>
               </tr>
               <tr>
                 <td><b>[COMMIT]</b> — README, templates, <code>test-specs/</code></td>
@@ -466,7 +466,7 @@
           </div>
           <p style="margin-top: 12px">
             <b>FTR</b> y el prefijo <b>PRC</b> se recortaron: el FTR duplicaba al STR, y la
-            Precondition existe como entidad de Azure DevOps Test Plans sin necesidad de acrónimo de
+            Precondition existe como entidad de Test Plans del TMS sin necesidad de acrónimo de
             escalera.
           </p>
         </div>

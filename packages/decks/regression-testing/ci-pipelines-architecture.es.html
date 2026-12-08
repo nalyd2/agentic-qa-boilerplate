@@ -1019,7 +1019,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
         </div>
         <div class="ctl mt-m"><button class="btn primary" id="jg-play">▶ noche normal</button><button class="btn" id="jg-fail">▶ la API falla</button><button class="btn sm" id="jg-reset">reset</button></div>
         <div class="small dim mt-s" id="jg-log" style="min-height:52px;line-height:1.3"></div>
-        <div class="callout mt-s"><h4>Dos que prueban, dos que cuentan</h4><p>Los dos primeros ejecutan Playwright y suben evidencia. Los dos últimos no prueban nada: <b>consumen</b> los artifacts para producir el reporte (humanos) y la importación (TMS). Separarlos permite que corran en paralelo, que corran aunque la suite haya fallado, y que cada uno se pueda apagar solo: <code class="k">generate_allure=false</code> apaga uno; <code class="k">TMS_PROVIDER=azure-devops</code> apaga el otro.</p></div>
+        <div class="callout mt-s"><h4>Dos que prueban, dos que cuentan</h4><p>Los dos primeros ejecutan Playwright y suben evidencia. Los dos últimos no prueban nada: <b>consumen</b> los artifacts para producir el reporte (humanos) y la importación (TMS). Separarlos permite que corran en paralelo, que corran aunque la suite haya fallado, y que cada uno se pueda apagar solo: <code class="k">generate_allure=false</code> apaga uno; <code class="k">TMS_PROVIDER=none</code> apaga el otro.</p></div>
       </div>
       <div>
         <table class="tbl tight">
@@ -1027,7 +1027,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
           <tr><td><b>IntegrationTests</b></td><td class="mono">integration-allure-results · integration-test-results</td><td>siempre (raíz del grafo)</td></tr>
           <tr><td><b>E2ETests</b></td><td class="mono">e2e-allure-results · e2e-test-results · e2e-playwright-report · e2e-failure-evidence</td><td>Integration terminó <b>bien</b></td></tr>
           <tr><td><b>allure-report</b></td><td class="mono">merged-allure-results-{env}</td><td>ambos terminaron (como sea) y <code class="k">generate_allure != 'false'</code></td></tr>
-          <tr><td><b>TmsSync</b></td><td>nada: escribe en Azure DevOps Test Plans</td><td>ambos terminaron (como sea) y <code class="k">vars.TMS_PROVIDER</code> es azure-devops</td></tr>
+          <tr><td><b>TmsSync</b></td><td>nada: escribe en el TMS seleccionado (en este ejemplo, Azure DevOps Test Plans)</td><td>ambos terminaron (como sea) y <code class="k">vars.TMS_PROVIDER</code> es azure-devops</td></tr>
         </table>
       </div>
     </div>
@@ -1142,7 +1142,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
     </div>
     <div class="small dim log" id="tl-log" style="line-height:1.55"></div>
     <div class="cards c3 mt-m">
-      <div class="card acc"><h4>Lo que queda al final</h4><p>los artifacts de la tabla del Cap 7, con su retención · el reporte en <code class="k">/staging/regression/&lt;run&gt;/</code> (últimos 10) · el summary del run con el link · los Test Runs actualizados en el RTR de Azure DevOps Test Plans.</p></div>
+      <div class="card acc"><h4>Lo que queda al final</h4><p>los artifacts de la tabla del Cap 7, con su retención · el reporte en <code class="k">/staging/regression/&lt;run&gt;/</code> (últimos 10) · el summary del run con el link · los Test Runs actualizados en el RTR del TMS (en este ejemplo, Azure DevOps Test Plans).</p></div>
       <div class="card acc2"><h4>Lo que NO pasa solo</h4><p>Nadie clasifica los fallos ni emite GO / NO-GO: eso lo hace el agente con <code class="k">/regression-testing</code>, leyendo el merged y el <code class="k">--log-failed</code>. El CI produce evidencia; el veredicto es humano-asistido.</p></div>
       <div class="card acc3"><h4>Lo que también podría pasar</h4><p>El job Slack está escrito y comentado al final del archivo: un webhook con resultado por job y botones al run y al reporte. Descomentarlo es una decisión de equipo, no un cambio técnico.</p></div>
     </div>
@@ -1184,7 +1184,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
     <div>
       <p class="part-no">Capítulo 08</p>
       <h1 class="h1">Del runner al TMS: <span class="grad">resultados y write-back</span></h1>
-      <p class="lede">Dónde aparece cada cosa cuando el run termina, y cómo los resultados vuelven a Azure DevOps sin que nadie los copie a mano: el RTR, la <code class="k">execution_key</code> y la matriz de decisión que gobierna cada import.</p>
+      <p class="lede">Dónde aparece cada cosa cuando el run termina, y cómo los resultados vuelven al TMS sin que nadie los copie a mano: el RTR, la <code class="k">execution_key</code> y la matriz de decisión que gobierna cada import.</p>
       <div class="goals"><span>Actions UI · artifacts · Allure · Playwright report · traces</span><span>RTR / STR · execution_key · AUTO_SYNC · TMS_PROVIDER</span></div>
     </div>
     <div class="notes">Cap 8. El write-back tal como quedó tras la RTR ladder (ADR-0002).</div>
@@ -1203,7 +1203,7 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
       <tr><td><b>Qué pasó en pantalla?</b></td><td>Playwright HTML report + traces</td><td class="mono">gh run download &lt;RUN_ID&gt; -n e2e-playwright-report</td><td>trace viewer: DOM, red, consola paso a paso. <code class="k">trace: 'retain-on-failure'</code> en el config</td></tr>
       <tr><td><b>Evidencia para el bug</b></td><td>artifact de fallo</td><td class="mono">gh run download &lt;RUN_ID&gt; -n e2e-failure-evidence -D ./analysis/evidence/</td><td>screenshots, traces, videos (si <code class="k">video_record=true</code>)</td></tr>
       <tr><td><b>Los datos crudos para analizar</b></td><td>artifact merged</td><td class="mono">gh run download &lt;RUN_ID&gt; -n merged-allure-results-staging</td><td>un JSON por test: status, message, labels (testId = ATC, suite, severity)</td></tr>
-      <tr><td><b>Qué quedó en el TMS?</b></td><td>Azure DevOps</td><td>el RTR (Test Execution) del run</td><td>un Test Run por ATC con PASSED / FAILED, importado desde <code class="k">reports/atc_results.json</code> con la clave de cada Test</td></tr>
+      <tr><td><b>Qué quedó en el TMS?</b></td><td>el TMS (en este ejemplo, Azure DevOps)</td><td>el RTR (Test Execution) del run</td><td>un Test Run por ATC con PASSED / FAILED, importado desde <code class="k">reports/atc_results.json</code> con la clave de cada Test</td></tr>
     </table>
     <div class="callout mt-m"><h4>Orden de verdad para el análisis</h4><p><code class="k">/regression-testing</code> fija la fuente de cada cosa: los <b>conteos</b> salen de <code class="k">reports/test-outcomes.json</code> (Allure solo si el archivo falta, y el reporte lo dice); el <b>detalle de cada falla</b> sale de <b>Allure results JSON &gt; Playwright <code class="k">results.json</code> &gt; logs</b>. Los logs son el último recurso, no el primero. Y el label <code class="k">suite</code> de Allure deriva del tag Playwright que también eligió el alcance en CI: una sola taxonomía, cero reconciliación.</p></div>
     </div>
@@ -1220,12 +1220,12 @@ select.sel:focus,input.inp:focus{border-color:var(--accent)}
       <div class="fn"><div class="t">2 · dispara con la key</div><div class="d"><code class="k">gh workflow run regression.yml -f environment=staging -f execution_key=12482</code></div><div class="r">workflow_dispatch input</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">3 · el workflow la recibe</div><div class="d"><code class="k">STP_EXECUTION_KEY: ${{ github.event.inputs.execution_key || secrets.STP_EXECUTION_KEY }}</code></div><div class="r">regression.yml, env STP_EXECUTION_KEY · input gana al secret</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">4 · KATA deja atc_results.json</div><div class="d">Reporter <code class="k">KataReporter</code> → <code class="k">reports/atc_results.json</code> en cada job; subido como <code class="k">*-atc-results</code>.</div><div class="r">tests/KataReporter.ts</div></div><div class="fa">→</div>
-      <div class="fn g"><div class="t">5 · TmsSync registra</div><div class="d"><code class="k">bun run test:sync</code> (una entrada por ATC) comenta cada Test Case por el MCP <code class="k">azure-devops</code>. Nunca crea un Test Case.</div><div class="r">job TmsSync</div></div><div class="fa">→</div>
+      <div class="fn g"><div class="t">5 · TmsSync registra</div><div class="d"><code class="k">bun run test:sync</code> (una entrada por ATC) comenta cada Test Case por el MCP <code class="k">azure-devops</code>; con Jira, importa los resultados a la Test Execution. Nunca crea un Test Case.</div><div class="r">job TmsSync</div></div><div class="fa">→</div>
       <div class="fn"><div class="t">6 · el agente cierra</div><div class="d">Comenta GO / CAUTION / NO-GO EN el RTR y lo transiciona a close. El RTP no se toca.</div><div class="r">Fase 3 del skill</div></div>
     </div>
     <div class="split eq mt-m">
       <ul class="blist" style="margin-top:0">
-        <li><b>Por qué antes.</b> El import de Azure DevOps Test Plans solo escribe dentro de una Execution que ya existe. Si le das solo el proyecto, acuña una Execution nueva y sin padre en cada run (comentario del job TmsSync). Crearla antes garantiza padre, plan y dueño.</li>
+        <li><b>Por qué antes.</b> El import de resultados solo escribe dentro de una Execution que ya existe. Si le das solo el proyecto, acuña una Execution nueva y sin padre en cada run (comentario del job TmsSync). Crearla antes garantiza padre, plan y dueño.</li>
         <li><b>Un RTR por veredicto.</b> Re-run por fallo de entorno antes del veredicto → misma key. Re-run después de un veredicto → RTR nuevo (<code class="k">#2</code>). Nunca se reabre uno cerrado.</li>
         <li><b>El secret es el fallback del cron.</b> Un run programado no tiene inputs; <code class="k">STP_EXECUTION_KEY</code> como secret le da destino. El nombre quedó por compatibilidad; la semántica cambió.</li>
       </ul>

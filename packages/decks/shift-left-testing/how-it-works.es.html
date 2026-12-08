@@ -463,7 +463,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
       <span class="chip"><span class="cdot" style="background:var(--accent)"></span>Shift-Left <span class="dim">(históricamente Stage 0)</span> · Pre-sprint</span>
       <span class="chip"><span class="cdot" style="background:var(--accent-2)"></span>Batch de 1-12 Stories</span>
       <span class="chip"><span class="cdot" style="background:var(--warn)"></span>Sin ejecución: la feature no existe</span>
-      <span class="chip"><span class="cdot" style="background:var(--good)"></span>Azure DevOps es canónico</span>
+      <span class="chip"><span class="cdot" style="background:var(--good)"></span>el tracker es canónico</span>
     </div>
   </div>
   <div class="notes">Bienvenidos. Este deck recorre el workflow real del skill /shift-left-testing paso a paso: qué entra, qué hace la IA, qué gates esperan tu aprobación y qué artefactos salen. Regla de oro: corregir un defecto en los requisitos cuesta 1; en desarrollo, 10; en producción, 100.</div>
@@ -481,7 +481,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
     </div>
     <div class="wf-row">
       <div class="wf-node"><span class="wf-num">0</span>Session Init</div>
-      <div class="wf-what">Resume check · TMS A/B · carga <b>azure-devops MCP</b> · verifica <b>contexto</b> · resuelve candidatos · crea <b>.session/&lt;batch-id&gt;/</b></div>
+      <div class="wf-what">Resume check · TMS A/B · carga el <b>MCP del tracker</b> · verifica <b>contexto</b> · resuelve candidatos · crea <b>.session/&lt;batch-id&gt;/</b></div>
       <div class="wf-side"><span class="fb">falta contexto → STOP + handoff</span></div>
     </div>
     <div class="wf-row">
@@ -496,7 +496,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
     </div>
     <div class="wf-row">
       <div class="wf-node"><span class="wf-num">3</span>Handoff ×N</div>
-      <div class="wf-what">Mutaciones Azure DevOps por Story · labels · qa_assignee · AI Effort · transición <b>Backlog → Shift-Left QA → Ready For Dev</b> y STOP · <b>light stage verifier</b></div>
+      <div class="wf-what">Mutaciones en el tracker por Story · labels · qa_assignee · AI Effort · transición <b>Backlog → Shift-Left QA → Ready For Dev</b> y STOP · <b>light stage verifier</b></div>
       <div class="wf-side"><span class="fb">campo ausente → comment fallback</span><span class="fb">subtask → Close vía complete</span></div>
     </div>
     <div class="wf-row">
@@ -521,9 +521,9 @@ h4,.h4{font-size:17px;color:var(--text-1)}
   <table class="dtable">
     <thead><tr><th>Capacidad</th><th>Necesidad</th><th>Probe / por qué</th></tr></thead>
     <tbody>
-      <tr><td><b>azure-devops MCP</b> (issue tracker)</td><td class="ok">REQUIRED</td><td><code>core_list_projects</code>: todo el output del refinamiento aterriza en Azure DevOps</td></tr>
-      <tr><td><b>TMS resuelta</b></td><td class="ok">REQUIRED</td><td>Azure DevOps. Se persiste para <code>/sprint-testing</code>; el ATP pre-sprint vive en el campo de la story</td></tr>
-      <tr><td><b>Herramientas de Azure DevOps Test Plans</b></td><td class="opt">N/A</td><td>No se usa pre-sprint: el ATP es field-first y el Test Plan item lo crea <code>/sprint-testing</code> Planning desde el campo</td></tr>
+      <tr><td><b>El MCP del tracker</b> (issue tracker)</td><td class="ok">REQUIRED</td><td>En Azure DevOps, <code>azure-devops</code> MCP y <code>core_list_projects</code>: todo el output del refinamiento aterriza en el tracker</td></tr>
+      <tr><td><b>TMS resuelta</b></td><td class="ok">REQUIRED</td><td>La que seleccione <code>TMS_PROVIDER</code> (aquí, Azure DevOps). Se persiste para <code>/sprint-testing</code>; el ATP pre-sprint vive en el campo de la story</td></tr>
+      <tr><td><b>Herramientas de Test Plans del TMS</b></td><td class="opt">N/A</td><td>No se usa pre-sprint: el ATP es field-first y el Test Plan item lo crea <code>/sprint-testing</code> Planning desde el campo</td></tr>
       <tr><td><b>Mapas de negocio + MTP</b></td><td class="ok">REQUIRED</td><td><code>business-data-context</code>, <code>business-api-context</code> y <code>business-e2e-context</code> existen Y están generados: <code>bun run context:map &lt;slug&gt; --list</code> lista secciones, sin aviso de placeholder. Más <code>master-test-plan.md</code>. Falta la skill → <code>bun sync</code> · placeholder → el modo de <code>project-context</code> · falta el MTP → <code>wit_work_item</code> (MCP <code>azure-devops</code>) (y si el Epic no tiene plan, modo <code>test-plan</code>)</td></tr>
       <tr><td><b>Lista de candidatos</b></td><td class="ok">REQUIRED</td><td>IDs explícitos o consulta WIQL de backlog, tamaño confirmado con el usuario</td></tr>
     </tbody>
@@ -539,8 +539,8 @@ h4,.h4{font-size:17px;color:var(--text-1)}
   <div class="grid g2 mt-m" style="align-items:start;gap:30px">
     <ul class="blist tight anim-stagger-list" style="margin-top:0">
       <li><b>0.0 Resume check.</b> Existe <code>progress.md</code> del batch? → <b>retomar</b> sin preguntar y decirlo en el reporte. Restart o abort solo si te lo dicen; restart archiva lo anterior como <code>-aborted</code>.</li>
-      <li><b>0.1 TMS.</b> El mismo probe automático de <code>test-documentation</code> §Phase 0 (Azure DevOps); solo pregunta si fallan los chequeos. Se persiste en <code>plan.md</code> §Inputs.</li>
-      <li><b>0.2 Tool skills.</b> <code>azure-devops MCP</code> siempre (escrituras + búsqueda trivial). Lecturas de detalle → <code>wit_work_item</code>, nunca <code>wit_work_item get</code>.</li>
+      <li><b>0.1 TMS.</b> El mismo probe automático de <code>test-documentation</code> §Phase 0 (resuelve <code>TMS_PROVIDER</code>); solo pregunta si fallan los chequeos. Se persiste en <code>plan.md</code> §Inputs.</li>
+      <li><b>0.2 Tool skills.</b> El MCP del tracker siempre (escrituras + búsqueda trivial). Lecturas de detalle → <code>wit_work_item</code>, nunca <code>wit_work_item get</code>.</li>
       <li><b>0.3 Contexto generado.</b> <code>bun run context:map &lt;slug&gt; --list</code> por cada mapa de negocio + el master test plan. Que el archivo exista no alcanza: un placeholder pasa ese chequeo vacío. Aviso de placeholder o plan ausente → STOP → <b>/project-discovery</b> o el modo de <code>project-context</code>. El glosario <code>business-domain-context</code> se lee igual, pero no frena: un placeholder solo significa que no hay glosario todavía y se refina con las palabras de la Story.</li>
       <li><b>0.4 Candidatos.</b> IDs explícitos (12100,101,102) o consulta WIQL de backlog. Sweet spot 1-12; &gt;12 se divide en sesiones.</li>
       <li><b>0.5 Carpeta de sesión</b> + <code>plan.md</code> (Goal · Inputs · fases · riesgos) + primer entry en <code>progress.md</code>.</li>
@@ -633,9 +633,9 @@ h4,.h4{font-size:17px;color:var(--text-1)}
       <ul>
         <li>Tablas de parametrización, test-data JSON, recetas Faker → in-sprint (<code>/sprint-testing</code>)</li>
         <li>Creación de TCs → <code>/sprint-testing</code> o Documentation (<code>/test-documentation</code>), según el TMS</li>
-        <li>Mutaciones Azure DevOps → las hace Phase 3, nunca el subagente</li>
+        <li>Mutaciones en el tracker → las hace Phase 3, nunca el subagente</li>
         <li>Ejecución: smoke, queries DB, API calls → NADA corre</li>
-        <li>Git: sin branch ni commit, Azure DevOps es canónico</li>
+        <li>Git: sin branch ni commit, el tracker es canónico</li>
         <li>Carpeta <code>evidence/</code>: no hay nada que capturar</li>
       </ul>
     </div>
@@ -665,7 +665,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
         <li><b>Los ACs son el PISO</b>: el refinamiento empuja más allá del happy path</li>
         <li><b>1:N por defecto</b>: un AC no trivial implica varios outlines; colapsar a 1 exige justificación escrita "trivially atomic"</li>
         <li><b>Técnica por gatillo</b>: rangos → BVA · estados → State-Transition · condiciones que interactúan → Decision Table · 3+ factores → Pairwise</li>
-        <li><b>Todo escenario inferido</b> lleva el marcador <code>NEEDS PO/DEV CONFIRMATION</code>, textual, hasta Azure DevOps</li>
+        <li><b>Todo escenario inferido</b> lleva el marcador <code>NEEDS PO/DEV CONFIRMATION</code>, textual, hasta el tracker</li>
         <li><b>Una Story limpia es resultado válido</b>: cero preguntas forzadas; relleno y sub-derivación son AMBOS fallos</li>
       </ul>
     </div>
@@ -695,8 +695,8 @@ h4,.h4{font-size:17px;color:var(--text-1)}
     </div>
     <div>
       <ul class="blist tight" style="margin-top:0">
-        <li><b>Buffer [LOCAL], no entregable.</b> Se escribe a mano en la carpeta PBI de la Story, bajo <code>.context/PBI/**</code> (gitignored): existe solo en la máquina que corrió el lote. Phase 3 publica su body completo en el campo ATP y desde ahí la copia canónica es la de Azure DevOps.</li>
-        <li><b>Nada depende de que esté en disco.</b> <code>/sprint-testing</code> cortocircuita leyendo el <code>acceptance-test-plan.md</code> SINCRONIZADO, nunca este archivo. Los espejos Azure DevOps (<code>story.md</code>, <code>acceptance-criteria.md</code>) solo los genera el sync.</li>
+        <li><b>Buffer [LOCAL], no entregable.</b> Se escribe a mano en la carpeta PBI de la Story, bajo <code>.context/PBI/**</code> (gitignored): existe solo en la máquina que corrió el lote. Phase 3 publica su body completo en el campo ATP y desde ahí la copia canónica es la del tracker.</li>
+        <li><b>Nada depende de que esté en disco.</b> <code>/sprint-testing</code> cortocircuita leyendo el <code>acceptance-test-plan.md</code> SINCRONIZADO, nunca este archivo. Los espejos del tracker (<code>story.md</code>, <code>acceptance-criteria.md</code>) solo los genera el sync.</li>
         <li><b>Bootstrap</b>: si la carpeta PBI no existe, el subagente la crea con un <code>context.md</code> mínimo. Sin <code>evidence/</code>.</li>
         <li><b>Convención de outline</b>: <code>Should &lt;behavior&gt; &lt;condition&gt;</code>, agrupados por tipo con tabla de coverage (Positive / Negative / Boundary / Integration).</li>
         <li><b>Retorno al orquestador</b>: JSON compacto con quality, #gaps, #preguntas PO/Dev, outlines por tipo, flags.</li>
@@ -706,12 +706,12 @@ h4,.h4{font-size:17px;color:var(--text-1)}
       </ul>
     </div>
   </div>
-  <div class="notes">El orden de secciones es estructural: se convierte en el bloque que el PO lee en Azure DevOps. El checkpoint por Story permite retomar un lote a la mitad sin repetir trabajo. Si el cortocircuito de sprint-testing dependiera de este archivo local, en cualquier otra máquina se degradaría en silencio a un re-run completo.</div>
+  <div class="notes">El orden de secciones es estructural: se convierte en el bloque que el PO lee en el tracker. El checkpoint por Story permite retomar un lote a la mitad sin repetir trabajo. Si el cortocircuito de sprint-testing dependiera de este archivo local, en cualquier otra máquina se degradaría en silencio a un re-run completo.</div>
 </section>
 
 <!-- 10. PHASE 3 · 6 MUTACIONES -->
 <section class="slide" data-title="Phase 3 · Handoff">
-  <p class="kicker">phase 3: handoff · 6 mutaciones azure-devops por story (vía azure-devops MCP)</p>
+  <p class="kicker">phase 3: handoff · 6 mutaciones en el tracker por story (vía el MCP del tracker)</p>
   <h2 class="h2" data-anim="fade-up">Handoff: <span class="grad">seis mutaciones</span>, en orden</h2>
   <div class="steps s3 anim-stagger-list">
     <div class="step"><div class="num">1</div><h4>ACs → campo</h4><p>Refined ACs al campo <code>acceptance_criteria</code>. Fallback si no existe: comentario "## Acceptance Criteria". Verifica con re-sync.</p></div>
@@ -722,7 +722,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
     <div class="step"><div class="num">6</div><h4>Transición + subtask + traza</h4><p>analyze → refined y STOP en Ready For Dev, con el AI Effort ya asignado. La subtask <b>[QA] Shift-Left Review</b> recibe las anotaciones exhaustivas de sesión y se cierra con <code>complete</code> → <code>Close</code> (la Story queda limpia). Re-sync: el ATP aterrizó en el campo y el comentario es un PUNTERO; el body inline solo aplica en modo fallback. <code>test-documentation</code> modo <code>repair-traceability</code> lo audita después.</p></div>
   </div>
   <div class="callout" style="margin-top:24px"><h4>El rich text entra como Markdown, por el MCP</h4><p>Los cuerpos rich-text (ATP, ATR, descripción del Test) se escriben en Markdown y se envían con la opción <code>format: Markdown</code> de <code>wit_work_item_comment_write</code> / <code>wit_work_item_write</code>: el MCP hace la conversión. Se lee el cuerpo de vuelta tras escribirlo.</p></div>
-  <div class="notes">Secuencial, una Story a la vez, para que revises el estado de Azure DevOps antes de la siguiente mutación. El subagente devuelve un log por Story: atp_container (campo o comentario fallback), subtask, labels, transiciones, light_verifier y trace_status.</div>
+  <div class="notes">Secuencial, una Story a la vez, para que revises el estado del tracker antes de la siguiente mutación. El subagente devuelve un log por Story: atp_container (campo o comentario fallback), subtask, labels, transiciones, light_verifier y trace_status.</div>
 </section>
 
 <!-- 11. PHASE 3 · GUARDRAILS -->
@@ -779,7 +779,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
     </div>
     <div class="card card-accent">
       <h4>Definition of Done del stage (<code>stage-gates.md</code>)</h4>
-      <p class="sm">El orquestador la verifica contra el reporte del subagente y lo que hay en Azure DevOps ANTES de escribir el checkpoint <code>status: completed</code>:</p>
+      <p class="sm">El orquestador la verifica contra el reporte del subagente y lo que hay en el tracker ANTES de escribir el checkpoint <code>status: completed</code>:</p>
       <ul class="blist tight">
         <li>ACs refinados en Given/When/Then con datos concretos</li>
         <li>Gaps, ambigüedades y edge cases como preguntas a PO/Dev</li>
@@ -847,7 +847,7 @@ Refinements proposed: 1 →
       <li><b>Capturas</b>: cada ruta se muestra apenas la captura existe, y al cierre va la lista consolidada con rutas relativas verificadas en disco. En shift-left lo normal es no tener ninguna, porque no hay <code>evidence/</code>.</li>
       <li><b>Framing Execution</b>: niveles de la pirámide ejercitados, con "none" explícito en cada nivel esperado y no tocado. Nunca se rellena cobertura que no ocurrió.</li>
       <li><b>Lo compila el orquestador UNA vez</b>: cada subagente reporta sus campos (skills, MCPs, CLIs, niveles, capturas) y el footer se arma al final.</li>
-      <li><b>Solo en el chat</b>: nunca en un comentario de Azure DevOps ni en un ATR.</li>
+      <li><b>Solo en el chat</b>: nunca en un comentario del tracker ni en un ATR.</li>
       <li><b>Refinements proposed</b>: las lecciones de la sesión se PROPONEN en <code>refinements.md</code> y nunca se aplican a la skill en vivo (<code>skill-refinement-protocol.md</code>).</li>
     </ul>
   </div>
@@ -861,10 +861,10 @@ Refinements proposed: 1 →
   <h2 class="h2" data-anim="fade-up">Un worker por Story, <span class="grad">el mismo gate</span></h2>
   <p class="sm" style="max-width:100ch">El refinamiento es secuencial por defecto y así se queda. El fleet (una sesión de worker persistente por Story y un conductor que junta sus reportes) entra solo cuando el usuario lo pide explícitamente para un lote grande.</p>
   <div class="grid g2 mt-m anim-stagger-list">
-    <div class="card card-accent"><h4>Topología: el mismo checkout</h4><p class="sm">La skill solo escribe en Azure DevOps: sin código, sin branch, sin índice git en disputa. Un worktree por Story sería puro costo.</p></div>
+    <div class="card card-accent"><h4>Topología: el mismo checkout</h4><p class="sm">La skill solo escribe en el tracker: sin código, sin branch, sin índice git en disputa. Un worktree por Story sería puro costo.</p></div>
     <div class="card card-accent"><h4><code>launch.txt</code>, siempre</h4><p class="sm">El conductor escribe <code>.session/shift-left-testing/&lt;batch-id&gt;/launch.txt</code>, una línea autocontenida por Story, haya o no transporte de orquestación en la máquina. Lanzar, supervisar y cerrar esas sesiones es de <code>agent-orchestration</code>; si nada puede lanzarlas, una persona pega esas líneas.</p></div>
     <div class="card card-accent"><h4>El OK por Story se muda al conductor</h4><p class="sm">El conductor presenta el resumen de cada worker a medida que llega y espera el mismo approve / veto antes del handoff de Phase 3 de esa Story. Un fleet que se saltea esto ya no está corriendo esta skill.</p></div>
-    <div class="card card-accent"><h4>Un escritor por Story</h4><p class="sm">Dos workers nunca refinan la misma Story, y toda escritura Azure DevOps de una Story es de su worker. El batch report y el comentario en el epic quedan en el conductor.</p></div>
+    <div class="card card-accent"><h4>Un escritor por Story</h4><p class="sm">Dos workers nunca refinan la misma Story, y toda escritura en el tracker de una Story es de su worker. El batch report y el comentario en el epic quedan en el conductor.</p></div>
   </div>
   <div class="callout warn" style="margin-bottom:12px"><h4>Sin humano al teclado, nada espera</h4><p>Un worker o una rutina no puede contestar: la entrevista sigue el camino autónomo de <code>grilling</code> (cada duda con su respuesta recomendada en <code>## Open Questions</code>, lo inferido sigue marcado y el reporte dice qué se asumió), los términos nuevos van como "Proposed glossary terms" y no se edita el mapa, y <code>to-questionnaire</code> escribe el archivo y se sigue. Lo que se escribe en Azure DevOps (subtask y handoff) solo corre si el brief lo autoriza; sin esa autorización la rutina deja el lote listo para el handoff.</p></div>
   <div class="callout"><h4>Regla de silencio</h4><p>Cuando la máquina no tiene transporte de orquestación, la skill no lo menciona: no aparece en el preflight, ni en el batch report, ni en el chat. El <code>launch.txt</code> queda escrito igual.</p></div>
@@ -890,7 +890,7 @@ Refinements proposed: 1 →
       </div>
       <p class="sm mt-s">Sin modos: la skill no tiene <code>## Mode routing</code> ni modo single-issue. Los args son la lista de Stories; para una urgente, una lista de largo 1.</p>
       <div class="row wrap mt-m" style="gap:8px">
-        <span class="chip" style="font-size:12.5px">Refined ACs en Azure DevOps</span>
+        <span class="chip" style="font-size:12.5px">Refined ACs en el tracker</span>
         <span class="chip" style="font-size:12.5px">ATP pre-sprint en el campo</span>
         <span class="chip" style="font-size:12.5px">2 labels</span>
         <span class="chip" style="font-size:12.5px">AI Effort asignado</span>

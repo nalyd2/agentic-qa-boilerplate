@@ -49,7 +49,7 @@ agentic-qa-boilerplate/
 | `.agents/instructions/` | One section per topic (harnesses, skills, tool resolution, variables, PBI cache, KATA, git, ...) plus this project's own `agent-project.md` | When its ROUTER row or a hook `ROUTE:` line names it |
 | `.agents/project.yaml` | Tool-agnostic project config (`project.yaml`) | When the AI needs to resolve `{{VAR}}` |
 | `.agents/skills/` | Task instructions + references (what to do, step by step) | When AI loads a skill for a specific task |
-| `.context/` | Regenerable caches (the work-item PBI tree via `wit_work_item` through the `azure-devops` MCP, reports) plus the files this repo owns (ADRs, `project-config.md`, `test-specs/`). The AI's synthesized knowledge of the app lives in the context skills, read with `bun run context:map` | When a skill reads a ticket, an ADR or an automation plan |
+| `.context/` | Regenerable caches (the work-item PBI tree read through the selected tracker: `wit_work_item` on the `azure-devops` MCP, the Jira REST API on Jira; reports) plus the files this repo owns (ADRs, `project-config.md`, `test-specs/`). The AI's synthesized knowledge of the app lives in the context skills, read with `bun run context:map` | When a skill reads a ticket, an ADR or an automation plan |
 | `docs/` | HTML site for humans (`bun run docs`); `docs/core/` ships with the boilerplate, other folders are project-owned | When humans need to learn |
 
 ### 2.1 Host harnesses: one source, every harness
@@ -121,7 +121,7 @@ The boilerplate intentionally separates two configuration substrates. They have 
 |--|--------|------------------------|
 | **Purpose** | Playwright / KATA **runtime** secrets and config | AI **context-engineering** variables for `{{VAR}}` resolution |
 | **Consumers** | The test runner (`bun run test`, fixtures, login helpers), the Bun scripts, and every MCP server through the filtered `.env` loader (ADR-0011) | AI agents (Claude Code, Cursor, Codex, Copilot, OpenCode, Pi) — when resolving skill / template / doc references |
-| **Examples** | `LOCAL_USER_EMAIL`, `STAGING_USER_PASSWORD`, `AZURE_DEVOPS_ORG`, `HEADLESS`, `DEFAULT_TIMEOUT` | `PROJECT_KEY`, `WEB_URL`, `API_URL`, `issue_tracker`, `DB_MCP`, `default_env` |
+| **Examples** | `LOCAL_USER_EMAIL`, `STAGING_USER_PASSWORD`, `AZURE_DEVOPS_ORG`, `ATLASSIAN_API_TOKEN`, `TMS_PROVIDER`, `HEADLESS`, `DEFAULT_TIMEOUT` | `PROJECT_KEY`, `WEB_URL`, `API_URL`, `issue_tracker`, `DB_MCP`, `default_env` |
 | **Secrets?** | Yes (passwords, tokens, API keys), or the secret manager holds them (ADR-0010) | No — must remain commit-safe |
 | **Committed?** | Gitignored (`.env.example` is committed as a template) | Committed |
 | **Lifecycle** | Edited per developer / per CI runner | Edited once when adopting the boilerplate; rarely changes after |
@@ -143,8 +143,9 @@ Two systems, two consumers, two lifecycles. Use the right substrate for the righ
 │   ├── README.md                  → When-to-write (three-gate) + status lifecycle + index
 │   └── ADR-NNNN-template.md       → Copy → ADR-NNNN-<slug>.md per decision (supersede, never delete)
 │
-├── PBI/                       → Per-module + per-ticket context — GITIGNORED cache of Azure DevOps work items
-│                                 rebuild: `wit_work_item` through the `azure-devops` MCP · committed exceptions: README.md,
+├── PBI/                       → Per-module + per-ticket context — GITIGNORED cache of the tracker's work items
+│                                 rebuild: read through the selected tracker (`wit_work_item` on Azure DevOps,
+│                                 the Jira REST API on Jira) · committed exceptions: README.md,
 │                                 templates/, epics/*/test-specs/ (see .context/PBI/README.md)
 │
 └── reports/                   → Run artifacts: regression reports, GO/NO-GO verdicts, analysis output
@@ -152,9 +153,9 @@ Two systems, two consumers, two lifecycles. Use the right substrate for the righ
 
 > **Ignored by default.** `.context/*` is ignored and only the files this repo owns are re-included; `.gitignore` (the `.context/` block) owns the list. The AI's synthesis (business model, glossary, architecture, infra, data / API / E2E maps) lives in context skills, not here. A project may still hold legacy `business/`, `PRD/`, `SRS/` or `infrastructure/` folders: they stay tracked and are read only as generator input (`.context/README.md` §Legacy folders).
 
-> **Master Test Plan**: it lives in Azure DevOps, in a Test Plan (`project-context` mode `test-plan` writes it). The sync caches it at `.context/PBI/qa-artifacts/master-test-plan.md`, so there is no committed MTP file (ADR-0007).
+> **Master Test Plan**: it lives in the selected tracker, in the `QA Master Test Plan` Epic (`project-context` mode `test-plan` writes its description). The sync caches it at `.context/PBI/qa-artifacts/master-test-plan.md`, so there is no committed MTP file (ADR-0007).
 
-> **TMS configuration**: the TMS is Azure DevOps (`TMS_PROVIDER=azure-devops`), reached through the `azure-devops` MCP server (`@azure-devops/mcp@2.11.1`, started by `scripts/ado-mcp.ts`; no PAT or token is stored). `@atc('<id>')` takes the Test Case work item id, a plain integer. `bun run test:sync` registers results as a comment (plus optional evidence) on the Test Case: the MCP cannot create Test Runs or record Test Results, so native Test Runs come from the CI pipeline's JUnit publishing. Setup lives in `docs/core/setup/azure-devops.html`; the IQL methodology narrative is the official site, https://upexgalaxy.com/metodologia.
+> **Tracker and TMS configuration**: both are a selection, never an assumption. `issue_tracker.issue_tracker` in `.agents/project.yaml` picks the adapter the skills and the board read (`jira`, `azure-devops`, `github` or `none`); `TMS_PROVIDER` in `.env` picks where test cases live and where `bun run test:sync` writes (`xray`, `jira`, `azure-devops` or `none`). Only the selected provider's variables are validated, and the id `@atc('<id>')` takes is the provider's own: a plain integer in Azure DevOps, an issue key (`PROJ-123`) in Jira. On Azure DevOps the MCP server (`@azure-devops/mcp@2.11.1`, started by `scripts/ado-mcp.ts`) keeps its own sign-in and stores no PAT or token, and the MCP cannot create Test Runs or record Test Results, so native Test Runs come from the CI pipeline's JUnit publishing; on Jira `acli` keeps the tracker session and `bun xray` imports results into a Test Execution. How to choose and what each provider needs: `docs/core/setup/tracker.html`, with `docs/core/setup/jira-xray.html` and `docs/core/setup/azure-devops.html` for the step-by-step. The IQL methodology narrative is the official site, https://upexgalaxy.com/metodologia.
 
 Workflow instructions and role-specific guidelines (TAE, QA, MCP usage) live inside agent skills under `.agents/skills/`.
 
@@ -243,7 +244,7 @@ After discovery, run these `project-context` modes (orchestrated by `/project-di
 /project-context data       → .agents/skills/business-data-context/references/business-data-map.html
 /project-context e2e        → .agents/skills/business-e2e-context/references/business-e2e-map.html
 /project-context api        → .agents/skills/business-api-context/references/business-api-map.html
-/project-context test-plan  → Test Plan in Azure DevOps (cache: .context/PBI/qa-artifacts/master-test-plan.md)
+/project-context test-plan  → MTP Epic in the selected tracker (cache: .context/PBI/qa-artifacts/master-test-plan.md)
 bun run api:sync            → api/schemas/ (TypeScript types from OpenAPI)
 ```
 
@@ -308,7 +309,7 @@ The prompt hook classifies every prompt (except a harness notification, which ro
 | **Pre-sprint AC refinement / backlog grooming** | `/shift-left-testing` (SKILL.md) + the business context maps (`bun run context:map <slug>`) | Skill `references/` (backlog-selection, refinement-playbook, atp-outline-template) |
 | **Exploratory Testing** | `/sprint-testing` (SKILL.md) + `.context/PBI/qa-artifacts/master-test-plan.md` | Skill `references/` (exploration patterns, session entry points) |
 | **Understand System** | `bun run context:map business-data-context` (and `business-api-context`, `business-e2e-context`) | `bun run context:map business-domain-context` (vocabulary), `bun run context:map infra-context` (stack, environments) |
-| **Use MCP** | `.agents/instructions/agent-skills-and-mcps.md` "MCPs (decision rules)" + `.agents/instructions/agent-tool-resolution.md` | The owning skill or MCP (`azure-devops`, `/playwright-cli`) |
+| **Use MCP** | `.agents/instructions/agent-skills-and-mcps.md` "MCPs (decision rules)" + `.agents/instructions/agent-tool-resolution.md` | The owning skill or MCP (the selected tracker's, on Azure DevOps `azure-devops`; `/playwright-cli`) |
 
 ### By Role
 

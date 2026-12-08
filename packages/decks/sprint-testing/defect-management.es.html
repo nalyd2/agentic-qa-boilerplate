@@ -615,7 +615,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <h1 class="h1 anim-fade-up" data-anim="fade-up">Defect Management — Gestionar la <span class="grad">Calidad por sus Incidencias</span></h1>
   <p class="lede mt-m">Bug, Defect, Improvement: el mismo síntoma, distinta estrategia de gestión. Cómo se reportan bajo un estándar de calidad reusable, cómo viven en su workflow, y cómo se convierten en métricas que responden preguntas de calidad.</p>
   <div class="speaker"><div class="av"></div><div><b>Del reporte a la métrica</b><span>parte 1: las 3 incidencias · parte 2: workflow + campos del estándar · parte 3: medir (ejemplo ShopFlow)</span></div></div>
-  <div class="deck-footer"><span class="mono">Azure DevOps · estándar de calidad · proyecto de ejemplo ShopFlow (SHOP)</span><span class="slide-number" data-current="1" data-total="38"></span></div>
+  <div class="deck-footer"><span class="mono">Azure DevOps · Jira · estándar de calidad · proyecto de ejemplo ShopFlow (SHOP)</span><span class="slide-number" data-current="1" data-total="38"></span></div>
   <div class="notes">Encuadre: esto NO es sobre casos de prueba ni test plans — es sobre la gestión de incidencias de error (Bug/Defect/Improvement): cómo se reportan, cómo transitan y cómo se miden. La meta final es que el equipo de producto vea la salud de la app con sus propios ojos.</div>
 </section>
 
@@ -788,7 +788,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h1 class="h1">El Estándar de Calidad<br><span class="grad">Un Workflow, los Mismos Campos</span></h1>
     <p class="lede">Las tres incidencias comparten <b>exactamente</b> el mismo esquema de workflow y los mismos campos. Reportar disciplinadamente ahora es lo que habilita medir mañana.</p>
   </div>
-  <div class="notes">Aclarar que esto es un estándar de gestión reusable — una recomendación, no una ley universal. Pero es un estándar probado y consistente que cualquier equipo puede adoptar en Azure DevOps.</div>
+  <div class="notes">Aclarar que esto es un estándar de gestión reusable — una recomendación, no una ley universal. Pero es un estándar probado y consistente que cualquier equipo puede adoptar en su tracker, Azure DevOps o Jira.</div>
 </section>
 
 <!-- 13. SAME SCHEME -->
@@ -800,7 +800,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-accent"><h4>Defect</h4><p class="dim">workflow compartido</p></div>
     <div class="card card-accent"><h4>Improvement</h4><p class="dim">workflow compartido</p></div>
   </div>
-  <div class="callout mt-l"><h4>Idénticos byte por byte</h4><p>Mismos estados (por ejemplo Open, In Progress…; el catálogo es <span class="mono">la definición del proceso de Azure DevOps</span>), mismas transiciones, mismos campos para rellenar. Cambias el <i>work type</i>, no la mecánica. Esto es deliberado: un solo modelo mental para gestionar las tres.</p></div>
+  <div class="callout mt-l"><h4>Idénticos byte por byte</h4><p>Mismos estados (por ejemplo Open, In Progress…; en Azure DevOps el catálogo es <span class="mono">la definición del proceso</span>; en Jira, el workflow del proyecto), mismas transiciones, mismos campos para rellenar. Cambias el <i>work type</i>, no la mecánica. Esto es deliberado: un solo modelo mental para gestionar las tres.</p></div>
   <div class="notes">Fuente: la definición del proceso de Azure DevOps: los tres comparten el mismo workflow_scheme. Para el equipo significa cero curva de aprendizaje extra al pasar de uno a otro.</div>
 </section>
 
@@ -938,7 +938,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <section class="slide compact" data-title="Components">
   <p class="kicker">el campo subestimado</p>
   <h2 class="h2" data-anim="fade-up"><span class="grad">Components</span> — Agrupar para Medir</h2>
-  <p class="lede mt-s">Un campo nativo de Azure DevOps, configurable para que aparezca en cada incidencia. Su superpoder: <b>agrupar</b> Bugs, Defects e Improvements por la parte del producto que afectan.</p>
+  <p class="lede mt-s">Un campo nativo del tracker — <span class="mono">System.AreaPath</span> en Azure DevOps, <span class="mono">components</span> en Jira —, configurable para que aparezca en cada incidencia. Su superpoder: <b>agrupar</b> Bugs, Defects e Improvements por la parte del producto que afectan.</p>
   <div class="grid g2 mt-m">
     <div class="card card-accent">
       <h4>Módulos funcionales reales, no épicas</h4>
@@ -1012,7 +1012,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <li>"Estamos deteniendo defectos antes del escape?"</li>
         <li>"Qué componente falla más?"</li>
         <li>"La calidad del fix mejora o empeora?"</li>
-        <li>Producto abre Azure DevOps y <b>entiende</b> la salud</li>
+        <li>Producto abre el tracker y <b>entiende</b> la salud</li>
       </ul>
     </div>
   </div>
@@ -1129,14 +1129,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 
 <!-- 30. DASHBOARD BLUEPRINT -->
 <section class="slide" data-title="Dashboard">
-  <p class="kicker">el home de producto en azure-devops</p>
+  <p class="kicker">el home de producto en el tracker</p>
   <h2 class="h2" data-anim="fade-up">El Dashboard que Producto Quiere Ver</h2>
   <div class="grid g3 mt-s">
     <div class="card card-accent"><h4>Salud general</h4><p class="dim">Gadgets: por <b>type</b>, por <b>status</b> (lifecycle slice), Escape Rate. <span class="tag ok">listo en ShopFlow</span></p></div>
     <div class="card card-accent"><h4>Gravedad &amp; causa</h4><p class="dim">Pie por <b>Severity</b>, por <b>Root Cause</b>, por <b>Error Type</b>. <span class="tag ok">listo en ShopFlow</span></p></div>
     <div class="card card-accent"><h4>Ownership</h4><p class="dim">Por <b>Component</b> + Reopen trend + Aging. <span class="tag ok">listo: Components al 100%</span></p></div>
   </div>
-  <div class="callout mt-m"><h4>El objetivo final</h4><p>Una página donde el PO/PM abre Azure DevOps y, sin preguntar a nadie, <b>ve</b>: cuántas incidencias vivas, qué tan graves, qué parte de la app sufre, si el fix mejora. La gestión de incidencias se vuelve transparente.</p></div>
+  <div class="callout mt-m"><h4>El objetivo final</h4><p>Una página donde el PO/PM abre el tracker y, sin preguntar a nadie, <b>ve</b>: cuántas incidencias vivas, qué tan graves, qué parte de la app sufre, si el fix mejora. La gestión de incidencias se vuelve transparente.</p></div>
   <div class="notes">Cerrar el arco: el dashboard NO es de pruebas (eso es otra presentación) — es de gestión de incidencias. En ShopFlow los tres bloques se construyen enteros porque cada campo está relleno: salud, gravedad/causa, ownership.</div>
 </section>
 

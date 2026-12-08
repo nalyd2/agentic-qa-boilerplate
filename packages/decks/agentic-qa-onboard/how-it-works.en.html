@@ -584,14 +584,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <tr><td class="small">Framework</td><td class="small">Playwright (E2E + API)</td></tr>
         <tr><td class="small">Architecture</td><td class="small">KATA (TestContext / Base / Domain / Fixture)</td></tr>
         <tr><td class="small">Reports</td><td class="small">Allure</td></tr>
-        <tr><td class="small">TMS</td><td class="small">Azure DevOps Cloud</td></tr>
+        <tr><td class="small">TMS</td><td class="small">whichever the project selects: Azure DevOps or Jira/Xray</td></tr>
         <tr><td class="small">Language</td><td class="small">TypeScript (strict)</td></tr>
         <tr><td class="small">Runtime</td><td class="small">bun</td></tr>
         <tr><td class="small">Lint and format</td><td class="small">ESLint + Prettier (pre-commit)</td></tr>
         <tr><td class="small">AI agent</td><td class="small">the hosts in §4.5 (<span class="mono">.agents/instructions/agent-harnesses.md</span>)</td></tr>
       </table>
       <div class="stack" style="gap:14px">
-        <div class="card card-accent"><p class="lbl">QA only</p><p class="small mt-s">The repo ships skills, scripts and conventions to take a Azure DevOps ticket to documented cases and automated coverage. The app under test does <b>not</b> live here: it sits in another repo, configured in <span class="mono">.agents/project.yaml</span>.</p></div>
+        <div class="card card-accent"><p class="lbl">QA only</p><p class="small mt-s">The repo ships skills, scripts and conventions to take a tracker ticket to documented cases and automated coverage. The app under test does <b>not</b> live here: it sits in another repo, configured in <span class="mono">.agents/project.yaml</span>.</p></div>
         <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">The stack doesn't change</p><p class="small mt-s">KATA is Playwright-specific. If your project needs Cypress or Robot Framework, this boilerplate is not the starting point, and the skill won't suggest changing it.</p></div>
         <div class="card card-soft"><p class="lbl">First step</p><p class="small mt-s"><span class="mono">bun setup</span>, fill in <span class="mono">.env</span> and restart the agent session: the MCPs read <span class="mono">.env</span> at startup. The health check is <span class="mono">bun run setup:doctor</span>.</p></div>
       </div>
@@ -606,16 +606,16 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="wf-row mt-m">
       <div class="wf-node"><p class="n">Phase 1 · Base</p><p class="t">Tools all green</p><p class="c">setup → .env → restart → setup:doctor</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">Phase 2 · Azure DevOps</p><p class="t">Tracker connection</p><p class="c">core_list_projects · wit_work_item get_type</p></div>
+      <div class="wf-node"><p class="n">Phase 2 · Tracker</p><p class="t">Connection to the selected tracker</p><p class="c">the tracker MCP · its status catalog</p></div>
       <span class="wf-arr">→</span>
       <div class="wf-node gate"><p class="n">Phase 3 · Your app</p><p class="t">Discovery and adaptation</p><p class="c">/project-discovery → /test-framework-adaptation</p></div>
       <span class="wf-arr">→</span>
       <div class="wf-node"><p class="n">Phase 4 · Git</p><p class="t">A chosen strategy</p><p class="c">"set up our git strategy" → git_strategy: in project.yaml</p></div>
     </div>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
-      <div class="card"><p class="lbl">Phase 2 in detail</p><p class="small mt-s">The scripts generate the <span class="mono">.agents/*.json</span> catalogs every skill reads. Azure DevOps Components are reconciled with your app's real modules. To provision Azure DevOps from scratch: <span class="mono">docs/core/setup/Azure DevOps.html</span>.</p></div>
+      <div class="card"><p class="lbl">Phase 2 in detail</p><p class="small mt-s">The scripts generate the <span class="mono">.agents/*.json</span> catalogs every skill reads. The tracker's Components (area paths on Azure DevOps, components on Jira) are reconciled with your app's real modules. To provision the tracker from scratch: <span class="mono">docs/core/setup/tracker.html</span>.</p></div>
       <div class="card card-accent"><p class="lbl">The order enforces itself</p><p class="small mt-s"><span class="mono">/project-discovery</span> generates the domain and infrastructure maps and <span class="mono">.context/project-config.md</span>. <span class="mono">/test-framework-adaptation</span> won't start without them or without the data map (<span class="mono">project-context</span>, <span class="mono">data</span> mode), and tells you what's missing.</p></div>
-      <div class="card"><p class="lbl">Phase 4 and after</p><p class="small mt-s">If you skip it, <span class="mono">/git-flow-master</span> offers it on your first git action. <span class="mono">bun run git:policy apply</span> mirrors it on GitHub (optional). At the end: <span class="mono">wit_work_item (MCP azure-devops)</span> and <span class="mono">/sprint-testing &lt;KEY&gt;</span>.</p></div>
+      <div class="card"><p class="lbl">Phase 4 and after</p><p class="small mt-s">If you skip it, <span class="mono">/git-flow-master</span> offers it on your first git action. <span class="mono">bun run git:policy apply</span> mirrors it on GitHub (optional). At the end: <span class="mono">/sprint-testing &lt;KEY&gt;</span> on the tracker ticket.</p></div>
     </div>
     <div class="notes">Source: "New project path" in SKILL.md. The phase 3 detail comes from the adaptation skill's canon (references/adaptation-workflow.md, Phase 0.2 Hard prerequisites), which lists what it requires and which command produces it. The Strategy Setup offer when the strategy was inherited from the template is in git-flow-master/SKILL.md. Joining a project that is already adapted? You skip phases 2 to 4 and use the checklist on slide 12.</div>
   </section>
@@ -634,10 +634,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><td class="small">Observation</td><td class="small">none</td><td class="small">In production</td><td class="small">Declared and empty: no skill covers it yet</td></tr>
     </table>
     <div class="grid g2 mt-m" style="gap:22px">
-      <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Azure DevOps statuses: never from memory</p><p class="small mt-s">The source is <span class="mono">the Azure DevOps process definition</span> (regenerate it with <span class="mono">wit_work_item get_type</span>). If a status isn't there, it doesn't exist in your instance. <span class="mono">/shift-left-testing</span> moves the pre-sprint statuses, <span class="mono">/sprint-testing</span> the QA ones, and PO and dev the middle stretch.</p></div>
+      <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Tracker statuses: never from memory</p><p class="small mt-s">The source is the tracker's live definition (on Azure DevOps, <span class="mono">the process definition</span>, regenerated with <span class="mono">wit_work_item get_type</span>; on Jira, the project workflow). If a status isn't there, it doesn't exist in your instance. <span class="mono">/shift-left-testing</span> moves the pre-sprint statuses, <span class="mono">/sprint-testing</span> the QA ones, and PO and dev the middle stretch.</p></div>
       <div class="card card-soft"><p class="lbl">What's already covered?</p><p class="small mt-s"><span class="mono">bun run tests:map</span> draws the synced Epic → Story → Test tree on an HTML page, with orphans and a per-component summary.</p></div>
     </div>
-    <div class="notes">Source: "Primary pipeline" in SKILL.md and its Compact Rule about never reciting Azure DevOps statuses from memory. Stages are named, never numbered. /sprint-testing orchestrates Planning, Execution and Reporting; from Documentation onward the steps are explicit handoffs. /sprint-testing skips its own refinement only when the Story's published ATP backs a Shift-Left inside the freshness window: the label alone is not enough.</div>
+    <div class="notes">Source: "Primary pipeline" in SKILL.md and its Compact Rule about never reciting tracker statuses from memory. Stages are named, never numbered. /sprint-testing orchestrates Planning, Execution and Reporting; from Documentation onward the steps are explicit handoffs. /sprint-testing skips its own refinement only when the Story's published ATP backs a Shift-Left inside the freshness window: the label alone is not enough.</div>
   </section>
 
   <!-- 9. ARTIFACTS -->
@@ -648,7 +648,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="stack" style="gap:14px">
         <div class="card card-accent">
           <p class="lbl">For each Story</p>
-          <p class="small mt-s"><span class="tag tag-plan">ATP</span> the plan · <span class="tag tag-exec">ATR</span> the results · <span class="tag tag-test">ATS</span> the Acceptance Test Set that groups all its cases; its link to the Story fills Azure DevOps Test Plans's coverage panel.</p>
+          <p class="small mt-s"><span class="tag tag-plan">ATP</span> the plan · <span class="tag tag-exec">ATR</span> the results · <span class="tag tag-test">ATS</span> the Acceptance Test Set that groups all its cases; its link to the Story fills the TMS coverage panel.</p>
         </div>
         <div class="card">
           <p class="lbl">Above the Story</p>
@@ -669,7 +669,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
             <tr><td class="small"><b>Components</b></td><td class="small">the app module</td></tr>
           </table>
         </div>
-        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Components are mandatory</p><p class="small mt-s">On bugs, defects, improvements and Tests. They are reconciled with the app's real modules with the area paths of the Azure DevOps project.</p></div>
+        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Components are mandatory</p><p class="small mt-s">On bugs, defects, improvements and Tests. They are reconciled with the app's real modules with the area paths of the Azure DevOps project (on Jira, its components).</p></div>
       </div>
     </div>
     <div class="notes">Source: the artifact and convention paragraphs inside "Primary pipeline" in SKILL.md. The detail of each artifact and its lifecycle is in agentic-qa-core/references/artifact-lifecycle.md and defect-management-doctrine.md; onboard only introduces them.</div>
@@ -701,14 +701,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><th style="width:36%">For</th><th>Use</th></tr>
       <tr><td class="small">"How do I use X?" (official docs)</td><td class="small">Context7, <span class="mono">library-docs</span> capability</td></tr>
       <tr><td class="small">"How do I solve X?" (community, errors)</td><td class="small"><span class="mono">web-search</span> capability, a harness-level server: Exa first, Tavily after</td></tr>
-      <tr><td class="small">Writing to a ticket</td><td class="small mono">azure-devops MCP</td></tr>
+      <tr><td class="small">Writing to a ticket</td><td class="small mono">the tracker MCP (azure-devops on Azure DevOps)</td></tr>
       <tr><td class="small">Reading a ticket's detail</td><td class="small"><span class="mono">wit_work_item get</span> and the synced <span class="mono">.md</span></td></tr>
       <tr><td class="small">Anything in the browser</td><td class="small"><span class="mono">/playwright-cli</span> (there is no browser MCP)</td></tr>
     </table>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
       <div class="card card-accent"><p class="lbl">.mcp.json without secrets</p><p class="small mt-s">It is committed with variable names only: each MCP starts with the <span class="mono">.env</span> loader in front and its <span class="mono">--filter</span>. <span class="mono">.env</span> is the only source and nobody makes copies. The Azure DevOps MCP is opt-in.</p></div>
       <div class="card"><p class="lbl">Variables by scope</p><p class="small mt-s">Each one has its scope in <span class="mono">cli/lib/variables-manifest.ts</span>. Nothing blocks the install: the code that reads it fails with an error that names it. The list is <span class="mono">.env.example</span>.</p></div>
-      <div class="card card-soft"><p class="lbl">The Azure DevOps host doesn't go in .env</p><p class="small mt-s">It lives in <span class="mono">.agents/project.yaml</span>; read it with <span class="mono">AZURE_DEVOPS_ORG</span>. Checks: <span class="mono">bun run vars:env:check</span> and <span class="mono">bun run setup:doctor</span>.</p></div>
+      <div class="card card-soft"><p class="lbl">The tracker host does not go in the variables file</p><p class="small mt-s">On Jira it lives in <span class="mono">.agents/project.yaml</span> (<span class="mono">issue_tracker.atlassian_url</span>, read with <span class="mono">bun run --silent jira:url</span>); on Azure DevOps, the organization and the project are non-secret names in the environment file. Checks: <span class="mono">bun run vars:env:check</span> and <span class="mono">bun run setup:doctor</span>.</p></div>
     </div>
     <div class="notes">Source: "MCPs available" and "Env vars, by scope" in SKILL.md. Tools are resolved by capability (by the tool name's suffix), so a claude.ai connector or a user-level server counts the same; a capability nobody provides is a STOP at the point of use. Which servers the project declares: .mcp.json. Human guide to variables: docs/core/variables-de-entorno.html.</div>
   </section>
@@ -731,7 +731,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="card">
         <ul class="big" style="font-size:18px;line-height:1.75;list-style:'☐  '">
           <li>Playwright browsers installed (<span class="mono">bun setup</span> downloads them; <span class="mono">bun run pw:install</span> if that step was skipped)</li>
-          <li><span class="mono">wit_work_item (MCP azure-devops)</span> built the Azure DevOps cache in <span class="mono">.context/PBI/</span></li>
+          <li>the tracker MCP (<span class="mono">wit_work_item</span> on Azure DevOps; the REST API on Jira) built its cache in <span class="mono">.context/PBI/</span></li>
           <li>The <span class="mono">git_strategy:</span> block says <span class="mono">strategy_source: chosen</span></li>
           <li>Engram memory responds (<span class="mono">mem_context</span> after a restart)</li>
           <li>Ready: <span class="mono">/sprint-testing &lt;KEY&gt;</span></li>
@@ -739,7 +739,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </div>
     </div>
     <div class="card card-soft mt-m"><p class="small">If a box stays empty, fix that first: the workflow skills assume the base is green. On a <b>new</b> project this checklist is not enough: it only covers phase 1 of the path on slide 7.</p></div>
-    <div class="notes">Source: "Next steps after the onboard" in SKILL.md. The .context/PBI/ cache is gitignored and regenerated: Azure DevOps remains the source of truth. If git_strategy still says inherited, git-flow-master offers Strategy Setup on your first git action.</div>
+    <div class="notes">Source: "Next steps after the onboard" in SKILL.md. The .context/PBI/ cache is gitignored and regenerated: the tracker remains the source of truth. If git_strategy still says inherited, git-flow-master offers Strategy Setup on your first git action.</div>
   </section>
 
   <!-- 13. SAFEGUARDS -->
@@ -750,7 +750,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <tr><th style="width:46%">Rule</th><th>Why</th></tr>
       <tr><td style="padding:8px 16px" class="small">Do another skill's work itself</td><td style="padding:8px 16px" class="small">it is a guide; refining, testing, documenting, automating or running regression each have an owner</td></tr>
       <tr><td style="padding:8px 16px" class="small">Open a deck without asking, or several at once</td><td style="padding:8px 16px" class="small">it opens your browser: that is an outward action, and one at a time is digestible</td></tr>
-      <tr><td style="padding:8px 16px" class="small">Recite a Azure DevOps status from memory</td><td style="padding:8px 16px" class="small">if it isn't in <span class="mono">the Azure DevOps process definition</span>, it doesn't exist in your instance</td></tr>
+      <tr><td style="padding:8px 16px" class="small">Recite a tracker status from memory</td><td style="padding:8px 16px" class="small">if it isn't in the tracker's live definition (on Azure DevOps, <span class="mono">the process definition</span>; on Jira, the workflow), it doesn't exist in your instance</td></tr>
       <tr><td style="padding:8px 16px" class="small">Suggest changing the stack</td><td style="padding:8px 16px" class="small">Playwright, KATA, Allure, TypeScript and bun are fixed; KATA depends on Playwright</td></tr>
       <tr><td style="padding:8px 16px" class="small">Dump the whole pipeline when you asked about one part</td><td style="padding:8px 16px" class="small">it starts where you are; when in doubt, a single question</td></tr>
       <tr><td style="padding:8px 16px" class="small">Give you a command before the concept</td><td style="padding:8px 16px" class="small">first what it is and why it matters; then the path or the flag</td></tr>
@@ -772,7 +772,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </div>
       <div class="card">
         <p class="lbl">What it reads</p>
-        <p class="small mt-s">Its own <span class="mono">SKILL.md</span> · for the skill list, §5 (<span class="mono">.agents/instructions/agent-skills-and-mcps.md</span>) and <span class="mono">.agents/skills/REGISTRY.md</span> · for Azure DevOps statuses, <span class="mono">the Azure DevOps process definition</span> · for community skills, <span class="mono">cli/install.ts</span>.</p>
+        <p class="small mt-s">Its own <span class="mono">SKILL.md</span> · for the skill list, §5 (<span class="mono">.agents/instructions/agent-skills-and-mcps.md</span>) and <span class="mono">.agents/skills/REGISTRY.md</span> · for tracker statuses, its live definition (<span class="mono">the process definition</span> on Azure DevOps; the project workflow on Jira) · for community skills, <span class="mono">cli/install.ts</span>.</p>
       </div>
       <div class="card">
         <p class="lbl">What it leaves behind</p>

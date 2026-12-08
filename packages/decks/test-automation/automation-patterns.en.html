@@ -889,11 +889,11 @@ npx playwright test --shard=<span class="tk-n">3</span>/<span class="tk-n">3</sp
     </div>
     <div data-stagger>
       <div class="card"><h3>🎯 ATC = a complete test case</h3><p><b>A</b>cceptance <b>T</b>est <b>C</b>ase: not a loose click, but a whole <b>mini-flow</b> (precondition → action → fixed assertion).</p></div>
-      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12111")</code></h3><p>The decorator ties the ATC to its Azure DevOps <b>ticket</b> 1:1. It gives traceability and automatic tracing. It is a method with a label.</p></div>
+      <div class="card hl" style="margin-top:.7rem"><h3 style="color:var(--yellow)"><code style="font-size:.85em">@atc("12111")</code></h3><p>The decorator ties the ATC to its tracker <b>ticket</b> 1:1. It gives traceability and automatic tracing. It is a method with a label.</p></div>
       <div class="card" style="margin-top:.7rem"><h3>🧱 Atomic</h3><p>An ATC <b>never</b> calls another ATC. Reusable chains? That is a <b>Step</b> (layer 3.5).</p></div>
     </div>
   </div>
-  <div class="notes"><p>The ONLY truly new piece of KATA compared to what they already know: the ATC and the @atc decorator. Code adapted from tests/components/ui/LoginPage.ts (login ATC; ATC ids live in kata-manifest.json). Define ATC: a complete test case (mini-flow), not a single interaction. The @atc('TICKET') decorator ties it to Azure DevOps 1:1, giving traceability. Hard rules to mention without overwhelming: atomic ATC (it does not call another ATC), fixed assertions inside / business ones outside (the act 1 rule, now with a KATA name). A decorator is just "a method with a label that adds behavior". Do not get into the mechanics of decorators here.</p></div>
+  <div class="notes"><p>The ONLY truly new piece of KATA compared to what they already know: the ATC and the @atc decorator. Code adapted from tests/components/ui/LoginPage.ts (login ATC; ATC ids live in kata-manifest.json). Define ATC: a complete test case (mini-flow), not a single interaction. The @atc('TICKET') decorator ties it to the tracker 1:1, giving traceability. Hard rules to mention without overwhelming: atomic ATC (it does not call another ATC), fixed assertions inside / business ones outside (the act 1 rule, now with a KATA name). A decorator is just "a method with a label that adds behavior". Do not get into the mechanics of decorators here.</p></div>
 </section>
 
 <!-- 23 · STEPPER: trace an ATC through the layers -->

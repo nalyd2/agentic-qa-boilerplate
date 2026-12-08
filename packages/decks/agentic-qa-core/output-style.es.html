@@ -337,7 +337,7 @@ const SESSION = {
       html: `
 <p class="head"><span class="punch">Resumen</span>: se completó la ejecución de la suite manual sobre la historia 12482 <span class="dash">—</span> login con doble factor <span class="dash">—</span> y los resultados se detallan a continuación.</p>
 <p class="wall">Se ejecutaron once casos de prueba en total sobre el entorno de staging, cubriendo tanto el flujo de SMS como el de aplicación autenticadora, y de esos once casos nueve resultaron en estado aprobado mientras que dos presentaron desviaciones respecto al comportamiento esperado descrito en los criterios de aceptación de la historia. La primera desviación corresponde a la ventana de validez del código TOTP, que según el criterio de aceptación número tres debería ser de treinta segundos pero que en la práctica acepta códigos generados hasta noventa segundos antes, lo cual representa un riesgo de seguridad al triplicar la ventana de exposición de un código interceptado. La segunda desviación corresponde a la ausencia de un botón de reenvío de código, situación que obliga al usuario a recargar la página completa para solicitar un código nuevo, degradando la experiencia sin llegar a incumplir ningún criterio de aceptación explícito.</p>
-<p class="wall">Ambos hallazgos fueron reportados en Azure DevOps siguiendo la doctrina de gestión de defectos vigente en el repositorio, quedando el primero clasificado como defecto por tratarse de una funcionalidad todavía no liberada a producción y el segundo como mejora por no corresponder a un criterio de aceptación incumplido sino a una carencia de especificación detectada durante la exploración más allá de los criterios.</p>
+<p class="wall">Ambos hallazgos fueron reportados en el tracker siguiendo la doctrina de gestión de defectos vigente en el repositorio, quedando el primero clasificado como defecto por tratarse de una funcionalidad todavía no liberada a producción y el segundo como mejora por no corresponder a un criterio de aceptación incumplido sino a una carencia de especificación detectada durante la exploración más allá de los criterios.</p>
 <p class="wall">En conclusión, la historia no se encuentra en condiciones de ser cerrada hasta que el defecto de la ventana TOTP sea corregido y verificado nuevamente, mientras que la mejora puede ser priorizada de forma independiente por el equipo de producto.</p>`
     },
     {
@@ -373,7 +373,7 @@ const SESSION = {
   <li>Riesgo de negocio: código visto de reojo en la pantalla, o reenviado por WhatsApp, sirve minuto y medio más. No es teórico: los 6 dígitos siguen en pantalla del móvil.</li>
   <li><code>12518</code> (Improvement, ningún AC roto): no existe botón de reenvío. Usuario recarga la página entera para pedir otro SMS.</li>
   <li>Cobertura fuera de ACs: 4 casos añadidos por riesgo (reuso del mismo código, 2FA con sesión previa abierta, cambio de dispositivo a mitad de flujo, bloqueo tras 5 intentos fallidos).</li>
-  <li>Artefactos en Azure DevOps: ATP <code>12505</code> y ATR <code>12516</code> publicados; la historia se queda en In Test hasta el retest.</li>
+  <li>Artefactos en el tracker: ATP <code>12505</code> y ATR <code>12516</code> publicados; la historia se queda en In Test hasta el retest.</li>
   <li>Evidencia: 6 capturas y 1 anotada en <code>.context/PBI/epics/EPIC-12470-auth/stories/STORY-12482-login-2fa/evidence/</code></li>
 </ul>`
     },

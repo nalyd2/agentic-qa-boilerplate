@@ -483,7 +483,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <p class="small dim mt-s">Óvalo, flecha, recuadro explicativo y etiqueta <span class="mono">BUG</span>: el defecto se ve sin leer el ticket.</p>
       </div>
     </div>
-    <div class="card card-soft mt-m"><p class="small">Hecho con el proceso de este deck sobre una página pública de práctica (<span class="mono">the-internet.herokuapp.com/broken_images</span>, de Elemental Selenium): sin datos de producto. <span class="mono">12001</span> y <span class="mono">12002</span> son claves de ejemplo. El texto va en inglés porque la imagen termina en el bug de Azure DevOps, y los artefactos externos se escriben en inglés.</p></div>
+    <div class="card card-soft mt-m"><p class="small">Hecho con el proceso de este deck sobre una página pública de práctica (<span class="mono">the-internet.herokuapp.com/broken_images</span>, de Elemental Selenium): sin datos de producto. <span class="mono">12001</span> y <span class="mono">12002</span> son claves de ejemplo. El texto va en inglés porque la imagen termina en el bug del tracker, y los artefactos externos se escriben en inglés.</p></div>
     <div class="notes">Ejemplo generado siguiendo el SKILL.md paso a paso: captura en una sesión anónima de playwright-cli, recorte con PIL, HTML armado copiando los bloques de references/shapes.html, servido en 127.0.0.1 y capturado con el viewport igual al lienzo. Necesitó tres pasadas de ajuste (la flecha apuntaba a la imagen sana; después el recuadro tapaba el pie de la página). El idioma del recuadro sigue la Critical Rule #14 de AGENTS.md: todo artefacto que sale a Azure DevOps va en inglés.</div>
   </section>
 
@@ -509,7 +509,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <section class="slide" data-title="Mapa de la skill">
     <p class="kicker">Mapa · 5 de 13</p>
     <h2 class="h2" style="font-size:42px">De la captura cruda a la <span class="grad">evidencia anotada</span></h2>
-    <svg class="dg mt-m" viewBox="0 0 1200 430" role="img" aria-label="Flujo de bug-screenshot-annotation: identificar la zona, recortar, armar el HTML, servirlo en loopback, capturar, revisar y ajustar, limpiar, informar la ruta y, opcional, publicar en Azure DevOps">
+    <svg class="dg mt-m" viewBox="0 0 1200 430" role="img" aria-label="Flujo de bug-screenshot-annotation: identificar la zona, recortar, armar el HTML, servirlo en loopback, capturar, revisar y ajustar, limpiar, informar la ruta y, opcional, publicar en el tracker">
       <defs><marker id="bsa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker></defs>
       <text class="t-l" x="0" y="14">ENTRADA · evidence/</text>
       <rect class="bx-soft" x="0" y="26" width="200" height="74" rx="10"/>
@@ -567,7 +567,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <path class="ln-d" d="M770 280H818" marker-end="url(#bsa-a)"/>
       <rect class="bx-warn" x="820" y="240" width="300" height="80" rx="10"/>
       <text class="t-l" x="834" y="264" style="fill:var(--warn)">PASO 9 · OPCIONAL · CON TU OK</text>
-      <text class="t-b" x="834" y="288">Publicar en el bug de Azure DevOps</text>
+      <text class="t-b" x="834" y="288">Publicar en el bug del tracker</text>
       <text class="t-s" x="834" y="308">como imagen inline en un comentario</text>
       <text class="t-s" x="0" y="370">Lo que pasa por el scratchpad son archivos de trabajo: se pueden volver a generar desde la captura cruda.</text>
       <text class="t-s" x="0" y="395">A <tspan class="t-m">evidence/</tspan> entra una sola cosa, el PNG final anotado.</text>
@@ -675,7 +675,7 @@ Bug annotations:
   </section>
 
   <!-- 10. PASO 9 -->
-  <section class="slide compact" data-title="Publicar en Azure DevOps">
+  <section class="slide compact" data-title="Publicar en el tracker">
     <p class="kicker">Paso 9 · opcional · 10 de 13</p>
     <h2 class="h2">La imagen, <span class="grad">dentro</span> del bug</h2>
     <div class="grid g2 mt-m" style="gap:28px;grid-template-columns:1.15fr 1fr;align-items:start">
@@ -686,7 +686,7 @@ wit_work_item_attachment_link    (workItemId, attachmentUrl, comment)</div>
         <p class="small dim mt-s">Sube el PNG anotado, lo enlaza al work item del bug y deja un comentario que dice qué muestra la imagen.</p>
       </div>
       <div class="stack" style="gap:14px">
-        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Vos confirmás primero</p><p class="small mt-s">La skill ofrece publicar; no publica sola. Sin nadie al teclado, solo publica si el brief que la lanzó lo cubre; si no, se detiene tras la captura y reporta la ruta del PNG, sin tocar Azure DevOps. Y nunca dice que adjuntó algo si el helper no terminó bien de forma verificable.</p></div>
+        <div class="card" style="border-color:var(--warn)"><p class="lbl" style="color:var(--warn)">Vos confirmás primero</p><p class="small mt-s">La skill ofrece publicar; no publica sola. Sin nadie al teclado, solo publica si el brief que la lanzó lo cubre; si no, se detiene tras la captura y reporta la ruta del PNG, sin tocar el tracker. Y nunca dice que adjuntó algo si el helper no terminó bien de forma verificable.</p></div>
         <div class="card card-accent"><p class="lbl">La foto principal</p><p class="small mt-s">Publicada, encabeza la sección Evidence del bug, delante de la captura cruda. Si el bug tiene página de evidencia, va primera en su pack: encabeza la página y es la miniatura del bug en el tracker. El Evidence Handoff del Stage 3 enlaza esa página.</p></div>
         <div class="card card-soft"><p class="lbl">Si el helper no llega</p><p class="small mt-s">Queda el camino de siempre: la ruta está en el chat y la adjuntás vos.</p></div>
       </div>
@@ -708,7 +708,7 @@ wit_work_item_attachment_link    (workItemId, attachmentUrl, comment)</div>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
       <div class="card card-accent"><p class="lbl">Se carga adentro</p><p class="small mt-s">Corre dentro del subagente que ya está ejecutando el stage, como <span class="mono">/playwright-cli</span>. No lanza agentes propios ni tiene estrategia de despacho.</p></div>
       <div class="card"><p class="lbl">Sin cierre propio</p><p class="small mt-s">El footer de cierre lo imprime la skill dueña del stage. Esta solo garantiza que su ruta aparezca, y primera.</p></div>
-      <div class="card card-soft"><p class="lbl">Las herramientas que usa</p><p class="small mt-s"><span class="mono">/playwright-cli</span> para capturar, Python con PIL para recortar, <span class="mono">http.server</span> en loopback, y <span class="mono">azure-devops MCP</span> solo si publicás en Azure DevOps.</p></div>
+      <div class="card card-soft"><p class="lbl">Las herramientas que usa</p><p class="small mt-s"><span class="mono">/playwright-cli</span> para capturar, Python con PIL para recortar, <span class="mono">http.server</span> en loopback, y el MCP del tracker (<span class="mono">azure-devops</span> en Azure DevOps) solo si publicás en el bug.</p></div>
     </div>
     <div class="notes">Fuentes: introducción del SKILL.md (skill de referencia y utilidad cargada dentro del subagente, caller típico sprint-testing Stage 2); sprint-testing/references/exploration-patterns.md, "Visual and positional findings get annotated before filing"; session-footer-contract.md (las skills de referencia y utilidad están exentas porque corren dentro de una sesión que ya cumple el contrato). Deck hermano: ../sprint-testing/how-it-works.es.html, slide "Browser y evidencia".</div>
   </section>
@@ -726,7 +726,7 @@ wit_work_item_attachment_link    (workItemId, attachmentUrl, comment)</div>
       <tr><td style="padding:8px 16px" class="small">Capturar con un viewport más chico que el lienzo</td><td style="padding:8px 16px" class="small">corta los recuadros en el borde</td></tr>
       <tr><td style="padding:8px 16px" class="small">Dar por buena la primera captura</td><td style="padding:8px 16px" class="small">siempre hay algo que mover o reescribir</td></tr>
       <tr><td style="padding:8px 16px" class="small">Dejar el servidor corriendo después de la sesión</td><td style="padding:8px 16px" class="small">el paso 7 lo cierra siempre: no queda nada escuchando</td></tr>
-      <tr><td style="padding:8px 16px" class="small">Publicar en Azure DevOps sin tu confirmación</td><td style="padding:8px 16px" class="small">lo que se publica en el bug lo decidís vos</td></tr>
+      <tr><td style="padding:8px 16px" class="small">Publicar en el tracker sin tu confirmación</td><td style="padding:8px 16px" class="small">lo que se publica en el bug lo decidís vos</td></tr>
     </table>
     <div class="notes">Compact Rules y Known gotchas del SKILL.md; la sección de seguridad para la primera fila. El paso 7 del Process pide matar el servidor antes de que termine la sesión.</div>
   </section>

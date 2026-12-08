@@ -564,7 +564,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <h1 class="h1 anim-fade-up" data-anim="fade-up">The Art of <span class="grad">Shift-Left Testing</span></h1>
   <p class="lede mt-m">Prevent the defect in the requirements instead of detecting it after implementation. How QA refines the Acceptance Criteria <b>before</b> the sprint, and why every project needs it.</p>
   <div class="speaker"><div class="av"></div><div><b>Select → Refine → Hand off</b><span>Shift-Left · QA enters at the backlog, not at the end</span></div></div>
-  <div class="deck-footer"><span class="mono">Azure DevOps · UPEX standard · /shift-left-testing</span><span class="slide-number" data-current="1" data-total="37"></span></div>
+  <div class="deck-footer"><span class="mono">Azure DevOps · Jira · UPEX standard · /shift-left-testing</span><span class="slide-number" data-current="1" data-total="37"></span></div>
   <div class="notes">Framing: shift-left moves QA to the left of the cycle, into the requirements phase. It refines the ACs of backlog Stories, uncovers ambiguities and gaps, and hands them to PO/Dev BEFORE the sprint. Two pillars of the deck: HOW to do it well and WHY to do it in every project.</div>
 </section>
 
@@ -667,7 +667,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <div class="flow mt-m">
     <div class="stage"><div class="sx">1</div><div><h4>Selection</h4><p>Filters candidates from the backlog (Stories only), applies veto + risk score, presents a ranked table. WAIT for the user's OK.</p></div></div>
     <div class="stage"><div class="sx">2</div><div><h4>Refinement <span class="dim2">(the core)</span></h4><p>Per Story: ambiguities + gaps + unwritten edge cases + testability. Refines ACs (Given/When/Then) and sketches outlines. No execution.</p></div></div>
-    <div class="stage"><div class="sx">3</div><div><h4>Handoff</h4><p>Writes to Azure DevOps: refined ACs, pre-sprint ATP (outline scope), questions for PO/Dev, labels, AI Effort, transition backlog → ready_for_dev. Batch report.</p></div></div>
+    <div class="stage"><div class="sx">3</div><div><h4>Handoff</h4><p>Writes to the tracker: refined ACs, pre-sprint ATP (outline scope), questions for PO/Dev, labels, AI Effort, transition backlog → ready_for_dev. Batch report.</p></div></div>
   </div>
   <div class="callout mt-m"><h4>Batch by design</h4><p>There is no single-issue mode: one session refines N Stories (sweet spot <b>1-12</b>) so the PO + Dev lead can run a single grooming pass with the team. >12: split into sessions.</p></div>
   <div class="notes">Selection → Refinement → Handoff, always in that order. Every phase has a user gate. Batch because shift-left happens in team grooming.</div>
@@ -703,9 +703,9 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <li><b>Stops at Ready For Dev</b>: it never goes further. The Story leaves with its AI Effort assigned and the PO decides whether to split it.</li>
     </ul>
     <ul class="blist">
-      <li><b>No code, no commit</b>: Azure DevOps is canonical. <span class="mono">shift-left-refinement.md</span> is a gitignored working artifact.</li>
+      <li><b>No code, no commit</b>: the tracker is canonical. <span class="mono">shift-left-refinement.md</span> is a gitignored working artifact.</li>
       <li><b>No test data, no parameterization</b>: outline names only. That is deferred to in-sprint.</li>
-      <li><b>No TCs pre-sprint</b>: outline names only. The <span class="mono">Test</span> item is created by <span class="mono">/sprint-testing</span> Planning (Azure DevOps) or <span class="mono">/test-documentation</span>, depending on <span class="mono">testing.tc_creation_stage</span>.</li>
+      <li><b>No TCs pre-sprint</b>: outline names only. The <span class="mono">Test</span> item is created by <span class="mono">/sprint-testing</span> Planning or <span class="mono">/test-documentation</span>, depending on <span class="mono">testing.tc_creation_stage</span>.</li>
     </ul>
   </div>
   <div class="callout warn mt-m"><h4>The line with sprint-testing</h4><p>Everything that requires running the system (data generation, parameterization, fixtures) belongs to <span class="mono">/sprint-testing</span> Planning. Shift-left is <b>doc-only</b>.</p></div>
@@ -978,7 +978,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 <span class="cmt"># inferred, not literal in the Story:</span>
 <span class="gk">Should</span> show <span class="str">"Session expired"</span> when OTP submitted after session expiry   <span class="tag warn">NEEDS PO/DEV CONFIRMATION</span></pre>
   </div>
-  <div class="callout warn mt-m"><h4>The marker that survives Azure DevOps</h4><p>Every scenario that refinement <b>inferred</b> (it wasn't literal in the Story) carries <span class="mono">NEEDS PO/DEV CONFIRMATION</span>, verbatim, in English. The marker travels to the Azure DevOps comment so the PO sees it in sprint planning.</p></div>
+  <div class="callout warn mt-m"><h4>The marker that survives the tracker</h4><p>Every scenario that refinement <b>inferred</b> (it wasn't literal in the Story) carries <span class="mono">NEEDS PO/DEV CONFIRMATION</span>, verbatim, in English. The marker travels to the tracker comment so the PO sees it in sprint planning.</p></div>
   <div class="notes">The refined AC (Given/When/Then) is the business assertion; the outline (Should…) is its exploration. What is inferred ALWAYS carries the literal marker NEEDS PO/DEV CONFIRMATION (tooling greps for it).</div>
 </section>
 
@@ -1007,10 +1007,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="qq"><span class="qn">Q1</span><span>Refinement infers an edge case that isn't in the original Story. How is it marked?</span></div>
       <div class="opts">
         <div class="opt"><span class="mk">A</span><span>It is added to the AC directly as a fact</span></div>
-        <div class="opt" data-correct="1"><span class="mk">B</span><span>It is marked <span class="mono">NEEDS PO/DEV CONFIRMATION</span>, verbatim, and travels to Azure DevOps</span></div>
+        <div class="opt" data-correct="1"><span class="mk">B</span><span>It is marked <span class="mono">NEEDS PO/DEV CONFIRMATION</span>, verbatim, and travels to the tracker</span></div>
         <div class="opt"><span class="mk">C</span><span>It is discarded if it isn't in the Story</span></div>
       </div>
-      <div class="qexp"><b>NEEDS PO/DEV CONFIRMATION.</b> Everything inferred (not literal in the Story) carries that exact marker. It travels to the Azure DevOps comment so the PO can confirm it in sprint planning. The tooling greps for it later, which is why it is verbatim.</div>
+      <div class="qexp"><b>NEEDS PO/DEV CONFIRMATION.</b> Everything inferred (not literal in the Story) carries that exact marker. It travels to the tracker comment so the PO can confirm it in sprint planning. The tooling greps for it later, which is why it is verbatim.</div>
     </div>
     <div class="qitem">
       <div class="qq"><span class="qn">Q2</span><span>After analyzing it, the Story is genuinely clear and complete. What do you deliver?</span></div>
@@ -1032,7 +1032,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h1 class="h1">Artifacts + Handoff<br><span class="grad">Delivering to PO and Dev</span></h1>
     <p class="lede">The pre-sprint ATP makes the effort of verifying the Story visible. The handoff moves it to Ready For Dev with labels that let the sprint reuse the work instead of repeating it.</p>
   </div>
-  <div class="notes">Phase 3. The output lands in Azure DevOps: refined ACs, pre-sprint ATP, questions, labels, transition. And the batch report.</div>
+  <div class="notes">Phase 3. The output lands in the tracker: refined ACs, pre-sprint ATP, questions, labels, transition. And the batch report.</div>
 </section>
 
 <!-- 27. THE PRE-SPRINT ATP -->
@@ -1064,7 +1064,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
   </div>
   <div class="callout mt-m"><h4>Status: "Refined — Ready For Dev"</h4><p>The ATP is <b>one and real from day zero</b>: pre-sprint it lives ONLY in the <span class="mono">acceptance_test_plan</span> field (<b>field-first</b>), and <span class="mono">shift-left-refinement.md</span> is just the <b>local staging buffer</b>. What changes later is not the identity but the <b>maturity</b>: pre-sprint, an outline (and that is already enough to judge the AI Effort); in sprint, <span class="mono">/sprint-testing</span> Planning creates the Test Plan item <span class="mono">"ATP: {STORY-KEY}: {title}"</span> FROM that field and adds what was deferred (data, parameterization, steps) in the <b>executable superset</b>.</p></div>
-  <div class="callout mt-m"><h4>The TMS</h4><p>This applies to <span class="mono">Azure DevOps</span>: it does not create the Test Plan item at this stage. Pre-sprint only the <span class="mono">acceptance_test_plan</span> field exists.</p></div>
+  <div class="callout mt-m"><h4>The TMS</h4><p>This applies to the tracker: it does not create the Test Plan item at this stage. Pre-sprint only the <span class="mono">acceptance_test_plan</span> field exists.</p></div>
   <div class="notes">One ATP per Story, field-first: shift-left authors it early at outline maturity inside the acceptance_test_plan field (names + coverage, no test data/parameterization/TCs); the Test Plan item is born in Planning from that field, refined into the executable superset. shift-left-refinement.md is only the local buffer; the shift-left-reviewed + date labels mark the pre-sprint pass. The coverage count DOES go in (it feeds the AI Effort).</div>
 </section>
 
@@ -1100,7 +1100,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <span class="lstate bad">In Progress</span>
   </div>
   <div class="grid g3 mt-l">
-    <div class="card card-soft"><h4 class="mono" style="font-size:14px">Writes to Azure DevOps</h4><p class="dim">Refined ACs to the field · pre-sprint ATP to the <span class="mono">acceptance_test_plan</span> field (the Test Plan item is born in Planning) · "QA Refinements" section in the description (append, never overwrite).</p></div>
+    <div class="card card-soft"><h4 class="mono" style="font-size:14px">Writes to the tracker</h4><p class="dim">Refined ACs to the field · pre-sprint ATP to the <span class="mono">acceptance_test_plan</span> field (the Test Plan item is born in Planning) · "QA Refinements" section in the description (append, never overwrite).</p></div>
     <div class="card card-soft"><h4 class="mono" style="font-size:14px">Notifies</h4><p class="dim">1 handoff comment with @PO / @Dev (only if the handle is in project.yaml).</p></div>
     <div class="card card-soft"><h4 class="mono" style="font-size:14px">Transitions</h4><p class="dim">analyze → refined. If it already went past ready_for_dev: log a warning + SKIP (the refinement still lands). The <span class="mono">[QA] Shift-Left Review</span> subtask (in <span class="mono">ACTIVE</span> since acceptance in Phase 1) goes to <b>Close</b> with the <span class="mono">complete</span> transition.</p></div>
   </div>
@@ -1117,10 +1117,10 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="card card-accent"><h4><span class="mono">shift-left-{YYYY-MM-DD}</span></h4><p class="dim">The <b>freshness marker</b>. After more than 30 days the refinement counts as stale and the full flow runs.</p></div>
   </div>
   <div class="flow mt-m">
-    <div class="stage"><div class="sx">→</div><div><h4>When the Story reaches Ready For QA…</h4><p><span class="mono">/sprint-testing</span> starts from the full flow. It <b>skips Phases 1-3</b> only if it cites the evidence: both labels under 30 days old, the ATP body published in Azure DevOps (the synced <span class="mono">acceptance-test-plan.md</span>) and the refined ACs still identical to the description. Then it adds what was deferred (data, parameterization, steps) as a superset. A label without an ATP opens nothing.</p></div></div>
+    <div class="stage"><div class="sx">→</div><div><h4>When the Story reaches Ready For QA…</h4><p><span class="mono">/sprint-testing</span> starts from the full flow. It <b>skips Phases 1-3</b> only if it cites the evidence: both labels under 30 days old, the ATP body published in the tracker (the synced <span class="mono">acceptance-test-plan.md</span>) and the refined ACs still identical to the description. Then it adds what was deferred (data, parameterization, steps) as a superset. A label without an ATP opens nothing.</p></div></div>
   </div>
   <div class="callout mt-m"><h4>This is the economics of shift-left</h4><p>Refinement is done <b>once</b>, pre-sprint, and <b>reused</b> in-sprint, not repeated. The quality cost is paid in the 1× phase, not the 10× one.</p></div>
-  <div class="notes">Two labels: reviewed (soft marker) + dated (freshness). Alone they are not enough: the gate is fail-closed and opens with the ATP published in Azure DevOps as evidence (sprint-testing/references/acceptance-test-planning.md). That reuse IS the economic payoff of shift-left.</div>
+  <div class="notes">Two labels: reviewed (soft marker) + dated (freshness). Alone they are not enough: the gate is fail-closed and opens with the ATP published in the tracker as evidence (sprint-testing/references/acceptance-test-planning.md). That reuse IS the economic payoff of shift-left.</div>
 </section>
 
 <!-- 31. DELIVERABLES + BATCH REPORT -->
@@ -1132,7 +1132,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <h4>Per Story</h4>
       <ul class="blist" style="margin-top:4px;font-size:14px">
         <li><span class="mono">shift-left-refinement.md</span> (working file)</li>
-        <li>Refined ACs in the Azure DevOps field</li>
+        <li>Refined ACs in the tracker's field</li>
         <li>Pre-sprint ATP in the <span class="mono">acceptance_test_plan</span> field</li>
         <li>Questions for the PO (blocking) + for Dev</li>
         <li>2 labels + AI Effort + transition to ready_for_dev</li>
@@ -1150,7 +1150,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
   </div>
   <div class="callout mt-m"><h4>The batch report goes to the parent epic</h4><p>If all the Stories share an epic, the report is posted as a comment there. Never on every Story, that is noise.</p></div>
-  <div class="notes">Per Story: refinement.md + Azure DevOps updates + labels + transition. Per session: batch report with deduplicated questions, risk distribution and planning order. To the epic, not to every Story.</div>
+  <div class="notes">Per Story: refinement.md + tracker updates + labels + transition. Per session: batch report with deduplicated questions, risk distribution and planning order. To the epic, not to every Story.</div>
 </section>
 
 <!-- 32. QUIZ 3 -->
@@ -1171,7 +1171,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="qq"><span class="qn">Q2</span><span>What is the <span class="mono">shift-left-reviewed</span> label for when the Story later reaches Ready For QA?</span></div>
       <div class="opts">
         <div class="opt"><span class="mk">A</span><span>It's decorative: it only marks that QA saw it</span></div>
-        <div class="opt" data-correct="1"><span class="mk">B</span><span>Together with the ATP published in Azure DevOps, it lets /sprint-testing skip Phases 1-3: the work is reused</span></div>
+        <div class="opt" data-correct="1"><span class="mk">B</span><span>Together with the ATP published in the tracker, it lets /sprint-testing skip Phases 1-3: the work is reused</span></div>
         <div class="opt"><span class="mk">C</span><span>It blocks the Story from entering the sprint</span></div>
       </div>
       <div class="qexp"><b>Short-circuit.</b> /sprint-testing Planning reads it, but the label is only a claim: it skips Phases 1-3 when it also finds the ATP body published pre-sprint and the ACs are still the same. That reuse is the economics of shift-left: you refine once in the 1× phase and don't repeat it in the 10× one.</div>

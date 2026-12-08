@@ -669,15 +669,15 @@ Purchase      | order           | Compra   | orders | prisma/schema.prisma</div>
       <span class="wf-arr">→</span>
       <div class="wf-node gate"><p class="n">4</p><p class="t">Catálogo de campos</p><p class="c">core_list_projects<br>(antes wit_work_item get_type si falta)</p></div>
       <span class="wf-arr">→</span>
-      <div class="wf-node"><p class="n">5</p><p class="t">Jerarquía declarada</p><p class="c">la definición del proceso de Azure DevOps<br>work_types · sync:</p></div>
+      <div class="wf-node"><p class="n">5</p><p class="t">Jerarquía declarada</p><p class="c">la definición viva del tracker<br>work_types · sync:</p></div>
     </div>
     <div class="grid g3 mt-m" style="gap:20px">
       <div class="card card-accent"><p class="lbl">No escribe ningún archivo</p><p class="small mt-s">Ni <span class="mono">.context/PBI/README.md</span> ni los <span class="mono">templates/</span>. La receta de acceso ya existe; la fase verifica que funcione para este proyecto.</p></div>
-      <div class="card"><p class="lbl">No copia el backlog</p><p class="small mt-s">Azure DevOps es la fuente de verdad. El PBI de cada ticket lo sincroniza después <span class="mono">/sprint-testing</span> con <span class="mono">wit_work_item</span>, como caché de solo lectura.</p></div>
+      <div class="card"><p class="lbl">No copia el backlog</p><p class="small mt-s">El tracker es la fuente de verdad. El PBI de cada ticket lo sincroniza después <span class="mono">/sprint-testing</span> con <span class="mono">wit_work_item</span>, como caché de solo lectura.</p></div>
       <div class="card"><p class="lbl">Credenciales</p><p class="small mt-s"><span class="mono">AZURE_DEVOPS_ORG</span> y <span class="mono">AZURE_DEVOPS_PROJECT</span> en <span class="mono">.env</span>. El host vive en <span class="mono">issue_tracker</span> de <span class="mono">.agents/project.yaml</span>.</p></div>
     </div>
     <p class="small dim mt-s"><b>Gate:</b> <span class="mono">core_list_projects</span> en verde, o el motivo (sin acceso, sin token, otro tracker) anotado en <span class="mono">## Discovery Gaps</span> de <span class="mono">project-config.md</span>. Vos decís "Phase 4 complete".</p>
-    <div class="notes">Azure DevOps se opera con azure-devops MCP y GitHub Issues con gh issue; otro tracker no tiene skill dedicada y queda como gap. Si una muestra de stories recientes viene con ACs vacíos, eso también es un gap: es la oportunidad de shift-left para QA. Nunca se inventan ACs, IDs de campos ni nombres de estados.</div>
+    <div class="notes">Cada tracker se opera con su conector: Azure DevOps con azure-devops MCP, Jira con acli, GitHub Issues con gh issue. Si una muestra de stories recientes viene con ACs vacíos, eso también es un gap: es la oportunidad de shift-left para QA. Nunca se inventan ACs, IDs de campos ni nombres de estados.</div>
   </section>
 
   <!-- 11. CÓMO VIVE UN MAPA -->
@@ -740,7 +740,7 @@ Purchase      | order           | Compra   | orders | prisma/schema.prisma</div>
       <tr><td style="padding:8px 16px"><b class="mono">4</b></td><td style="padding:8px 16px" class="small">Mezclarse con <span class="mono">test-framework-adaptation</span> en la misma sesión: sus límites de escritura son distintos.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">5</b></td><td style="padding:8px 16px" class="small">Refrescar los mapas de otra skill. Los suyos, sección por sección, nunca enteros.</td></tr>
       <tr><td style="padding:8px 16px"><b class="mono">6</b></td><td style="padding:8px 16px" class="small">Saltear el glosario: <span class="mono">/sprint-testing</span> y <span class="mono">/test-documentation</span> lo cargan como precondición.</td></tr>
-      <tr><td style="padding:8px 16px"><b class="mono">7</b></td><td style="padding:8px 16px" class="small">Inventar IDs de campos o estados de Azure DevOps: se sincronizan con <span class="mono">wit_work_item get_type</span> y se citan como <span class="mono">{{azure-devops.&lt;slug&gt;}}</span>.</td></tr>
+      <tr><td style="padding:8px 16px"><b class="mono">7</b></td><td style="padding:8px 16px" class="small">Inventar IDs de campos o estados del tracker: se sincronizan con su conector (en Azure DevOps, <span class="mono">wit_work_item get_type</span>) y se citan como <span class="mono">{{azure-devops.&lt;slug&gt;}}</span>.</td></tr>
     </table>
     <div class="grid g3 mt-s" style="gap:16px">
       <p class="small dim"><b>Repo objetivo intacto:</b> no escribe ni instala nada ahí.</p>

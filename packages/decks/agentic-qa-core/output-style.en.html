@@ -337,7 +337,7 @@ const SESSION = {
       html: `
 <p class="head"><span class="punch">Summary</span>: the manual suite execution on story 12482 <span class="dash">—</span> two-factor login <span class="dash">—</span> has been completed and the results are detailed below.</p>
 <p class="wall">Eleven test cases were executed in total on the staging environment, covering both the SMS flow and the authenticator app flow, and of those eleven cases nine resulted in a passed status while two presented deviations from the expected behavior described in the story's acceptance criteria. The first deviation corresponds to the validity window of the TOTP code, which according to acceptance criterion number three should be thirty seconds but in practice accepts codes generated up to ninety seconds earlier, which represents a security risk by tripling the exposure window of an intercepted code. The second deviation corresponds to the absence of a code resend button, a situation that forces the user to reload the entire page to request a new code, degrading the experience without breaking any explicit acceptance criterion.</p>
-<p class="wall">Both findings were reported in Azure DevOps following the defect management doctrine in force in the repository, the first being classified as a defect because it concerns functionality not yet released to production and the second as an improvement because it does not correspond to an unmet acceptance criterion but to a specification gap detected during exploration beyond the criteria.</p>
+<p class="wall">Both findings were reported in the tracker following the defect management doctrine in force in the repository, the first being classified as a defect because it concerns functionality not yet released to production and the second as an improvement because it does not correspond to an unmet acceptance criterion but to a specification gap detected during exploration beyond the criteria.</p>
 <p class="wall">In conclusion, the story is not in a condition to be closed until the TOTP window defect is fixed and verified again, while the improvement can be prioritized independently by the product team.</p>`
     },
     {
@@ -373,7 +373,7 @@ const SESSION = {
   <li>Business risk: a code glimpsed on the screen, or forwarded over WhatsApp, works a minute and a half longer. It is not theoretical: the 6 digits stay on the phone screen.</li>
   <li><code>12518</code> (Improvement, no AC broken): there is no resend button. The user reloads the whole page to ask for another SMS.</li>
   <li>Coverage beyond the ACs: 4 cases added for risk (reuse of the same code, 2FA with a previous session open, device change mid-flow, lockout after 5 failed attempts).</li>
-  <li>Artifacts in Azure DevOps: ATP <code>12505</code> and ATR <code>12516</code> published; the story stays In Test until the retest.</li>
+  <li>Artifacts in the tracker: ATP <code>12505</code> and ATR <code>12516</code> published; the story stays In Test until the retest.</li>
   <li>Evidence: 6 screenshots and 1 annotated in <code>.context/PBI/epics/EPIC-12470-auth/stories/STORY-12482-login-2fa/evidence/</code></li>
 </ul>`
     },

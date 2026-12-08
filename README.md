@@ -86,13 +86,13 @@ The evidence page (`evidence-artifact` skill, `bun run evidence`) is built by a 
 
 Each harness has its own MCP config — `.mcp.json` (Claude Code), `opencode.jsonc` (OpenCode), `.codex/config.toml` (Codex), `.pi/mcp.json` (Pi) — and every harness starts every server that needs `.env` values through the same `.env` loader, which reads the file itself. Every variable the repo knows carries a scope in `cli/lib/variables-manifest.ts` (the source of truth; human guide: `docs/core/variables-de-entorno.html`):
 
-- **framework** (`core`): what the boilerplate reads. `TEST_ENV` has a default; the `AZURE_DEVOPS_*` variables (organization, project, sign-in method) are non-secret and are needed once `TMS_PROVIDER=azure-devops`.
+- **framework** (`core`): what the boilerplate reads. `TEST_ENV` has a default; the tracker's own set exists only for the provider you select (the two keys are `issue_tracker` in `.agents/project.yaml` and `TMS_PROVIDER` in `.env`): Azure DevOps asks for `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT` and `AZURE_DEVOPS_AUTH` (all non-secret), Jira asks for `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN` plus the Xray pair when `TMS_PROVIDER=xray`.
 - **tooling**: CI-only secrets (Slack, the private report portal). MCP servers that can run at harness level (web search, Postman) and CLI logins (`resend`) and the Azure DevOps sign-in (done by the MCP server itself, in the browser, or by `az login` in CI) are NOT `.env` keys at all: connect them once per machine and the skills resolve them by capability.
 - **project-under-test**: your app's login, database and API (`<ENV>_USER_*`, `DBHUB_*`, `API_BASE_URL`, `OPENAPI_SPEC_PATH`). Typed examples; rename or delete them when you adapt the framework.
 
 Nothing blocks install, update or `setup:doctor`: a value is validated by the code that reads it, with a named error (ADR-0005).
 
-**There is no Azure DevOps token in `.env`, or anywhere.** The official MCP server (`@azure-devops/mcp@2.11.1`, registered as `azure-devops` and started through `scripts/ado-mcp.ts`) owns authentication: an interactive browser sign-in by default, or `az login` with `AZURE_DEVOPS_AUTH=azcli` in CI. The only values the repo keeps are non-secret: `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` and the optional `AZURE_DEVOPS_TEST_PLAN_ID`. No PAT is ever stored.
+**Which tracker secrets exist depends on the selection, and none of them is ever read by the AI.** On Azure DevOps there is no token in `.env`, or anywhere: the official MCP server (`@azure-devops/mcp@2.11.1`, registered as `azure-devops` and started through `scripts/ado-mcp.ts`) owns authentication, an interactive browser sign-in by default or `az login` with `AZURE_DEVOPS_AUTH=azcli` in CI, and the only values the repo keeps are non-secret (`AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` and the optional `AZURE_DEVOPS_TEST_PLAN_ID`). On Jira the Atlassian API token and, with Xray, its client id and secret are secrets you type yourself, and `acli` keeps its own session. The selection and what each provider needs: `docs/core/setup/tracker.html`.
 
 `.env.example` has the full template with per-var comments. Run `bun run setup:doctor` at any time to see which are still missing — it prints `pending_actions[].where` URLs for every credential.
 
@@ -129,7 +129,7 @@ Nothing blocks install, update or `setup:doctor`: a value is validated by the co
 
 ## What this is
 
-A starter for QA teams that want AI agents driving the testing workflow — not isolated test snippets, but the whole loop. Plan a sprint, document test cases in Azure DevOps, write KATA-compliant Playwright tests, run regression, sign off the release. One workflow skill per stage covers the phases; the catalogue is `.agents/skills/REGISTRY.md`. Support skills handle the chores around them, each one selected by name plus mode. The development half (project foundation, sprint dev, deploys) lives in [agentic-dev-boilerplate](https://github.com/upex-galaxy/agentic-dev-boilerplate) — pair them or use one.
+A starter for QA teams that want AI agents driving the testing workflow — not isolated test snippets, but the whole loop. Plan a sprint, document test cases in the tracker you select (Jira/Xray or Azure DevOps), write KATA-compliant Playwright tests, run regression, sign off the release. One workflow skill per stage covers the phases; the catalogue is `.agents/skills/REGISTRY.md`. Support skills handle the chores around them, each one selected by name plus mode. The development half (project foundation, sprint dev, deploys) lives in [agentic-dev-boilerplate](https://github.com/upex-galaxy/agentic-dev-boilerplate) — pair them or use one.
 
 <br />
 
@@ -277,7 +277,7 @@ bun run setup:doctor
 
 Skills auto-trigger when your prompt matches their `description` frontmatter — or you force-load with a slash command (`/sprint-testing`). Each skill is a `SKILL.md` plus a `references/` folder. The agent only reads what the current step needs, so context stays lean.
 
-Project values (URLs, project key, Azure DevOps organization and project) live in `.agents/project.yaml` and get injected into prompts through the variable syntaxes `.agents/README.md` defines. Skills are grouped by phase: onboarding (one-time discovery), in-sprint QA (continuous), automation (per story), regression (per release). The dev companion repo follows the same pattern.
+Project values (URLs, project key, the tracker's own identity: the Atlassian site, or the Azure DevOps organization and project) live in `.agents/project.yaml` and get injected into prompts through the variable syntaxes `.agents/README.md` defines. Skills are grouped by phase: onboarding (one-time discovery), in-sprint QA (continuous), automation (per story), regression (per release). The dev companion repo follows the same pattern.
 
 <br />
 
@@ -288,8 +288,8 @@ Project values (URLs, project key, Azure DevOps organization and project) live i
 | **KATA Architecture**      | Komponent Action Test Architecture for clean test organization                     |
 | **Playwright**             | Modern browser automation with auto-waiting and tracing                            |
 | **Allure Reports**         | Rich test reports with history and trends                                          |
-| **TMS Sync**               | Test results registered on their Azure DevOps Test Case by `bun run test:sync` after the run, through the MCP (off by default: `AUTO_SYNC`) |
-| **Context Engineering**    | Context skills hold the AI's map of your app (`bun run context:map`); `.context/` is a regenerable cache of Azure DevOps work items and the API spec |
+| **TMS Sync**               | Test results registered on their test case in the selected TMS (Jira/Xray or Azure DevOps) by `bun run test:sync` after the run (off by default: `AUTO_SYNC`) |
+| **Context Engineering**    | Context skills hold the AI's map of your app (`bun run context:map`); `.context/` is a regenerable cache of the tracker's work items and the API spec |
 | **Skills-based Workflows** | Agent skills under `.agents/skills/` drive the AI-assisted QA and automation flows |
 | **Multi-harness**          | One instruction body and one skill store, consumed by Claude Code, OpenCode, Codex and Pi; a project keeps only the harnesses it declares in `harnesses:` (`.agents/project.yaml`) |
 | **Secrets by name**        | `.env` (or a secret manager, ADR-0010) is read per process; MCP servers read it through a filtered `.env` loader (ADR-0011); the AI never sees a value (Critical Rule #1) |
@@ -357,7 +357,7 @@ Every supported harness (Claude Code, OpenCode, Codex, Pi) resolves `{{VAR}}` re
 bun run agents:setup
 ```
 
-This populates project identity (`project.project_name`, `project.project_key`), `issue_tracker` (`azure-devops`) and the per-environment leaves under `environments.<env>`; the full key set, each key documented, is `.agents/project.schema.yaml` (your `.agents/project.yaml` holds values only, because the agent loads it into every session). `bun setup` also writes `harnesses:` (the harnesses the gates check) and `secrets:` (where secret values live). See `.agents/README.md` for the convention.
+This populates project identity (`project.project_name`, `project.project_key`), the tracker selection (`issue_tracker.issue_tracker`: `jira`, `azure-devops`, `github` or `none`, written with `issue_tracker.atlassian_url` when Jira is picked) and the per-environment leaves under `environments.<env>`; the full key set, each key documented, is `.agents/project.schema.yaml` (your `.agents/project.yaml` holds values only, because the agent loads it into every session). `bun setup` also writes `harnesses:` (the harnesses the gates check) and `secrets:` (where secret values live). See `.agents/README.md` for the convention.
 
 <br />
 
@@ -417,7 +417,7 @@ bun run test:smoke         # smoke / @critical tests
 │   ├── ADR/                      # Test-architecture decision records (committed, append-only)
 │   ├── project-config.md         # Project config written by /project-discovery (committed)
 │   ├── reports/                  # Generated output (GITIGNORED except its README): test map, regression reports
-│   └── PBI/                      # Per-ticket backlog items + the MTP cache (GITIGNORED work-item cache; `wit_work_item` through the `azure-devops` MCP)
+│   └── PBI/                      # Per-ticket backlog items + the MTP cache (GITIGNORED work-item cache; read through the selected tracker: `wit_work_item` on Azure DevOps, the Jira REST API on Jira)
 │
 ├── .agents/                      # Agentskills.io spec layout — the shared, harness-agnostic substrate
 │   ├── project.yaml              # AI context vars (resolved as {{VAR}} by skills)
@@ -482,7 +482,7 @@ Test Files ← Orchestrate ATCs
 
 ### Example Test
 
-The ATC lives in a component and carries the Azure DevOps Test Case id; the spec only orchestrates it through a fixture (`{ ui }`, `{ api }` or `{ test }`):
+The ATC lives in a component and carries the test case id of the selected TMS: the Azure DevOps Test Case work item id (a plain integer) or the Jira issue key (`PROJ-123`). The spec only orchestrates it through a fixture (`{ ui }`, `{ api }` or `{ test }`):
 
 ```typescript
 // tests/components/ui/LoginPage.ts (the ATC: one complete mini-flow)
@@ -533,7 +533,7 @@ Browser install, test-environment validation and artifact cleanup: the small scr
 
 ### CLI Tools
 
-The updater, OpenAPI sync, KATA manifest, `.agents/` setup and linting, the instruction gates (`instructions:*`), the `.env` writer for non-sensitive values (`env:set`), the retirement of old plaintext MCP credential copies (`harness:env`), worktree provisioning and audit (`worktree:*`), git-policy parity, the Azure DevOps result sync and the PBI cache: one script per tool in `package.json` (the full list), each with its own usage text.
+The updater, OpenAPI sync, KATA manifest, `.agents/` setup and linting, the instruction gates (`instructions:*`), the `.env` writer for non-sensitive values (`env:set`), the retirement of old plaintext MCP credential copies (`harness:env`), worktree provisioning and audit (`worktree:*`), git-policy parity, the result sync to the selected tracker and the PBI cache: one script per tool in `package.json` (the full list), each with its own usage text.
 
 <br />
 
@@ -605,11 +605,11 @@ The workflows are the files in `.github/workflows/`; each one's `on:` block is i
 
 The framework requires nothing but `TEST_ENV` (it has a default). The test-user pair is a project-under-test example: the suite workflows inject it as secrets, and `config.testUser` fails with a named error the first time a test reads an empty pair. Nothing validates it up front, so a fork PR with no secrets still builds.
 
-Every other variable is optional and switched on by a feature (browser tuning, the TMS sync, Azure DevOps, reporting). `.env.example` is the annotated list, with the default of each optional one as a commented line; `cli/lib/variables-manifest.ts` declares the scope and feature switch of every variable the installer, `setup:doctor` and the updater know; each suite workflow's `env:` block shows which ones CI passes. No Azure DevOps token is one of them: the MCP server signs in by itself (browser, or `az login` in CI).
+Every other variable is optional and switched on by a feature (browser tuning, the TMS sync, each tracker's own set, reporting). `.env.example` is the annotated list, with the default of each optional one as a commented line; `cli/lib/variables-manifest.ts` declares the scope and feature switch of every variable the installer, `setup:doctor` and the updater know; each suite workflow's `env:` block shows which ones CI passes. No Azure DevOps token is one of them: the MCP server signs in by itself (browser, or `az login` in CI). Jira's `ATLASSIAN_API_TOKEN` and Xray's client secret are, and they are typed by you, never by the AI (Critical Rule #1).
 
 A project on the secret manager (ADR-0010) adds one more secret, `OP_SERVICE_ACCOUNT_TOKEN`, which the suite workflows already pass. It sits beside the per-variable secrets, never instead: a per-variable secret with a value still wins, and an unset one no longer blanks the vault value (the test launcher, `scripts/launch.ts`, drops the empty copy). Steps that call a tool directly (the portal publisher) read only the per-variable secrets.
 
-`TMS_PROVIDER` is the one of them that is **not** a secret. `.github/workflows/regression.yml` reads it as `${{ vars.TMS_PROVIDER || 'azure-devops' }}`, so set it as a repository **Variable** (Settings → Secrets and variables → Actions → Variables), not as a secret. A job-level `if:` can read `vars` but never `secrets`, and the result-sync step gates on exactly that expression — stored as a secret it is invisible to the gate and the step stays on the default forever.
+`TMS_PROVIDER` (`xray`, `jira`, `azure-devops` or `none`) selects the TMS and is the one of them that is **not** a secret. `.github/workflows/regression.yml` reads it as `${{ vars.TMS_PROVIDER || 'azure-devops' }}`, so set it as a repository **Variable** (Settings → Secrets and variables → Actions → Variables), not as a secret. A job-level `if:` can read `vars` but never `secrets`, and the result-sync step gates on exactly that expression — stored as a secret it is invisible to the gate and the step stays on the default forever.
 
 <br />
 
@@ -679,29 +679,33 @@ bun run vars:check         # Every {{VAR}} reference resolves
 
 <br />
 
-## TMS Integration (Azure DevOps)
+## Tracker and TMS integration
 
-Azure DevOps is the issue tracker (`issue_tracker: azure-devops` in `.agents/project.yaml`) and the TMS (`TMS_PROVIDER=azure-devops`; `none` turns the TMS off). The agent reaches it through the official MCP server `@azure-devops/mcp@2.11.1`, registered as `azure-devops` in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.codex/config.toml` and started through `scripts/ado-mcp.ts`. The server owns authentication (interactive browser sign-in, or `az login` with `AZURE_DEVOPS_AUTH=azcli` in CI): no PAT or token is stored anywhere. Setup guide: `docs/core/setup/azure-devops.html`.
+The tracker is a selection, not an assumption. The repo ships an adapter for Jira (with Xray, or Jira's own issues, as the TMS) and one for Azure DevOps, plus `github` and `none`, and every consumer — the skills, the sprint board, the coverage inventory, the result write-back, the doctor and the gates — reads the selection instead of naming a brand. Which provider to pick, what each one needs and how to switch: `docs/core/setup/tracker.html`. The step-by-step of each provider is `docs/core/setup/jira-xray.html` and `docs/core/setup/azure-devops.html`.
 
-The tools the skills use: `wit_work_item` and `wit_query` (read stories, bugs, Test Cases), `wit_work_item_write`, `wit_work_item_link_write` and `wit_work_item_comment_write` (write them), `wit_work_item_attachment_upload` + `wit_work_item_attachment_link` (evidence), `testplan` and the `testplan_*_write` tools (Test Plans, Suites, Test Cases), and `core_list_projects` to verify the connection.
+| Key | Where | Values | What it decides |
+| --- | ----- | ------ | --------------- |
+| `issue_tracker.issue_tracker` | `.agents/project.yaml` | `jira` · `azure-devops` · `github` · `none` | Which adapter the skills and the sprint board read: stories, bugs and their states |
+| `TMS_PROVIDER` | `.env` | `xray` · `jira` · `azure-devops` · `none` | Where test cases are documented and where `bun run test:sync` writes each `@atc` result |
 
-For how skills resolve `[ISSUE_TRACKER_TOOL]` and `[TMS_TOOL]` tags to concrete CLIs or MCPs, see `.agents/instructions/agent-tool-resolution.md` Tool Resolution.
+An `issue_tracker` left empty reads as `azure-devops`, the default; a value outside the list is named in the error and never guessed into a provider. Only the selected provider's variables are validated, so a Jira project is never asked for an Azure DevOps organization.
+
+| Selection | What it needs | CLI |
+| --- | --- | --- |
+| `jira` + `xray` | `issue_tracker.atlassian_url` in `.agents/project.yaml`; `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN` (a secret); `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` (secrets), plus `XRAY_PROJECT_KEY` or `STP_EXECUTION_KEY` for the import | `acli` for the tracker, `bun xray` for the TMS |
+| `jira` + `jira` | `issue_tracker.atlassian_url`; `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN` (a secret) | `acli` |
+| `azure-devops` + `azure-devops` | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_AUTH` and the optional `AZURE_DEVOPS_TEST_PLAN_ID` (none of them a secret) | none locally; `az login` in CI when `AZURE_DEVOPS_AUTH=azcli` |
+| `github` + `none` | nothing of its own: the board is read with the `gh` session | `gh` |
+| `none` + `none` | `board.tickets_file` | none |
 
 ### Configuration
 
-1. Pick the organization and project (`https://dev.azure.com/<org>/<project>`). No credentials to create.
-2. Add to `.env` (none of these is a secret):
+1. Choose the tracker. `bun run agents:setup` asks for it and writes `issue_tracker.issue_tracker` (with `issue_tracker.atlassian_url` when Jira is picked); editing `.agents/project.yaml` by hand is the same change, and every key is commented in `.agents/project.schema.yaml`.
+2. Fill the selected provider's variables in `.env`. The installer's day-0 list offers the Azure DevOps names only when Azure DevOps is the selection, and the Atlassian and Xray keys are gated by `TMS_PROVIDER`; `cli/lib/variables-manifest.ts` is the source of truth for which set is required.
+3. Choose the TMS: `TMS_PROVIDER` in `.env`, with the value of the combination you picked.
+4. Restart the agent session (MCP servers read `.env` when the harness spawns them) and check the selection: `bun run setup:doctor` names the selected provider's variables, and `bun run board:check` says which source the sprint board resolved.
 
-```bash
-TMS_PROVIDER=azure-devops
-AZURE_DEVOPS_ORG=contoso
-AZURE_DEVOPS_PROJECT=MyProject
-AZURE_DEVOPS_AUTH=interactive   # or azcli, with `az login`, in CI
-# AZURE_DEVOPS_TEST_PLAN_ID=1234   # optional
-AUTO_SYNC=true
-```
-
-3. Start the agent and ask it to run `core_list_projects`. The first call opens the browser for the sign-in.
+`issue_tracker.atlassian_url` is project identity, not a credential: a stale value in an environment cannot point the scripts at another site, and `bun run --silent jira:url` reads it.
 
 ### Sync Test Results
 
@@ -712,6 +716,8 @@ AUTO_SYNC=true bun run test
 bun run test:sync
 ```
 
+One command for every provider: `bun run test:sync` resolves the TMS from `TMS_PROVIDER` and writes each result where that TMS keeps it (see the provider mechanics below). With `TMS_PROVIDER=none` it prints `[SKIP]` and exits 0, because a project that chose no tracker has nowhere to write.
+
 In CI the suite workflows do exactly that: a `Sync Results to TMS` step gated on
 `AUTO_SYNC == 'true'` runs right after the test step. The global teardown only
 prints the ATC coverage summary; it never syncs.
@@ -720,16 +726,25 @@ prints the ATC coverage summary; it never syncs.
 
 ```typescript
 // The @atc decorator goes on the ATC method, never in the test title.
-// The id is the Azure DevOps Test Case work item id: a plain integer.
+// The id is whatever the selected TMS calls a case: the Azure DevOps Test Case
+// work item id ('12345') or the Jira issue key ('PROJ-123').
 @atc('12345')
 async loginSuccessfully(credentials: LoginCredentials): Promise<void> {
   // ...
 }
 ```
 
-`KataReporter` collects each ATC's result under its Test Case id into `reports/atc_results.json`. `bun run test:sync` reads that file and registers each result on its Test Case work item through the `azure-devops` MCP: a structured comment (`wit_work_item_comment_write`) plus an optional evidence attachment.
+`KataReporter` collects each ATC's result under its test case id into `reports/atc_results.json`; `bun run test:sync` reads that file and hands each result to the selected provider's results port.
 
-**Known limitation.** The MCP server has no tool to create Test Runs or record Test Results (upstream requests #851 and #1177 were closed without one), so `test:sync` cannot fill the native Test Runs view. Native Test Runs come from the CI pipeline publishing the JUnit file Playwright already emits. There is no REST fallback.
+### Provider mechanics
+
+**Azure DevOps.** The agent reaches it through the official MCP server `@azure-devops/mcp@2.11.1`, registered as `azure-devops` in `.mcp.json`, `.pi/mcp.json`, `opencode.jsonc` and `.codex/config.toml` and started through `scripts/ado-mcp.ts`. The server owns authentication (interactive browser sign-in, or `az login` with `AZURE_DEVOPS_AUTH=azcli` in CI): no PAT or token is stored anywhere. The tools the skills use: `wit_work_item` and `wit_query` (read stories, bugs, Test Cases), `wit_work_item_write`, `wit_work_item_link_write` and `wit_work_item_comment_write` (write them), `wit_work_item_attachment_upload` + `wit_work_item_attachment_link` (evidence), `testplan` and the `testplan_*_write` tools (Test Plans, Suites, Test Cases), and `core_list_projects` to verify the connection. `bun run test:sync` writes a structured comment (`wit_work_item_comment_write`) plus an optional evidence attachment on each Test Case.
+
+**Azure DevOps limitation.** The MCP server has no tool to create Test Runs or record Test Results (upstream requests #851 and #1177 were closed without one), so `test:sync` cannot fill the native Test Runs view. Native Test Runs come from the CI pipeline publishing the JUnit file Playwright already emits. There is no REST fallback.
+
+**Jira.** The skills reach it through `acli` and, for the TMS, through `bun xray` or Jira's own issue fields; the tool map, the `PROJ-123` id shape, the read/write split and the results import live in `.agents/skills/agentic-qa-core/references/jira/integration.md`, and the setup guide is `docs/core/setup/jira-xray.html`.
+
+For how skills resolve `[ISSUE_TRACKER_TOOL]` and `[TMS_TOOL]` tags to concrete CLIs or MCPs, see `.agents/instructions/agent-tool-resolution.md` Tool Resolution.
 
 <br />
 
@@ -768,7 +783,7 @@ touch tests/e2e/your-module/your-feature.test.ts
 
 ### 4. Generate Context
 
-Load the `/project-discovery` skill in your AI assistant to generate project-specific context (the domain map inside `business-domain-context` and the infra map inside `infra-context`), then `project-context` for the business maps (HTML inside `business-data-context`, `business-api-context` and `business-e2e-context`). Every map is read with `bun run context:map <slug>`; the list of map skills is `CONTEXT_MAP_SKILLS` in `cli/lib/context-maps.ts`. The Master Test Plan is written by `project-context` mode `test-plan` to a Test Plan in Azure DevOps.
+Load the `/project-discovery` skill in your AI assistant to generate project-specific context (the domain map inside `business-domain-context` and the infra map inside `infra-context`), then `project-context` for the business maps (HTML inside `business-data-context`, `business-api-context` and `business-e2e-context`). Every map is read with `bun run context:map <slug>`; the list of map skills is `CONTEXT_MAP_SKILLS` in `cli/lib/context-maps.ts`. The Master Test Plan is written by `project-context` mode `test-plan` into the `QA Master Test Plan` Epic's description in the selected tracker (mechanics: the provider reference, `references/<provider>/test-management.md`).
 
 ### 5. Adapt the Framework
 

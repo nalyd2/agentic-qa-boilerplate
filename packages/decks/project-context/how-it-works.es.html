@@ -439,7 +439,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="row wrap mt-l" style="gap:12px">
       <span class="chip"><span class="dot" style="background:var(--accent)"></span>Un modo por corrida</span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span>UPDATE: solo lo viejo, diff y OK</span>
-      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>El MTP vive en Azure DevOps</span>
+      <span class="chip"><span class="dot" style="background:var(--accent-2)"></span>El MTP vive en el tracker</span>
     </div>
     <div class="notes">Deck de la skill project-context, de tipo workflow. Es dueña de los artefactos de contexto que se regeneran: los tres mapas de negocio que viven dentro de sus skills de contexto y el Master Test Plan. Además crea skills de contexto propias del proyecto para otros aspectos. Pulsá → para avanzar, S para modo presentador, O para overview, F para pantalla completa.</div>
   </section>
@@ -548,7 +548,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <div class="card"><p class="lbl">Dónde corta</p><p class="small mt-s">Dependencia dura que falla u overwrite rechazado: para. Dependencia blanda que falta: <i>Discovery Gap</i> y sigue.</p></div>
       </div>
     </div>
-    <div class="notes">Este gate es el corazón de la skill y vale igual para los tres mapas. Para el Master Test Plan la lógica es la misma, pero la fuente de verdad es la descripción del Epic en Azure DevOps: si la caché local no aparece después de sincronizar, es CREATE; si aparece, UPDATE con diff y aprobación. Detalle del chequeo de vigencia: agentic-qa-core/references/business-context-maps.md §5. Sin nadie presente, una rutina no pisa el mapa: deja el candidato bajo .session/project-context/candidates/ y lo aplica solo si su brief aprueba la sobrescritura.</div>
+    <div class="notes">Este gate es el corazón de la skill y vale igual para los tres mapas. Para el Master Test Plan la lógica es la misma, pero la fuente de verdad es la descripción del Epic en el tracker: si la caché local no aparece después de sincronizar, es CREATE; si aparece, UPDATE con diff y aprobación. Detalle del chequeo de vigencia: agentic-qa-core/references/business-context-maps.md §5. Sin nadie presente, una rutina no pisa el mapa: deja el candidato bajo .session/project-context/candidates/ y lo aplica solo si su brief aprueba la sobrescritura.</div>
   </section>
 
   <!-- 5. ANATOMÍA DEL MAPA -->
@@ -675,11 +675,11 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="notes">El MTP es la altitud de producto de la escalera de planificación: estrategia para todo el sistema. La profundidad por feature baja un escalón, al FTP de cada feature. No incluye diagramas de flujo, catálogos ni casos de prueba: esos viven en los mapas y en el TMS. Fuente: project-context/references/test-plan.md.</div>
   </section>
 
-  <!-- 10. MODO TEST-PLAN: Azure DevOps -->
-  <section class="slide compact" data-title="El MTP en Azure DevOps">
+  <!-- 10. MODO TEST-PLAN: el tracker -->
+  <section class="slide compact" data-title="El MTP en el tracker">
     <p class="kicker">Modo test-plan · 10 de 16</p>
-    <h2 class="h2">El MTP se escribe en <span class="grad">Azure DevOps</span>, no en un archivo</h2>
-    <svg class="dg mt-s" viewBox="0 0 1100 190" role="img" aria-label="Escritura del Master Test Plan en el Epic de Azure DevOps y lectura de vuelta">
+    <h2 class="h2">El MTP se escribe en <span class="grad">el tracker</span>, no en un archivo</h2>
+    <svg class="dg mt-s" viewBox="0 0 1100 190" role="img" aria-label="Escritura del Master Test Plan en el Epic del tracker y lectura de vuelta">
       <defs><marker id="pc-a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker></defs>
       <rect class="bx" x="10" y="20" width="235" height="140" rx="12"/>
       <text class="t-l" x="26" y="46">PASO 1</text>
@@ -710,11 +710,11 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <text class="t-s" x="857" y="138">no el código de éxito</text>
     </svg>
     <div class="grid g3 mt-m" style="gap:20px;align-items:start">
-      <div class="card card-accent"><p class="lbl">Fuente y caché</p><p class="small mt-s">Azure DevOps es la fuente de verdad. La copia local es <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span>: gitignorada, la escribe la sync, nunca se edita a mano. Decisión: <span class="mono">ADR-0007</span>.</p></div>
-      <div class="card"><p class="lbl" style="color:var(--warn)">Si no entra</p><p class="small mt-s">Azure DevOps tiene un tope para la descripción. Si el cuerpo pasa el límite del chequeo, <b>para antes de escribir</b> y te propone qué secciones bajan a qué FTP. Nunca trunca ni parte la sección.</p></div>
+      <div class="card card-accent"><p class="lbl">Fuente y caché</p><p class="small mt-s">El tracker es la fuente de verdad. La copia local es <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span>: gitignorada, la escribe la sync, nunca se edita a mano. Decisión: <span class="mono">ADR-0007</span>.</p></div>
+      <div class="card"><p class="lbl" style="color:var(--warn)">Si no entra</p><p class="small mt-s">El tracker tiene un límite para la descripción del Epic. Si el cuerpo pasa el límite del chequeo, <b>para antes de escribir</b> y te propone qué secciones bajan a qué FTP. Nunca trunca ni parte la sección.</p></div>
       <div class="card"><p class="lbl">MTP local viejo</p><p class="small mt-s">Si un proyecto todavía tiene <span class="mono">.context/master-test-plan.md</span>, en CREATE ofrece sembrar el Epic desde ahí, con tu OK. Nunca borra el archivo.</p></div>
     </div>
-    <div class="notes">Antes de cualquier operación de Azure DevOps carga azure-devops MCP. El texto enriquecido se envía como Markdown (<code>format: Markdown</code>) y el MCP lo convierte. El tamaño se mide sobre el cuerpo que se envía, no sobre el texto visible: las tablas y las listas cortas son las que más crecen. Las mediciones están en el ADR-0007.</div>
+    <div class="notes">Antes de cualquier operación contra el tracker carga su MCP (en Azure DevOps, azure-devops MCP). El texto enriquecido se envía como Markdown (<code>format: Markdown</code>) y el MCP lo convierte. El tamaño se mide sobre el cuerpo que se envía, no sobre el texto visible: las tablas y las listas cortas son las que más crecen. Las mediciones están en el ADR-0007.</div>
   </section>
 
   <!-- 11. REFRESH-ALL -->
@@ -807,7 +807,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <p class="small mt-s"><b>OpenCode y Codex:</b> cargá la skill <span class="mono">project-context</span>, modo <span class="mono">data</span> (o el que corresponda).<br><b>Pi:</b> <span class="mono">/skill:project-context data</span></p>
           <p class="small mt-s dim">Sin modo, pregunta. <span class="mono">business-*-map</span> y <span class="mono">master-test-plan</span> quedan solo como frases de disparo.</p>
         </div>
-        <div class="card"><p class="lbl">Lee</p><p class="small mt-s">Código del SUT, base y contrato de API según el modo · otros mapas con <span class="mono">bun run context:map</span> · <span class="mono">.agents/project.yaml</span> · el Epic del MTP vía <span class="mono">azure-devops MCP</span>.</p></div>
+        <div class="card"><p class="lbl">Lee</p><p class="small mt-s">Código del SUT, base y contrato de API según el modo · otros mapas con <span class="mono">bun run context:map</span> · <span class="mono">.agents/project.yaml</span> · el Epic del MTP vía el MCP del tracker (<span class="mono">azure-devops</span> en Azure DevOps).</p></div>
       </div>
       <div>
         <table class="tt tight">
@@ -815,14 +815,14 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
           <tr><td class="mono small">data</td><td class="small"><span class="mono">business-data-map.html</span> en <span class="mono">business-data-context</span></td></tr>
           <tr><td class="mono small">e2e</td><td class="small"><span class="mono">business-e2e-map.html</span> en <span class="mono">business-e2e-context</span></td></tr>
           <tr><td class="mono small">api</td><td class="small"><span class="mono">business-api-map.html</span> en <span class="mono">business-api-context</span></td></tr>
-          <tr><td class="mono small">test-plan</td><td class="small">Epic <b>QA Master Test Plan</b> en Azure DevOps · caché <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span></td></tr>
+          <tr><td class="mono small">test-plan</td><td class="small">Epic <b>QA Master Test Plan</b> en el tracker · caché <span class="mono">.context/PBI/qa-artifacts/master-test-plan.md</span></td></tr>
           <tr><td class="mono small">context-skill</td><td class="mono small">.agents/skills/&lt;aspect&gt;-context/</td></tr>
-          <tr><td class="mono small">coverage</td><td class="small"><span class="mono">gap-list.md</span> en <span class="mono">.session/project-context/coverage/</span> · Tech Stories en Azure DevOps solo con tu OK</td></tr>
+          <tr><td class="mono small">coverage</td><td class="small"><span class="mono">gap-list.md</span> en <span class="mono">.session/project-context/coverage/</span> · Tech Stories en el tracker solo con tu OK</td></tr>
         </table>
         <p class="small dim mt-s">Cada mapa va en <span class="mono">references/</span> de su skill. Lista canónica: <span class="mono">CONTEXT_MAP_SKILLS</span> en <span class="mono">cli/lib/context-maps.ts</span>.</p>
       </div>
     </div>
-    <div class="notes">El primer token que coincide con un modo es el modo; lo demás se reenvía sin tocar al modo elegido. En context-skill, lo que sigue es el aspecto. Antes de cualquier escritura en Azure DevOps se carga azure-devops MCP, y la caché del MTP se recarga con wit_work_item get o con wit_work_item (MCP azure-devops).</div>
+    <div class="notes">El primer token que coincide con un modo es el modo; lo demás se reenvía sin tocar al modo elegido. En context-skill, lo que sigue es el aspecto. Antes de cualquier escritura en el tracker se carga su MCP (en Azure DevOps, azure-devops MCP), y la caché del MTP se recarga con wit_work_item get o con wit_work_item (MCP azure-devops).</div>
   </section>
 
   <!-- 16. HANDOFFS Y CIERRE -->
@@ -845,7 +845,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     </div>
     <div class="card card-accent mt-m">
       <p class="lbl">Lo que deja la skill</p>
-      <p class="small mt-s">Mapas HTML con secciones fechadas y fuentes declaradas · un Master Test Plan en el Epic de Azure DevOps, leído de vuelta a la caché · Discovery Gaps explícitos · reglas de skills de contexto propuestas, nunca aplicadas solas.</p>
+      <p class="small mt-s">Mapas HTML con secciones fechadas y fuentes declaradas · un Master Test Plan en el Epic del tracker, leído de vuelta a la caché · Discovery Gaps explícitos · reglas de skills de contexto propuestas, nunca aplicadas solas.</p>
     </div>
     <p class="small dim mt-m">Canon: <span class="mono">.agents/skills/project-context/SKILL.md</span> y <span class="mono">references/</span> · contrato de mapas: <span class="mono">agentic-qa-core/references/business-context-maps.md</span>.</p>
     <div class="notes">Fin del recorrido. La skill no corre workflows de testing: deja el contexto listo para que las skills de etapa lo usen. El mapa del slide 3 resume todo: resolver un modo, cargar su referencia, y pasar el gate de CREATE o UPDATE antes de escribir.</div>
